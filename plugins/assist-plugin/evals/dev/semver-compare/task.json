@@ -1,0 +1,8 @@
+{
+  "description": "Implement compare(a, b) in semver-compare.js, ordering two Semantic Versioning 2.0.0 strings by precedence.",
+  "provenance": "in-house",
+  "creation_date": "2026-11-26",
+  "valid_against_cutoff": "2026-11-26",
+  "held_out": false,
+  "template": false
+}
