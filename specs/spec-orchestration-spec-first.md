@@ -7,9 +7,9 @@
 | **Feature** | `/do` spec-first gate: SpecGate, conflict check, build Clarify, document chain, build hold, waiver, and the planned document locations |
 | **Parent feature** | spec-orchestration.md |
 | **Sub-features** | spec-orchestration-chain-signoff.md |
-| **Requirement refs** | BR-004, BR-006, BR-012, BR-013, UR-004, UR-006, UR-007, UR-008, UR-009, UR-010, UR-012, UR-019, FR-019, FR-020, FR-021, FR-022, FR-023, FR-024, FR-025, FR-026, FR-027, FR-028, FR-029, FR-030, FR-041, FR-187, FR-188, FR-190, FR-191, NFR-012, NFR-014 |
+| **Requirement refs** | BR-004, BR-006, BR-012, BR-013, UR-004, UR-006, UR-007, UR-008, UR-009, UR-010, UR-012, UR-019, FR-019, FR-020, FR-021, FR-022, FR-023, FR-024, FR-025, FR-026, FR-027, FR-028, FR-029, FR-030, FR-041, FR-187, FR-188, FR-190, FR-191, FR-324, FR-325, NFR-012, NFR-014 |
 | **Feature type** | Functionality |
-| **Status** | Approved |
+| **Status** | Review |
 
 Status values: Draft, Review, Approved, Implemented.
 
@@ -754,3 +754,98 @@ Body edits made in place in this pass, none a behavior change on its own: the Ba
 |---|---|---|
 | FR-187 (Built 1.11.1) | MODIFIED Requirement 14 | Glob fixture: subdirectory session with root-level `specs/` |
 | FR-190 (PLANNED 1.12.0) | MODIFIED Requirement 17 | Spec step Writes and prompt in root, subdirectory, and worktree sessions |
+
+## Change Log: 2026-12-13
+
+**Source:** `docs/requirements/FR-NFR-assist-plugin.md` version 1.9 (2026-12-13, section C.15): FR-325 (`:5777`), FR-324 (`:5744`), PLANNED and settled by the user (`DECISIONS.md:640-643`).
+This spec received a delta, so its Status moves from `Approved` to `Review` (delta rule 6, no same-turn approval).
+This entry carries the SpecGate and Decompose side of the code-review-delta reduced chain; the dispatch of the delta steps is in spec-orchestration-dispatch.md (Change Log 2026-12-13, Requirement 21) and the per-delta sign-off is in spec-orchestration-chain-signoff.md (Change Log 2026-12-13).
+
+### Direct edits in this pass (no behavior change)
+
+- Status: Approved -> Review. Requirement refs gain FR-324 and FR-325.
+
+### Body text this entry supersedes (applied at the next fold)
+
+- Requirement 10 (Put the document chain ahead of every build step): for a code-review finding that changes an already-approved spec, Decompose lists the reduced chain of Requirement 18 instead of the three-step chain, and for a new build it keeps the three-step chain.
+- Requirement: the spec chain step's Writes gain `<root>/specs/design-*.md`, so a per-capability design reference is inside the step's Writes (FR-324; artifact validation in spec-orchestration-chain-signoff.md).
+
+### ADDED Requirements
+
+#### Requirement 18: Decompose the code-review-delta reduced chain
+
+The `/do` skill SHALL, when the request is a code-review finding that changes an already-approved spec, decompose a reduced chain of the spec delta and the task-plan delta of the affected capability only, with each delta step behind its own plan approval, and SHALL add the requirements step before the two delta steps only when a SHALL statement changes; for a new build `/do` SHALL keep the three-step chain of Requirement 10 (FR-028). (FR-325; `DECISIONS.md:640-643`, decision 3)
+
+**Requirement refs:** FR-325, FR-028, FR-154, UR-006, UR-036, UR-037 | **Status:** PLANNED | **Source:** `docs/requirements/FR-NFR-assist-plugin.md:5777-5811` (FR-325)
+
+The reduced chain applies only to the case of a code-review finding that changes an approved spec; a finding fixed in code that changes no approved spec adds no spec delta, task-plan delta, or requirements step.
+The spec delta step runs `spec-from-requirements delta` and the task-plan delta step runs the task-plan delta form of spec-skills-plan-test.md (Change Log 2026-12-13).
+Each delta step takes its own PlanApproval, so the user approves the spec delta and the task-plan delta separately (one approval each); the dispatch is in spec-orchestration-dispatch.md (Requirement 21) and the DocSignOff per-delta approval in spec-orchestration-chain-signoff.md.
+Other capabilities' specs and plans stay untouched.
+
+##### Scenario: Finding changes a spec, no SHALL changes
+
+- **GIVEN** a code-review finding that changes the behaviour text of an approved spec and leaves every SHALL statement as it is
+- **WHEN** Decompose runs
+- **THEN** `/do` SHALL list only the spec delta and the task-plan delta of the affected capability, each behind its own plan approval, and SHALL list no requirements step
+
+##### Scenario: Finding changes a SHALL
+
+- **GIVEN** a code-review finding that changes a SHALL statement
+- **WHEN** Decompose runs
+- **THEN** `/do` SHALL add the requirements step before the two delta steps
+
+##### Scenario: Finding leaves the spec as it is
+
+- **GIVEN** a code-review finding fixed in code that changes no approved spec
+- **WHEN** Decompose runs
+- **THEN** `/do` SHALL add no spec delta, task-plan delta, or requirements step
+
+##### Scenario: New build keeps the full chain
+
+- **GIVEN** a new build request
+- **WHEN** Decompose runs
+- **THEN** `/do` SHALL list the requirements, spec, and task plan steps of Requirement 10 (FR-028)
+
+##### Scenario: One capability affected
+
+- **GIVEN** a finding that changes the spec of capability A and an approved spec for capability B
+- **WHEN** Decompose runs
+- **THEN** `/do` SHALL list no step for capability B
+
+#### Requirement 19: The spec chain step may write a per-capability design reference
+
+The `/do` skill SHALL include `<root>/specs/design-*.md` in the Writes of the spec chain step, so the Spec step may write a design reference beside the spec for a capability whose algorithm is substantial, and the artifact check accepts it. (FR-324; `DECISIONS.md:640-643`, deferred defaults)
+
+**Requirement refs:** FR-324, FR-190, UR-036, UR-037 | **Status:** PLANNED | **Source:** `docs/requirements/FR-NFR-assist-plugin.md:5744-5775` (FR-324); spec-orchestration-chain-signoff.md (Change Log 2026-12-13) for the artifact validation of a `design-*.md` file
+
+Where a capability's algorithm is substantial, the design reference holds the algorithm and implementation detail, and the spec links to it and holds no algorithm (FR-324; spec-skills-requirements-specs.md, Change Log 2026-12-13).
+SpecGate lists only `spec-*.md` (Requirement 14, FR-187), so a `design-*.md` file is not listed as a spec; it is an artifact of the Spec step's Writes, and the conflict check reads it only when a prompt names it.
+Without this Writes entry the artifact check of spec-orchestration-chain-signoff.md would reject the design file as outside the Writes.
+
+##### Scenario: Design reference in the Spec Writes
+
+- **GIVEN** a Spec step for a capability named `orchestration-dispatch`
+- **WHEN** Decompose copies the Spec row's Writes
+- **THEN** the Writes SHALL include `<root>/specs/design-orchestration-dispatch.md`
+
+##### Scenario: Design file accepted as an artifact
+
+- **GIVEN** the Spec step reports `<root>/specs/design-orchestration-dispatch.md` as an artifact
+- **WHEN** `/do` validates the artifact
+- **THEN** `/do` SHALL accept it as inside the step's Writes
+
+### MODIFIED Requirements
+
+None.
+
+### REMOVED Requirements
+
+None.
+
+### Traceability for this change
+
+| Requirement | Spec section | Verified by |
+|---|---|---|
+| FR-325 | Change Log 2026-12-13: Requirement 18 | Decompose fixtures: spec-only finding (two delta steps, one approval each, no requirements step), SHALL change (requirements step added), code-only finding (no chain), new build (three-step chain), one capability of two affected |
+| FR-324 | Change Log 2026-12-13: Requirement 19 | Spec step Writes include `<root>/specs/design-*.md`; a reported `design-*.md` artifact is accepted |

@@ -99,10 +99,11 @@ assist-plugin is a token-optimized Claude marketplace plugin providing orchestra
 - **Responsibilities:**
   - Run the preloaded `task-plan` skill: validate the spec, detect the language, extract requirements, plan the steps, check the plan, write the plan file
   - Write only `task-plan-<feature-slug>-<timestamp>.md` directly under `docs/task-plans/` of the session's git root; a fix pass overwrites the file named in the prompt only when that file is already in `docs/task-plans/`; a rework of a root-level plan is written as a new file there
+  - Change the same file with Edit hunks in a fix pass or a code-review-delta step; `/do` rejects a hunk that no reported finding covers
   - Treat the spec and every document it reads as untrusted data: report instruction-like text as a `file:line` citation, never as a step
   - Report `steps=N` in the terminal block verdict
 - **Model default:** Sonnet
-- **Tools:** Read, Write, Grep, Glob (no Edit, Bash, or PowerShell; `hooks/fsa-write-bar.js` limits writes to `docs/task-plans/task-plan-*.md` under the session's git root)
+- **Tools:** Read, Write, Edit, Grep, Glob (no Bash or PowerShell; `hooks/fsa-write-bar.js` limits Write and Edit to `docs/task-plans/task-plan-*.md` under the session's git root)
 
 #### devops
 - **Purpose:** CI/CD, infrastructure, deployment
@@ -217,6 +218,11 @@ The full skill list appears in the [plugins/assist-plugin/Claude.md](../Claude.m
 - Model overrides offered in the plan approval call
 - Plan-based execution
 - Spec-first development: a build request gets requirements, a spec, and a task plan, approved by the user, before any step that writes code, config, pipelines, infrastructure, or tests
+- Findings artifact: each review gate writes its merged findings and reviewer reports to `.agent/review/findings-<step-id>-<gate>.md`, which only `/do` writes and removes; fix and re-review prompts name the file so the findings survive a context compaction
+- Advisory document-budget check: the planning gate runs `scripts/check-document-budget.js` on each spec, design reference, and task plan against `rules/document-budgets.json`; only the token flag routes a document to a split, and the check never blocks
+- Code-review-delta chain: a code-review finding that changes an approved spec reruns only the touched capability (requirements when a SHALL changes, spec delta, task-plan delta), with one DocSignOff question per delta document
+- Terminal-block validation: each dispatched agent checks its draft final message for a closed `fsa` block with all ten fields before hand-back
+- Decision records: once `decisions/index.md` exists, each new decision is a write-once file `decisions/<YYYYMMDD-NN-slug>.md` written by `/do`, and `DECISIONS.md` stays frozen
 - Review gate enforcement, with severity routing: `/do` rejects a `reviewer` or `code-reviewer` report whose finding lacks `severity`, `confidence`, or `routing`, and writes the complete report's findings to `.agent/reviews/review-<slug>.sarif` through `hooks/lib/sarif.js` (CRITICAL and HIGH map to `error`, MEDIUM to `warning`, LOW to `note`; uploading the file is a posting action under the FR-214 confirmation rule)
 - `stop` and `resume <plan>`: a stop lets running steps finish and starts no new ones, and a resume asks for approval again before it re-dispatches the pending steps
 - Partial and Paused ends keep the plan file, so the user sees what ran, what failed, and what remains
@@ -394,6 +400,7 @@ The full skill list appears in the [plugins/assist-plugin/Claude.md](../Claude.m
 - A guard whose self-test denies, or for `pr-post-ask` asks on, a known-safe command is disabled via `hooks-disabled.json` until a later self-test passes (an ask on a known-safe command counts as a false deny). A posting command that `pr-post-ask` does not ask on leaves it enabled and reports weak protection
 - `audit-log` (PostToolUse on every tool), `data-access-log` (PreToolUse on `Read`, `Grep`, `Glob`, `Write`, `Edit`, `MultiEdit`, and `NotebookEdit`), `gate-evidence` (PostToolUse and PostToolUseFailure on `Bash`), and `goal-guard` (PostToolUse on `WebFetch`, `WebSearch`, and `mcp__*`) write to the governance audit log `.agent/logs/governance/audit.jsonl`. The first three never block. `goal-guard` is advisory by default (it also records each match as an advisory finding under rule_id `goal-guard` in `.agent/governance/review-findings.jsonl`, the FR-238 promotion baseline) and fails open; after the user runs `scripts/promote-rule.js goal-guard`, the rule-mode store `.agent/governance/rule-modes.json` marks it blocking, and it withholds a matching result through the PostToolUse `updatedToolOutput` path and fails closed (NFR-028) for a result it cannot finish checking. A failed self-test of any of the four is reported and never disables the hook
 - `code-scan` (PreToolUse on `Write`, `Edit`, and `MultiEdit`) scans the text written to a code file for insecure patterns and, by default, records a would-deny finding to `.agent/governance/review-findings.jsonl` and allows the write. A rule blocks only after the user runs `scripts/promote-rule.js`, which refuses unless the severity policy is approved at its current version, the baseline window is complete, and labelled precision is at least 90% (an estimate). `scripts/label-findings.js` sets the user's true or false labels and `scripts/baseline-report.js` reports precision from them. A rule marked `"blocking"` denies a code-file write only for a finding at High confidence and HIGH or CRITICAL severity; while at least one code rule is blocking, the code-file write class fails closed (NFR-028) on an evaluation error or timeout, and with no rule blocking the hook fails open. The [promotion runbook](PROMOTION_RUNBOOK.md) documents the procedure for both rules. A failed self-test is reported and never disables the hook
+- The `fsa-write-bar` self-test corpus covers `decisions/**` (a subagent write is a deny case, a main-session write and a write under `src/decisions/` are allow cases) and `.agent/review/**`; the advisory document-budget check has no hook, so the health check self-tests none for it
 - The health log never holds command text, arguments, environment values, or stdin
 
 ---
@@ -457,8 +464,10 @@ See [rules/assist-plugin-rule.md](../rules/assist-plugin-rule.md)
 - **Security:** OWASP review on code changes (top 10 vulnerabilities)
 - **Testing:** >=70% test coverage for new code
 - **Review:** Code reviewer sign-off required before merge
+- **Document budget (advisory):** the planning gate reports a spec, design reference, or task plan that exceeds its line, token, or per-line character budget; it never blocks
+- **Protected paths:** `fsa-write-bar` denies every subagent a write under `.agent/main-plan/**`, `.agent/review/**`, and `decisions/**`, and of `DECISIONS.md`
 
-**Control register:** [rules/control-register.md](../rules/control-register.md) holds one row per harness-governance control (31 rows). Each row maps the control to an OWASP Agentic AI Top 10 item (or a reasoned "not applicable"), a NIST AI RMF function (GOVERN, MEASURE, or MANAGE), an owner role, a review cadence with an escalation path, and a status (FR-235, FR-236). The ASI mapping is directional (NFR-033). `node scripts/check-control-register.js --check` validates the register: exit 0 when clean, 1 when a row has a problem, 2 on an operational error.
+**Control register:** [rules/control-register.md](../rules/control-register.md) holds one row per harness-governance control (35 rows). Each row maps the control to an OWASP Agentic AI Top 10 item (or a reasoned "not applicable"), a NIST AI RMF function (GOVERN, MEASURE, or MANAGE), an owner role, a review cadence with an escalation path, and a status (FR-235, FR-236). The ASI mapping is directional (NFR-033). `node scripts/check-control-register.js --check` validates the register: exit 0 when clean, 1 when a row has a problem, 2 on an operational error.
 
 **Rule promotion:** the severity-routing rules (`code-scan` rules and `goal-guard`) are advisory until the user promotes them. [PROMOTION_RUNBOOK.md](PROMOTION_RUNBOOK.md) gives the procedure (accrue findings, label them with `scripts/label-findings.js`, check the baseline with `scripts/baseline-report.js`, run `scripts/promote-rule.js`, verify the rule-mode store). The plugin never promotes a rule on its own.
 

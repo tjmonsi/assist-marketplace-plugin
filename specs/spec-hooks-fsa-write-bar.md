@@ -7,7 +7,7 @@
 | **Feature** | FSA write bar: per-agent write limits and protected paths |
 | **Parent feature** | spec-hooks-platform.md |
 | **Sub-features** | None |
-| **Requirement refs** | BR-005, BR-006, BR-012, UR-019, UR-037, UR-049, UR-064, UR-075, FR-108, FR-109, FR-110, FR-111, FR-112, FR-113, FR-114, FR-186, FR-223, FR-231, FR-242, FR-243, FR-245, FR-247, NFR-008, NFR-009, NFR-028, NFR-031, NFR-036 |
+| **Requirement refs** | BR-005, BR-006, BR-012, UR-019, UR-037, UR-049, UR-064, UR-075, FR-108, FR-109, FR-110, FR-111, FR-112, FR-113, FR-114, FR-186, FR-223, FR-231, FR-242, FR-243, FR-245, FR-247, FR-317, FR-319, FR-328, NFR-008, NFR-009, NFR-028, NFR-031, NFR-036 |
 | **Feature type** | Functionality |
 | **Status** | Review |
 
@@ -1081,3 +1081,191 @@ The rule-mode store protection shipped and is built this release; this note reco
 
 - Source line of this entry: "Harness-governance Tranche 4 is not built yet, so every change here is Planned (harness-governance Tranche 4)" is superseded by the shipped, gate-approved harness-governance Tranche 4 build this entry reconciles to; at the next fold the Planned labels read as built and the Status stays `Review` until then, not `Implemented`.
 - Requirement: Rule-mode store protected from subagents: Status Planned (harness-governance Tranche 4) -> Built (harness-governance Tranche 4). As built (`hooks/lib/fsa-paths.js`, read on 2026-11-13), `RULE_MODES_GLOB` is `**/.agent/governance/rule-modes.json`, and it sits in `PROTECTED_GLOBS` and `FILE_LEVEL_GLOBS`, so `protectedRule()` denies a subagent write of the store and the shell-write route (`protectedPatternRule`) denies a subagent `Bash` write of it, while the main session, a hook, and the user-run `scripts/promote-rule.js` are not judged by the bar. The store is the sixth FR-245 protected path, as the entry states.
+
+## Change Log: 2026-12-13
+
+**Source:** `docs/requirements/FR-NFR-assist-plugin.md` version 1.9 (2026-12-13, section C.15): FR-328 (`:5885`) and FR-319 (`:5571`), PLANNED and settled by the user (`DECISIONS.md:640-643`).
+This spec received a delta, so its Status stays `Review` (delta rule 6, no same-turn approval).
+FR-328 adds `decisions/**` as a protected glob, denied to every subagent, matched on the same rules as `DECISIONS.md` in Requirement: Protected paths for every subagent.
+A follow-on user decision (`DECISIONS.md:645-647`) adds `**/.agent/review/**`, the findings-artifact directory that `/do` writes, as a protected glob beside it, denied to every subagent with the enforcement of `**/.agent/main-plan/**` (FR-317).
+FR-319 gives `task-planner` the Edit tool, scoped to its task-plan glob; Edit is one of the four write tools the bar already judges, so the task-planner path check applies to it with `TASK_PLAN_GLOB` unchanged.
+`DECISIONS.md` stays protected under Requirement: Protected paths for every subagent (FR-112), unchanged by this entry.
+
+### Direct edits in this pass (no behavior change)
+
+- Requirement refs: UR-064 is already present; FR-317, FR-319, and FR-328 added.
+
+### Body text this entry supersedes (applied at the next fold)
+
+- Algorithmic steps flow (`spec-hooks-fsa-write-bar-flow.mmd` and the copy in this file): the protected-path branch (node E) names `decisions/**` and `**/.agent/review/**` beside `**/.agent/main-plan/**` and `DECISIONS.md`.
+- Required data: a `PROTECTED_GLOBS` entry in `hooks/lib/fsa-paths.js` for `decisions/**` under the project root, kept identical to the Write guard lists markdown under `check-fsa-tables.js --check`.
+- Required data: a second `PROTECTED_GLOBS` entry in `hooks/lib/fsa-paths.js` for `**/.agent/review/**`, written in the form of the `**/.agent/main-plan/**` entry and kept identical to the Write guard lists markdown under `check-fsa-tables.js --check`.
+- Business rules, RULE-001: the list of paths that only the orchestrator and the user write gains `**/.agent/review/**`.
+- Requirement: Deny reasons, cause C-protected: `<rule>` names `**/.agent/review/**` for a write there, and the reason states that the findings artifact is written only by `/do`; the build step fixes the exact wording.
+- Requirement: Task-planner write scope in docs/task-plans/, the "Rework of a legacy root-level plan" scenario: the parenthetical "the agent has no Edit tool" is dropped, since FR-319 gives `task-planner` Edit; the hook still denies an Edit of the root-level file because it is not under `docs/task-plans/`.
+
+### ADDED Requirements
+
+#### Requirement: decisions/** is orchestrator-only
+
+The `fsa-write-bar` hook SHALL deny every subagent, from any plugin, a Write, Edit, MultiEdit, or NotebookEdit of `decisions/**` under the project root, matched on the same rules as `DECISIONS.md` in Requirement: Protected paths for every subagent; the `Bash` registration SHALL deny a subagent shell command that writes `decisions/**` through redirection, `tee`, `sed -i`, `cp`, `mv`, or `rm`, and SHALL allow a shell read of those paths; and the `## Write guard lists` section of `rules/assist-plugin-rule.md` SHALL name `decisions/**` as a protected glob so `check-fsa-tables.js --check` covers it.
+
+**Requirement refs:** FR-328, FR-112, FR-113, FR-114, FR-128, FR-180, FR-223, UR-019, UR-064 | **Status:** PLANNED | **Source:** `docs/requirements/FR-NFR-assist-plugin.md:5885-5924` (FR-328); FR-223 (the shell-write route, Change Log 2026-11-06); the per-decision layout is in spec-decisions-layout.md
+
+`decisions/**` joins `PROTECTED_GLOBS` in `hooks/lib/fsa-paths.js` beside the Write guard lists markdown and is kept identical under `check-fsa-tables.js --check` (FR-128, FR-180), so `protectedRule()` denies a subagent write of a `decisions/` path and the shell-write route (Requirement: Shell write path to protected paths) denies a subagent `Bash` write of it; a shell read stays allowed (the rule FR-223 states for `DECISIONS.md`).
+The main session stays unjudged (FR-113), so the `/do` orchestrator and the user write `decisions/**` and run the one-time migration (spec-decisions-layout.md); the append-only invariant that an existing decision file is never modified is a decisions-layout behavior rule, not a hook rule (spec-decisions-layout.md, Requirement: New decisions are written as per-decision files).
+Scope: `decisions/**` is read relative to the project root (FR-114), so it names the repository-root governance decisions directory; a `decisions` folder deeper in the tree, such as an application's own `src/decisions/`, is outside this requirement as written.
+Recorded effect: a project that keeps its own root-level `decisions/` folder of design notes would see its subagents denied a write there, the same limit a file named `DECISIONS.md` carries.
+
+##### Scenario: Subagent Write
+
+- **GIVEN** a subagent call with an `agent_id` writes `decisions/20261213-01-example.md`
+- **WHEN** the hook evaluates it
+- **THEN** the hook SHALL deny it
+
+##### Scenario: Subagent shell write
+
+- **GIVEN** a subagent runs `echo x > decisions/index.md` or `sed -i 's/a/b/' decisions/20261213-01-example.md`
+- **WHEN** the Bash registration evaluates each command
+- **THEN** the hook SHALL deny each
+
+##### Scenario: Subagent shell read
+
+- **GIVEN** a subagent runs `cat decisions/index.md`
+- **WHEN** the Bash registration evaluates it
+- **THEN** the hook SHALL allow it
+
+##### Scenario: Orchestrator write
+
+- **GIVEN** the main session (no `agent_type`, no `agent_id`) writes `decisions/20261213-01-example.md` while `/do` records a decision
+- **WHEN** the hook evaluates it
+- **THEN** the hook SHALL allow it with no output (FR-113)
+
+##### Scenario: Spelling variant
+
+- **GIVEN** a subagent writes `Decisions/x.md`
+- **WHEN** the hook evaluates it
+- **THEN** the hook SHALL deny it, folded the same way as `DECISIONS.md`
+
+##### Scenario: Deeper decisions folder is outside
+
+- **GIVEN** a subagent with an `agent_id` writes `src/decisions/notes.md`
+- **WHEN** the hook evaluates it
+- **THEN** the hook SHALL NOT deny it by this rule, because `decisions/**` is read relative to the project root
+
+##### Scenario: Guard list drift
+
+- **GIVEN** `hooks/lib/fsa-paths.js` names `decisions/**` and the Write guard lists markdown does not
+- **WHEN** `node plugins/assist-plugin/scripts/check-fsa-tables.js --check` runs
+- **THEN** it SHALL exit 1
+
+#### Requirement: .agent/review/** is orchestrator-only
+
+The `fsa-write-bar` hook SHALL deny every subagent, from any plugin, a Write, Edit, MultiEdit, or NotebookEdit of `**/.agent/review/**`, the findings-artifact directory that `/do` writes, matched on the same rules as `**/.agent/main-plan/**` in Requirement: Protected paths for every subagent; the `Bash` registration SHALL deny a subagent shell command that writes `**/.agent/review/**` through redirection, `tee`, `sed -i`, `cp`, `mv`, or `rm`, and SHALL allow a shell read of those paths; and the `## Write guard lists` section of `rules/assist-plugin-rule.md` SHALL name `**/.agent/review/**` as a protected glob so `check-fsa-tables.js --check` covers it.
+
+**Requirement refs:** FR-317, FR-112, FR-113, FR-114, FR-128, FR-180, FR-223, UR-019, UR-064 | **Status:** PLANNED | **Source:** FR-317 (the hook-enforcement amendment); `DECISIONS.md:645-647` (2026-12-13, "Hook-enforce the findings artifact directory"); FR-223 (the shell-write route, Change Log 2026-11-06); the writer side is in spec-orchestration-dispatch.md (Change Log 2026-12-13, Requirement 19)
+
+`**/.agent/review/**` joins `PROTECTED_GLOBS` in `hooks/lib/fsa-paths.js` beside the Write guard lists markdown and is kept identical under `check-fsa-tables.js --check` (FR-128, FR-180), so `protectedRule()` denies a subagent write of a path under `.agent/review/` and the shell-write route (Requirement: Shell write path to protected paths) denies a subagent `Bash` write of it; a shell read stays allowed.
+The build adds the directory to the protected directories of the shell-write route (Reconciliation to as-built (2026-11-06)), so a `cp` or `mv` of a new file into `.agent/review/` is denied as it is for `**/.agent/main-plan/`.
+The main session stays unjudged (FR-113), so the `/do` orchestrator, the sole writer of the findings artifact `.agent/review/findings-<step-id>-<gate>.md`, writes and removes it (spec-orchestration-dispatch.md, Change Log 2026-12-13, Requirement 19).
+The directory re-enters the orchestrator context after a compaction, the same context class as `.agent/main-plan/`, so it takes the same subagent denial (`DECISIONS.md:645-647`).
+A reviewer or fix agent returns its report in its final message and writes nothing under `.agent/review/`, so the added denial changes no valid workflow (`DECISIONS.md:645-647`).
+Scope: the glob matches the folder `.agent/review/` at any root, as `**/.agent/main-plan/**` does, and not the `.agent/pr-review/` folder of the PR-file flow or a file named `.agent/review.md`.
+
+##### Scenario: Subagent Write
+
+- **GIVEN** a subagent call with an `agent_id`, from any plugin or a built-in agent, writes `<project>/.agent/review/findings-s3-security.md`
+- **WHEN** the hook evaluates it
+- **THEN** the hook SHALL deny it
+
+##### Scenario: Reason names the rule
+
+- **GIVEN** `assist-plugin:qa` writes `<project>/.agent/review/findings-s3-security.md`
+- **WHEN** the hook denies it
+- **THEN** the reason SHALL contain `no subagent writes **/.agent/review/**`
+
+##### Scenario: Subagent shell write
+
+- **GIVEN** a subagent with an `agent_id` runs `echo x > .agent/review/findings-s3-security.md`, `sed -i 's/a/b/' .agent/review/findings-s3-security.md`, `rm .agent/review/findings-s3-security.md`, or `cp /tmp/x .agent/review/`
+- **WHEN** the Bash registration evaluates each command
+- **THEN** the hook SHALL deny each
+
+##### Scenario: Subagent shell read
+
+- **GIVEN** a subagent runs `cat .agent/review/findings-s3-security.md`
+- **WHEN** the Bash registration evaluates it
+- **THEN** the hook SHALL allow it
+
+##### Scenario: Orchestrator write
+
+- **GIVEN** the main session (no `agent_type`, no `agent_id`) writes `<project>/.agent/review/findings-s3-security.md` while `/do` records a gate's findings
+- **WHEN** the hook evaluates it
+- **THEN** the hook SHALL allow it with no output (FR-113)
+
+##### Scenario: Spelling variant
+
+- **GIVEN** a subagent writes `<project>/.agent/Review/findings-s3-security.md`
+- **WHEN** the hook evaluates it
+- **THEN** the hook SHALL deny it, folded the same way as `**/.agent/main-plan/**`
+
+##### Scenario: Similar names
+
+- **GIVEN** `assist-plugin:developer` writes `<project>/.agent/review.md` and `<project>/.agent/pr-review/pr-12.diff`
+- **WHEN** the hook evaluates each write
+- **THEN** the hook SHALL allow both
+
+##### Scenario: Guard list drift for the findings-artifact glob
+
+- **GIVEN** `hooks/lib/fsa-paths.js` names `**/.agent/review/**` and the Write guard lists markdown does not
+- **WHEN** `node plugins/assist-plugin/scripts/check-fsa-tables.js --check` runs
+- **THEN** it SHALL exit 1
+
+### MODIFIED Requirements
+
+#### Requirement: Task-planner write scope in docs/task-plans/
+
+**Was:** (Change Log 2026-10-16) The hook judges `task-planner` against its task-plan glob for the four write tools; the "Rework of a legacy root-level plan" scenario notes that `task-planner` has no Edit tool (`agents/task-planner.md:7`), so a second write to the root-level file is a Write the hook denies.
+
+**Now:** The hook judges `task-planner` against its task-plan glob (`TASK_PLAN_GLOB`, `docs/task-plans/task-plan-*.md`, unchanged) for the four write tools, Edit included; `task-planner` has the Edit tool (FR-319), so an Edit of a file directly under `docs/task-plans/` matching `task-plan-*.md` relative to the session root is allowed and an Edit of any other path, the legacy root-level file included, is denied with reason C-plan-scope or C-plan-outside.
+
+**Reason:** FR-319 gives `task-planner` the Edit tool for hunk fixes on the task plan (spec-orchestration-agents.md, Change Log 2026-12-13); the hook already judges Edit among the four write tools, so the task-planner path check (steps T1 to T3 of the flow) applies to Edit with no glob change.
+
+**Requirement refs:** FR-110, FR-186, FR-319, UR-019, UR-037 | **Status:** PLANNED | **Source:** `docs/requirements/FR-NFR-assist-plugin.md:5571-5602` (FR-319); `hooks/lib/fsa-paths.js` (`TASK_PLAN_GLOB`, unchanged); `agents/task-planner.md` frontmatter
+
+The "New location", "Root-level task plan", "Nested folder", "Other names in the folder", "Subdirectory session", and the other scenarios in the body hold for Edit as for Write.
+
+##### Scenario: Edit on its own task plan
+
+- **GIVEN** a session whose `cwd` is `<repo>` and `task-planner` edits `<repo>/docs/task-plans/task-plan-auth-20261213-1000.md`
+- **WHEN** the hook evaluates the Edit
+- **THEN** the hook SHALL allow it
+
+##### Scenario: Edit outside the task-plan glob
+
+- **GIVEN** `task-planner` edits `specs/spec-auth.md` or `docs/task-plan-auth.md`
+- **WHEN** the hook evaluates each Edit
+- **THEN** the hook SHALL deny each
+
+##### Scenario: Edit of a legacy root-level plan
+
+- **GIVEN** a session whose `cwd` is `<repo>` and `task-planner` edits `<repo>/task-plan-shop-20261001-0900.md`
+- **WHEN** the hook evaluates the Edit
+- **THEN** the hook SHALL deny it with reason C-plan-scope, so a rework writes a new file under `docs/task-plans/` instead
+
+##### Scenario: Glob unchanged
+
+- **GIVEN** the Write scope table in `agents/task-planner.md` and `TASK_PLAN_GLOB` in `hooks/lib/fsa-paths.js`
+- **WHEN** `node plugins/assist-plugin/scripts/check-fsa-tables.js --check` runs
+- **THEN** it SHALL exit 0 and the glob SHALL read `docs/task-plans/task-plan-*.md`
+
+### REMOVED Requirements
+
+None.
+
+### Traceability added
+
+| Requirement | Spec section | Verified by |
+|---|---|---|
+| FR-328 | Change Log 2026-12-13: Requirement: decisions/** is orchestrator-only | Subagent Write and shell-write denied; shell read and orchestrator write allowed; spelling variant denied; `src/decisions/` not denied by this rule; guard-list drift exits 1 |
+| FR-317 | Change Log 2026-12-13: Requirement: .agent/review/** is orchestrator-only | Subagent Write and shell write denied; reason names the rule; shell read and orchestrator write allowed; spelling variant denied; `.agent/review.md` and `.agent/pr-review/` not denied; guard-list drift exits 1 |
+| FR-319 | Change Log 2026-12-13: MODIFIED Requirement: Task-planner write scope in docs/task-plans/ | Edit on the task plan allowed; Edit outside the glob and of a legacy root-level plan denied; `check-fsa-tables.js --check` exits 0 with the glob unchanged |

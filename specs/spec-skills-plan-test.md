@@ -7,9 +7,9 @@
 | **Feature** | Task planning and black-box test skills: `/task-plan`, `/create-test` |
 | **Parent feature** | spec-skills.md |
 | **Sub-features** | None |
-| **Requirement refs** | BR-006, BR-010, BR-012, BR-013, UR-019, UR-037, UR-038, FR-157, FR-158, FR-159, FR-160, FR-184, FR-185, NFR-010, NFR-013 |
+| **Requirement refs** | BR-006, BR-010, BR-012, BR-013, UR-019, UR-037, UR-038, FR-157, FR-158, FR-159, FR-160, FR-184, FR-185, FR-319, FR-323, FR-324, FR-325, NFR-010, NFR-013, NFR-045 |
 | **Feature type** | Tooling |
-| **Status** | Approved |
+| **Status** | Review |
 
 Status values: Draft, Review, Approved, Implemented.
 
@@ -469,3 +469,101 @@ None. The two 4803a0d scenarios of "Task-plan file output" leave inside the MODI
 ### Direct edits in this pass (no behavior change)
 
 Status set to `Review`; baseline moved to 1.11.1; FR-184 and FR-185 marked Built with their 1.11.1 sources; the Description, Triggered by, Required data, Output, Error handling, and Dependencies rows rewritten from "after FR-184 (PLANNED)" to the built state; the `create-test` grant marked as an accepted NFR-013 exception; line cites refreshed (`skills/task-plan/SKILL.md:61-76` to `:63-76`, `:132-138` to `:136-142`, `:126-130` to `:126-134`; FR-NFR cites to the lines of the final version 1.1). On 2026-10-17 the FR-NFR cites were checked against the current file: FR-157, FR-184, and FR-185 sit 15 lines lower (`:3465-3479`, `:3961-3990`, `:3992-4011`); NFR-013, after the rewritten FR-195 of FR-NFR version 1.2, sits at `:4347` with the "Scoped grant" scenario at `:4357-4360`.
+
+## Change Log: 2026-12-13
+
+**Source:** `docs/requirements/FR-NFR-assist-plugin.md` version 1.9 (2026-12-13, section C.15): FR-325 (`:5777`), FR-319 (`:5571`), FR-324 (`:5744`), FR-323 (`:5712`), and NFR-045 (`:6179`), PLANNED and settled by the user (`DECISIONS.md:640-643`).
+This spec received a delta, so its Status moves from `Approved` to `Review` (delta rule 6, no same-turn approval).
+FR-325 names a task-plan delta but the existing skill has no `delta` subcommand for task plans, so this entry defines the form of a task-plan delta (FR-319 allows the Edit hunks).
+The requirements-document and spec side of the design-reference, revision-history, and one-item-per-line rules is in spec-skills-requirements-specs.md (Change Log 2026-12-13); this entry covers the task-plan side.
+
+### Direct edits in this pass (no behavior change)
+
+- Status: Approved -> Review. Requirement refs gain FR-319, FR-323, FR-324, FR-325, and NFR-045.
+
+### Body text this entry supersedes (applied at the next fold)
+
+- Requirement: Task-plan output folder, the Rework trigger and scenarios: a rework of a task plan already in `docs/task-plans/` changes the file with Edit hunks and does not overwrite the whole file (FR-319); a rework of a legacy root-level plan still writes a new file.
+- Requirement: Ordered coding steps with sources: a step that implements a capability with a design reference links to `specs/design-<capability>.md` and does not restate the algorithm (FR-324).
+
+### ADDED Requirements
+
+#### Requirement: Task-plan delta form
+
+The `task-plan` skill and the `task-planner` agent SHALL, on a task-plan delta, change the named task-plan file with Edit hunks limited to the steps the affected capability's spec delta requires, SHALL leave every step that no change touches byte-identical, and SHALL write no second file.
+
+**Requirement refs:** FR-325, FR-319, FR-157, UR-037 | **Status:** PLANNED | **Source:** `docs/requirements/FR-NFR-assist-plugin.md:5777-5811` (FR-325, the task-plan delta); `:5571-5602` (FR-319, the Edit hunks); the `/do` dispatch is in spec-orchestration-dispatch.md (Change Log 2026-12-13, Requirement 21)
+
+A task-plan delta is a task plan limited to the affected capability: the agent edits the named `docs/task-plans/task-plan-*.md` file with Edit hunks (FR-319), touching only the steps the capability's spec delta requires, and leaves every other step byte-identical.
+It is the reduced-chain counterpart of the spec delta of the `spec-from-requirements` skill (spec-skills-requirements-specs.md); the existing skills had a delta for specs only, so this requirement defines the task-plan delta form.
+Under `/do` the code-review-delta path dispatches this delta behind its own plan approval (spec-orchestration-dispatch.md, Requirement 21; spec-orchestration-spec-first.md, Requirement 18); the snapshot and hunk-rejection rule of spec-orchestration-dispatch.md (Requirement 20) judges the written hunks.
+The write bar still limits the Edit to `docs/task-plans/task-plan-*.md` under the session root (spec-hooks-fsa-write-bar.md, Change Log 2026-12-13).
+
+##### Scenario: Delta edits only the affected steps
+
+- **GIVEN** a task-plan delta for a capability whose spec delta changes two steps
+- **WHEN** the agent applies it
+- **THEN** the agent SHALL edit only those two steps with Edit hunks and SHALL leave every other step byte-identical
+
+##### Scenario: Delta writes no second file
+
+- **GIVEN** a task-plan delta that names a plan already in `docs/task-plans/`
+- **WHEN** the agent applies it
+- **THEN** the agent SHALL change that file and SHALL NOT create a second task-plan file
+
+##### Scenario: Delta edit outside the glob denied
+
+- **GIVEN** a task-plan delta whose agent edits a path outside `docs/task-plans/task-plan-*.md`
+- **WHEN** the write bar evaluates it
+- **THEN** the hook SHALL deny it (spec-hooks-fsa-write-bar.md)
+
+#### Requirement: Task plan links to the design reference
+
+The `/task-plan` skill SHALL have a step that implements a capability with a design reference link to `specs/design-<capability>.md` and SHALL NOT restate the algorithm in the task plan.
+
+**Requirement refs:** FR-324, FR-157, UR-037 | **Status:** PLANNED | **Source:** `docs/requirements/FR-NFR-assist-plugin.md:5744-5775` (FR-324); the spec side is in spec-skills-requirements-specs.md (Change Log 2026-12-13)
+
+A step's `**Code references:**` or `**Notes:**` field names `specs/design-<capability>.md` when the capability has a design reference, and the step holds no restated algorithm; the planning gate flags a restated algorithm (spec-orchestration-review-gates.md).
+
+##### Scenario: Step links and does not restate
+
+- **GIVEN** a task-plan step that implements a capability with a design reference
+- **WHEN** the planning gate reviews the plan
+- **THEN** the step SHALL link to `specs/design-<capability>.md` and the gate SHALL report any restated algorithm as a finding
+
+#### Requirement: New and touched task-plan text is one item per line
+
+The `/task-plan` skill SHALL write new and touched text of a task plan one sentence or one table row per line and SHALL leave untouched text as it is.
+
+**Requirement refs:** NFR-045, FR-157, UR-037 | **Status:** PLANNED | **Source:** `docs/requirements/FR-NFR-assist-plugin.md:6179` (NFR-045)
+
+New and touched text means a line a change adds or edits; a multi-sentence line a change does not touch is exempt, and an existing task plan is not rewritten to meet the rule (NFR-045).
+A task plan that carries a Revision history table moves it to the history file under FR-323 the same way a spec does (spec-skills-requirements-specs.md, Change Log 2026-12-13); the task plan's own step structure and the `## Change Log` convention of the spec it implements are not a Revision history table and do not move.
+
+##### Scenario: Added step text on separate lines
+
+- **GIVEN** a task-plan delta that adds two sentences of notes to a step
+- **WHEN** a reviewer reads the added text
+- **THEN** each sentence SHALL sit on its own line
+
+##### Scenario: Untouched step text exempt
+
+- **GIVEN** an existing task plan with multi-sentence lines that a delta does not touch
+- **WHEN** a reviewer applies NFR-045
+- **THEN** the reviewer SHALL NOT flag those lines
+
+### MODIFIED Requirements
+
+None.
+
+### REMOVED Requirements
+
+None.
+
+### Traceability added
+
+| Requirement | Spec section | Verified by |
+|---|---|---|
+| FR-325, FR-319 | Change Log 2026-12-13: Requirement: Task-plan delta form | A delta edits only the affected steps with Edit hunks, leaves others byte-identical, writes no second file, and an edit outside the glob is denied |
+| FR-324 | Change Log 2026-12-13: Requirement: Task plan links to the design reference | A step links to `specs/design-<capability>.md` and the gate flags a restated algorithm |
+| NFR-045 | Change Log 2026-12-13: Requirement: New and touched task-plan text is one item per line | Added step text on separate lines; untouched multi-sentence lines not flagged |

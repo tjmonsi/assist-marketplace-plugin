@@ -870,3 +870,87 @@ This note records the shipped `hooks/lib/sarif.js` converter, read on 2026-11-13
 
 - The converter is pure and never throws. Requirement 16 named only "a finding with no file and line" among the left-out findings; as built `convert()` also leaves out, and lists as not exported with the reason, a finding whose file path is absolute and outside the root or contains a `..` segment, a path over the length cap or holding a NUL, and a finding whose severity is missing or is not one of CRITICAL, HIGH, MEDIUM, or LOW. The orchestrator-side write and the full not-exported list are in spec-orchestration-dispatch.md (Change Log 2026-11-13 (Tranche 4), Reconciliation to as-built).
 - The level map (CRITICAL and HIGH to `error`, MEDIUM to `warning`, LOW to `note`) is unchanged; `severity`, `confidence`, and `routing` travel in the result's `properties` bag, not in the SARIF `level`, so a reviewer-built level is never trusted.
+
+## Change Log: 2026-12-13
+
+**Source:** `docs/requirements/FR-NFR-assist-plugin.md` version 1.9 (2026-12-13, section C.15): FR-321 (`:5638`), FR-317 (`:5486`), FR-318 (`:5541`), and NFR-044 (`:6178`), all PLANNED and settled by the user (`DECISIONS.md:640-643`).
+This spec received a delta, so its Status stays `Review` (delta rule 6, no same-turn approval).
+The document-budget check's full behaviour, configuration, and token-count method are in spec-document-budget-check.md; this entry wires the advisory check into the planning gate and states that it never blocks.
+The findings artifact's write, naming, and removal are in spec-orchestration-dispatch.md (Change Log 2026-12-13, Requirement 19); this entry states that the artifact feeds the existing fix and re-review loops as the store of a gate's findings and counts no approvals.
+
+### Body text this entry supersedes (applied at the next fold)
+
+- Requirement 1 (Choose the gate by artifact type), the Planning documents row: the Planning Document Review Gate also runs the advisory document-budget check, which flags an over-budget document and routes an over-token document to a split before review, and never blocks.
+- Requirement 2 (State every gate input in the gate prompt), the Prior findings row: the prior findings come from the findings artifact under `.agent/review/` that `/do` maintains for the gate (spec-orchestration-dispatch.md, Requirement 19).
+
+### ADDED Requirements
+
+#### Requirement 17: Run the advisory document-budget check in the planning gate
+
+The `/do` skill SHALL run the advisory document-budget check on each chain document the Planning Document Review Gate reviews, the check SHALL report its flags without blocking the write, failing the step, or ending the gate, and `/do` SHALL have a document the token budget flags split before it dispatches review for that document. (FR-321; `DECISIONS.md:640-643`, decision 4)
+
+**Requirement refs:** FR-321, FR-054, FR-060, NFR-045 | **Status:** PLANNED | **Source:** `docs/requirements/FR-NFR-assist-plugin.md:5638-5681` (FR-321); spec-document-budget-check.md
+
+The check reports a line flag (informational), a per-line character flag (advisory), and a token flag (which routes the document to a split before review); none of the three blocks the write or fails the step (FR-321).
+The check runs beside the reviewer lanes of the planning gate and changes no gate verdict and no step Status (spec-document-budget-check.md, Requirement: Document-budget check runs inside the planning gate and never blocks).
+The two-approval rule of Requirement 4 (FR-055, NFR-044) is unchanged by the check.
+
+##### Scenario: Over the token budget
+
+- **GIVEN** a chain document over its token budget at the planning gate
+- **WHEN** the gate runs the document-budget check
+- **THEN** the check SHALL flag it and `/do` SHALL have it split before it dispatches review for it, and the gate SHALL block nothing
+
+##### Scenario: Over the line budget only
+
+- **GIVEN** a chain document over its line budget and inside its token budget
+- **WHEN** the gate runs the check
+- **THEN** the check SHALL report the line count as informational and `/do` SHALL NOT require a split
+
+##### Scenario: Config unreadable
+
+- **GIVEN** the document-budget configuration file is missing or malformed
+- **WHEN** the gate runs the check
+- **THEN** the check SHALL report that it could not read the budgets and SHALL NOT block the gate
+
+#### Requirement 18: The findings artifact feeds the loops and counts no approvals
+
+The findings artifact under `.agent/review/` SHALL feed the gate's fix and re-review loops (Requirements 4, 6, and 7) as the store of the gate's findings, SHALL NOT count approvals, and the gate SHALL keep counting consecutive `approved` verdicts as Requirement 4 states. (FR-317, FR-318, NFR-044; `DECISIONS.md:640-643`, decision 6)
+
+**Requirement refs:** FR-317, FR-318, FR-055, FR-056, NFR-044 | **Status:** PLANNED | **Source:** `docs/requirements/FR-NFR-assist-plugin.md:5541-5569` (FR-318); `:6178` (NFR-044); spec-orchestration-dispatch.md (Change Log 2026-12-13, Requirement 19)
+
+The artifact is the gate's store of merged findings and reviewer reports; a fix pass reads it through the fix prompt and a re-review reads it through the re-review prompt, both naming it by path inside the `untrusted-file` wrapper (spec-orchestration-dispatch.md, Requirement 19).
+The artifact is not a new counter: the gate ends approved only after two consecutive `approved` verdicts, as Requirement 4 states, and the user's proposal to relax that rule is rejected (NFR-044; `docs/requirements/FR-NFR-assist-plugin.md:6184`).
+
+##### Scenario: Later fix pass reads the earlier findings
+
+- **GIVEN** a code gate that has run one re-review
+- **WHEN** `/do` builds the second fix prompt
+- **THEN** the prompt SHALL name the findings artifact that holds the merged findings of both passes
+
+##### Scenario: Artifact is not an approval counter
+
+- **GIVEN** the artifact records one `approved` reviewer report for a gate
+- **WHEN** the gate counts
+- **THEN** the gate SHALL count one `approved` verdict and SHALL end approved only after a second consecutive `approved` verdict (Requirement 4)
+
+##### Scenario: LOW-only fix keeps the two-approval rule
+
+- **GIVEN** a gate whose last `returned` pass held only LOW findings and a fix pass that resolves them
+- **WHEN** the re-review returns `approved`
+- **THEN** the gate SHALL count one `approved` verdict and SHALL require a second consecutive `approved` verdict
+
+### MODIFIED Requirements
+
+None.
+
+### REMOVED Requirements
+
+None.
+
+### Traceability added
+
+| Requirement | Spec section | Verified by |
+|---|---|---|
+| FR-321 | Change Log 2026-12-13: Requirement 17 | Planning-gate fixtures over the token budget (split, no block), over the line budget only (no split), and with an unreadable config (no block) |
+| FR-317, FR-318, NFR-044 | Change Log 2026-12-13: Requirement 18 | A second fix prompt names the artifact of both passes; one `approved` report does not end the gate; a LOW-only fix still needs a second consecutive `approved` |

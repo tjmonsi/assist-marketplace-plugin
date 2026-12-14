@@ -1,0 +1,7 @@
+{
+  "documents": {
+    "spec": { "lineBudget": 400, "tokenBudget": 8000, "perLineCharBudget": 400 },
+    "design": { "lineBudget": 600, "tokenBudget": 12000, "perLineCharBudget": 400 },
+    "task-plan": { "lineBudget": 300, "tokenBudget": 6000, "perLineCharBudget": 400 }
+  }
+}

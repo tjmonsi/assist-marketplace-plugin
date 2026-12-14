@@ -54,6 +54,9 @@
 //     that goal-guard and code-scan fail closed (NFR-028) only in blocking mode, after a user-run promotion, and are
 //     advisory and fail open by default.
 //   - Open-gap row 4 of the checklist reads "Closed (was Medium)".
+// Change Log 2026-12-13 of specs/spec-hooks-fsa-write-bar.md (FR-317, FR-328):
+//   - "## Write guard lists" holds ten Protected globs, the second and third being `**/.agent/review/**` and
+//     `decisions/**`, right after `**/.agent/main-plan/**`.
 //
 // Traceability format: [Ax | Scenario title | spec section | FR/NFR ids]. Ax is the acceptance row
 // of the task plan docs/task-plans/task-plan-post-1-12-0-followups-20261022-143806.md. The specs
@@ -321,8 +324,8 @@ test("Hook Fail-Open Rule auto-disable line keeps its start and treats an ask on
   assertHas(line, "`/assist-plugin:health` shows the state", "rule line");
 });
 
-test("assist-plugin-rule.md '## Write guard lists' keeps four tables; Protected globs hold the plan files, the two confirmation-store files, the governance audit log, the project settings file, the governance profile, the session purpose record, and the rule-mode store", () => {
-  // [A6 | (## Write guard lists) | spec-hooks-platform.md Planned conformance | FR-088, FR-186; Tranche 1 | FR-242, FR-245: the store directory .agent/governance/confirmations/ holds confirmations.jsonl (denied to every caller) and pending.jsonl (denied to every subagent); Tranche 2 | FR-224, FR-245: **/.agent/logs/governance/** is the audit log; Tranche 3 | FR-245, FR-231, FR-247: **/.claude/settings.json, **/.agent/governance/profile.json, and **/.agent/governance/session-purpose.json; Tranche 4 | FR-245, FR-238: **/.agent/governance/rule-modes.json is the rule-mode store]
+test("assist-plugin-rule.md '## Write guard lists' keeps four tables; Protected globs hold the plan files, the findings directory, the decisions directory, the two confirmation-store files, the governance audit log, the project settings file, the governance profile, the session purpose record, and the rule-mode store", () => {
+  // [A6 | (## Write guard lists) | spec-hooks-platform.md Planned conformance | FR-088, FR-186; Tranche 1 | FR-242, FR-245: the store directory .agent/governance/confirmations/ holds confirmations.jsonl (denied to every caller) and pending.jsonl (denied to every subagent); Tranche 2 | FR-224, FR-245: **/.agent/logs/governance/** is the audit log; Tranche 3 | FR-245, FR-231, FR-247: **/.claude/settings.json, **/.agent/governance/profile.json, and **/.agent/governance/session-purpose.json; Tranche 4 | FR-245, FR-238: **/.agent/governance/rule-modes.json is the rule-mode store; Change Log 2026-12-13 | FR-317, FR-328: **/.agent/review/** and decisions/** follow the main-plan glob, in that order]
   const guard = joined(section(RULE, "## Write guard lists"));
   assert.ok(guard.length > 0, "## Write guard lists is missing");
   const firstColumn = (heading) => section(guard, heading)
@@ -331,6 +334,8 @@ test("assist-plugin-rule.md '## Write guard lists' keeps four tables; Protected 
     .map((l) => splitRow(l)[0]);
   assert.deepStrictEqual(firstColumn("### Protected globs"), [
     "`**/.agent/main-plan/**`",
+    "`**/.agent/review/**`",
+    "`decisions/**`",
     "`**/.agent/governance/confirmations/confirmations.jsonl`",
     "`**/.agent/governance/confirmations/pending.jsonl`",
     "`**/.agent/logs/governance/**`",

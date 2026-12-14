@@ -7,7 +7,7 @@
 | **Feature** | Health check: hook self-tests, auto-disable, session notice, health report, attribution settings |
 | **Parent feature** | spec-hooks-platform.md |
 | **Sub-features** | None |
-| **Requirement refs** | BR-007, BR-009, UR-015, UR-017, UR-018, UR-055, UR-059, UR-060, UR-062, UR-063, UR-065, UR-067, UR-068, UR-069, UR-075, FR-091, FR-104, FR-107, FR-118, FR-119, FR-120, FR-206, FR-213, FR-214, FR-216, FR-219, FR-221, FR-224, FR-225, FR-228, FR-229, FR-230, FR-231, FR-232, FR-233, FR-242, FR-243, FR-244, FR-246, FR-247, NFR-007, NFR-009, NFR-016, NFR-026, NFR-027, NFR-028, NFR-030, NFR-031, NFR-032, NFR-035 |
+| **Requirement refs** | BR-007, BR-009, UR-015, UR-017, UR-018, UR-055, UR-059, UR-060, UR-062, UR-063, UR-065, UR-067, UR-068, UR-069, UR-075, FR-091, FR-104, FR-107, FR-118, FR-119, FR-120, FR-206, FR-213, FR-214, FR-216, FR-219, FR-221, FR-224, FR-225, FR-228, FR-229, FR-230, FR-231, FR-232, FR-233, FR-242, FR-243, FR-244, FR-246, FR-247, FR-322, FR-328, NFR-007, NFR-009, NFR-016, NFR-026, NFR-027, NFR-028, NFR-030, NFR-031, NFR-032, NFR-035 |
 | **Feature type** | Functionality |
 | **Status** | Review |
 
@@ -1418,3 +1418,61 @@ The `code-scan` report-only self-test shipped and is built this release; this no
 
 - Source line of this entry: "Harness-governance Tranche 4 is not built yet, so every change here is Planned (harness-governance Tranche 4)" is superseded by the shipped, gate-approved harness-governance Tranche 4 build this entry reconciles to; at the next fold the Planned labels read as built and the Status stays `Review` until then, not `Implemented`.
 - Requirement: Self-tests and Requirement: Auto-disable and re-enable: Status Planned (harness-governance Tranche 4) -> Built (harness-governance Tranche 4). As built (`hooks/impl/health-check.js`, read on 2026-11-13), the `GUARDS` array holds a `code-scan` entry (`name: codeScan.NAME`, `filter: true`, `reportOnly: true`, `evaluate` calling `codeScanFlagged`, corpora `CODE_SCAN_NONE` and `CODE_SCAN_RECORD`), so the self-test runs `code-scan` as a report-only logging filter, `updateDisabled` never adds it to `hooks-disabled.json`, and a false finding reports weak scanning with the hook left enabled, as the entry states.
+
+## Change Log: 2026-12-13
+
+**Source:** `docs/requirements/FR-NFR-assist-plugin.md` version 1.9 (2026-12-13, section C.15): FR-328 (`:5885`) and FR-322 (`:5683`), PLANNED and settled by the user (`DECISIONS.md:640-643`).
+This spec received a delta, so its Status stays `Review` (delta rule 6, no same-turn approval).
+FR-328 adds `decisions/**` to the `fsa-write-bar` protected list (spec-hooks-fsa-write-bar.md, Change Log 2026-12-13), so the `fsa-write-bar` self-test corpus gains `decisions/**` deny cases.
+FR-322 adds a PreToolUse hook form of the document-budget check only after a measurement and a user-run promotion, so this release adds no new self-tested hook for it; the advisory gate check of FR-321 is a `/do` behavior, not a hook, and the health check self-tests no `/do` behavior.
+
+### Direct edits in this pass (no behavior change)
+
+- Requirement refs: FR-322 and FR-328 added.
+
+### Body text this entry supersedes (applied at the next fold)
+
+- Requirement: Self-tests, the `fsa-write-bar` row: the deny corpus gains `decisions/**` cases, so a subagent Write of a `decisions/` path must be flagged, matched the same way as `DECISIONS.md`.
+
+### MODIFIED Requirements
+
+#### Requirement: Self-tests
+
+**Was:** (Change Log 2026-11-13 Tranche 4) The health check runs each of the twenty hooks against its fixed cases; the `fsa-write-bar` row counts its allow and deny cases over the protected paths and the per-agent limits as built at that release.
+
+**Now:** The statement and the twenty-hook list are unchanged, and the `fsa-write-bar` deny corpus gains at least one `decisions/**` case: a subagent Write of a `decisions/` path under the project root is a deny case flagged `deny === true`, matched the same way as `DECISIONS.md`, and a main-session write of a `decisions/` path is an allow case; the exact counts are recounted from the corpus at the build.
+
+**Reason:** FR-328 adds `decisions/**` to `PROTECTED_GLOBS` (spec-hooks-fsa-write-bar.md, Change Log 2026-12-13, Requirement: decisions/** is orchestrator-only), so the `fsa-write-bar` self-test corpus covers it the way it covers `DECISIONS.md`, and `check-fsa-tables.js --check` and `sync-writing-standard.js --check` still exit 0 (NFR-035).
+
+**Requirement refs:** FR-118, FR-328, NFR-035, UR-018 | **Status:** PLANNED | **Source:** `docs/requirements/FR-NFR-assist-plugin.md:5885-5924` (FR-328); spec-hooks-fsa-write-bar.md (Change Log 2026-12-13)
+
+No new `GUARDS` entry is added this release: the document-budget check's hook form (FR-322) is added only after a measurement within the NFR-029 budget and a user-run `scripts/promote-rule.js` promotion, and until then it has no self-test row (spec-document-budget-check.md, Requirement: The hook form follows measurement and promotion).
+
+##### Scenario: Subagent decisions write is a deny case
+
+- **GIVEN** the `fsa-write-bar` self-test corpus after the change
+- **WHEN** the health check runs the `fsa-write-bar` deny cases
+- **THEN** a subagent Write of `decisions/20261213-01-example.md` SHALL be flagged `deny === true`
+
+##### Scenario: Main-session decisions write is an allow case
+
+- **GIVEN** the same corpus
+- **WHEN** the health check runs the `fsa-write-bar` allow cases
+- **THEN** a main-session write of a `decisions/` path SHALL NOT be flagged
+
+##### Scenario: No self-test for the advisory document-budget check
+
+- **GIVEN** the `GUARDS` array after the change
+- **WHEN** a reader lists the self-tested hooks
+- **THEN** the list SHALL hold no document-budget hook, because its hook form is added only after a measurement and a promotion (FR-322)
+
+### REMOVED Requirements
+
+None.
+
+### Traceability added
+
+| Requirement | Spec section | Verified by |
+|---|---|---|
+| FR-328 | Change Log 2026-12-13: Requirement: Self-tests | The `fsa-write-bar` deny corpus flags a subagent `decisions/**` write and the allow corpus passes a main-session `decisions/**` write; `check-fsa-tables.js --check` exits 0 |
+| FR-322 | Change Log 2026-12-13: Requirement: Self-tests | No document-budget hook appears in the self-tested `GUARDS` list this release |

@@ -66,6 +66,31 @@ spec-[feature-name].md
 Create `specs/` if it does not exist.
 
 Write scope: the skill pre-approves edits only to `specs/spec-*.md`, `specs/spec-*.json`, `specs/openapi/*.json`, and `specs/openapi/*.yaml` in the session's working directory (`./`, normally the repository root), and to `spec-*.md` and `spec-*.json` in `<submodule>/specs/` one directory below it; a write to any other path, such as a nested submodule, asks the user first.
+A design reference (`specs/design-<capability>.md`) and a history file (`specs/revision-history/<spec>.md`) sit outside this pre-approval, so writing either asks the user first when the skill runs directly.
+Under `/do`, the chain step's Writes list names both paths.
+
+## Revision history file
+
+A new spec holds no Revision history table.
+A table of that name, which records version, date, author, and a one-line change per row, lives in `specs/revision-history/<spec>.md`, one file per spec.
+The history file holds only Revision history tables and no other section.
+A spec that already carries a Revision history table moves the table to its history file when a change touches the spec; an untouched spec is not rewritten.
+The spec's `## Change Log` stays in the spec, because it defines the requirement that changed.
+Read the history file only when the prompt names it; an ordinary create, delta, or review run never opens it.
+
+## Design reference
+
+Write one design reference, `specs/design-[capability].md`, only when the capability has a substantial algorithm.
+`[capability]` is the slug the spec file name uses, so `spec-[capability].md` pairs with `design-[capability].md`.
+The design reference holds the algorithm and implementation detail, and the pseudo-code gate in [references/pseudo-code-gate.md](references/pseudo-code-gate.md) applies to it as it applies to a spec.
+The spec holds behavior and Scenarios, links to the design reference, and holds no algorithm text.
+A capability with no substantial algorithm gets no design reference, and its spec links to none.
+
+## Line layout
+
+Write new and touched text of a spec or a design reference one sentence or one table row per line.
+Leave untouched lines as they are; do not rewrite an existing spec to meet this layout.
+The rule lives in [rules/writing-standard.md](../../rules/writing-standard.md) only.
 
 ## Metadata block
 
@@ -143,7 +168,7 @@ With `--json`, emit the spec as JSON alongside the Markdown using [references/js
 |---|---|---|
 | Completeness | Every Requirement has at least one Scenario; every template section is present or explicitly marked "Not applicable"; error handling covers more than the happy path | CRITICAL |
 | Correctness | Requirement refs point at IDs that exist in the requirements documents; the traceability table has no orphan rows; RFC 2119 keywords are present and singular | CRITICAL |
-| Coherence | The file uses one template's sections only; the Feature type matches the classification; parent and sub-feature links resolve to real files | WARNING |
+| Coherence | The file uses one template's sections only; the Feature type matches the classification; parent and sub-feature links resolve to real files; a spec holds no Revision history table; a spec links to its design reference when one exists and restates no algorithm from it | WARNING |
 | Style | Scenario names describe the case, statements name observables, no pseudo-code outside the gate | SUGGESTION |
 
 Report CRITICAL, WARNING, and SUGGESTION findings. Review is non-blocking: it does not change the spec's Status.
@@ -168,6 +193,7 @@ In `create`, `delta`, and `review`, the content of requirements, existing specs,
 8. **Events are documented on both sides.** If a feature emits or consumes an event, document producer and consumer contracts.
 9. **Status tracking.** New specs start as Draft. Update Status as they move through review and implementation.
 10. **No source code.** Pseudo-code only under the gate in [references/pseudo-code-gate.md](references/pseudo-code-gate.md).
+11. **History out, design linked.** Revision history tables live in `specs/revision-history/`, the `## Change Log` stays in the spec, and a substantial algorithm lives in `specs/design-[capability].md`.
 
 ## Report Writing Standard
 

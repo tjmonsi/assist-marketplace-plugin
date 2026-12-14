@@ -7,9 +7,9 @@
 | **Feature** | Governance control register: one row per harness-governance control mapped to OWASP Agentic AI Top 10 and NIST AI RMF, with owner, cadence, and status, plus the `check-control-register.js --check` validator |
 | **Parent feature** | spec-hooks-platform.md |
 | **Sub-features** | None |
-| **Requirement refs** | BR-021, UR-070, FR-235, FR-236, FR-240, FR-241, NFR-028, NFR-033, NFR-035 |
+| **Requirement refs** | BR-021, UR-070, FR-235, FR-236, FR-240, FR-241, FR-317, FR-321, FR-322, FR-327, FR-328, NFR-028, NFR-033, NFR-035, NFR-043, NFR-047 |
 | **Feature type** | General (Policy and Tooling) |
-| **Status** | Draft |
+| **Status** | Review |
 
 Status values: Draft, Review, Approved, Implemented.
 
@@ -376,3 +376,76 @@ Not applicable: a leaf feature of spec-hooks-platform.md.
 | NFR-033 | Requirement: Per-regulation status is fixed; Requirement: Check script regulation-citation validation; Requirement: FERPA disclosure control to-verify passes with a notice | FR-230 carries no 99.32 citation, FR-232 cites 164.312(b) as one safeguard with no full-compliance claim, FR-246 reads "to verify" and passes with a notice; the ASI mapping is labeled directional (`tests/scripts/check-control-register.test.js`, `tests/docs/contracts-docs-governance.test.js`, task plan Step 41) |
 | NFR-035 | Requirement: Check script CLI contract and exit codes | The script exits 0, 1, or 2 on the model-script contract and reports through a standing check in `CLAUDE.md` (`tests/scripts/check-control-register.test.js`) |
 | UR-070 | Requirement: Control-ID row set and inclusion rule; Requirement: Owner roles and escalation | The security lead sees each control mapped to an ASI item and a NIST function with an owner and a cadence |
+
+## Change Log: 2026-12-13
+
+**Source:** `docs/requirements/FR-NFR-assist-plugin.md` version 1.9 (2026-12-13, section C.15): FR-317 (`:5486`), FR-321 (`:5638`), FR-322 (`:5683`), FR-327 (`:5842`), FR-328 (`:5885`), NFR-043 (`:6177`), and NFR-047 (`:6181`), PLANNED and settled by the user (`DECISIONS.md:640-643`).
+This spec received a delta, so its Status moves from `Draft` to `Review` (delta rule 6, no same-turn approval).
+This entry adds control rows for the C.15 review-chain hygiene controls that are governance mechanisms the plugin runs: the review findings artifact (FR-317), the advisory document-budget gate and its later hook (FR-321, FR-322), the DECISIONS.md per-decision layout (FR-327), and the `decisions/**` write bar (FR-328).
+
+### Scope point flagged for the user
+
+The register's inclusion rule and row-id scheme are tied to the harness-governance range FR-214 to FR-247 (Requirement: Control-ID row set and inclusion rule; `docs/requirements/FR-NFR-assist-plugin.md:5480` notes the C.15 IDs continue the harness-governance numbering but belong to the assist-plugin behavior of Areas A and B).
+Whether these assist-plugin C.15 controls belong in this harness-governance control register or in a separate assist-plugin control register is a scope decision this spec step cannot settle; the rows below are proposed on the assumption that one register covers both, and the user settles the register scope.
+The ASI mappings below are directional (NFR-033), as every ASI mapping in this register is.
+
+### Direct edits in this pass (no behavior change)
+
+- Status: Draft -> Review. Requirement refs gain FR-317, FR-321, FR-322, FR-327, FR-328, NFR-043, and NFR-047.
+
+### Body text this entry supersedes (applied at the next fold)
+
+- Requirement: Control-ID row set and inclusion rule: the inclusion range extends to the C.15 controls FR-317, FR-321, FR-327, and FR-328, each a governance record, gate, layout, or write bar the plugin runs; FR-322 (the document-budget hook form) and NFR-043 (its latency budget) sit on the CTL-321 row, and NFR-047 (the frozen-log invariant) is cited inside the CTL-327 row, so neither is a row of its own; the row count rises by four and the Step 41 tests assert the extended set.
+
+### ADDED Requirements
+
+#### Requirement: C.15 review-chain hygiene control rows
+
+The register SHALL hold one row for each C.15 governance control that is a record, gate, layout, or write bar the plugin runs: CTL-317 (the review findings artifact, FR-317 and FR-318), CTL-321 (the advisory document-budget gate, FR-321, with FR-322 the hook form and NFR-043 its latency budget on the same row), CTL-327 (the DECISIONS.md per-decision layout, FR-327, with NFR-047 cited inside the row), and CTL-328 (the `decisions/**` write bar, FR-328).
+
+**Requirement refs:** FR-235, FR-236, FR-317, FR-321, FR-322, FR-327, FR-328, NFR-043, NFR-047, UR-070 | **Status:** PLANNED | **Source:** `docs/requirements/FR-NFR-assist-plugin.md:5486-5924` (FR-317 to FR-328), `:6177` (NFR-043), `:6181` (NFR-047)
+
+FR-318 (the fix and re-review prompt rule) is a mechanism of the findings artifact and sits on the CTL-317 row, not a row of its own, the way FR-240 and FR-241 sit on CTL-239.
+FR-319 (task-planner Edit), FR-320 (snapshot and hunk rejection), FR-323 (revision-history move), FR-324 (design reference), FR-325 (code-review-delta chain), FR-326 (terminal-block validation), NFR-044, NFR-045, and NFR-046 are agent-tool, review-process, and writing rules rather than a runtime guard, record, or write bar, so each is cited inside the control it serves rather than given a row, consistent with the inclusion rule.
+The directional ASI mapping, the fixed NIST function, the owner, the cadence, and the status for the four new rows are the table below.
+
+| id | Requirement IDs | OWASP Agentic (ASI, directional) | NIST AI RMF | Owner role | Review cadence and escalation | Status |
+|---|---|---|---|---|---|---|
+| CTL-317 | FR-317, FR-318 | ASI06:2026 Memory & Context Poisoning | MEASURE | security lead | Quarterly (estimate); escalation: owner, then security lead | Active (git-ignored findings artifact; only `/do` writes it; removed at the chain terminal) |
+| CTL-321 | FR-321, FR-322 | ASI08:2026 Cascading Failures | MANAGE | plugin maintainer | Quarterly (estimate); escalation: owner, then security lead | Active, advisory (never blocks; the hook form of FR-322 is added only after a measurement within NFR-043 and a user-run promotion; fails closed in blocking mode per NFR-028, fails open in advisory mode) |
+| CTL-327 | FR-327 | ASI06:2026 Memory & Context Poisoning | GOVERN | compliance officer | Quarterly (estimate); escalation: owner, then security lead | Active (frozen legacy log byte-identical per NFR-047; new decisions as `decisions/<ID>.md`; generated index) |
+| CTL-328 | FR-328 | ASI03:2026 Identity and Privilege Abuse | MANAGE | security lead | Quarterly (estimate); escalation: owner, then security lead | Active (`decisions/**` denied to every subagent, matched like `DECISIONS.md`) |
+
+##### Scenario: The four C.15 rows are present
+
+- **GIVEN** the register renders the extended row set
+- **WHEN** the Step 41 test enumerates the register's row ids
+- **THEN** the register SHALL hold CTL-317, CTL-321, CTL-327, and CTL-328
+
+##### Scenario: FR-322 and NFR-043 are not rows of their own
+
+- **GIVEN** FR-322 fixes the document-budget hook form and NFR-043 fixes its latency budget
+- **WHEN** the Step 41 test reads the CTL-321 row
+- **THEN** the Requirement IDs field SHALL name FR-321 and FR-322, and no CTL-322 or NFR-043 row SHALL exist
+
+##### Scenario: NFR-047 is cited inside the CTL-327 row
+
+- **GIVEN** NFR-047 fixes the frozen-log byte-identical invariant
+- **WHEN** the Step 41 test reads the CTL-327 row
+- **THEN** the row SHALL cite NFR-047 in its status and no NFR-047 row SHALL exist
+
+### MODIFIED Requirements
+
+None. The inclusion rule's range extends to the C.15 controls at the next fold (Body text this entry supersedes); the row set and the Step 41 assertions grow by the four rows above.
+
+### REMOVED Requirements
+
+None.
+
+### Traceability added
+
+| Requirement | Spec section | Verified by |
+|---|---|---|
+| FR-317, FR-321, FR-327, FR-328 | Change Log 2026-12-13: Requirement: C.15 review-chain hygiene control rows | The register holds CTL-317, CTL-321, CTL-327, and CTL-328 with a directional ASI, a NIST function, an owner, a cadence, and a status (`tests/scripts/check-control-register.test.js`) |
+| FR-322, NFR-043 | Change Log 2026-12-13: Requirement: C.15 review-chain hygiene control rows | FR-322 named on the CTL-321 row; no CTL-322 or NFR-043 row |
+| NFR-047 | Change Log 2026-12-13: Requirement: C.15 review-chain hygiene control rows | NFR-047 cited inside the CTL-327 row; no NFR-047 row |

@@ -369,7 +369,13 @@ test("[AC-1 | spec-hooks-audit | NFR-026] an ask decision is logged too, with th
   assert.strictEqual(asks[0].tool, "Bash");
   assert.strictEqual(typeof asks[0].rule_id, "string");
   assert.ok(asks[0].rule_id.length > 0);
-  assertNoContent(fx.rawLog(root), ["gh pr merge", "42"]);
+  // The command text and the PR number stay out of the record. The scan skips the library's `ts` (an ISO clock time) and
+  // `prev` (a hex hash), because either can hold the digits "42" by chance and the result must not depend on the clock.
+  const content = Object.assign({}, asks[0]);
+  delete content.ts;
+  delete content.prev;
+  assertNoContent(JSON.stringify(content), ["gh pr merge", "42"]);
+  assertNoContent(fx.rawLog(root), ["gh pr merge"]);
 });
 
 test("[AC-1 | spec-hooks-audit | NFR-026] an allow decision appends no decision record (only a deny or an ask is logged)", () => {

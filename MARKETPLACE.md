@@ -4,7 +4,7 @@ Token-optimized Claude marketplace for development plugins.
 
 ## Plugins
 
-### assist-plugin v1.15.0
+### assist-plugin v1.16.0
 
 Token-optimized software development plugin with 22 skills (18 user-invocable, 4 internal), 16 expert agents, and governance gates.
 
@@ -47,7 +47,7 @@ assist-marketplace-plugin/
         ├── hooks/ (guards, injection filter, prose hooks, audit and access logging, advisory code-scan, and health check; all fail open except three security-critical guards)
         ├── output-styles/ (terse.md)
         ├── rules/ (governance, writing-standard.md, writing-standard-compact.md)
-        ├── scripts/ (sync-writing-standard.js, check-fsa-tables.js, check-control-register.js, scan-staged-secrets.js, verify-audit-chain.js, export-control-evidence.js, baseline-report.js, promote-rule.js, label-findings.js, release-check.js, check-reviewer-checklists.js, reviewer-precision-report.js)
+        ├── scripts/ (sync-writing-standard.js, check-fsa-tables.js, check-control-register.js, scan-staged-secrets.js, verify-audit-chain.js, export-control-evidence.js, baseline-report.js, promote-rule.js, label-findings.js, release-check.js, check-reviewer-checklists.js, reviewer-precision-report.js, check-document-budget.js, migrate-decisions.js)
         ├── docs/ (comprehensive documentation)
         ├── Claude.md (quick reference)
         ├── NOTICE (attribution)
@@ -73,7 +73,7 @@ git clone https://github.com/tjmonsi/assist-marketplace-plugin.git ~/.claude/plu
 
 ## Versioning
 
-Each plugin follows semantic versioning. Version 1.15.0 is available in `plugins/assist-plugin/`.
+Each plugin follows semantic versioning. Version 1.16.0 is available in `plugins/assist-plugin/`.
 
 Future versions will follow the same pattern: a single `plugins/assist-plugin/` directory with versioning managed through git tags (e.g., `v1.1.0`, `v2.0.0`).
 

@@ -4,6 +4,12 @@ Use this template when producing the combined functional and non-functional requ
 
 Leave `[Author]` for the user to complete. Never hardcode a name.
 
+The document holds no Revision history table.
+Keep the table (Version, Date, Author, Changes) in `docs/requirements/revision-history/<document>.md`, one file per document, holding only that table.
+Read that file only when the prompt names it.
+An existing document that carries the table moves it there when the document is next touched; an untouched document is not rewritten.
+Write new and touched text one sentence or one table row per line, and leave untouched lines as they are.
+
 **Contents**
 
 Contents of this reference file, not part of the template.
@@ -16,7 +22,6 @@ Contents of this reference file, not part of the template.
   - [5. Constraints](#5-constraints)
   - [6. Traceability matrix](#6-traceability-matrix)
   - [7. Glossary](#7-glossary)
-  - [8. Revision history](#8-revision-history)
 
 ---
 
@@ -156,9 +161,3 @@ Orphans (a requirement with no parent) and dead ends (a BR with no derived UR) a
 | Term | Definition |
 |------|-----------|
 | [Term] | [Definition] |
-
-### 8. Revision history
-
-| Version | Date | Author | Changes |
-|---------|------|--------|---------|
-| 1.0 | [date] | [Author] | Initial draft |

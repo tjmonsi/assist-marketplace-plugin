@@ -11,6 +11,8 @@ Specs describe what the system does and how it is designed. They do not contain 
 
 Anything else is out. If neither condition holds, express the logic as numbered algorithmic steps or as Scenarios instead.
 
+The gate applies the same way to a design reference (`specs/design-<capability>.md`): a pseudo-code block in it meets one of the two conditions, carries the marker when agent-suggested, and keeps the linked spec at `Draft` until the user approves it.
+
 ## Marking format
 
 ````markdown

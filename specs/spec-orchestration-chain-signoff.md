@@ -7,9 +7,9 @@
 | **Feature** | `/do` change check, chain artifact validation, and document sign-off |
 | **Parent feature** | spec-orchestration-spec-first.md |
 | **Sub-features** | None |
-| **Requirement refs** | BR-004, BR-006, BR-012, BR-013, UR-005, UR-006, UR-009, UR-019, FR-032, FR-033, FR-034, FR-035, FR-036, FR-037, FR-038, FR-039, FR-040, FR-064, FR-190, FR-192 |
+| **Requirement refs** | BR-004, BR-006, BR-012, BR-013, UR-005, UR-006, UR-009, UR-019, FR-032, FR-033, FR-034, FR-035, FR-036, FR-037, FR-038, FR-039, FR-040, FR-064, FR-190, FR-192, FR-324, FR-325 |
 | **Feature type** | Functionality |
-| **Status** | Approved |
+| **Status** | Review |
 
 Status values: Draft, Review, Approved, Implemented.
 
@@ -621,3 +621,72 @@ Body edits made in place in this pass, none a behavior change on its own: the Ba
 | FR-035, FR-190 | MODIFIED Requirement 8 | Artifact fixtures under `docs/requirements/`, `<repo>/specs/`, and `<repo>/apps/web/specs/` |
 | FR-039, FR-064 (PLANNED) | MODIFIED Requirement 12 | Plan Status after Cancel at DocSignOff; Status written after the Display reply |
 | UR-005 | MODIFIED Requirement 12 | Parent traceability (spec-orchestration.md) |
+
+## Change Log: 2026-12-13
+
+**Source:** `docs/requirements/FR-NFR-assist-plugin.md` version 1.9 (2026-12-13, section C.15): FR-325 (`:5777`), FR-324 (`:5744`), PLANNED and settled by the user (`DECISIONS.md:640-643`).
+This spec received a delta, so its Status moves from `Approved` to `Review` (delta rule 6, no same-turn approval).
+This entry carries the DocSignOff and artifact-validation side of the code-review-delta reduced chain; the Decompose side is in spec-orchestration-spec-first.md (Change Log 2026-12-13) and the dispatch is in spec-orchestration-dispatch.md (Change Log 2026-12-13, Requirement 21).
+
+### Direct edits in this pass (no behavior change)
+
+- Status: Approved -> Review. Requirement refs gain FR-324 and FR-325.
+
+### Body text this entry supersedes (applied at the next fold)
+
+- Requirement 8 (Validate each chain artifact before passing it on): a `design-*.md` file the Spec step writes is accepted when it matches the spec step's Writes under `<root>/specs/` (FR-324; spec-orchestration-spec-first.md, Requirement 19).
+- Requirement 9 (Show the sign-off table): in the code-review-delta reduced chain, DocSignOff shows the spec delta and the task-plan delta, and each delta step is gated behind its own plan approval (Requirement 15).
+
+### ADDED Requirements
+
+#### Requirement 15: Sign off each code-review-delta step on its own approval
+
+The `/do` skill SHALL, in the code-review-delta reduced chain, sign off the spec delta and the task-plan delta of the affected capability each behind its own plan approval, so DocSignOff takes one approval for the spec delta and one approval for the task-plan delta. (FR-325; `DECISIONS.md:640-643`, decision 3)
+
+**Requirement refs:** FR-325, FR-036, FR-037, UR-006, UR-036, UR-037 | **Status:** PLANNED | **Source:** `docs/requirements/FR-NFR-assist-plugin.md:5777-5811` (FR-325); the Decompose side is in spec-orchestration-spec-first.md (Change Log 2026-12-13, Requirement 18) and the dispatch in spec-orchestration-dispatch.md (Change Log 2026-12-13, Requirement 21)
+
+The reduced chain runs only for a code-review finding that changes an already-approved spec (spec-orchestration-spec-first.md, Requirement 18).
+DocSignOff shows each delta document in its own sign-off, and `/do` gates the spec delta step and the task-plan delta step behind separate plan approvals, so a change to one capability's spec and plan is approved without re-approving another capability's documents.
+A requirements step joins the reduced chain only when a SHALL statement changes (spec-orchestration-spec-first.md, Requirement 18); when present it takes its own approval the same way.
+
+##### Scenario: Two delta steps, two approvals
+
+- **GIVEN** a code-review finding that changes an approved spec with no SHALL change
+- **WHEN** DocSignOff runs for the rework
+- **THEN** `/do` SHALL sign off the spec delta on its own approval and the task-plan delta on its own approval, and SHALL NOT fold them into one approval
+
+##### Scenario: Unaffected capability not re-approved
+
+- **GIVEN** a reduced chain for capability A and an approved spec for capability B
+- **WHEN** DocSignOff runs
+- **THEN** `/do` SHALL ask no sign-off for capability B's documents
+
+#### Requirement 16: Accept a design reference as a Spec-step artifact
+
+The `/do` skill SHALL accept a `design-*.md` file the Spec step reports when it matches the spec step's Writes under `<root>/specs/`, so a per-capability design reference passes artifact validation. (FR-324; `DECISIONS.md:640-643`, deferred defaults)
+
+**Requirement refs:** FR-324, FR-035, FR-190, UR-036, UR-037 | **Status:** PLANNED | **Source:** `docs/requirements/FR-NFR-assist-plugin.md:5744-5775` (FR-324); spec-orchestration-spec-first.md (Change Log 2026-12-13, Requirement 19) adds `<root>/specs/design-*.md` to the Spec Writes
+
+Without the Writes entry of spec-orchestration-spec-first.md (Requirement 19), artifact validation (Requirement 8) would reject the design file as outside the Writes.
+The design file is not a spec and is not listed by SpecGate; it is an artifact of the Spec step only.
+
+##### Scenario: Design reference accepted
+
+- **GIVEN** the Spec step reports `<root>/specs/design-orchestration-dispatch.md` and `<root>/specs/spec-orchestration-dispatch.md`
+- **WHEN** `/do` validates the artifacts
+- **THEN** `/do` SHALL accept both, because each matches the spec step's Writes under `<root>/specs/`
+
+### MODIFIED Requirements
+
+None.
+
+### REMOVED Requirements
+
+None.
+
+### Traceability for this change
+
+| Requirement | Spec section | Verified by |
+|---|---|---|
+| FR-325 | Change Log 2026-12-13: Requirement 15 | DocSignOff fixture: a reduced chain signs off the spec delta and the task-plan delta on separate approvals; an unaffected capability is not re-approved |
+| FR-324 | Change Log 2026-12-13: Requirement 16 | Artifact fixture: a reported `design-*.md` under `<root>/specs/` is accepted |

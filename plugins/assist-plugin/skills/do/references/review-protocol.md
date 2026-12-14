@@ -113,6 +113,7 @@ The reviewer's Intake checks the inputs below, and the reviewer cannot learn the
 - The artifact paths.
 - The rework count: 0 the first time, then the number of fix passes so far. An agent that finds no count reads it as 0.
 - The prior findings, when the count is above 0, inside a labelled `<review-findings>` data wrapper with every `<` escaped as `&lt;`.
+- The findings artifact of the gate, when the count is above 0: its path inside the Send data wrapper, with the instruction to re-read it after a context compaction (see dispatch.md, Findings artifact).
 - The lane, and the absolute path of the checklist register, `<base>/../../rules/reviewer-checklists.md`, computed from the `do` skill base directory the way the OWASP for LLM Gate checklist path is. The reviewers cannot learn that path any other way.
 - The reviewed revision: the artifact's current revision, which `/do` computes (see "Reviewed revision" in dispatch.md). The report must name it.
 - The changed-paths list, on a re-review only (rework count above 0): the paths the last fix pass changed. A first review (count 0) carries no list.
@@ -123,7 +124,9 @@ The reviewer's Intake checks the inputs below, and the reviewer cannot learn the
 
 ### Exhausting a gate
 
-Every code, planning, and OWASP for LLM gate has one cap of 10 iterations, and two consecutive LGTMs are the normal pass. Review passes and fix passes count toward the same cap. A gate that reaches the cap without approval ends the loop: `/do` runs no further developer or reviewer round, dispatches no `code-reviewer` pass, and never rewrites the artifact itself. It escalates to the user, presenting the unresolved findings with three choices:
+Every code, planning, and OWASP for LLM gate has one cap of 10 iterations, and two consecutive LGTMs are the normal pass. Review passes and fix passes count toward the same cap. A gate that reaches the cap without approval ends the loop: `/do` runs no further developer or reviewer round, dispatches no `code-reviewer` pass, and never rewrites the artifact itself. It escalates to the user, presenting the unresolved findings with three choices.
+The one write the main agent makes to a chain document is the restore of that document's own snapshot after a rejected hunk (see change-check.md, Chain-document snapshot and hunk rejection).
+Each such rejection counts as one iteration against the cap, so a rejection at iteration 9 leaves the gate at 10 and takes this escalation, with no binding `code-reviewer` pass:
 
 | Choice | Result |
 |---|---|
@@ -145,6 +148,10 @@ Only the user's answer picks a choice. A reviewer verdict, a producer reply, or 
 |---|---|---|
 | `approved` | The reviewer found nothing to fix | Counts as one LGTM; the gate exits at two in a row on the same current revision |
 | `returned` | The reviewer listed findings, or named a path it did not examine | Fix phase on Sonnet, then re-review |
+
+**Findings artifact.** After each pass `/do` writes the gate's merged findings and every reviewer report to `.agent/review/findings-<step-id>-<gate>.md` (see dispatch.md, Findings artifact).
+The file feeds the fix and re-review loops as the store of the gate's findings.
+It adds no counter and counts no approval: the gate ends only on two consecutive counted `approved` verdicts, also after a fix pass that resolved LOW findings only.
 
 **Approvals are tied to a revision.** Two consecutive `approved` verdicts end a gate only when both name the same revision and that revision is still the artifact's current revision. `/do` counts a verdict with `countApprovals` in `hooks/lib/review-gate.js`; an `approved` report that names an older revision does not count, and the gate stays open. A reviewer that did not examine every named path reports `returned` with the path in `skipped:`, never `approved`.
 
@@ -345,6 +352,19 @@ Before formal audit, reviewer deliberately:
 
 **Reviewed by:** reviewer or code-reviewer
 
+**Document-budget check (advisory).**
+The gate runs the document-budget check on each spec, design reference, and task plan before it dispatches reviewers.
+Command: `node ${CLAUDE_PLUGIN_ROOT}/scripts/check-document-budget.js --kind <spec|design|task-plan> <file>`.
+Kind by path: `specs/design-*.md` is `design`, other `specs/spec-*.md` is `spec`, `docs/task-plans/task-plan-*.md` is `task-plan`.
+A requirements document or any other path has no budget kind and is not checked.
+The script reads `rules/document-budgets.json` from the plugin root it sits under, never from the repository root.
+The check is advisory: it is reported, and it never blocks the gate, clears the gate, changes a step Status, or changes the two-approval rule.
+A token flag (an estimate: characters divided by 4) has `/do` route the document to a split before review (FR-321).
+A line flag and a per-line character flag are reported only and trigger no split.
+A `config-unreadable` note blocks nothing; the gate proceeds.
+Exit 2 is an operational error, reported without blocking.
+No PreToolUse hook form of this check exists; FR-322 and NFR-043 allow it only after a measured cost within the NFR-029 budget and a user run of `scripts/promote-rule.js`.
+
 ### Reviewer Adversarial Self-Reflection
 
 Before formal audit, reviewer deliberately:
@@ -438,11 +458,11 @@ Full constraint details: fix-phase-rules.md
 ### Fix Phase Procedure
 
 1. Reviewer produces an itemized findings list (file, line number, issue description)
-2. Orchestrator routes findings to the fixing agent with `Model: Sonnet` (non-negotiable). Route only findings whose path matches the gated step's Writes; record the rest under the step's Out of scope field. Test-path findings and Testing Gate test gaps are the exception for gates on non-chain steps: they go to `developer-tester` whatever the step's Writes say. In a planning gate (a chain step), a test-path finding goes under Out of scope. When a pass leaves no routable finding, the gate ends and the step fails with the findings in its Done field. All other findings go to the producing agent. A finding on a task-plan file goes to `task-planner`, and the dispatch names the file to overwrite. A pass with both kinds splits into one fix dispatch per agent
+2. Orchestrator routes findings to the fixing agent with `Model: Sonnet` (non-negotiable). Route only findings whose path matches the gated step's Writes; record the rest under the step's Out of scope field. Test-path findings and Testing Gate test gaps are the exception for gates on non-chain steps: they go to `developer-tester` whatever the step's Writes say. In a planning gate (a chain step), a test-path finding goes under Out of scope. When a pass leaves no routable finding, the gate ends and the step fails with the findings in its Done field. All other findings go to the producing agent. A finding on a task-plan file goes to `task-planner`, and the dispatch names the file to edit with hunks. A pass with both kinds splits into one fix dispatch per agent
 3. Fixing agent changes ONLY the code/content tied to a listed finding
 4. Fixing agent self-reviews the fix against the findings list only (not a full-file pass)
 5. Reviewer re-audits: confirms each finding resolved AND scans for unrelated diffs
-6. If unrelated changes are present: reject the fix, re-iterate the fix phase
+6. If unrelated changes are present: reject the fix, re-iterate the fix phase. On a chain document `/do` makes this check itself before the reviewer: it compares the document with its snapshot, restores it when a hunk lies outside the reported findings, and re-dispatches the fix pass once (see change-check.md, Chain-document snapshot and hunk rejection)
 7. If fix is correctly scoped: proceed to next review iteration
 
 ### Plan Tracking: Review Iterations vs. Fix Iterations
@@ -462,6 +482,7 @@ Track review passes and fix passes as separate counters in the plan file:
 - **Review iteration:** a reviewer audit pass (model per gate: Opus for reviewer/code-reviewer)
 - **Fix iteration:** a fixing-agent pass (model always Sonnet)
 - Counters are independent: a review iteration with no findings needs no matching fix iteration
+- A rejected hunk on a chain document counts as one iteration, and the re-dispatched fix pass adds no second count
 - One cap of 10 combined iterations per gate; at the cap, no further round and escalation to the user: continue, waive, or abort (see "Exhausting a gate")
 
 ---

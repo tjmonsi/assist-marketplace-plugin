@@ -7,9 +7,9 @@
 | **Feature** | Requirements and specification skills: `/gather-requirements`, `/spec-from-requirements` |
 | **Parent feature** | spec-skills.md |
 | **Sub-features** | None |
-| **Requirement refs** | BR-006, BR-010, BR-012, BR-013, UR-011, UR-019, UR-035, UR-036, FR-149, FR-150, FR-151, FR-152, FR-153, FR-154, FR-155, FR-156, FR-179, FR-182, FR-183, FR-197, NFR-013 |
+| **Requirement refs** | BR-006, BR-010, BR-012, BR-013, UR-006, UR-011, UR-019, UR-035, UR-036, FR-149, FR-150, FR-151, FR-152, FR-153, FR-154, FR-155, FR-156, FR-179, FR-182, FR-183, FR-197, FR-323, FR-324, NFR-013, NFR-045, NFR-046 |
 | **Feature type** | Tooling |
-| **Status** | Approved |
+| **Status** | Review |
 
 Status values: Draft, Review, Approved, Implemented.
 
@@ -550,3 +550,115 @@ Area A FR-190 (PLANNED 1.12.0, `DECISIONS.md:113-116`) has the `/do` Spec chain 
 ### Direct edits in this pass (no behavior change)
 
 Status set to `Review`; Requirement refs gain FR-197; baseline moved to 1.11.1; FR-182 and FR-183 marked Built with their 1.11.1 sources; the Required data, Algorithmic steps, Output, Error handling, and Dependencies rows rewritten from "after FR-182 (PLANNED)" to the built state; line cites refreshed (`skills/gather-requirements/SKILL.md:103-119` to `:103-121`, `:113` to `:117`, `:128-129` to `:134-135`, `:121-127` to `:127-132`; `document-workflow.md:1-87` to `:1-89`, `:14-79` to `:14-81`, `:71` to `:73`; `review.md:1-75` to `:1-76`; FR-NFR cites to the lines of the final version 1.1); the document-chain diagram and `specs/spec-skills-document-chain.mmd` show the built folders and the FR-154 Status rule; fix pass 1 marked the FR-154 Status scenarios Built (1.11.1) and attributed the `SKILL.md:157` change to FR-177 alone. On 2026-10-17 the FR-NFR cites were checked against the current file: FR-150, FR-154, FR-182, and FR-183 sit 15 lines lower (`:3322-3336`, `:3386-3415`, `:3899-3928`, `:3930-3959`); FR-197 and NFR-013, after the rewritten FR-195 of FR-NFR version 1.2, sit at `:4236-4250` and `:4347`.
+
+## Change Log: 2026-12-13
+
+**Source:** `docs/requirements/FR-NFR-assist-plugin.md` version 1.9 (2026-12-13, section C.15): FR-323 (`:5712`), FR-324 (`:5744`), NFR-045 (`:6179`), and NFR-046 (`:6180`), PLANNED and settled by the user (`DECISIONS.md:640-643`).
+This spec received a delta, so its Status moves from `Approved` to `Review` (delta rule 6, no same-turn approval).
+This entry covers the requirements-document and spec side of these rules; the task-plan side (the task-plan delta form, the design-reference link, and the one-item-per-line rule for task plans) is in spec-skills-plan-test.md (Change Log 2026-12-13).
+
+### Direct edits in this pass (no behavior change)
+
+- Status: Approved -> Review. Requirement refs gain FR-323, FR-324, NFR-045, and NFR-046.
+
+### Body text this entry supersedes (applied at the next fold)
+
+- Requirement: Requirements documents from gathered input, and Requirement: Classify-first spec creation: a new requirements document and a new spec hold no Revision history table; the table lives in a separate history file (FR-323).
+- Requirement: Delta change log without rewrite: the spec's `## Change Log` stays in the spec, because it defines the requirement that changed (FR-323).
+
+### ADDED Requirements
+
+#### Requirement: Revision history lives in a separate history file
+
+The `gather-requirements` and `spec-from-requirements` skills SHALL keep the Revision history table of each requirements document and of each spec in a separate history file, not in the working document, the history file SHALL hold only Revision history tables, a chain agent SHALL read the history file only when its prompt names it, and the spec's `## Change Log` (FR-154) SHALL stay in the spec.
+
+**Requirement refs:** FR-323, FR-154, UR-036, UR-006 | **Status:** PLANNED | **Source:** `docs/requirements/FR-NFR-assist-plugin.md:5712-5742` (FR-323)
+
+The history file is `docs/requirements/revision-history/<document>.md` for a requirements document and `specs/revision-history/<spec>.md` for a spec, a spec-step choice that holds only Revision history tables; no other section moves there.
+A new document and a new spec are written with no Revision history table in the working file; an existing document moves its Revision history table to the history file when the document is next touched, so an untouched document is not rewritten (NFR-045).
+The spec's `## Change Log` stays in the spec, because it defines the requirement that changed (FR-154, FR-323); only the Revision history table moves.
+A chain agent reads the history file only when its prompt names it, so an ordinary chain step does not read it.
+
+##### Scenario: Revision history moved
+
+- **GIVEN** a spec with a Revision history table that a change touches
+- **WHEN** the skill writes the change
+- **THEN** the Revision history table SHALL sit in `specs/revision-history/<spec>.md` and the spec SHALL hold no Revision history table
+
+##### Scenario: Change Log stays
+
+- **GIVEN** a spec with a `## Change Log` that holds ADDED, MODIFIED, and REMOVED entries
+- **WHEN** the move is applied
+- **THEN** the spec SHALL still hold the `## Change Log` unchanged
+
+##### Scenario: Chain agent does not read the history file by default
+
+- **GIVEN** a chain step prompt that does not name the history file
+- **WHEN** the chain agent works
+- **THEN** the agent SHALL NOT read the history file
+
+#### Requirement: Spec links to its per-capability design reference
+
+The `/spec-from-requirements` skill SHALL, for a capability whose algorithm is substantial, write one design reference `specs/design-<capability>.md` holding the algorithm and implementation detail, and the spec of that capability SHALL hold behaviour and scenarios, link to the design reference, and hold no algorithm text.
+
+**Requirement refs:** FR-324, UR-036 | **Status:** PLANNED | **Source:** `docs/requirements/FR-NFR-assist-plugin.md:5744-5775` (FR-324); the `/do` Writes side is in spec-orchestration-spec-first.md (Change Log 2026-12-13, Requirement 19)
+
+The design reference is `specs/design-<capability>.md`, where `<capability>` is the capability slug the spec file name uses (`spec-<capability>.md` pairs with `design-<capability>.md`).
+A design reference is written when a capability's algorithm is substantial; a spec whose behaviour needs no separate algorithm needs no design reference.
+Where a design reference exists, the spec links to it and keeps the algorithm out of the spec; the planning gate flags algorithm text restated in the spec or a task plan (spec-orchestration-review-gates.md).
+
+##### Scenario: Design reference written and linked
+
+- **GIVEN** a spec for a capability with a substantial algorithm
+- **WHEN** the skill writes the spec
+- **THEN** the skill SHALL also write `specs/design-<capability>.md` with the algorithm and the spec SHALL link to it and hold no algorithm text
+
+##### Scenario: Spec holds behaviour only
+
+- **GIVEN** a spec with a link to its design reference
+- **WHEN** a reviewer reads the spec
+- **THEN** the spec SHALL hold behaviour and scenarios and SHALL NOT hold the algorithm text
+
+#### Requirement: New and touched chain text is one item per line
+
+The `gather-requirements` and `spec-from-requirements` skills SHALL write new and touched text of a requirements document or a spec one sentence or one table row per line, SHALL leave untouched text as it is, and SHALL NOT add the one-item-per-line rule to `rules/writing-standard-compact.md`.
+
+**Requirement refs:** NFR-045, NFR-046, UR-036 | **Status:** PLANNED | **Source:** `docs/requirements/FR-NFR-assist-plugin.md:6179` (NFR-045), `:6180` (NFR-046)
+
+New and touched text means a line a change adds or edits; a multi-sentence line that a change does not touch is exempt, and existing documents are not rewritten to meet the rule (NFR-045).
+A Markdown table row counts as one item on its own line.
+The rule stays out of `rules/writing-standard-compact.md`, the block injected at session and subagent start, so NFR-002 (1,195 characters) and NFR-018 (`sync-writing-standard.js --check` exits 0) still hold (NFR-046).
+
+##### Scenario: New text on separate lines
+
+- **GIVEN** a spec that a change touches and adds two sentences to
+- **WHEN** a reviewer reads the added text
+- **THEN** each sentence SHALL sit on its own line
+
+##### Scenario: Untouched text exempt
+
+- **GIVEN** an existing requirements document with multi-sentence lines that a change does not touch
+- **WHEN** a reviewer applies NFR-045
+- **THEN** the reviewer SHALL NOT flag those lines
+
+##### Scenario: Compact block unchanged
+
+- **GIVEN** `rules/writing-standard-compact.md`
+- **WHEN** a reader looks for the one-item-per-line rule
+- **THEN** the file SHALL hold no statement of it
+
+### MODIFIED Requirements
+
+None.
+
+### REMOVED Requirements
+
+None.
+
+### Traceability added
+
+| Requirement | Spec section | Verified by |
+|---|---|---|
+| FR-323 | Change Log 2026-12-13: Requirement: Revision history lives in a separate history file | A touched spec's Revision history table moves to `specs/revision-history/<spec>.md`; the `## Change Log` stays; a chain step without a naming prompt reads no history file |
+| FR-324 | Change Log 2026-12-13: Requirement: Spec links to its per-capability design reference | A spec for a capability with a substantial algorithm writes and links `specs/design-<capability>.md`; the spec holds no algorithm text |
+| NFR-045, NFR-046 | Change Log 2026-12-13: Requirement: New and touched chain text is one item per line | Added text on separate lines; untouched multi-sentence lines not flagged; the compact block holds no such rule |

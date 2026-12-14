@@ -63,10 +63,20 @@ const PURPOSE_GLOB = "**/.agent/governance/session-purpose.json";
 // it could flip a rule to blocking without the baseline and precision checks of promote-rule.js.
 const RULE_MODES_GLOB = "**/.agent/governance/rule-modes.json";
 
-// Paths no subagent may write: the /do plan files (they hold sign-off and waiver state), the confirmation store, the
+// The /do findings-artifact directory (.agent/review/, the singular; the SARIF .agent/reviews/ is a different directory).
+// The orchestrator writes each reviewer's findings there, so no subagent may write or remove a file in it.
+const REVIEW_GLOB = "**/.agent/review/**";
+
+// [FR-328] The per-decision records (decisions/<ID>.md and the generated decisions/index.md). The glob has no `**/`
+// prefix, so it names only the directory at the project root: matchGlob judges a path relative to the root (a root-relative
+// form, see relativeForms), and a deeper folder such as src/decisions/ stays outside it. The orchestrator or the user writes
+// it. That an existing decision file is never modified is a behavior rule of the decisions layout, not a hook rule.
+const DECISIONS_GLOB = "decisions/**";
+
+// Paths no subagent may write: the /do plan files (they hold sign-off and waiver state), the findings artifacts, the confirmation store, the
 // audit store, the two governance configuration files, the session purpose record, the rule-mode store, and the decision
 // log. Only the user, through the main conversation, changes the plan files and the decision log.
-const PROTECTED_GLOBS = ["**/.agent/main-plan/**", CONFIRMATIONS_GLOB, PENDING_GLOB, AUDIT_GLOB, SETTINGS_GLOB, PROFILE_GLOB, PURPOSE_GLOB, RULE_MODES_GLOB];
+const PROTECTED_GLOBS = ["**/.agent/main-plan/**", REVIEW_GLOB, DECISIONS_GLOB, CONFIRMATIONS_GLOB, PENDING_GLOB, AUDIT_GLOB, SETTINGS_GLOB, PROFILE_GLOB, PURPOSE_GLOB, RULE_MODES_GLOB];
 // The part of PROTECTED_GLOBS that protects one named file, not a directory of its own. The parent directories (.claude/,
 // .agent/governance/) hold other files a subagent may add, so protectedDirectoryRule skips these globs.
 const FILE_LEVEL_GLOBS = [SETTINGS_GLOB, PROFILE_GLOB, PURPOSE_GLOB, RULE_MODES_GLOB];

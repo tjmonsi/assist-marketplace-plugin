@@ -2283,3 +2283,161 @@ None.
 ### Direct edits in this pass (no behavior change)
 
 Status stays `Review`; Requirement refs gain NFR-026 and FR-216.
+
+## Change Log: 2026-12-13
+
+**Source:** `docs/requirements/FR-NFR-assist-plugin.md` version 1.9 (2026-12-13, section C.15): FR-317 (`:5486`), FR-318 (`:5541`), FR-320 (`:5604`), and FR-325 (`:5777`), all PLANNED and settled by the user (`DECISIONS.md:640-643`).
+This spec received a delta, so its Status stays `Review` (delta rule 6, no same-turn approval).
+The findings-artifact write and the fix and re-review prompt rules (FR-317, FR-318) sit here because `/do` is the only writer; the planning-gate side (the artifact feeds the fix and re-review loops without a new counter) is in spec-orchestration-review-gates.md (Change Log 2026-12-13).
+The snapshot and hunk-rejection rule (FR-320) is the `/do` change-check behavior; it is distinct from the chain change check of spec-orchestration-chain-signoff.md, which compares `git status` and file hashes, not the hunks of one document.
+The code-review-delta dispatch (FR-325) carries the reduced-chain dispatch; the SpecGate and Decompose decision is in spec-orchestration-spec-first.md and the per-delta sign-off is in spec-orchestration-chain-signoff.md (both Change Log 2026-12-13).
+Requirement 19 states the hook enforcement of `.agent/review/**` that a later user decision adds (`DECISIONS.md:645-647`); the hook rule is in spec-hooks-fsa-write-bar.md (Change Log 2026-12-13).
+
+### Body text this entry supersedes (applied at the next fold)
+
+- Algorithmic steps diagram: after a gate merges its findings, a `/do` step that writes the merged findings and each reviewer report to the findings artifact under `.agent/review/`; and, after a chain-document fix pass, a snapshot comparison that restores an out-of-scope hunk and re-dispatches the fix pass once.
+- Requirement 2, the fix-prompt and re-review-prompt rows: the prompt names the findings artifact by path inside the `untrusted-file` wrapper and tells the agent to re-read it after a context compaction.
+
+### ADDED Requirements
+
+#### Requirement 19: Write and remove the review findings artifact
+
+The `/do` skill SHALL write each review gate's merged findings and every reviewer report to a findings artifact under `.agent/review/`, SHALL be the only writer of it, SHALL name it by path inside the `untrusted-file` wrapper in every fix prompt and every re-review prompt with the instruction to re-read it after a context compaction, and SHALL remove the chain's findings artifacts when the chain ends. (FR-317, FR-318; `DECISIONS.md:640-643`, decision 6)
+
+**Requirement refs:** FR-317, FR-318, FR-067, FR-207, FR-253, NFR-012, UR-013, UR-082, UR-068, UR-069 | **Status:** PLANNED | **Source:** `docs/requirements/FR-NFR-assist-plugin.md:5486-5539` (FR-317), `:5541-5569` (FR-318); FR-207 (the `.agent` symlink guard), FR-253 (`.agent` ignored and untracked)
+
+The artifact of one gate is `.agent/review/findings-<step-id>-<gate>.md`, holding the gate's merged findings and each reviewer report; a reviewer or fix agent returns its report in its final message and writes nothing under `.agent/review/` (FR-067, FR-317).
+The folder `.agent/review/` stays git-ignored and untracked (FR-253).
+`/do` applies the symlink check of FR-207 to every write of the artifact and fails the gated step with `error_class` `policy-rejection` when the check finds a symlink, as the PR-file flow does (Requirement 12).
+When `.agent/governance/profile.json` tags the gate's source document with a data class (`student-record` or `PHI`), `/do` tags that gate's artifact with the same data class, written as a `Data-class: <class>` header line at the top of the artifact; with no tag the artifact carries no such header.
+Removal point: the chain's findings artifacts are removed when the chain reaches its terminal, which is DocSignOff approve, DocSignOff cancel, or a failed chain step (spec-orchestration-chain-signoff.md); the artifact of a gate on a non-chain build step is removed when that step settles, swept at Cleanup alongside the PR files (Requirement 12).
+`/do` is the sole writer of the findings artifact, and the `fsa-write-bar` hook denies every subagent a write under `.agent/review/**` through the four write tools and through the Bash redirection route (redirection, `tee`, `sed -i`, `cp`, `mv`, `rm`), the same enforcement as `.agent/main-plan/**` (FR-317; `DECISIONS.md:645-647`).
+The hook rule and its scenarios are in spec-hooks-fsa-write-bar.md (Change Log 2026-12-13, Requirement: .agent/review/** is orchestrator-only); the main session is not judged, so `/do` writes the artifact.
+The artifact does not count approvals; the gate keeps counting consecutive `approved` verdicts as FR-055 states (spec-orchestration-review-gates.md, Requirement 18).
+
+##### Scenario: Merged findings and reports recorded
+
+- **GIVEN** a planning gate on `docs/requirements/FR-NFR-auth.md` whose two reviewer lanes return findings
+- **WHEN** the gate merges them
+- **THEN** `/do` SHALL write the merged findings and both reviewer reports to `.agent/review/findings-<step-id>-<gate>.md` and no reviewer SHALL write a file under `.agent/review/`
+
+##### Scenario: Fix prompt names the artifact
+
+- **GIVEN** a gate returns findings and `/do` builds the fix prompt
+- **WHEN** `/do` sends the prompt
+- **THEN** the prompt SHALL name the findings artifact by path inside the `untrusted-file` wrapper and SHALL instruct the agent to re-read it after a context compaction
+
+##### Scenario: Source document tagged
+
+- **GIVEN** `.agent/governance/profile.json` tags `docs/requirements/FR-NFR-clinic.md` as `PHI`
+- **WHEN** `/do` writes the findings artifact for a gate on that document
+- **THEN** the artifact SHALL carry a `Data-class: PHI` header line
+
+##### Scenario: Removed when the chain ends
+
+- **GIVEN** a chain whose three documents the user approves or cancels at DocSignOff
+- **WHEN** the chain ends
+- **THEN** `/do` SHALL remove that chain's findings artifacts
+
+##### Scenario: Findings artifact of a non-chain step
+
+- **GIVEN** a Security gate on a non-chain `developer` step that settles `completed`
+- **WHEN** `/do` reaches Cleanup
+- **THEN** `/do` SHALL remove that step's findings artifact
+
+##### Scenario: Symlinked review folder
+
+- **GIVEN** `<root>/.agent/review` is a symlink to another directory
+- **WHEN** `/do` is about to write the findings artifact
+- **THEN** `/do` SHALL write nothing and SHALL fail the gated step with `error_class` `policy-rejection`
+
+#### Requirement 20: Snapshot a chain document and reject an out-of-scope hunk
+
+The `/do` skill SHALL snapshot each chain document a chain step or fix pass can write before it dispatches that step or pass, SHALL after a fix pass treat each hunk that no reported finding of the gate covers as a rejected hunk, SHALL restore the snapshot of a document with a rejected hunk, SHALL re-dispatch the fix pass once, and SHALL count each rejection as one review iteration of the gate against the bound of FR-055. (FR-320; `DECISIONS.md:640-643`, decision 1, last clause)
+
+**Requirement refs:** FR-320, FR-055, FR-207, UR-013, UR-019 | **Status:** PLANNED | **Source:** `docs/requirements/FR-NFR-assist-plugin.md:5604-5636` (FR-320)
+
+The snapshot differs from the chain change check of spec-orchestration-chain-signoff.md, which compares `git status` and steering-file hashes and not the hunks of one document.
+A snapshot `/do` writes under `<root>/.agent/` falls under the symlink check of FR-207.
+The first write of a chain document has no reported findings, so it is snapshotted only and runs no hunk check; the hunk check applies to a fix pass, where the gate's reported findings define the allowed hunks.
+Settled: the user does not state the outcome when the re-dispatched fix pass also holds a rejected hunk, so each further rejection counts as another review iteration against the FR-055 bound of 10; repeated rejections consume iterations to the cap, and at the cap `/do` runs the binding code-reviewer pass of FR-055 (spec-orchestration-review-gates.md, Requirement 4).
+
+##### Scenario: Hunk covered by a finding
+
+- **GIVEN** a fix pass on a spec for finding F-1 that edits only the lines F-1 cites
+- **WHEN** `/do` compares the document with its snapshot
+- **THEN** `/do` SHALL accept the hunk and keep the written file
+
+##### Scenario: Hunk outside the findings
+
+- **GIVEN** a fix pass whose written file holds a hunk that no reported finding covers
+- **WHEN** `/do` compares the document with its snapshot
+- **THEN** `/do` SHALL restore the snapshot, re-dispatch the fix pass once, and count one review iteration
+
+##### Scenario: Second rejected hunk counts again
+
+- **GIVEN** the re-dispatched fix pass also writes a hunk that no reported finding covers
+- **WHEN** `/do` compares the document with its snapshot
+- **THEN** `/do` SHALL restore the snapshot again and count another review iteration against the FR-055 bound
+
+##### Scenario: Rejection at the bound
+
+- **GIVEN** a gate at iteration 9 and a fix pass with a rejected hunk
+- **WHEN** `/do` counts the rejection
+- **THEN** the gate SHALL stand at iteration 10 and `/do` SHALL run the binding code-reviewer pass of FR-055
+
+##### Scenario: First write of a chain document
+
+- **GIVEN** the first dispatch of a requirements step, with no reported finding yet
+- **WHEN** `/do` dispatches the step
+- **THEN** `/do` SHALL snapshot the target and SHALL run no hunk check after the write
+
+#### Requirement 21: Dispatch the code-review-delta reduced chain
+
+The `/do` skill SHALL, when a code-review finding changes an already-approved spec, dispatch only the spec delta and the task-plan delta of the affected capability, give each its own plan approval (one approval each), add the requirements step only when a SHALL statement changes, and keep the three-step chain of FR-028 for a new build. (FR-325; `DECISIONS.md:640-643`, decision 3)
+
+**Requirement refs:** FR-325, FR-028, FR-154, FR-157, UR-006, UR-036, UR-037 | **Status:** PLANNED | **Source:** `docs/requirements/FR-NFR-assist-plugin.md:5777-5811` (FR-325); the SpecGate and Decompose decision is in spec-orchestration-spec-first.md (Change Log 2026-12-13) and the per-delta sign-off in spec-orchestration-chain-signoff.md (Change Log 2026-12-13)
+
+The spec delta step dispatches `solutions-architect` in the `spec-from-requirements delta` mode (spec-skills-requirements-specs.md), and the task-plan delta step dispatches `task-planner` with Edit hunks limited to the affected capability's task plan (Requirement: Task-plan delta form of spec-skills-plan-test.md, Change Log 2026-12-13; FR-319 allows the Edit).
+This reduced chain applies only to a code-review finding that changes an approved spec; other capabilities' specs and plans stay untouched.
+Each delta step sits behind its own plan approval, so `/do` asks the user once for the spec delta and once for the task-plan delta.
+
+##### Scenario: Finding changes a spec, no SHALL changes
+
+- **GIVEN** a code-review finding that changes the behaviour text of an approved spec and leaves every SHALL statement as it is
+- **WHEN** `/do` plans and dispatches the rework
+- **THEN** `/do` SHALL dispatch only the spec delta and the task-plan delta of the affected capability, each behind its own plan approval, and SHALL dispatch no requirements step
+
+##### Scenario: Finding changes a SHALL
+
+- **GIVEN** a code-review finding that changes a SHALL statement
+- **WHEN** `/do` plans the rework
+- **THEN** `/do` SHALL add the requirements step before the two delta steps
+
+##### Scenario: One capability affected
+
+- **GIVEN** a finding that changes the spec of capability A and an approved spec for capability B
+- **WHEN** `/do` dispatches the rework
+- **THEN** `/do` SHALL dispatch no step for capability B
+
+##### Scenario: New build keeps the full chain
+
+- **GIVEN** a new build request
+- **WHEN** Decompose runs
+- **THEN** `/do` SHALL list the requirements, spec, and task plan steps of FR-028
+
+### MODIFIED Requirements
+
+None.
+
+### REMOVED Requirements
+
+None.
+
+### Traceability added
+
+| Requirement | Spec section | Verified by |
+|---|---|---|
+| FR-317, FR-318 | Change Log 2026-12-13: Requirement 19 | Merged findings and reports written to `.agent/review/`; reviewer writes none; fix and re-review prompts name the artifact inside the wrapper with the re-read instruction; data-class header when the source is tagged; removal at the chain terminal and at Cleanup for a non-chain step; symlink fails `policy-rejection` |
+| FR-320 | Change Log 2026-12-13: Requirement 20 | Hunk covered kept; out-of-scope hunk restored and re-dispatched once; a second rejection counts again; a rejection at iteration 9 reaches the FR-055 binding pass; a first write snapshotted only |
+| FR-325 | Change Log 2026-12-13: Requirement 21 | Spec-only finding dispatches two delta steps with one approval each and no requirements step; a SHALL change adds the requirements step; an unaffected capability gets no step; a new build keeps the three-step chain |

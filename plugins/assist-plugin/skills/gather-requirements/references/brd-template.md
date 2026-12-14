@@ -4,6 +4,12 @@ Use this template when producing the BRD output file via `/gather-requirements d
 
 Leave `[Author]` for the user to complete. Never hardcode a name.
 
+The document holds no Revision history table.
+Keep the table (Version, Date, Author, Changes) in `docs/requirements/revision-history/<document>.md`, one file per document, holding only that table.
+Read that file only when the prompt names it.
+An existing document that carries the table moves it there when the document is next touched; an untouched document is not rewritten.
+Write new and touched text one sentence or one table row per line, and leave untouched lines as they are.
+
 ---
 
 ## [Project Name]: Business Requirements Document
@@ -71,9 +77,3 @@ Each requirement uses the sentence template:
 | Term | Definition |
 |------|-----------|
 | [Term] | [Definition] |
-
-### 9. Revision history
-
-| Version | Date | Author | Changes |
-|---------|------|--------|---------|
-| 1.0 | [date] | [Author] | Initial draft |

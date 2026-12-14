@@ -75,6 +75,10 @@ The checkout service SHALL accept an order from an unauthenticated session when 
 6. **Update Status.** A spec receiving a delta returns to `Review` unless the user approves the change in the same turn.
 7. **Update Requirement refs.** Add newly satisfied IDs to the metadata block; keep removed ones with a `(removed YYYY-MM-DD)` note rather than deleting the trace.
 8. **Do not silently edit the main body** in delta mode. The delta is the record of what changed.
+9. **Keep the Change Log in the spec.** The `## Change Log` defines the requirement that changed, so it never moves to the history file.
+10. **Move the Revision history table.** When the spec carries a Revision history table, move the table to `specs/revision-history/<spec>.md` in the same pass and leave the Change Log sections as they are.
+11. **One item per line.** Write the added Change Log text one sentence or one table row per line, and leave untouched lines as they are.
+12. **Link the design reference.** When the delta changes a capability that has `specs/design-<capability>.md`, put the algorithm change in the design reference and keep the delta to behavior and Scenarios, with a link to it.
 
 ## Folding a delta into the main body
 

@@ -4,6 +4,10 @@ Use when the requirement defines a backend process, business logic, data transfo
 
 Unique to this template: the **Business rules** table (rules carry their own `RULE-NNN` identifiers, kept distinct from requirement IDs) and **Events consumed** alongside events emitted.
 
+A spec holds no Revision history table (it lives in `specs/revision-history/<spec>.md`).
+When the capability has a substantial algorithm, write `specs/design-[capability].md` and link it from **Algorithmic steps**; otherwise write no design reference and no link.
+Write new and touched text one sentence or one table row per line.
+
 **Contents**
 
 Contents of this reference file, not part of the template.
@@ -51,6 +55,8 @@ Status values: Draft, Review, Approved, Implemented.
 | [What must be true before this runs] | [How to verify: query, flag, state check] | [Reject, skip, queue for retry, raise error] |
 
 ## Algorithmic steps
+
+[Design reference, only when one exists: [design-[capability].md](design-[capability].md). Keep this section to behavior and Scenarios; the algorithm lives in the design reference. Delete this line when none exists.]
 
 Each step is a Requirement with Scenarios, numbered in execution order and independently testable. A step a QA agent cannot verify on its own is too coarse; split it.
 

@@ -20,8 +20,9 @@
 // Harness governance Tranche 2 (specs/spec-hooks-health-check.md, Change Log 2026-11-06, Requirement:
 // Self-tests, NFR-035, FR-219, FR-221, FR-224, FR-223): GUARDS lists fifteen hooks, the twelve of Tranche 1 plus the
 // report-only filters audit-log, gate-evidence, and goal-guard. The fsa-write-bar corpus grows to 80 allow and 148 deny
-// cases for the shell write path (including the multi-source cp and mv into a protected directory). The pr-post-ask
-// corpus is unchanged.
+// cases for the shell write path (including the multi-source cp and mv into a protected directory), and later to
+// 84 allow and 156 deny cases (the decisions/** write protection of FR-328 and the review-findings path). The
+// pr-post-ask corpus is unchanged.
 // Harness governance Tranche 3 (specs/spec-hooks-health-check.md, Change Log 2026-11-06 (Tranche 3), Requirement:
 // Self-tests, NFR-035, FR-230, FR-233, FR-246, FR-247, FR-086): GUARDS lists nineteen hooks, the fifteen of Tranche 2
 // plus the guards phi-outbound-guard and ferpa-disclosure-guard, the filter purpose-capture, and the report-only
@@ -391,7 +392,7 @@ test("[Requirement: Self-tests, header comment | " + SPEC + " (Change Log 2026-1
 });
 
 // ---------------------------------------------------------------------------
-// The other hooks keep their corpus sizes (the prose rows take the 1.13.1 sizes; fsa-write-bar takes the Tranche 2 size)
+// The other hooks keep their corpus sizes (the prose rows take the 1.13.1 sizes; fsa-write-bar takes the current size)
 // ---------------------------------------------------------------------------
 
 [
@@ -402,7 +403,7 @@ test("[Requirement: Self-tests, header comment | " + SPEC + " (Change Log 2026-1
   ["commit-attribution-guard", 17, 22],
   ["prose-gate", 24, 38],
   ["prose-advisor", 10, 12],
-  ["fsa-write-bar", 80, 148],
+  ["fsa-write-bar", 84, 156],
 ].forEach((row) => {
   test("[Requirement: Self-tests, corpus sizes | " + SPEC + " (Change Log 2026-10-22, 2026-10-23, and 2026-11-06) | FR-118 FR-104 FR-213 FR-223] " + row[0] + " has " + row[1] + " allow and " + row[2] + " deny cases", () => {
     const g = guard(row[0]);

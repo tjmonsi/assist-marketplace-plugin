@@ -66,7 +66,7 @@ assist-plugin follows these core principles:
 #### Architecture Tier
 - **planner**: System design, roadmap, risk assessment
 - **solutions-architect**: Feature specs, API design, data flow
-- **task-planner**: Approved spec to an ordered task-plan file (writes only `docs/task-plans/task-plan-*.md` under the session's git root)
+- **task-planner**: Approved spec to an ordered task-plan file (writes and edits only `docs/task-plans/task-plan-*.md` under the session's git root)
 
 #### Quality Tier
 - **qa**: Test planning, acceptance validation
@@ -204,8 +204,10 @@ Guards around the chain:
 
 - **Change check:** in a git repo, `/do` snapshots `git status` and content hashes of the files that steer agents (`.claude/settings*.json`, `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, `DECISIONS.md`) around each chain step and flags any change it cannot attribute. It validates each chain artifact against the step's writes.
 - **Approved-document hashes:** `/do` recomputes the hash of each approved document before every build send and holds the build steps if one changed.
+- **Findings artifact:** each review gate writes its merged findings and reviewer reports to `.agent/review/findings-<step-id>-<gate>.md`. Only `/do` writes and removes the file, and `fsa-write-bar` denies every subagent a write there.
+- **Document-budget check:** the planning gate runs `scripts/check-document-budget.js` on each spec, design reference, and task plan. It is advisory and has no hook; only the token flag routes a document to a split.
 - **Untrusted-data wrappers:** chain, build, gate, and fix prompts name every document path inside a data wrapper, so the agent is told to treat document text as content, not commands.
-- **Write guards:** `fsa-write-bar` limits `task-planner` to `docs/task-plans/task-plan-*.md` under the session's git root, bars `requirements-gatherer`, `solutions-architect`, `task-planner`, and `developer-tester` from dot paths, `CLAUDE.md`, `CLAUDE.local.md`, and `AGENTS.md`, and denies every subagent `.agent/main-plan/**` and `DECISIONS.md` (Write, Edit, MultiEdit, and NotebookEdit calls only; Bash writes are not covered; the hook fails open). `sa-mermaid-only` lets `mmdc` read a `.mmd` file and write a `.svg`, `.png`, or `.pdf` file under `specs/` or `<dir>/specs/`, named by a relative path or an absolute path under the git root.
+- **Write guards:** `fsa-write-bar` limits `task-planner` to Write or Edit of `docs/task-plans/task-plan-*.md` under the session's git root, bars `requirements-gatherer`, `solutions-architect`, `task-planner`, and `developer-tester` from dot paths, `CLAUDE.md`, `CLAUDE.local.md`, and `AGENTS.md`, and denies every subagent `.agent/main-plan/**`, `.agent/review/**`, `decisions/**`, and `DECISIONS.md` (Write, Edit, MultiEdit, and NotebookEdit calls only; Bash writes are not covered; the hook fails open). `sa-mermaid-only` lets `mmdc` read a `.mmd` file and write a `.svg`, `.png`, or `.pdf` file under `specs/` or `<dir>/specs/`, named by a relative path or an absolute path under the git root.
 - **PR posting ask:** `pr-post-ask` (PreToolUse on `Bash` and `PowerShell`, every session and every agent) asks, and never denies, before `gh pr review`, `merge`, `comment`, and `close`, `bkt pr approve`, `comment`, `decline`, `close`, and `merge`, and a `bkt api` call that may write. It is a best-effort guardrail that fails open, lists its known gaps, and a deny from another hook wins over its ask. The health check self-tests it as a guard. Unverified: whether the prompt appears in `bypassPermissions` mode or plan mode, and whether an installed mod can approve a call the hook would prompt for.
 - **Qualified dispatch:** `/do` dispatches each registry agent as `assist-plugin:<name>`.
 
@@ -214,7 +216,7 @@ Guards around the chain:
 ## Governance Controls
 
 ### Control register
-- **Source of truth:** `rules/control-register.md`, one row per harness-governance control (31 rows)
+- **Source of truth:** `rules/control-register.md`, one row per harness-governance control (35 rows)
 - **Format:** Table of seven fields: control id, requirement IDs, OWASP Agentic AI Top 10 item (directional) or a reasoned "not applicable", NIST AI RMF function, owner role, review cadence with escalation path, and status
 - **Validated by:** `scripts/check-control-register.js --check` (exit 0 clean, 1 row problem, 2 operational error)
 

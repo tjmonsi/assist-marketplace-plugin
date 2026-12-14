@@ -41,6 +41,19 @@ Specification validated: [Spec file path]
 Ready for task planning.
 ```
 
+## Delta Intake
+
+A task-plan delta validates the Requirement blocks of the spec's newest `## Change Log` entry instead of the whole body.
+In a Change Log entry the headings sit one level deeper, so the check reads `#### Requirement:` blocks under ADDED and MODIFIED, each with at least one `##### Scenario:`.
+A REMOVED block needs no Scenario.
+The same halt report applies when an ADDED or MODIFIED block has no Scenario.
+
+## Design Reference Check (Informational)
+
+When `specs/design-<capability>.md` exists for the spec's capability, each step that implements the capability links to it in Code references or Notes.
+A step that restates the algorithm the design reference holds is reported as a finding, because the task plan links and never restates.
+A missing link or a restated algorithm is a warning and does not block planning.
+
 ## Scenario Format Check (Optional, Informational)
 
 After all requirements pass the presence gate, optionally check scenario quality:

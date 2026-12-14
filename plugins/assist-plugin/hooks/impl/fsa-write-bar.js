@@ -20,8 +20,9 @@
 //   every assist-plugin:* agent     may not write a path over 4096 characters or with a NUL character.
 //   every subagent (a call with a non-empty agent_id, any agent_type: other plugins and built-ins included)
 //                                   may not write .agent/main-plan/** (the /do plan files, which hold sign-off and
-//                                   waiver state) or a file named DECISIONS.md, in any directory. These names
-//                                   match without regard to case, trailing dots or spaces, or a `:stream` suffix.
+//                                   waiver state), anything under decisions/ at the project root (FR-328), or a file
+//                                   named DECISIONS.md, in any directory. These names match without regard to case,
+//                                   trailing dots or spaces, or a `:stream` suffix.
 //                                   An over-long or NUL path is denied for them too, so it cannot hide one.
 //   every caller, the main session included
 //                                   may not write confirmations.jsonl in the confirmation store,
@@ -137,7 +138,7 @@ function limitReason(file) {
 
 function protectedReason(file, rule) {
   return "assist-plugin fsa-write-bar denied this write to " + shown(file) + ": no subagent writes " + rule +
-    ". The /do plan files hold the user's sign-off and waivers, DECISIONS.md holds the user's decisions, and pending.jsonl holds the pending PR actions of the main-session /do orchestrator; only the user or the main session changes them. " +
+    ". The /do plan files hold the user's sign-off and waivers, DECISIONS.md and the decisions/ directory hold the user's decisions, and pending.jsonl holds the pending PR actions of the main-session /do orchestrator; only the user or the main session changes them. " +
     "Do not write it. List the path in the out_of_scope field of the terminal block (or end in Error(policy-rejection) if the task cannot continue) and name it in the prose above the block.";
 }
 
@@ -160,7 +161,7 @@ function sealedReason(file, rule, subagent) {
 // text is never repeated.
 function shellReason(display, via, rule) {
   return "assist-plugin fsa-write-bar denied this shell command: it writes " + shown(display) + " (" + via + "), and no subagent writes " + rule +
-    ". The /do plan files hold the user's sign-off and waivers, DECISIONS.md holds the user's decisions, the governance audit log and the confirmation store are written only by the plugin's hooks, and only the user or the main session changes them. " +
+    ". The /do plan files hold the user's sign-off and waivers, DECISIONS.md and the decisions/ directory hold the user's decisions, the governance audit log and the confirmation store are written only by the plugin's hooks, and only the user or the main session changes them. " +
     "Reading these paths is allowed. Do not write them from the shell. List the path in the out_of_scope field of the terminal block (or end in Error(policy-rejection) if the task cannot continue) and name it in the prose above the block.";
 }
 
@@ -189,6 +190,16 @@ function destinationIsDirectory(file, options) {
   }
 }
 
+// [FR-328] The forms of a shell path that the protected globs are matched against: the path as the judge reads it, and its
+// path relative to each project root, so a root-anchored glob (decisions/**) matches a target joined to an absolute cwd.
+function shellForms(file, roots) {
+  const forms = [file];
+  paths.relativeForms(file, roots).forEach((form) => {
+    if (forms.indexOf(form) === -1) forms.push(form);
+  });
+  return forms;
+}
+
 // [FR-223] [FR-245] A subagent Bash command is denied when it writes a protected path. Returns ALLOW for the main session
 // and for a command with no protected target. Its only I/O is a directory check of a `cp` or `mv` destination written without a trailing slash (options.isDirectory replaces it in tests).
 function judgeShell(input, options) {
@@ -198,6 +209,7 @@ function judgeShell(input, options) {
   const found = shellWrites.writeTargets(command);
   if (found.unjudgeable) return { deny: true, reason: unjudgeableReason(), rule: SHELL_RULE };
   const cwd = typeof input.cwd === "string" && absoluteByString(input.cwd) ? input.cwd : null;
+  const roots = rootsFor(input, options);
   for (let i = 0; i < found.targets.length; i++) {
     const target = found.targets[i];
     const file = shellTargetPath(target.path, cwd);
@@ -209,8 +221,16 @@ function judgeShell(input, options) {
     if (target.child && !target.certainDir && !destinationIsDirectory(shellTargetPath(target.dest, cwd), options)) continue;
     // Every source of a multi-source copy or move lands in the destination directory, and a protected directory takes no new
     // file whatever its name (the confirmation store holds two named files and nothing else).
-    const rule = paths.protectedPatternRule(file) || (target.removes ? paths.protectedAncestorRule(file) : null) ||
-      (target.child ? paths.protectedDirectoryRule(shellTargetPath(target.dest, cwd)) : null);
+    const destination = target.child ? shellTargetPath(target.dest, cwd) : null;
+    let rule = null;
+    shellForms(file, roots).forEach((form) => {
+      rule = rule || paths.protectedPatternRule(form) || (target.removes ? paths.protectedAncestorRule(form) : null);
+    });
+    if (destination !== null) {
+      shellForms(destination, roots).forEach((form) => {
+        rule = rule || paths.protectedDirectoryRule(form);
+      });
+    }
     if (rule) return { deny: true, reason: shellReason(display, target.via, rule), rule: SHELL_RULE };
   }
   return ALLOW;

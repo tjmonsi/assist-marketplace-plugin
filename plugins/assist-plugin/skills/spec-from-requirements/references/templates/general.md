@@ -4,6 +4,10 @@ Use when the requirement does not fit architecture, API endpoint, frontend actio
 
 Unique to this template: the **Dependencies** table, and a **Feature type** field that names the specific category instead of a fixed value.
 
+A spec holds no Revision history table (it lives in `specs/revision-history/<spec>.md`).
+When the capability has a substantial algorithm, write `specs/design-[capability].md` and link it from **Algorithmic steps**; otherwise write no design reference and no link.
+Write new and touched text one sentence or one table row per line.
+
 **Contents**
 
 Contents of this reference file, not part of the template.
@@ -67,6 +71,8 @@ The [system/pipeline/policy] SHALL [action] [object] [under condition].
 - **AND** the [system] SHALL leave [state] unchanged
 
 ## Algorithmic steps
+
+[Design reference, only when one exists: [design-[capability].md](design-[capability].md). Keep this section to ordering and behavior; the algorithm lives in the design reference. Delete this line when none exists.]
 
 Numbered processing or setup logic, when ordering matters.
 

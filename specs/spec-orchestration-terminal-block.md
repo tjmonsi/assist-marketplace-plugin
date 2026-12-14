@@ -7,9 +7,9 @@
 | **Feature** | Terminal-block contract, agent `## States` tables, and the NeedsInput protocol |
 | **Parent feature** | spec-orchestration.md |
 | **Sub-features** | None |
-| **Requirement refs** | BR-001, BR-007, UR-004, UR-022, UR-023, FR-068, FR-069, FR-070, NFR-010, NFR-021 |
+| **Requirement refs** | BR-001, BR-007, UR-004, UR-022, UR-023, FR-068, FR-069, FR-070, FR-326, NFR-010, NFR-021 |
 | **Feature type** | Integration |
-| **Status** | Approved |
+| **Status** | Review |
 
 Status values: Draft, Review, Approved, Implemented.
 
@@ -292,3 +292,68 @@ Not applicable: the plugin has no submodules.
 | FR-070 | Requirement: Subagents ask only through NeedsInput | NeedsInput fixtures; SendMessage content |
 | NFR-021 | Requirement: The markdown tables govern the code tables | `check-fsa-tables.js --check` exit status at release |
 | UR-004, UR-022, UR-023, BR-001, BR-007 | Description and all Requirements | Parent traceability (spec-orchestration.md) |
+
+## Change Log: 2026-12-13
+
+**Source:** `docs/requirements/FR-NFR-assist-plugin.md` version 1.9 (2026-12-13, section C.15): FR-326 (`:5813`), PLANNED and settled by the user (`DECISIONS.md:640-643`).
+This spec received a delta, so its Status moves from `Approved` to `Review` (delta rule 6, no same-turn approval).
+The per-agent frontmatter side of terminal-block validation is in spec-orchestration-agents.md (Change Log 2026-12-13); this entry adds the contract: each agent validates its block before hand-back, and the `fsa-log` backstop and the `/do` read of the block stay.
+
+### Direct edits in this pass (no behavior change)
+
+- Status: Approved -> Review. Requirement refs gain FR-326.
+
+### Body text this entry supersedes (applied at the next fold)
+
+- Requirement: Ten-field block at the end of every final message: each agent runs terminal-block validation before hand-back, correcting a defect it finds, which complements the `fsa-log` backstop and the `/do` read.
+
+### ADDED Requirements
+
+#### Requirement: Terminal-block validation before hand-back
+
+Each dispatched agent SHALL perform terminal-block validation before hand-back: it checks that its final message ends in a closed `fsa` block with all ten fields and a state that fits its `## States` table where it has one, and corrects each defect it finds; the agent files and `/do` references SHALL call this step "terminal-block validation" and SHALL NOT call it "self-check", because the developer verdict `self-check=pass`, `self-check=fail`, or `self-check=not-run` uses that word; and terminal-block validation SHALL complement the `fsa-log` backstop and the `/do` read of the block, not replace either. (FR-326; `DECISIONS.md:640-643`, deferred defaults)
+
+**Requirement refs:** FR-326, FR-068, FR-069, FR-077, FR-115, FR-116, UR-022 | **Status:** PLANNED | **Source:** `docs/requirements/FR-NFR-assist-plugin.md:5813-5840` (FR-326); `skills/do/references/fsa-template.md` (Valid block); spec-orchestration-dispatch.md, Requirement 4 (the `/do` read of the block); FR-115 and FR-116 (the `fsa-log` backstop, Area B)
+
+The ten fields and the closed-fence rule are the block contract of Requirement: Ten-field block at the end of every final message.
+Ten of the sixteen agents have no `## States` table (the catalog list under Requirement: Six agents follow a bounded States table), so for them the check covers the closed fence, the ten fields, and a state of `Done`, `NeedsInput`, or `Error` only.
+Terminal-block validation is named distinctly from the developer test-run verdict `self-check=pass`, `self-check=fail`, or `self-check=not-run` (FR-077), which keeps its word.
+It complements and does not replace the `fsa-log` backstop (FR-115, FR-116, Area B) or the `/do` read that records `no-terminal-block` when a block is missing (spec-orchestration-dispatch.md, Requirement 4).
+
+##### Scenario: Block already valid
+
+- **GIVEN** an agent whose draft final message ends in a closed ten-field block with state `Done`
+- **WHEN** terminal-block validation runs
+- **THEN** the agent SHALL hand back with the block unchanged
+
+##### Scenario: Defect corrected before hand-back
+
+- **GIVEN** an agent whose draft block lacks one of the ten fields
+- **WHEN** terminal-block validation runs
+- **THEN** the agent SHALL add the field before it hands back
+
+##### Scenario: Distinct from the developer verdict
+
+- **GIVEN** the `developer` agent file
+- **WHEN** a reader looks for the validation step and the test-run verdict
+- **THEN** the file SHALL name the step "terminal-block validation" and SHALL keep `self-check=pass`, `self-check=fail`, and `self-check=not-run` as the verdict values
+
+##### Scenario: Backstops stay
+
+- **GIVEN** an agent that skips terminal-block validation and ends without a valid block
+- **WHEN** `fsa-log` and `/do` read the result
+- **THEN** `fsa-log` SHALL still log the warning and `/do` SHALL still read the result as `Error` with class `no-terminal-block`
+
+### MODIFIED Requirements
+
+None.
+
+### REMOVED Requirements
+
+None.
+
+### Traceability added
+
+| Requirement | Spec section | Verified by |
+|---|---|---|
+| FR-326 | Change Log 2026-12-13: Requirement: Terminal-block validation before hand-back | Agent fixtures: a valid block handed back unchanged; a missing field added before hand-back; the developer file keeps the `self-check` verdict word; a skipped validation still hits the `fsa-log` warning and the `/do` `no-terminal-block` read |

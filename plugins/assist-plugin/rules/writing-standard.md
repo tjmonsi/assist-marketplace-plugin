@@ -85,6 +85,13 @@ User-facing text (READMEs, guides, release notes, PR descriptions, UI copy, erro
 
 A quotation reproduces its source exactly: same words, spelling, punctuation, and casing. Mark omissions with `[...]` and insertions with square brackets. Never reword, tidy, or de-slop a quote; the mechanical rules skip quoted text for this reason. Paraphrase without quote marks when the exact words are not needed.
 
+### One item per line in chain documents
+
+New and touched text of a chain document (a requirements document, a spec, a design reference, or a task plan) is one sentence or one table row per line.
+A line a change adds or edits follows the rule; a multi-sentence line the change does not touch is exempt, and an existing document is not rewritten to meet it.
+This rule keeps a later edit to one sentence from touching its neighbors, so a hunk stays small.
+It lives in this file only: `rules/writing-standard-compact.md` and `hooks/lib/prose-rules.js` do not carry it, and no hook detects it; the writer and the reviewer check it.
+
 ## Minimal output
 
 - **Answer first.** The first line is the answer, the result, or the most important finding.

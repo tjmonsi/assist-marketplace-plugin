@@ -4,6 +4,10 @@ Use when the requirement defines an HTTP endpoint, webhook receiver, or RPC meth
 
 Unique to this template: the **Endpoint contract** block and the OpenAPI 3.1 fragment derived from it. After filling the contract, parameters, request body, and responses, generate the fragment per [../openapi-output.md](../openapi-output.md) rather than hand-writing the schema twice.
 
+A spec holds no Revision history table (it lives in `specs/revision-history/<spec>.md`).
+When the endpoint has a substantial algorithm, write `specs/design-[capability].md` and link it from **Algorithmic steps**; otherwise write no design reference and no link.
+Write new and touched text one sentence or one table row per line.
+
 **Contents**
 
 Contents of this reference file, not part of the template.
@@ -126,6 +130,8 @@ The endpoint SHALL [action] [object] and return [status] with [response shape] w
 Repeat per behavior when the endpoint serves more than one (for example, a PATCH that both updates and transitions state).
 
 ## Algorithmic steps
+
+[Design reference, only when one exists: [design-[capability].md](design-[capability].md). Keep this section to behavior; the algorithm lives in the design reference. Delete this line when none exists.]
 
 Numbered processing logic from request received to response sent. Each step maps to a Scenario above.
 

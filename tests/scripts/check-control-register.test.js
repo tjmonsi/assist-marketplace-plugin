@@ -53,13 +53,14 @@ const CITES = SPEC + " Requirement: Check script regulation-citation validation"
 const TOVERIFY = SPEC + " Requirement: FERPA disclosure control to-verify passes with a notice";
 const CLI = SPEC + " Requirement: Check script CLI contract and exit codes";
 
-// The 31 control ids of the spec's row set. The check script does not enforce the set; the tests below only use it to
-// confirm that the report enumerates every row of the real register.
+// The 35 control ids of the register's row set (the 31 of the spec plus the four review-chain hygiene rows CTL-317,
+// CTL-321, CTL-327, CTL-328). The check script does not enforce the set; the tests below only use it to confirm that
+// the report enumerates every row of the real register.
 const ROW_IDS = [
   "CTL-214", "CTL-215", "CTL-216", "CTL-217", "CTL-218", "CTL-219", "CTL-220", "CTL-221", "CTL-222", "CTL-223",
   "CTL-224", "CTL-225", "CTL-226", "CTL-227", "CTL-228", "CTL-229", "CTL-230", "CTL-231", "CTL-232", "CTL-233",
   "CTL-234", "CTL-235", "CTL-237", "CTL-238", "CTL-239", "CTL-242", "CTL-243", "CTL-244", "CTL-245", "CTL-246",
-  "CTL-247",
+  "CTL-247", "CTL-317", "CTL-321", "CTL-327", "CTL-328",
 ];
 
 const scratch = [];

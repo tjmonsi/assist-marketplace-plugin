@@ -33,7 +33,7 @@ The escalation path is the same on every row: an unresolved review finding goes 
 
 ## Row inclusion rule
 
-A functional requirement in FR-214 to FR-247 is a control row when it mandates a guard (a deny or ask decision), a log or record the plugin writes, or a governance policy or mechanism the plugin runs. FR-240 (reviewer finding fields) and FR-241 (SARIF output) only fix a format that FR-239 consumes, so they appear in the Requirement IDs field of the CTL-239 row and have no row of their own. FR-235 and FR-236 together describe this register and share the CTL-235 row. No NFR is a row: each is cited inside the row it qualifies. The result is 31 rows, with no CTL-236, CTL-240, or CTL-241.
+A functional requirement in FR-214 to FR-247, or a C.15 review-chain hygiene control (FR-317, FR-321, FR-327, FR-328), is a control row when it mandates a guard (a deny or ask decision), a log or record the plugin writes, or a governance policy or mechanism the plugin runs. FR-240 (reviewer finding fields) and FR-241 (SARIF output) only fix a format that FR-239 consumes, so they appear in the Requirement IDs field of the CTL-239 row and have no row of their own. FR-235 and FR-236 together describe this register and share the CTL-235 row. No NFR is a row: each is cited inside the row it qualifies. FR-318 sits on the CTL-317 row, FR-322 and NFR-043 sit on the CTL-321 row, and NFR-047 is cited inside the CTL-327 row. FR-319, FR-320, FR-323 to FR-326, NFR-044, NFR-045, and NFR-046 are agent-tool, review-process, or writing rules cited inside the control they serve. The result is 35 rows, with no CTL-236, CTL-240, CTL-241, CTL-318, CTL-322, or NFR row.
 
 ## Register
 
@@ -70,6 +70,10 @@ A functional requirement in FR-214 to FR-247 is a control row when it mandates a
 | CTL-245 | FR-245 | ASI03:2026 Identity and Privilege Abuse | MANAGE | security lead | Quarterly (estimate); escalation: owner, then security lead | Active (six protected paths) |
 | CTL-246 | FR-246 | ASI02:2026 Tool Misuse & Exploitation | MANAGE | compliance officer | Quarterly (estimate); escalation: owner, then security lead | To verify (34 CFR 99.32; NFR-028 fail-closed; exception handling pending review) |
 | CTL-247 | FR-247 | ASI06:2026 Memory & Context Poisoning | MEASURE | compliance officer | Quarterly (estimate); escalation: owner, then security lead | Active |
+| CTL-317 | FR-317, FR-318 | ASI06:2026 Memory & Context Poisoning | MEASURE | security lead | Quarterly (estimate); escalation: owner, then security lead | Active (git-ignored findings artifact under `.agent/review/`; only `/do` writes it; removed at the chain terminal) |
+| CTL-321 | FR-321, FR-322 | ASI08:2026 Cascading Failures | MANAGE | plugin maintainer | Quarterly (estimate); escalation: owner, then security lead | Active, advisory (never blocks; the hook form of FR-322 is added only after a measurement within NFR-043 and a user-run promotion; fails closed in blocking mode per NFR-028, fails open in advisory mode) |
+| CTL-327 | FR-327 | ASI06:2026 Memory & Context Poisoning | GOVERN | compliance officer | Quarterly (estimate); escalation: owner, then security lead | Active (frozen legacy log byte-identical per NFR-047; new decisions as `decisions/<ID>.md`; generated index) |
+| CTL-328 | FR-328 | ASI03:2026 Identity and Privilege Abuse | MANAGE | security lead | Quarterly (estimate); escalation: owner, then security lead | Active (`decisions/**` denied to every subagent, matched like `DECISIONS.md`) |
 
 ## Control names
 
@@ -106,6 +110,10 @@ Each id resolves to the requirement title in `docs/requirements/FR-NFR-harness-g
 - CTL-245: Governance files and stores protected from subagents
 - CTL-246: FERPA disclosure recordation
 - CTL-247: Purpose-capture hook
+- CTL-317: Review findings artifact orchestrator-only (FR-317), with the fix and re-review prompt rule (FR-318)
+- CTL-321: Advisory document-budget gate (FR-321), with the hook form (FR-322) and its latency budget (NFR-043)
+- CTL-327: DECISIONS.md per-decision layout, with the frozen log (NFR-047)
+- CTL-328: Decisions directory protected from subagents
 
 ## Per-regulation status
 
@@ -118,7 +126,7 @@ These statuses are settled (`DECISIONS.md`, "OQ-9 resolved; FERPA control refram
 
 ## Maintenance
 
-- The check script `scripts/check-control-register.js --check` validates this file: each row needs an ASI id or a reasoned "not applicable", a NIST function of GOVERN, MEASURE, or MANAGE, an owner, and a cadence. It also fails when the FR-230 row cites the FERPA disclosure-recordation section, or when the FR-232 row omits 45 CFR 164.312(b) or claims full HIPAA compliance. The FR-246 "to verify" status passes with a notice. The script does not enforce the 31-row set; the Step 41 tests do.
+- The check script `scripts/check-control-register.js --check` validates this file: each row needs an ASI id or a reasoned "not applicable", a NIST function of GOVERN, MEASURE, or MANAGE, an owner, and a cadence. It also fails when the FR-230 row cites the FERPA disclosure-recordation section, or when the FR-232 row omits 45 CFR 164.312(b) or claims full HIPAA compliance. The FR-246 "to verify" status passes with a notice. The script does not enforce the 35-row set; the Step 41 tests do.
 - Keep the register as the first table under the `## Register` heading. The script scopes to that heading and parses its first control table, so do not add another table above it under that heading.
 - Keep the FR-230 row free of the disclosure-recordation citation and word the FR-232 status as it reads now; a rewrite that names a full-compliance phrase fails the check.
 - Add a row when a new control requirement joins FR-214 to FR-247 and meets the inclusion rule, and update the Control names list with it. Review each row on its cadence; an unresolved finding goes to the owner, then to the security lead.

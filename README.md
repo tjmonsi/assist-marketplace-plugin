@@ -25,7 +25,7 @@ Then use the `/do` orchestrator:
 
 ## What's Inside
 
-### assist-plugin v1.15.0
+### assist-plugin v1.16.0
 
 **18 user-invocable skills:**
 - `do`: Task orchestration and routing; a build request gets requirements, a spec, and a task plan approved first
@@ -329,14 +329,14 @@ To rewrite existing prose, run `/deslop edit <file>`; `/deslop detect <file>` li
 The agents `developer-tester`, `reviewer`, `code-reviewer`, `intake-reviewer`, `developer`, and `task-planner` follow a finite-state automaton: a `## States` table in the agent or skill file. Every dispatched agent, `qa` included, ends its final message with a terminal block (a fenced `fsa` block of ten fields) ([skills/do/references/fsa-template.md](plugins/assist-plugin/skills/do/references/fsa-template.md)). Two hooks check what is visible from outside the model:
 
 - **`fsa-write-bar`** (PreToolUse on `Write`, `Edit`, `MultiEdit`, `NotebookEdit`): `developer-tester` may write only test paths, and `developer` may not write them. Test paths are the globs under "Write scope" in `agents/developer-tester.md` (`**/tests/**`, `**/*.test.*`, `**/*_test.go`, and six more). A denial names the path, the rule, and that section. Other limits:
-  - `task-planner` may write only a `task-plan-*.md` file directly under `docs/task-plans/` of the session's git root ("Write scope" in `agents/task-planner.md`).
+  - `task-planner` may Write or Edit only a `task-plan-*.md` file directly under `docs/task-plans/` of the session's git root ("Write scope" in `agents/task-planner.md`).
   - `developer-tester`, `task-planner`, `requirements-gatherer`, and `solutions-architect` are denied any path with a segment that starts with a dot and any file named `CLAUDE.md`, `CLAUDE.local.md`, or `AGENTS.md`. `devops`, `worker`, `qa`, `general-purpose`, and `developer` keep dot-path writes because CI and config files such as `.github/` are their work.
-  - Every subagent, from any plugin when the call carries an `agent_id`, is denied `.agent/main-plan/**` and any file named `DECISIONS.md`, so only the orchestrator records plans, sign-off, waivers, and decisions.
+  - Every subagent, from any plugin when the call carries an `agent_id`, is denied `.agent/main-plan/**`, `.agent/review/**` (the `/do` findings artifacts), `decisions/**` (the per-decision records, anchored at the project root so `src/decisions/` stays allowed), and any file named `DECISIONS.md`, so only the orchestrator records plans, sign-off, waivers, findings, and decisions.
   - Every subagent is denied a path over 4096 characters or with a NUL character.
 
   The main session is not affected, unless it was started with `--agent assist-plugin:<name>`; then that agent's rules apply. A path inside the session's working directory or `CLAUDE_PROJECT_DIR` is judged relative to it, so a project that sits under a directory named `tests` is not all test paths; when both directories contain the path, `developer` is denied if any relative form matches a test glob, and `developer-tester` is allowed only if a form matches and no denial applies.
 
-  **Limits of the bar:** it covers the `Write`, `Edit`, `MultiEdit`, and `NotebookEdit` tools only. A `Bash` command can still write any path, and the bar does not see it. Paths are judged as written: symlinks are not resolved, so a link inside a test directory that points elsewhere passes. The test-glob and `task-plan-*.md` matches are case-sensitive, so `Tests/a.js` is not a test path; the protected names (`DECISIONS.md`, `.agent/main-plan/**`, `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`) match without regard to case, trailing dots or spaces, or a `:stream` suffix. The bar is a guardrail, not a security boundary.
+  **Limits of the bar:** it covers the `Write`, `Edit`, `MultiEdit`, and `NotebookEdit` tools only. A `Bash` command can still write any path, and the bar does not see it. Paths are judged as written: symlinks are not resolved, so a link inside a test directory that points elsewhere passes. The test-glob and `task-plan-*.md` matches are case-sensitive, so `Tests/a.js` is not a test path; the protected names (`DECISIONS.md`, `.agent/main-plan/**`, `.agent/review/**`, `decisions/**`, `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`) match without regard to case, trailing dots or spaces, or a `:stream` suffix. The bar is a guardrail, not a security boundary.
 - **`fsa-log`** (SubagentStop, PostToolUse on `SubagentHandback`, PostToolUse on `Agent`): reads the last `fsa` block of each report from those seven agents, checks its `trace`, `state`, `error_class`, and `verdict` against the agent's transition table (`qa` has no table, so only state, error class, and verdict), and appends one line to `fsa-log.jsonl` in the plugin data directory (newest 500 lines kept). A line holds timestamp, session id, event, agent type, agent id, the block's state, verdict, error class, and trace, the number of `out_of_scope` items, and the problem codes. It never holds prompts, report text, artifact paths, questions, out-of-scope items, or file contents. A stop that follows the same agent's newest handback is not checked twice; the hook writes a marker line (`stop-after-handback`) in its place.
 
 `fsa-log` runs in warn mode. When a final report has no block or an illegal one, you see one line, `assist-plugin fsa: <agent> final report <problem summary>; see /assist-plugin:health`, and the run continues unchanged: the hook never blocks a subagent, never sends it back, and never adds context, because either would make the subagent keep running. The session-start check counts new problem reports since the last notice, and `/assist-plugin:health` lists them with the problem codes.
@@ -373,7 +373,7 @@ assist-marketplace-plugin/
 │       │   ├── prose-gate.js (entry: denies added block-tier tells in prose writes)
 │       │   ├── prose-advisor.js (entry: advisory note on added tells after a prose write)
 │       │   ├── writing-context.js (entry: injects the compact writing standard at SessionStart and SubagentStart)
-│       │   ├── fsa-write-bar.js (entry: per-agent write limits and the protected .agent/main-plan/** and DECISIONS.md paths)
+│       │   ├── fsa-write-bar.js (entry: per-agent write limits and the protected .agent/main-plan/**, .agent/review/**, decisions/**, and DECISIONS.md paths)
 │       │   ├── fsa-log.js (entry: logs and checks subagent terminal blocks, warn mode)
 │       │   ├── health-check.js (entry: SessionStart self-test and /health report)
 │       │   ├── impl/ (guard, PR posting ask, injection-filter, prose-hook, FSA-hook, and health-check logic)

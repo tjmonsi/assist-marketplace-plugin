@@ -19,11 +19,43 @@ Plan the implementation of a feature by validating its specification and produci
 
 ## Routing
 
-Parse input: target spec file path, optional target language (detected from codebase if omitted). A rework (a fix pass) also gives an existing task-plan file path; WritePlan then overwrites that file when it is already in `docs/task-plans/`, and writes a new timestamped file there when it is a legacy root-level plan.
+Parse input: target spec file path, optional target language (detected from codebase if omitted).
+A rework (a fix pass) also gives an existing task-plan file path.
+WritePlan then changes that file with Edit hunks when it is already in `docs/task-plans/`, and writes a new timestamped file there when it is a legacy root-level plan.
+A task-plan delta is a rework that the spec's newest `## Change Log` entry drives; see [Delta form](#delta-form).
 
-`/do` runs this skill through the [task-planner](../../agents/task-planner.md) agent, which has no Bash, Edit, or PowerShell tool and can write only a `task-plan-*.md` file directly under `docs/task-plans/` of the git root.
+`/do` runs this skill through the [task-planner](../../agents/task-planner.md) agent, which has no Bash or PowerShell tool and can write or edit only a `task-plan-*.md` file directly under `docs/task-plans/` of the git root.
 
 Write scope: the skill pre-approves edits only to `./docs/task-plans/task-plan-*.md` in the working directory; a write to any other path asks the user first. A session started in a subdirectory of the repository writes to the repository's `docs/task-plans/`, so Claude Code asks the user first; that prompt is intended.
+
+## Delta form
+
+A task-plan delta changes an existing plan to follow a spec delta, and it is the reduced-chain counterpart of the `delta` mode of [spec-from-requirements](../spec-from-requirements/references/delta-format.md).
+It applies when the prompt names an existing task-plan file in `docs/task-plans/` and a spec whose newest `## Change Log` entry changed a Requirement.
+
+1. Run the States table below as usual, with the Intake and CheckPlan requirement list limited to the Requirements the newest Change Log entry adds or modifies.
+2. In the Change Log entry the Requirement and Scenario headings sit one level deeper (`#### Requirement:` and `##### Scenario:`), and the Intake gate reads those levels there.
+3. Edit only the steps that the spec delta requires: change a step a MODIFIED Requirement touches, add a step an ADDED Requirement needs, and update a step whose Requirement a REMOVED entry retires so it no longer cites that Requirement.
+4. Leave every other step byte-identical, and write no second file: the named plan is the only path the delta changes.
+5. Apply each change as an Edit hunk; the write bar denies an Edit outside `docs/task-plans/task-plan-*.md`, which ends in `Error(policy-rejection)`.
+
+New and touched plan text follows the layout rule under [Plan layout and history](#plan-layout-and-history).
+
+## Plan layout and history
+
+Write new and touched task-plan text one sentence or one table row per line, and leave untouched lines as they are.
+Do not rewrite an existing plan to meet this layout.
+The rule lives in [rules/writing-standard.md](../../rules/writing-standard.md) only.
+
+A new task plan carries no Revision history table.
+The plan's own step structure, and the `## Change Log` of the spec it implements, are not a Revision history table and stay where they are.
+The task-planner agent can write only `task-plan-*.md` directly under `docs/task-plans/`, so it leaves an existing Revision history table in place and says so in the prose above the terminal block.
+
+## Design reference
+
+When the capability a step implements has `specs/design-<capability>.md`, the step links that file in its **Code references** or **Notes** field.
+The step restates none of the algorithm; the design reference holds it.
+A capability with no design reference gets no link.
 
 ## States
 
@@ -36,7 +68,7 @@ Write scope: the skill pre-approves edits only to `./docs/task-plans/task-plan-*
 | ExtractRequirements | check | List each `SPEC-NNN` ID, each linked `FR-NNN` or `NFR-NNN`, and each Scenario title | `listed` -> PlanSteps |
 | PlanSteps | model | Write the ordered coding steps: files, `Satisfies` IDs, `code` skill references | `planned` -> CheckPlan |
 | CheckPlan | check | Every Intake requirement appears in some step's `Satisfies`. Every cited ID exists in the spec or its requirement documents (Grep). Every cited code reference exists in the `code` skill (Glob). Every file path a step modifies exists | `complete` -> WritePlan; `gaps` with rounds < 2 -> PlanSteps; `gaps` with rounds = 2 -> Error(budget-exhausted) |
-| WritePlan | model | Write the plan file from the template to `docs/task-plans/` under the git root, creating the folder when missing. A rework overwrites the file whose path the prompt gives when it is already in `docs/task-plans/`; a first run, or a rework of a legacy root-level plan, creates a new timestamped file | `written` -> Done; `denied` (the write bar refused the path) -> Error(policy-rejection) |
+| WritePlan | model | Write the plan file from the template to `docs/task-plans/` under the git root, creating the folder when missing. A rework changes the file whose path the prompt gives with Edit hunks when it is already in `docs/task-plans/`; a first run, or a rework of a legacy root-level plan, creates a new timestamped file | `written` -> Done; `denied` (the write bar refused the path) -> Error(policy-rejection) |
 | Done, NeedsInput, Error | terminal | End with the terminal block below | none |
 
 `rounds` counts PlanSteps passes after a CheckPlan `gaps`. `NeedsInput` carries numbered questions and `resume_at` (`Intake` for `no-spec`, `ClassifyContext` for `undetected`).
@@ -106,6 +138,7 @@ For each requirement, generate one or more steps. Each step:
 - Names the file(s) to create or modify (relative paths, as they exist in the codebase)
 - Cites the requirement IDs the step satisfies: `[SPEC-NNN]` or `[FR-NNN -> UC-NNN -> AC-N]` (full chain when applicable)
 - Lists which `code` skill references apply: language, framework (if any), activity (if any), or pattern names
+- Links `specs/design-<capability>.md` when the capability has a design reference, and restates none of its algorithm
 
 Example:
 ```markdown
@@ -127,7 +160,10 @@ Order steps so:
 
 Write `task-plan-[feature-slug]-[timestamp].md` to `docs/task-plans/` under the git root of the session's working directory, using the template at [references/task-plan-template.md](references/task-plan-template.md). Create the folder when it is missing. A worktree uses its own root. Outside a git repository, the working directory is the root. This holds on a first run and on a rework.
 
-When the prompt gives the path of an existing task-plan file to rework, overwrite that file and keep its name only when it is already in `docs/task-plans/`. For a legacy root-level plan, write a new timestamped file in `docs/task-plans/` and leave the root-level file unchanged.
+When the prompt gives the path of an existing task-plan file to rework, change that file with Edit hunks and keep its name, only when it is already in `docs/task-plans/`.
+Each hunk replaces the text a finding or a spec delta requires, and every line no hunk covers stays byte-identical.
+Do not rewrite the whole file with Write for a rework.
+For a legacy root-level plan, write a new timestamped file in `docs/task-plans/` and leave the root-level file unchanged.
 
 This skill has no Bash tool, so it cannot run `git rev-parse`. Use the root and the absolute output path that the `/do` prompt names. Without them, probe the working directory and then each parent in turn for `.git/HEAD` (a normal clone, where `.git` is a directory) or a file named `.git` (a linked worktree or submodule). The first directory that holds either is the root. A Glob for the bare name `.git` misses a directory, so do not rely on it. When no parent matches, use the working directory.
 

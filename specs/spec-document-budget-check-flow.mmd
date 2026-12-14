@@ -1,0 +1,16 @@
+flowchart TD
+  S(["Planning gate about to review a chain document"]) --> RD["Read plugins/assist-plugin/rules/document-budgets.json"]
+  RD --> OK{"Config readable and valid?"}
+  OK -->|"no"| NOTE["Report: could not read budgets; block nothing"]
+  OK -->|"yes"| M["Measure: line count, token estimate chars/4, longest non-table line"]
+  M --> LF{"Over line budget?"}
+  LF -->|"yes"| LFLAG["Line flag: informational only"]
+  LF -->|"no"| PC
+  LFLAG --> PC{"Any non-table line over per-line char budget?"}
+  PC -->|"yes"| PCFLAG["Per-line flag: advisory; names the line"]
+  PC -->|"no"| TK
+  PCFLAG --> TK{"Over token budget?"}
+  TK -->|"yes"| SPLIT["Route the document to a split before review"]
+  TK -->|"no"| REVIEW
+  SPLIT --> REVIEW["Dispatch review (never blocked by a flag)"]
+  NOTE --> REVIEW

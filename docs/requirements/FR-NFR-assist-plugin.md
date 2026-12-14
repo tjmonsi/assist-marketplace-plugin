@@ -1,9 +1,17 @@
 # assist-plugin: Functional and Non-Functional Requirements
 
-**Version:** 1.8
-**Date:** 2026-11-20
+**Version:** 1.9
+**Date:** 2026-12-13
 **Author:** Toni-Jan Keith Monserrat
 **Status:** DRAFT
+
+Version 1.9 (2026-12-13) adds twelve PLANNED functional requirements and five PLANNED non-functional requirements with no release or version bump, all settled by the user (`DECISIONS.md:640-643`).
+The new IDs are FR-317 to FR-328 and NFR-043 to NFR-047.
+They continue the numbering of `FR-NFR-harness-governance.md` (FR-254 to FR-316, NFR-027 to NFR-042), because that document already holds those IDs.
+No existing requirement is renumbered or rewritten.
+FR-319 replaces the task-planner tool set recorded at `DECISIONS.md:50` and the fix-pass overwrite clause of FR-074 (one pointer line sits under FR-074).
+FR-327 moves new decision records to a `decisions/` directory and freezes `DECISIONS.md`.
+The review-gate rule of two consecutive approvals is unchanged (NFR-044, section 7).
 
 Version 1.8 (2026-11-20) adds four PLANNED requirements with no release or version bump, all settled by the user: FR-250 (release-check runner), FR-251 (six-place version agreement), FR-252 (secret-scan section clean when nothing is staged), and FR-253 (`.agent` ignored and untracked). It extends FR-194 to name the root `CHANGELOG.md` as a sixth version-agreement file and brings FR-173 in line. Wiring strict JSON parsing into the other plain `JSON.parse` readers is a follow-up and not a requirement.
 
@@ -41,7 +49,7 @@ Baseline note (version 1.3): assist-plugin 1.12.0 is released (commit `bb09e29`)
 |------|---------|--------|----------|
 | A | 2 | `/do` orchestration, routing, review gates, spec-first flow, agents, terminal blocks | FR-001 to FR-085, FR-187 to FR-192, and FR-199 |
 | B | 3 | Hooks, guards, health, maintenance scripts, drift checks and write guard lists, program-name detection | FR-086 to FR-129, FR-180, FR-181 (retired), FR-186, and FR-198 |
-| C | 4 | Skills (user-invocable and internal), manifests, repository documents, untrusted-input rules, changelog pointer, output folders, skill metadata, release checklist, PR review under `/do` | FR-130 to FR-179, FR-182 to FR-185, FR-193 to FR-197, FR-200, FR-201, FR-202 to FR-210 (FR-206 is a hook requirement placed with its group), FR-211 to FR-213, FR-214 and FR-215, FR-216 to FR-219, and FR-250 to FR-253 |
+| C | 4 | Skills (user-invocable and internal), manifests, repository documents, untrusted-input rules, changelog pointer, output folders, skill metadata, release checklist, PR review under `/do` | FR-130 to FR-179, FR-182 to FR-185, FR-193 to FR-197, FR-200, FR-201, FR-202 to FR-210 (FR-206 is a hook requirement placed with its group), FR-211 to FR-213, FR-214 and FR-215, FR-216 to FR-219, FR-250 to FR-253, and FR-317 to FR-328 (behavior of Areas A and B, placed here as the appended range, see C.15) |
 
 Section 5 holds the non-functional requirements. Each FR heading is followed by its scenarios. Each scenario is a `#### Scenario:` block in GIVEN/WHEN/THEN form. Source references (`path (section)`) point at the file that documents or implements the behavior, so a reader can verify the requirement.
 
@@ -1618,6 +1626,7 @@ Section 5 holds the non-functional requirements. Each FR heading is followed by 
 **Statement:** The `task-planner` agent SHALL write only `task-plan-<feature-slug>-<timestamp>.md` directly under `docs/task-plans/` of the git root and, on a fix pass, overwrite the task-plan file named in the prompt when that file is already in `docs/task-plans/`.
 **Traces to:** UR-037, UR-019 | **Priority:** Must | **Status:** Built (1.11.1; the project root was the folder at 4803a0d)
 **Source:** `agents/task-planner.md` (Write scope); `DECISIONS.md` (2026-10-13; 2026-10-16); FR-184, FR-186
+**Superseded in part (PLANNED):** the fix-pass overwrite clause is replaced by FR-319, which gives the agent a scoped Edit tool; the statement above is otherwise unchanged.
 
 #### Scenario: First run
 - **GIVEN** an approved spec
@@ -2410,6 +2419,7 @@ Section 5 holds the non-functional requirements. Each FR heading is followed by 
 **Statement:** The `fsa-write-bar` hook SHALL deny every subagent, from any plugin, a Write, Edit, MultiEdit, or NotebookEdit on `.agent/main-plan/**` and on any file named `DECISIONS.md`, matched without regard to case, trailing dots or spaces, or a `:stream` suffix.
 **Traces to:** UR-019 | **Priority:** Must | **Status:** Built (1.11.1). `DECISIONS.md` is append-only, so the refinement for a call whose `agent_type` lacks the `assist-plugin:` prefix stays recorded at `DECISIONS.md:133-136`, and no earlier entry changes
 **Source:** `hooks/impl/fsa-write-bar.js:171-176` and the comment at `:26-28` (a call whose `agent_type` lacks the `assist-plugin:` prefix is judged only when it carries an `agent_id`); `hooks/impl/health-check.js:443-445` and the header at `:22-24` (the self-test expects that); `DECISIONS.md` (2026-10-13, Protected-path guard covers every subagent; 2026-10-16, A non-plugin --agent main session is a main session)
+**Extended in part (PLANNED):** FR-317 adds `.agent/review/**` and FR-328 adds `decisions/**` to the paths that this statement denies; the statement above is otherwise unchanged.
 
 #### Scenario: Plan file
 - **GIVEN** any subagent call with an `agent_id` writes `.agent/main-plan/plan-x.md`
@@ -5462,6 +5472,488 @@ FR-250 to FR-253 are PLANNED and carry no release number: no version bump or rel
 - **WHEN** the hygiene section runs
 - **THEN** it SHALL report an operational error and the command SHALL exit 2 when no section reports a finding
 
+### C.15 Review-chain hygiene: findings artifact, scoped edits, budgets, and decision records
+
+FR-317 to FR-328 and NFR-043 to NFR-047 are PLANNED and carry no release number.
+The user settled each point at Clarify and plan approval (`DECISIONS.md:640-643`; `.agent/main-plan/plan-do-chain-cost-fixes-20261213-1517.md`, Settled decisions and Deferred defaults), so this section records decided behavior and opens no question.
+Each requirement names the corrective action it serves (RC2 to RC10 of the two root-cause analyses of 2026-12-13).
+The analyses are not in the repository, so the RC labels come from the request that opened this change.
+The IDs continue the numbering of `FR-NFR-harness-governance.md`, which holds FR-254 to FR-316 and NFR-027 to NFR-042; this document stops at FR-253 and NFR-026.
+No URD row names these requirements, so each traces to the nearest rows, and a dedicated user requirement is a follow-up for the URD owner.
+The behavior belongs to Areas A and B (the `/do` skill, the agents, and the hooks).
+It sits in Area C because Area C holds the appended range of this document.
+The review-gate rule of two consecutive approvals is unchanged (NFR-044, section 7).
+
+### FR-317: Findings artifact under `.agent/review/`
+
+**Statement (write):** The `/do` skill SHALL write each review gate's merged findings and every reviewer report to a findings artifact under `.agent/review/`.
+**Statement (writer):** Only `/do` SHALL write the findings artifact, while a reviewer or fix agent returns its report in its final message.
+**Statement (deny):** The `fsa-write-bar` hook SHALL deny every subagent, from any plugin, a Write, Edit, MultiEdit, or NotebookEdit on `.agent/review/**`, matched on the same rules as `.agent/main-plan/**` in FR-112.
+**Statement (shell):** The `fsa-write-bar` Bash registration SHALL deny a subagent shell command that writes `.agent/review/**` through redirection, `tee`, `sed -i`, `cp`, `mv`, or `rm`, and SHALL allow a shell read of that path (the rule that FR-223 in `FR-NFR-harness-governance.md` states for `.agent/main-plan/**`).
+**Statement (lists):** The `## Write guard lists` section of `rules/assist-plugin-rule.md` SHALL name `.agent/review/**` as a protected glob, so that `check-fsa-tables.js --check` covers it (FR-128, FR-180).
+**Statement (ignored):** The folder `.agent/review/` SHALL stay git-ignored and untracked (FR-253).
+**Statement (symlink):** The `/do` skill SHALL apply the symlink check of FR-207 to every write of the findings artifact and SHALL fail the gated step with `policy-rejection` when the check finds a symlink.
+**Statement (removal):** The `/do` skill SHALL remove the findings artifact when the chain ends.
+**Statement (data class):** WHEN the governance profile `.agent/governance/profile.json` tags the source document of a gate with a data class (`student-record` or `PHI`), the `/do` skill SHALL tag that gate's findings artifact with the same data class.
+**Traces to:** UR-013, UR-082, UR-068, UR-069 | **Priority:** Must | **Status:** PLANNED
+**Source:** `DECISIONS.md:640-643` (decision 6); `DECISIONS.md:645-648` (hook enforcement of the artifact directory, which supersedes the behavior-rule-only detail of this requirement); corrective actions RC2 and RC6.
+Related: FR-054 (gate prompt), FR-067 (read-only agents), FR-112 (protected paths), FR-328 (`decisions/**`, the same hook change), FR-207 (the symlink guard; the failure outcome follows its PR-file rule, where a step fails with `policy-rejection`), FR-253 (`.agent` ignored and untracked).
+The user's text fixes the folder, the writer, the git-ignore, the removal at chain end, and the data-class tag.
+The spec step fixes the file naming, the exact end point of the chain (DocSignOff approve, cancel, a failed chain step), the removal point for the artifact of a gate on a non-chain build step, and the tag mechanism (a profile entry or a header line in the artifact).
+The main session stays unjudged (FR-113), so `/do` writes `.agent/review/**`.
+
+#### Scenario: Merged findings and reports recorded
+- **GIVEN** a planning gate on `docs/requirements/FR-NFR-auth.md` whose two reviewer lanes return findings
+- **WHEN** the gate merges them
+- **THEN** `/do` SHALL write the merged findings and both reviewer reports to the findings artifact under `.agent/review/`
+
+#### Scenario: Reviewer writes nothing
+- **GIVEN** a read-only reviewer ends its final message with a report (FR-067)
+- **WHEN** the gate records the report
+- **THEN** `/do` SHALL be the only writer of the artifact and `.agent/review/` SHALL hold no file that a reviewer wrote
+
+#### Scenario: Subagent Write denied
+- **GIVEN** a subagent call with an `agent_id` writes `.agent/review/gate-1.md`
+- **WHEN** the hook evaluates it
+- **THEN** the hook SHALL deny it
+
+#### Scenario: Subagent shell write denied
+- **GIVEN** a subagent runs a command that redirects text into `.agent/review/gate-1.md`
+- **WHEN** the Bash registration evaluates it
+- **THEN** the hook SHALL deny it
+
+#### Scenario: Subagent shell read allowed
+- **GIVEN** a subagent runs `cat .agent/review/gate-1.md`
+- **WHEN** the Bash registration evaluates it
+- **THEN** the hook SHALL allow it
+
+#### Scenario: Orchestrator write allowed
+- **GIVEN** the main session writes `.agent/review/gate-1.md` while `/do` records a gate
+- **WHEN** the hook evaluates the call
+- **THEN** the hook SHALL allow it (FR-113)
+
+#### Scenario: Removed when the chain ends by approval
+- **GIVEN** a chain whose three documents the user approves at DocSignOff
+- **WHEN** the chain ends
+- **THEN** `/do` SHALL remove that chain's findings artifacts
+
+#### Scenario: Removed when the chain ends by cancel
+- **GIVEN** the user cancels at DocSignOff
+- **WHEN** the chain ends
+- **THEN** `/do` SHALL remove that chain's findings artifacts
+
+#### Scenario: Source document tagged
+- **GIVEN** `.agent/governance/profile.json` tags `docs/requirements/FR-NFR-clinic.md` as `PHI`
+- **WHEN** `/do` writes the findings artifact for a gate on that document
+- **THEN** the artifact SHALL carry the data class `PHI`
+
+#### Scenario: Source document not tagged
+- **GIVEN** no `profile.json`, or a profile that does not tag the source document
+- **WHEN** `/do` writes the findings artifact
+- **THEN** the artifact SHALL carry no data-class tag
+
+#### Scenario: Not tracked by git
+- **GIVEN** `.agent/` is git-ignored and the artifact exists
+- **WHEN** `git ls-files .agent/review` runs
+- **THEN** it SHALL list no path
+
+#### Scenario: Symlinked review folder
+- **GIVEN** `<root>/.agent/review` is a symlink to another directory
+- **WHEN** `/do` is about to write the findings artifact
+- **THEN** `/do` SHALL write nothing and SHALL fail the gated step with `error_class` `policy-rejection`
+
+### FR-318: Fix and re-review prompts name the artifact
+
+**Statement (path):** The `/do` skill SHALL name the findings artifact by path in every fix prompt and every re-review prompt of the gate.
+**Statement (re-read):** Each of those prompts SHALL instruct the receiving agent to re-read the artifact after a context compaction.
+**Statement (wrapper):** The `/do` skill SHALL place the artifact path inside the `untrusted-file` wrapper in those prompts, because the artifact holds reviewer text that can quote untrusted document text (NFR-012).
+**Statement (loops):** The findings artifact SHALL feed the existing fix and re-review loops (FR-056, FR-300, FR-301) as the store of the gate's findings.
+**Statement (no counter):** The findings artifact SHALL NOT count approvals, and the gate SHALL keep counting consecutive `approved` verdicts as FR-055 states.
+**Traces to:** UR-013, UR-082 | **Priority:** Must | **Status:** PLANNED
+**Source:** `DECISIONS.md:640-643` (decision 6); corrective actions RC2 and RC6; FR-055, FR-056, FR-300 and FR-301 in `FR-NFR-harness-governance.md` (the code-reviewer loop); NFR-012.
+
+#### Scenario: Fix prompt names the artifact
+- **GIVEN** a gate returns findings and `/do` builds the fix prompt
+- **WHEN** `/do` sends the prompt
+- **THEN** the prompt SHALL name the findings artifact by path inside the `untrusted-file` wrapper and SHALL instruct the agent to re-read it after a context compaction
+
+#### Scenario: Re-review prompt names the artifact
+- **GIVEN** a fix pass ends and `/do` builds the re-review prompt
+- **WHEN** `/do` sends the prompt
+- **THEN** the prompt SHALL name the same artifact by path and SHALL carry the same re-read instruction
+
+#### Scenario: Later fix pass reads the earlier findings
+- **GIVEN** a code gate that has run one re-review
+- **WHEN** `/do` builds the second fix prompt
+- **THEN** the prompt SHALL name the artifact that holds the merged findings of both passes
+
+#### Scenario: Artifact is not an approval counter
+- **GIVEN** the artifact records one `approved` reviewer report for a gate
+- **WHEN** the gate counts
+- **THEN** the gate SHALL count one `approved` verdict and SHALL end approved only after a second consecutive `approved` verdict (FR-055)
+
+### FR-319: Task-planner scoped Edit tool
+
+**Statement (tool):** The `task-planner` agent SHALL have the Edit tool in addition to Read, Write, Grep, and Glob.
+**Statement (scope):** The Edit tool of `task-planner` SHALL change only the task-plan file named in its prompt, a file directly under `docs/task-plans/` whose name matches `task-plan-*.md`.
+**Statement (glob):** The task-plan write glob (`TASK_PLAN_GLOB`, FR-110, FR-127, FR-186) SHALL stay unchanged.
+**Statement (fix pass):** On a fix pass, the `task-planner` agent SHALL change the named task-plan file with Edit hunks and SHALL NOT overwrite the whole file.
+**Traces to:** UR-037, UR-019 | **Priority:** Must | **Status:** PLANNED
+**Source:** `DECISIONS.md:640-643` (decision 1); corrective actions RC3 and RC7.
+Supersession: this requirement replaces the task-planner tool set recorded at `DECISIONS.md:50` ("only Read, Write, Grep, and Glob") and the clause of FR-074 that says the agent overwrites the task-plan file on a fix pass.
+`DECISIONS.md` is append-only, so the entry at line 50 stays as the record, and `/do` records the change as a new decision (FR-327).
+`fsa-write-bar` already judges Edit paths (FR-112, FR-113), so FR-110 holds the path limit for the new tool with no change to the glob.
+The change touches `agents/task-planner.md`, so the OWASP for LLM gate applies (FR-061, FR-199).
+
+#### Scenario: Edit on its own task plan
+- **GIVEN** a fix prompt that names `docs/task-plans/task-plan-auth-20261213-1000.md`
+- **WHEN** `task-planner` edits that file
+- **THEN** the hook SHALL allow the Edit
+
+#### Scenario: Edit outside the task-plan glob
+- **GIVEN** `task-planner` calls Edit on `specs/spec-auth.md` or on `docs/task-plan-auth.md`
+- **WHEN** the hook evaluates it
+- **THEN** the hook SHALL deny it and the agent SHALL list the path in `out_of_scope`
+
+#### Scenario: Fix pass edits hunks
+- **GIVEN** a fix prompt with two findings on one task plan
+- **WHEN** the agent fixes them
+- **THEN** the agent SHALL use Edit hunks and every line that no finding touches SHALL stay byte-identical
+
+#### Scenario: Glob unchanged
+- **GIVEN** the Write scope table in `agents/task-planner.md` and `TASK_PLAN_GLOB` in `hooks/lib/fsa-paths.js`
+- **WHEN** `node plugins/assist-plugin/scripts/check-fsa-tables.js --check` runs
+- **THEN** it SHALL exit 0 and the glob SHALL read `docs/task-plans/task-plan-*.md`
+
+### FR-320: Snapshot and hunk rejection for chain writes
+
+**Statement (snapshot):** Before it dispatches a chain step or a fix pass that writes a chain document, the `/do` skill SHALL snapshot each chain document that the dispatch can write.
+**Statement (hunk check):** After a fix pass, the `/do` skill SHALL compare each written chain document with its snapshot and SHALL treat each hunk that no reported finding of the gate covers as a rejected hunk.
+**Statement (restore):** WHEN a hunk is rejected, `/do` SHALL restore the snapshot of that document.
+**Statement (re-dispatch):** After the restore, `/do` SHALL re-dispatch the fix pass once.
+**Statement (count):** The `/do` skill SHALL count each rejection as one review iteration of the gate, against the bound of FR-055.
+**Traces to:** UR-013, UR-019 | **Priority:** Must | **Status:** PLANNED
+**Source:** `DECISIONS.md:640-643` (decision 1, last clause); `.agent/main-plan/plan-do-chain-cost-fixes-20261213-1517.md` (Deferred defaults, Snapshot-diff reject); corrective actions RC3 and RC7.
+The snapshot differs from the change check of FR-032, which compares `git status` and steering-file hashes and not the hunks of one document.
+A snapshot that `/do` writes under `<root>/.agent/` falls under the symlink check of FR-207.
+The first write of a chain document has no reported findings, so the hunk check applies to fix passes; the first write is snapshotted only.
+The user does not state the outcome when the re-dispatched pass also holds a rejected hunk; the iteration count of FR-055 bounds the loop, and the spec step settles the rest.
+
+#### Scenario: Hunk covered by a finding
+- **GIVEN** a fix pass on a spec for finding F-1 that edits only the lines F-1 cites
+- **WHEN** `/do` compares the document with its snapshot
+- **THEN** `/do` SHALL accept the hunk and keep the written file
+
+#### Scenario: Hunk outside the findings
+- **GIVEN** a fix pass whose written file holds a hunk that no reported finding covers
+- **WHEN** `/do` compares the document with its snapshot
+- **THEN** `/do` SHALL restore the snapshot, SHALL re-dispatch the fix pass once, and SHALL count one review iteration
+
+#### Scenario: Rejection at the bound
+- **GIVEN** a gate at iteration 9 and a fix pass with a rejected hunk
+- **WHEN** `/do` counts the rejection
+- **THEN** the gate SHALL stand at iteration 10 and `/do` SHALL run the binding code-reviewer pass of FR-055
+
+#### Scenario: First write of a chain document
+- **GIVEN** the first dispatch of a requirements step, with no reported finding yet
+- **WHEN** `/do` dispatches the step
+- **THEN** `/do` SHALL snapshot the target and SHALL run no hunk check after the write
+
+### FR-321: Document-budget advisory check
+
+**Statement (check):** The planning document gate (FR-060) SHALL include a document-budget check that flags a chain document that exceeds a line budget, a token budget, or a per-line character budget.
+**Statement (config):** The three budgets SHALL be held in a version-controlled configuration file.
+**Statement (advisory):** The document-budget check SHALL be advisory and SHALL NOT block a write or fail a step.
+**Statement (token governs):** The token budget SHALL decide whether a chain document needs a split.
+**Statement (line count):** The line-count flag SHALL be informational.
+**Statement (split):** WHEN the token budget flags a chain document, the `/do` skill SHALL have the document split before it dispatches review for it.
+**Traces to:** UR-006, UR-013 | **Priority:** Must | **Status:** PLANNED
+**Source:** `DECISIONS.md:640-643` (decision 4); `.agent/main-plan/plan-do-chain-cost-fixes-20261213-1517.md` (Settled decisions, step 8); corrective actions RC4 and RC5.
+The user gives no budget values, no config path, and no token-count method; the spec step proposes them.
+NFR-026 counts tokens as characters divided by 4, which is an estimate and a precedent for the spec step.
+Reading: the check itself never blocks, and the flag is what sends a document to a split before review.
+The per-line character flag is reported as advisory and does not by itself trigger a split.
+
+#### Scenario: Within every budget
+- **GIVEN** a chain document inside the line, token, and per-line character budgets
+- **WHEN** the planning document gate runs
+- **THEN** the check SHALL report no flag
+
+#### Scenario: Over the token budget
+- **GIVEN** a chain document over the token budget
+- **WHEN** the planning document gate runs
+- **THEN** the check SHALL flag it, and `/do` SHALL have it split before it dispatches review for it
+
+#### Scenario: Over the line budget only
+- **GIVEN** a chain document over the line budget and inside the token budget
+- **WHEN** the planning document gate runs
+- **THEN** the check SHALL report the line count as informational and `/do` SHALL NOT require a split
+
+#### Scenario: Over the per-line character budget
+- **GIVEN** a chain document with one line over the per-line character budget and inside the token budget
+- **WHEN** the planning document gate runs
+- **THEN** the check SHALL report an advisory flag for that line and SHALL block nothing
+
+#### Scenario: Budgets read from the config
+- **GIVEN** the configuration file sets a lower token budget in a commit
+- **WHEN** the check runs on the same document
+- **THEN** the check SHALL judge the document against the new budget
+
+#### Scenario: Config unreadable
+- **GIVEN** the configuration file is missing or malformed
+- **WHEN** the planning document gate runs
+- **THEN** the check SHALL report that it could not read the budgets and SHALL NOT block the gate
+
+### FR-322: Document-budget hook form follows measurement and promotion
+
+**Statement (precondition):** The plugin SHALL add a PreToolUse hook form of the document-budget check only after the check's median added cost per write is measured within the NFR-029 budget (30 ms added per write, 150 ms total per write) and the rule is promoted with `scripts/promote-rule.js`.
+**Statement (path):** The hook form SHALL follow the advisory-then-promote path of `code-scan` and `goal-guard`, where an absent or malformed rule-mode store means advisory.
+**Traces to:** UR-071 | **Priority:** Must | **Status:** PLANNED
+**Source:** `DECISIONS.md:640-643` (decision 4); corrective action RC4; NFR-029 and FR-238 in `FR-NFR-harness-governance.md`; NFR-043.
+Reading: the advisory gate check of FR-321 comes first, then the measurement, then the promotion, and only then the hook; the hook form keeps the rule-mode behavior of the two hooks named.
+The measurement method is in NFR-043.
+
+#### Scenario: Not measured
+- **GIVEN** no measurement of the check's added cost per write
+- **WHEN** the hook form is proposed
+- **THEN** the plugin SHALL NOT add it
+
+#### Scenario: Over the per-write budget
+- **GIVEN** a measured median of 42 ms added per write
+- **WHEN** the hook form is proposed
+- **THEN** the plugin SHALL NOT add it
+
+#### Scenario: Measured but not promoted
+- **GIVEN** a measured median of 12 ms and no run of `scripts/promote-rule.js` for the rule
+- **WHEN** the hook form is proposed
+- **THEN** the plugin SHALL NOT add it
+
+#### Scenario: Measured and promoted
+- **GIVEN** a measured median of 12 ms, total per-write cost at or below 150 ms, and a promotion by `scripts/promote-rule.js`
+- **WHEN** the hook form is added
+- **THEN** the hook SHALL read the rule-mode store and SHALL treat an absent or malformed store as advisory
+
+### FR-323: Revision history moves out of working documents
+
+**Statement (move):** The Revision history table of each requirements document and of each spec SHALL live in a separate history file and not in the working document.
+**Statement (only):** The history file SHALL hold only Revision history tables, and no other section SHALL move there.
+**Statement (default read):** A chain agent SHALL read the history file only when its prompt names it.
+**Statement (change log):** The `## Change Log` of each spec (FR-154) SHALL stay in the spec itself, because it defines the requirement that changed.
+**Traces to:** UR-036, UR-006 | **Priority:** Must | **Status:** PLANNED
+**Source:** `DECISIONS.md:640-643` (deferred defaults); `.agent/main-plan/plan-do-chain-cost-fixes-20261213-1517.md` (Deferred defaults, Revision history move); corrective actions RC3 and RC5.
+The user states that sources such as FR-225 cite the delta Change Log; that citation was not verified in this update.
+The history file name and folder, and whether the existing documents move in one run, are fixed by the spec step.
+The version paragraphs at the head of this document are not tables and are outside this requirement.
+
+#### Scenario: Revision history moved
+- **GIVEN** a requirements document or spec with a Revision history table
+- **WHEN** the move is applied
+- **THEN** the table SHALL sit in the history file and the working document SHALL hold no Revision history table
+
+#### Scenario: Change Log stays
+- **GIVEN** a spec with a `## Change Log` that holds ADDED, MODIFIED, and REMOVED entries
+- **WHEN** the move is applied
+- **THEN** the spec SHALL still hold the `## Change Log` unchanged
+
+#### Scenario: Chain agent default
+- **GIVEN** a chain step prompt that does not name the history file
+- **WHEN** the chain agent works
+- **THEN** the agent SHALL NOT read the history file
+
+#### Scenario: History named in the prompt
+- **GIVEN** a prompt that names the history file for a review of the revision trail
+- **WHEN** the agent works
+- **THEN** the agent MAY read the history file
+
+### FR-324: Per-capability design reference
+
+**Statement (file):** For a capability whose algorithm is substantial, the Spec step SHALL write one design reference file named `specs/design-<capability>.md` under the git root, holding the algorithm and implementation detail of that capability.
+**Statement (optional):** For a capability whose behaviour needs no separate algorithm, the Spec step need not write a design reference.
+**Statement (spec):** A spec SHALL hold behaviour and scenarios and SHALL link to the design reference of its capability only when one exists.
+**Statement (task plan):** A task plan SHALL link to the design reference of a capability when one exists and SHALL NOT restate the algorithm.
+**Statement (writes):** The `/do` skill SHALL include `<root>/specs/design-*.md` in the Writes of the spec chain step (FR-190).
+**Traces to:** UR-036, UR-037 | **Priority:** Must | **Status:** PLANNED
+**Source:** `.agent/main-plan/plan-do-chain-cost-fixes-20261213-1517.md` (Deferred defaults, Design reference: written by `solutions-architect`, reviewed with the spec gate); corrective actions RC4 and RC2.
+SpecGate lists only `spec-*.md` (FR-187), so a `design-*.md` file is not listed as a spec; how SpecGate and the conflict check treat design references is a spec-step point.
+Without the Writes statement, the artifact check (FR-035, FR-190) would reject the design file as outside the Writes.
+The user does not state whether existing specs migrate; this requirement binds new and rewritten specs only.
+The spec step fixes the capability slug and its relation to the `spec-<capability>.md` name.
+The spec step also fixes the test for a substantial algorithm.
+
+#### Scenario: Design reference written
+- **GIVEN** a Spec step for a capability named `orchestration-dispatch` whose algorithm is substantial
+- **WHEN** `solutions-architect` writes the spec
+- **THEN** the step SHALL also write `specs/design-orchestration-dispatch.md` with the algorithm and implementation detail, and the spec SHALL link to it
+
+#### Scenario: No design reference needed
+- **GIVEN** a Spec step for a capability whose behaviour needs no separate algorithm
+- **WHEN** `solutions-architect` writes the spec
+- **THEN** the step MAY write no design reference, and the spec SHALL hold no link to one
+
+#### Scenario: Spec holds behaviour
+- **GIVEN** a spec with a link to its design reference
+- **WHEN** the spec gate reviews it
+- **THEN** the spec SHALL hold behaviour and scenarios and SHALL NOT hold the algorithm text
+
+#### Scenario: Task plan links and does not restate
+- **GIVEN** a task plan step that implements a capability with a design reference
+- **WHEN** the planning document gate reviews the plan
+- **THEN** the plan SHALL link to `specs/design-<capability>.md` and the gate SHALL report any restated algorithm as a finding
+
+#### Scenario: Design file in the Writes
+- **GIVEN** the Spec step reports `specs/design-orchestration-dispatch.md` as an artifact
+- **WHEN** `/do` validates the artifact
+- **THEN** `/do` SHALL accept it as inside the step's Writes
+
+### FR-325: Code-review-delta path
+
+**Statement (delta path):** WHEN a code-review finding changes an already-approved spec, the `/do` skill SHALL rerun only the spec delta and the task-plan delta of the affected capability.
+**Statement (approval):** The `/do` skill SHALL give the spec delta and the task-plan delta each their own plan approval, one approval each.
+**Statement (requirements step):** The `/do` skill SHALL add the requirements step only when a SHALL statement changes.
+**Statement (scope):** This reduced chain SHALL apply only to the case of a code-review finding that changes an approved spec, and a new build SHALL keep the three-step chain of FR-028 as its default.
+**Traces to:** UR-006, UR-036, UR-037 | **Priority:** Must | **Status:** PLANNED
+**Source:** `DECISIONS.md:640-643` (decision 3); corrective action RC9; FR-028 (the chain this reduces for one case), FR-154 (spec delta), FR-157 (task plan).
+The task-plan delta is a task plan limited to the affected capability; the existing skills have no `delta` subcommand for task plans, so the spec step defines its form (FR-319 allows Edit hunks on the plan).
+Other capabilities' specs and plans stay untouched.
+
+#### Scenario: Finding changes a spec, no SHALL changes
+- **GIVEN** a code-review finding that changes the behaviour text of an approved spec and leaves every SHALL statement as it is
+- **WHEN** `/do` plans the rework
+- **THEN** `/do` SHALL list only the spec delta and the task-plan delta of the affected capability, SHALL give each its own plan approval (one approval each), and SHALL list no requirements step
+
+#### Scenario: Finding changes a SHALL
+- **GIVEN** a code-review finding that changes a SHALL statement
+- **WHEN** `/do` plans the rework
+- **THEN** `/do` SHALL add the requirements step before the two delta steps
+
+#### Scenario: Finding leaves the spec as it is
+- **GIVEN** a code-review finding that is fixed in code and changes no approved spec
+- **WHEN** `/do` plans the rework
+- **THEN** `/do` SHALL add no spec delta, task-plan delta, or requirements step
+
+#### Scenario: New build keeps the full chain
+- **GIVEN** a new build request
+- **WHEN** Decompose runs
+- **THEN** `/do` SHALL list the requirements, spec, and task plan steps of FR-028
+
+#### Scenario: One capability affected
+- **GIVEN** a finding that changes the spec of capability A and an approved spec for capability B
+- **WHEN** `/do` plans the rework
+- **THEN** `/do` SHALL rerun no step for capability B
+
+### FR-326: Terminal-block validation
+
+**Statement (validation):** Each dispatched agent SHALL perform terminal-block validation before hand-back: it checks that its final message ends in a closed `fsa` block with all ten fields and a state that fits its `## States` table where it has one, and corrects each defect it finds.
+**Statement (name):** The agent files and `/do` references SHALL call this step "terminal-block validation" and SHALL NOT call it "self-check", because the developer verdict `self-check=pass`, `self-check=fail`, or `self-check=not-run` uses that word (FR-077).
+**Statement (backstop):** Terminal-block validation SHALL complement the `fsa-log` backstop (FR-115, FR-116) and the `/do` read of the block (FR-047), and SHALL NOT replace either.
+**Traces to:** UR-022 | **Priority:** Must | **Status:** PLANNED
+**Source:** `DECISIONS.md:640-643` (deferred defaults, terminal-block validation); corrective action RC10; `skills/do/references/fsa-template.md` (Valid block).
+Ten of the sixteen agents have no `## States` table (section 6, out of scope), so for them the check covers the closed fence, the ten fields, and a state of `Done`, `NeedsInput`, or `Error`.
+
+#### Scenario: Block already valid
+- **GIVEN** an agent whose draft final message ends in a closed ten-field block with state `Done`
+- **WHEN** terminal-block validation runs
+- **THEN** the agent SHALL hand back with the block unchanged
+
+#### Scenario: Defect corrected before hand-back
+- **GIVEN** an agent whose draft block lacks one of the ten fields
+- **WHEN** terminal-block validation runs
+- **THEN** the agent SHALL add the field before it hands back
+
+#### Scenario: Distinct from the developer verdict
+- **GIVEN** the `developer` agent file
+- **WHEN** a reader looks for the validation step and the test-run verdict
+- **THEN** the file SHALL name the step "terminal-block validation" and SHALL keep `self-check=pass`, `self-check=fail`, and `self-check=not-run` as the verdict values
+
+#### Scenario: Backstops stay
+- **GIVEN** an agent that skips terminal-block validation and ends without a valid block
+- **WHEN** `fsa-log` and `/do` read the result
+- **THEN** `fsa-log` SHALL still log the warning and `/do` SHALL still read the result as `Error` with class `no-terminal-block` (FR-047)
+
+### FR-327: DECISIONS.md per-decision layout
+
+**Statement (frozen):** The existing `DECISIONS.md` SHALL be frozen as the legacy canonical log and SHALL NOT be rewritten, reformatted, or appended to.
+**Statement (layout):** The repository SHALL hold a `decisions/` directory with one file per decision, generated from the frozen log.
+**Statement (index):** The plugin SHALL generate an index of the decision files from the frozen log.
+**Statement (index complete):** The index SHALL list every decision file, each new one included.
+**Statement (new decisions):** The `/do` skill SHALL write each new decision as `decisions/<ID>.md`.
+**Statement (redirect):** The `/do` skill SHALL write to `decisions/<ID>.md`, and not to `DECISIONS.md`, each decision that FR-016, FR-041, FR-042, FR-188, or a requirement of `FR-NFR-harness-governance.md` records in `DECISIONS.md`.
+**Statement (migration run):** The one-time migration run that writes the generated files SHALL be performed by `/do` or by the user, because every subagent is denied `decisions/**` (FR-328).
+**Traces to:** UR-019, UR-064 | **Priority:** Must | **Status:** PLANNED
+**Source:** `DECISIONS.md:640-643` (decision 2); `.agent/main-plan/plan-do-chain-cost-fixes-20261213-1517.md` (Governance notes, steps 7 and 9); corrective actions RC3 and RC5.
+Supersession: after the layout takes effect, the append target in FR-016, FR-041, FR-042, and FR-188 is `decisions/<ID>.md`, and the "Missing file" scenario of FR-042 (create `DECISIONS.md`) no longer applies.
+Those requirements are not rewritten; this requirement is the reading rule for them.
+A subagent MAY build the generator and the protections, and `/do` or the user runs the one-time migration after the protections are live.
+FR-112 keeps protecting `DECISIONS.md`.
+The spec step fixes the decision ID format, the index name, the trigger that regenerates the index, the mapping of legacy entries to files, and how FR-022, FR-024, FR-073, FR-188, and FR-191 read `decisions/`.
+Every `DECISIONS.md:N` citation stays valid because the frozen file never changes (NFR-047).
+
+#### Scenario: New decision after the layout takes effect
+- **GIVEN** the user approves a plan that records an architectural decision
+- **WHEN** `/do` records approval
+- **THEN** `/do` SHALL write `decisions/<ID>.md`, SHALL update the index, and SHALL NOT change `DECISIONS.md`
+
+#### Scenario: Legacy entries generated
+- **GIVEN** a frozen `DECISIONS.md` with N entries
+- **WHEN** the generator runs
+- **THEN** `decisions/` SHALL hold N per-decision files and the index SHALL list N entries
+
+#### Scenario: Legacy citation still resolves
+- **GIVEN** a requirement that cites `DECISIONS.md:50`
+- **WHEN** a reader opens `DECISIONS.md` at line 50
+- **THEN** the line SHALL hold the same text as before the layout took effect
+
+#### Scenario: Waiver record redirected
+- **GIVEN** the user answers Skip spec-first (FR-041)
+- **WHEN** `/do` records the waiver
+- **THEN** `/do` SHALL write the waiver record to `decisions/<ID>.md` and SHALL NOT append to `DECISIONS.md`
+
+#### Scenario: Migration run by a subagent
+- **GIVEN** a subagent that tries to write a generated file under `decisions/`
+- **WHEN** the write bar evaluates it
+- **THEN** the hook SHALL deny it (FR-328)
+
+### FR-328: decisions/** is orchestrator-only
+
+**Statement (deny):** The `fsa-write-bar` hook SHALL deny every subagent, from any plugin, a Write, Edit, MultiEdit, or NotebookEdit on `decisions/**` under the project root, matched on the same rules as `DECISIONS.md` in FR-112.
+**Statement (shell):** The `fsa-write-bar` Bash registration SHALL deny a subagent shell command that writes `decisions/**` through redirection, `tee`, `sed -i`, `cp`, `mv`, or `rm`, and SHALL allow a shell read of those paths (the rule that FR-223 in `FR-NFR-harness-governance.md` states for `DECISIONS.md`).
+**Statement (lists):** The `## Write guard lists` section of `rules/assist-plugin-rule.md` SHALL name `decisions/**` as a protected glob, so that `check-fsa-tables.js --check` covers it (FR-128, FR-180).
+**Traces to:** UR-019 | **Priority:** Must | **Status:** PLANNED
+**Source:** `DECISIONS.md:640-643` (decision 2, last clause); corrective action RC3; FR-112, FR-113, FR-114, FR-128, FR-180; FR-223 and FR-245 in `FR-NFR-harness-governance.md`.
+The main session stays unjudged (FR-113), so `/do` writes `decisions/**`.
+The path is read relative to the project root (FR-114); a `decisions` folder deeper in the tree, such as an application's own `src/decisions/`, is outside this requirement as written, and the spec step confirms that reading.
+A project that keeps its own root-level `decisions/` folder of design notes would see its subagents denied there; the spec step records that effect.
+
+#### Scenario: Subagent Write
+- **GIVEN** a subagent call with an `agent_id` writes `decisions/20261213-example.md`
+- **WHEN** the hook evaluates it
+- **THEN** the hook SHALL deny it
+
+#### Scenario: Subagent shell write
+- **GIVEN** a subagent runs a command that redirects text into `decisions/index.md`
+- **WHEN** the Bash registration evaluates it
+- **THEN** the hook SHALL deny it
+
+#### Scenario: Subagent shell read
+- **GIVEN** a subagent runs `cat decisions/index.md`
+- **WHEN** the Bash registration evaluates it
+- **THEN** the hook SHALL allow it
+
+#### Scenario: Orchestrator write
+- **GIVEN** the main session writes `decisions/20261213-example.md` while `/do` records a decision
+- **WHEN** the hook evaluates the call
+- **THEN** the hook SHALL allow it (FR-113)
+
+#### Scenario: Spelling variant
+- **GIVEN** a subagent writes `Decisions/x.md`
+- **WHEN** the hook evaluates it
+- **THEN** the hook SHALL deny it
+
+#### Scenario: Guard list drift
+- **GIVEN** `hooks/lib/fsa-paths.js` names `decisions/**` and the markdown list does not
+- **WHEN** `node plugins/assist-plugin/scripts/check-fsa-tables.js --check` runs
+- **THEN** it SHALL exit 1
+
 ## 5. Non-functional requirements
 
 Each requirement uses the form:
@@ -5706,6 +6198,73 @@ Every threshold below is copied from the cited source. This document does not cl
 - **WHEN** the Testing Gate runs
 - **THEN** qa SHALL return `approved`
 
+### 5.10 Review chain and decision records (PLANNED)
+
+NFR-043 to NFR-047 continue the numbering of `FR-NFR-harness-governance.md` (NFR-027 to NFR-042).
+All five are PLANNED, carry no release number, and were settled by the user (`DECISIONS.md:640-643`).
+
+| ID | Requirement | Traces to | Metric |
+|----|-------------|-----------|--------|
+| NFR-043 | The document-budget check, in PreToolUse hook form, SHALL add at most 30 ms per write at the median, with the total per-write hook cost at or below 150 ms at the median. | BR-018, FR-322, NFR-029 | Median wall-clock time of 20 runs on a fixed input (the NFR-008 method). The limits are copied from NFR-029, which anchors them to an estimate and asks for measurement. No measurement of this check exists yet |
+| NFR-044 | Every `/do` review gate SHALL keep the rule of two consecutive `approved` verdicts, with no single pass counted as two and no reduced confirmation for a fix of LOW-only findings. | BR-005, FR-055, FR-060 | 2 consecutive `approved` verdicts end a gate; 0 gates end approved on one pass, except the binding pass after 10 iterations (FR-055) |
+| NFR-045 | New and touched text of a chain document (requirements, spec, or task plan) SHALL be written one sentence or one table row per line, and untouched text is exempt. | BR-008, FR-321 | 0 lines of new or touched text outside fenced blocks that hold two or more sentences. Existing documents are not rewritten to meet it |
+| NFR-046 | The one-item-per-line rule SHALL NOT be added to `rules/writing-standard-compact.md`, the block injected at session and subagent start. | BR-003, BR-008, NFR-002 | 0 occurrences of the rule in the compact file; NFR-002 (1,195 characters) and NFR-018 (`sync-writing-standard.js --check` exits 0) still hold |
+| NFR-047 | `DECISIONS.md` SHALL stay byte-identical to its frozen state after the per-decision layout takes effect. | BR-012, FR-327, FR-112 | 0 changed bytes against the freeze commit (`git diff <freeze-commit> -- DECISIONS.md` is empty); every `DECISIONS.md:N` citation resolves to the same text |
+
+NFR-044 records a constraint of the review chain (section 7).
+The root-cause-analysis proposal to relax the two-approval rule is rejected, so no requirement here counts one pass as two.
+The document-budget line count is informational and the token budget governs (FR-321).
+
+#### Scenario: Hook form over the budget
+- **GIVEN** a measured median of 42 ms added per write for the hook form of the document-budget check
+- **WHEN** the result is compared with NFR-043
+- **THEN** the hook form SHALL NOT be added (FR-322)
+
+#### Scenario: Hook form within the budget
+- **GIVEN** a measured median of 12 ms added per write and a total per-write cost of 110 ms
+- **WHEN** the result is compared with NFR-043
+- **THEN** the measurement condition of FR-322 SHALL be met
+
+#### Scenario: One all-lane approval
+- **GIVEN** a gate where every reviewer lane returns `approved` in one pass
+- **WHEN** the gate counts
+- **THEN** the gate SHALL count one `approved` verdict and SHALL run a second pass
+
+#### Scenario: LOW-only fix
+- **GIVEN** a gate whose last `returned` pass held only LOW findings and a fix pass that resolves them
+- **WHEN** the re-review returns `approved`
+- **THEN** the gate SHALL count one `approved` verdict and SHALL require a second consecutive `approved` verdict
+
+#### Scenario: Approval interrupted
+- **GIVEN** a gate with one `approved` verdict followed by a `returned` pass
+- **WHEN** the gate counts
+- **THEN** the count of consecutive `approved` verdicts SHALL return to zero
+
+#### Scenario: New text on separate lines
+- **GIVEN** a spec that a change touches and adds two sentences to
+- **WHEN** a reviewer reads the added text
+- **THEN** each sentence SHALL sit on its own line
+
+#### Scenario: Untouched text
+- **GIVEN** an existing chain document with multi-sentence lines that a change does not touch
+- **WHEN** a reviewer applies NFR-045
+- **THEN** the reviewer SHALL NOT flag those lines
+
+#### Scenario: Compact block clean
+- **GIVEN** `rules/writing-standard-compact.md` after the one-item-per-line rule is written elsewhere
+- **WHEN** the file is read
+- **THEN** it SHALL hold no statement of that rule
+
+#### Scenario: Frozen log unchanged
+- **GIVEN** the migration to the per-decision layout has run
+- **WHEN** `git diff <freeze-commit> -- DECISIONS.md` runs
+- **THEN** it SHALL print nothing
+
+#### Scenario: A change to the frozen log
+- **GIVEN** a commit that appends a line to `DECISIONS.md` after the freeze
+- **WHEN** the diff against the freeze commit is read
+- **THEN** it SHALL show a change and the commit SHALL be reported as a breach of NFR-047
+
 ## 6. Scope
 
 #### In scope (system behaviors)
@@ -5725,6 +6284,7 @@ Every threshold below is copied from the cited source. This document does not cl
 - PLANNED (1.14.3): the no-polling rule for background work, carried in skills and rules and enforced by documentation only (FR-214), and the `engines["claude-code"]` floor `>=2.1.323` in `plugin.json` (FR-215).
 - PLANNED (1.14.4): the skill-size bar (NFR-026), one-level reference depth (FR-216), contents lists on long references (FR-217), eval suites for `do`, `code`, and `debug` (FR-218), and the model-routing migration note (FR-219).
 - PLANNED (no release number): the unified release check (FR-250), six-place version agreement (FR-251), secret-scan section (FR-252), and `.agent` hygiene section (FR-253).
+- PLANNED (no release number), review-chain hygiene (C.15): the findings artifact under `.agent/review/` (FR-317, FR-318), the scoped task-planner Edit tool and the hunk rejection of chain writes (FR-319, FR-320), the advisory document-budget check and its hook form (FR-321, FR-322, NFR-043), the Revision history move and the per-capability design reference (FR-323, FR-324), the code-review-delta path (FR-325), terminal-block validation (FR-326), the `decisions/` layout and its write bar (FR-327, FR-328, NFR-047), the unchanged two-approval rule (NFR-044), and the one-item-per-line rule (NFR-045, NFR-046).
 
 #### Out of scope (system exclusions)
 
@@ -5742,6 +6302,9 @@ Every threshold below is copied from the cited source. This document does not cl
 | Request changes on Bitbucket Data Center through the participants call | The call needs the signed-in user's slug, and the research found no verified bkt command that prints it (`.agent/research/bkt-cli-forms-20261017.md`, Request changes; Not confirmed) | Not scheduled; Data Center posts a comment instead (FR-195) |
 | Ask-hook coverage of the 11 known gaps of FR-206 (among them `gh api`, `gh pr edit`, `gh pr ready`, `gh pr reopen`, posting commands built from variables, and split redirections such as `2>&1`) | The hook is a best-effort string-matching guardrail that fails open; a form found later joins the gap list and does not reopen the spec (FR-206; `DECISIONS.md:258-261`; "Hooks as a security boundary" above) | Not scheduled in the sources |
 | A hook or test that detects or denies a shell polling loop (FR-214) | The user decided on 2026-11-18 that the rule is enforced by documentation only | Not scheduled |
+| Relaxing the review-gate rule of two consecutive approvals: one all-lane approve pass counting as two, or a single confirming pass for LOW-only fixes | The user rejected the proposal (`DECISIONS.md:640-643`, decision 5; the RC8 proposal) | Never |
+| Rewriting existing chain documents to one item per line | The user limited the rule to new and touched text (NFR-045) | Not scheduled |
+| Migrating existing specs to the design-reference split | The user's decision names the convention and does not name a migration of existing specs (FR-324) | Not scheduled |
 
 ## 7. Constraints
 
@@ -5756,6 +6319,13 @@ Every threshold below is copied from the cited source. This document does not cl
 - Process: no requirement in this document contradicts a `DECISIONS.md` entry, with one reading to note (the last sentences of this bullet: `DECISIONS.md:135` against FR-112). The entries that bind these requirements are 2026-10-12 (attribution, scoped grants, clarify and voice-script; its prose-hooks entry is superseded for 1.13.1, see below), 2026-10-13 (spec-first, task-planner, protected paths, narrowed hidden-path bar), and 2026-10-14 (self-hosted documents, changelog pointer; Write guard lists live in `rules/assist-plugin-rule.md`). The 2026-10-16 entry "Requirements in docs/requirements/, task plans in docs/task-plans/" corrects the location part of the 2026-10-14 self-hosted-documents entry: requirements go to `docs/requirements/`, task plans to `docs/task-plans/`, specs stay in `specs/`, and older projects keep root-level files in place with a plain note in `DECISIONS.md` (FR-182 to FR-190, FR-174). The second 2026-10-16 entry, "Legacy root documents and the requirements JSON", settles three points: `task-planner` writes only `docs/task-plans/task-plan-*.md` (root-level plans in older projects are read, and a rework writes a new file in `docs/task-plans/`), `requirements-<slug>.json` goes to `docs/requirements/`, and SpecGate also searches the old root patterns and, after plan approval, appends a plain note to `DECISIONS.md`. The 2026-10-16 entry "Legacy location records are notes, not search input" makes that record a note and has SpecGate find root-level documents only through its fixed root patterns, never by paths parsed out of `DECISIONS.md` (FR-187, FR-188, FR-191). The 2026-10-16 entry "docs/requirements/ and docs/task-plans/ resolve against the session's git root" resolves both folders against the git root of the session's working directory (a worktree uses its own root; outside a git repository, the working directory) for SpecGate, the `gather-requirements` and `task-plan` writes, and the `fsa-write-bar` judgement of the `task-planner` path, so a session started in a subdirectory gets a write prompt because the skills' `./` grants are relative to the working directory (FR-182 to FR-187). The 2026-10-16 entry "1.11.1 design points for root notes, change check, and grants" fixes four points: for the root note, `/do` reads only the headings of `DECISIONS.md`, at plan approval just before it appends a "kept at the repository root" note, to skip a duplicate, and the cited-line window of FR-024 is unchanged (FR-188); the change check takes its snapshots and steering-file hashes against the session's git root (FR-192); `gather-requirements` keeps its grant scoped to `docs/requirements/`, so an in-place update of a legacy root-level requirements file asks the user first (FR-183); and with no usable working directory `fsa-write-bar` lets `task-planner` write only a plain relative `docs/task-plans/task-plan-*.md` and denies absolute, `~`, drive-relative, and `..` targets (FR-186). The 2026-10-12 entry on prose hooks fixes the `docs/tts/` exemption relative to the project root, and the 2026-10-16 entry refines it to the project root plus the session's working directory when that directory is inside the project (FR-104, FR-181). Both entries are superseded for release 1.13.1 by the 2026-10-23 entry "Voice scripts carry no em dashes" (`DECISIONS.md:273-276`), which removes the exemption (FR-104, FR-181 retired, FR-211 to FR-213), and the 2026-10-23 entry "Voice script pause marks and draft tells" (`DECISIONS.md:278-281`) refines it (fenced blocks stay exempt under FR-105, pause marks per model file, header text normalized, other draft tells kept and flagged; FR-104, FR-118, FR-211 to FR-213); the entry at `DECISIONS.md:283-286` ("Voice script curly quotes, header dashes, and save retry") adds the whole-file ban on U+2014, U+2015, and curly quotes, the header-prose comma or period, the ordinary-punctuation rule, and the header-deny retry (FR-163, FR-211 to FR-213); and the entry at `DECISIONS.md:288-291` ("Voice script typed values and tag-model pause marks") adds the refusal of typed values and the tag-model pause marks (FR-211, FR-212); no requirement contradicts those entries. Twenty-two entries (counted at `DECISIONS.md:108-216`), eighteen of them dated 2026-10-16 and added on this plan's date after the 1.11.1 sign-off, one more of 2026-10-16 ("doc-cli-guard is best-effort with a listed set of known gaps", `:198`), and three of 2026-10-17 (the sign-off at `:203`, "/do PR review supports GitHub only in 1.12.0" at `:208`, and "/do PR flow hardening after the security gate" at `:213`), bind the 1.12.0 changes: "OWASP for LLM gate is a named /do gate covering skills/**" (FR-054, FR-061, FR-199, NFR-011), "Specs resolve against the session's git root" (FR-187, FR-189, FR-190), "/do PR review relays a draft, then a separate step submits" (FR-195, refined by the entries at `DECISIONS.md:148-151`, `:153-156`, and `:158-161`: the draft ends `Done` and the main conversation fetches and submits), "/bump --path naming and pointer changelogs" (FR-138, FR-139), "skills metadata.json mirrors SKILL.md frontmatter" (FR-193), "A non-plugin --agent main session is a main session" (FR-112), "Documentation CLI guard and injection filter cover PowerShell and launchers" (FR-094, FR-099, FR-198), "/commit runs on Haiku through frontmatter" (FR-196), "The main conversation submits a /do PR review; mmdc reaches root specs" (FR-195, FR-093, FR-199), "/do PR review draft arrives in a Done block; more package runners" (FR-195, FR-198), "LLM gate trigger, branch grant, mmdc root paths, and PR flags" (FR-061, FR-093, FR-195, FR-175 to FR-177, NFR-013), "Read-only program grants are scoped; Bitbucket returned reviews comment" (NFR-013, FR-143), and "LLM gate path anchor, metadata source, PowerShell aliases, writing-context self-test" (FR-061, FR-199, NFR-011, FR-193, FR-099, FR-094, FR-198, FR-118, FR-091), "Auto-loaded files join the LLM gate; mmdc reaches subproject specs" (FR-061, FR-199, NFR-011, FR-054, FR-093), and "One confirmation covers a /do PR review submission" (FR-143, FR-195; its exception is withdrawn by the next entry), "/do fetches PRs by redirect and posts with gh or bkt" (FR-195, FR-143), "doc-cli-guard judges every chained command; PowerShell assignment forms" (FR-094, FR-099, FR-200), and "Shell operators stay denied in documentation CLIs; Bitbucket approvals; test DSNs" (FR-094, FR-195, NFR-015), "doc-cli-guard is best-effort with a listed set of known gaps" (FR-094, FR-198), "Deferred-decision documents signed off for 1.12.0" (this document as a whole), "/do PR review supports GitHub only in 1.12.0" (FR-195; FR-143 as a note), and "/do PR flow hardening after the security gate" (FR-195, FR-094, FR-099). One difference remains between a recorded entry and a requirement: `DECISIONS.md:135` says a call with an `agent_type` but no `agent_id` is a main session, which reads broader than FR-112. FR-112 keeps a main session started with `--agent assist-plugin:<name>` denied, as the heading at `DECISIONS.md:133` ("A non-plugin --agent main session is a main session") and `hooks/impl/fsa-write-bar.js:26-28` say, so the statement "no requirement contradicts a `DECISIONS.md` entry" holds only with that reading.
 
 - Process: two `DECISIONS.md` entries came after the twenty-two counted above. `DECISIONS.md:218-221` (2026-10-17, "code-reviewer and researcher run at effort high") concerns agent effort values, binds none of FR-202 to FR-210, and no requirement here contradicts it. `DECISIONS.md:223-226` (2026-10-22, "PR posting safeguards and Bitbucket in the PR review flows") binds FR-143 (the Cloud request-changes rule replaces `DECISIONS.md:163-166` for Cloud and leaves it in force for Data Center), FR-195 (the Bitbucket flow ends the GitHub-only limit of `DECISIONS.md:208-211`, which that entry supersedes for Bitbucket), FR-203 (host pin), FR-206 (ask hook), FR-207 (symlink checks), FR-208 (cleanup), and FR-209 (`--path`). The entry does not record the direct-run points of FR-204, FR-205, and FR-210. `DECISIONS.md:228-231` (2026-10-22, "Bitbucket request-changes order, hook rejection, and stricter checks") refines `DECISIONS.md:223-226` and binds FR-143 and FR-195 (Cloud order: comment first, no request-changes call when the comment fails; hook-rejection outcomes), FR-206 (ask on a `bkt api` call with a body flag and no method), FR-208 (`pr-<N>.*` and `pr-<N>-*` matching), and FR-209 (no dots-only segment; normalize before validation); section 9 open points 3, 5, 6, 7, and 9 are closed by it. No requirement here contradicts it. `DECISIONS.md:233-236` (2026-10-22, "Each Bitbucket post is its own command; a rejected prompt stops the pair") refines `DECISIONS.md:228-231` and binds FR-143 and FR-195 (each bkt post is its own Bash command with its own hook prompt; a rejected first prompt of a pair runs no second command and records both as declined; on Cloud an allowed comment and a rejected request-changes prompt record the comment as posted and the request as declined; the step is completed and the PR files are removed), FR-206 (one prompt per command), and FR-208 (cleanup after a rejection). No requirement here contradicts it. Version 1.4 adds seven entries of 2026-10-22 (listed through `DECISIONS.md:271`). `DECISIONS.md:238-241` ("bkt api repository flags and unknown options") binds FR-202 and FR-203 (a `bkt api` call names the repository through its relative path and takes no repository flags) and FR-206 (the hook asks on any `bkt api` option it does not recognize). `DECISIONS.md:243-246` ("Follow-up build scope, supersession, and timing method") binds the Status flips of version 1.4 and confirms the NFR-008 and NFR-025 method (median of 20 runs, 110 ms, a SHOULD). `DECISIONS.md:248-251` ("Follow-up documents signed off; step 1 research results applied") binds FR-202, FR-203, and FR-206 (the settled bkt facts and the array-form filters). `DECISIONS.md:253-256` and `DECISIONS.md:258-261` bind FR-209 and FR-139 (rule R8) and FR-206 (closed forms, the known-gap list, the best-effort stance). `DECISIONS.md:263-266` binds FR-208 and FR-144 (cleanup by exact name, no glob), FR-143 and FR-195 (the body-hash check before `bkt pr approve`), FR-209 (R6 is `test -d` with no `--`), and FR-202 (the meaning of "exactly one" for the context lookup). `DECISIONS.md:268-271` binds FR-206 (the full gap list in five places). No requirement here contradicts them.
+
+- Constraint (version 1.9): the review-gate rule of two consecutive approvals is UNCHANGED (FR-055, FR-060, NFR-044).
+The root-cause-analysis proposal to relax it, in which one all-lane approve pass counts as two and a single confirming pass suffices for LOW-only fixes, is rejected (`DECISIONS.md:640-643`, decision 5) and is not specified in this document or in any spec derived from it.
+- Process (version 1.9): one entry binds the new requirements, `DECISIONS.md:640-643` (2026-12-13, "Fix /do document-chain cost and rework (plugin self-change)").
+It supersedes the task-planner tool set recorded at `DECISIONS.md:50` (FR-319) and moves new decision records out of `DECISIONS.md` (FR-327).
+`DECISIONS.md` is append-only, so the entry at line 50 and the append targets of FR-016, FR-041, FR-042, and FR-188 stay as written, and FR-319 and FR-327 are the reading rules for them.
+No other requirement here contradicts the 2026-12-13 entry.
 
 ## 8. Traceability matrix
 
@@ -5780,6 +6350,28 @@ Each row lists the user requirements derived from the business requirement, the 
 | BR-015 | UR-044, UR-051 | FR-121, FR-122, FR-126 to FR-129, FR-180, FR-250, FR-252, FR-253 | NFR-021 | Built (1.11.1); FR-126 accepted limit noted; PLANNED: FR-250, FR-252, FR-253 |
 | BR-016 | UR-045, UR-053, UR-057 | FR-130, FR-193, FR-201, FR-210 | NFR-020 | Built; PLANNED (1.12.0) parts: FR-193, FR-201, NFR-020; Built (1.13.0): FR-210 |
 | BR-017 | UR-052 | FR-178 | none | Built (1.11.1) |
+
+**Rows added in version 1.9 (PLANNED, no release number):** the existing rows above are unchanged.
+The new requirements are listed here by business requirement, so no row of the table above carries an edit.
+BR-018 to BR-024 are defined in `BRD-harness-governance.md`, and UR-059 to UR-086 in `URD-harness-governance.md`.
+
+| BR | UR | New FR | New NFR |
+|----|----|--------|---------|
+| BR-001 | UR-022 | FR-326 | none |
+| BR-003 | UR-024 | none | NFR-046 |
+| BR-004 | UR-006 | FR-321, FR-323, FR-325 | none |
+| BR-005 | UR-013 | FR-317, FR-318, FR-320, FR-321 | NFR-044 |
+| BR-006 | UR-019 | FR-319, FR-320, FR-327, FR-328 | NFR-047 |
+| BR-007 | UR-022 | FR-326 | none |
+| BR-008 | UR-016 | none | NFR-045, NFR-046 |
+| BR-010 | UR-036, UR-037 | FR-319, FR-323, FR-324, FR-325 | none |
+| BR-012 | UR-019 | FR-319, FR-320, FR-327, FR-328 | NFR-047 |
+| BR-013 | UR-006, UR-036, UR-037 | FR-319, FR-321, FR-323, FR-324, FR-325 | none |
+| BR-018 | UR-059 to UR-061 (through NFR-029) | none | NFR-043 |
+| BR-019 | UR-064 | FR-327 | NFR-047 |
+| BR-020 | UR-068, UR-069 | FR-317 | none |
+| BR-022 | UR-071 | FR-322 | NFR-043 |
+| BR-024 | UR-082 | FR-317, FR-318 | none |
 
 **Orphans:** none. Every FR traces to at least one UR, every UR to at least one BR, and every NFR to a BR, UR, or FR. Rechecked for version 1.3: FR-202 to FR-210 trace to UR-054 to UR-057 (and UR-031, UR-019, UR-029 for some); UR-054 and UR-056 trace to BR-010 and BR-006, UR-055 to BR-006, UR-057 to BR-005 and BR-016; NFR-025 traces to BR-003 and FR-206. A follow-up FR (FR-206) that traces to UR-019 and UR-055 sits in the BR-006 and BR-012 rows, not the BR-010 row.
 
@@ -5863,6 +6455,28 @@ Version 1.4 closes point 2 in part (the facts the build settled) and restates po
 11. Closed by the user (`DECISIONS.md:263-266`): `/do` removes the five PR files by exact name with `rm -f --` after the symlink guard, in one command that exits 3 on a symlink, with no glob, so it behaves the same in bash and zsh (FR-208). The glob form at `specs/spec-orchestration-dispatch.md:1289` is replaced in the spec fold.
 12. Closed by the user (`DECISIONS.md:263-266`): the `/pr-review` run-folder removal checks the `"${TMPDIR:-/tmp}/pr-review."` prefix, refuses `..`, removes its known files by name, and runs `rmdir` (FR-144). The unbound form at `specs/spec-skills-pr-review.md:655` is replaced in the spec fold.
 
+**Settled by the user for the review-chain changes (version 1.9; `DECISIONS.md:640-643`; plan `.agent/main-plan/plan-do-chain-cost-fixes-20261213-1517.md`)**
+
+- Findings artifact under `.agent/review/`: `/do` only and hook-enforced for subagents (`DECISIONS.md:645-648`), git-ignored, removed when the chain ends, data-class tagged, named in fix and re-review prompts, not an approval counter (FR-317, FR-318).
+- task-planner Edit scoped to its task-plan file with the glob unchanged, and snapshot, hunk rejection, one re-dispatch, and a counted iteration (FR-319, FR-320).
+- Advisory document-budget check with budgets in a version-controlled config, the hook form only after measurement and promotion, and a token budget that governs over the line count (FR-321, FR-322, NFR-043).
+- Revision history out, change log kept; design reference per capability; one item per line for new and touched text (FR-323, FR-324, NFR-045, NFR-046).
+- Code-review-delta path (FR-325); terminal-block validation (FR-326); `decisions/` layout with a frozen `DECISIONS.md` and an orchestrator-only `decisions/**` (FR-327, FR-328, NFR-047).
+- The two-approval rule is unchanged and the relaxation is rejected (NFR-044, section 7).
+
+**Open points for the spec step (version 1.9)**
+
+1. The numbering of FR-317 to FR-328 and NFR-043 to NFR-047 continues `FR-NFR-harness-governance.md`; this document stopped at FR-253 and NFR-026.
+2. "Chain ends" in FR-317: the end points for approve, cancel, and a failed chain step, and the removal point for the artifact of a gate on a non-chain build step. The data-class tag mechanism and the file naming are also open.
+3. FR-320: the outcome when the re-dispatched fix pass also holds a rejected hunk. The iteration count of FR-055 bounds the loop.
+4. FR-321: the budget values, the config path, and the token-count method are not stated. FR-321 and FR-322 read the user's text as an advisory check first, then measurement, then promotion, then the hook.
+5. FR-323: the history file name and folder, and whether existing documents move in one run. The user's citation of FR-225 for the delta Change Log was not verified: FR-225 in `FR-NFR-harness-governance.md` is the audit-chain verification command.
+6. FR-324: the capability slug rule, the SpecGate and conflict-check handling of `specs/design-*.md`, and whether existing specs migrate.
+7. FR-325: the form of a task-plan delta, because the existing skills have a `delta` subcommand for specs only.
+8. FR-327: the decision ID format, the index name and regeneration trigger, the mapping of legacy entries to files, and how FR-022, FR-024, FR-073, FR-188, and FR-191 read `decisions/`.
+9. FR-328: whether `decisions/**` is judged at the project root only, and the effect on a project that keeps its own root-level `decisions/` folder.
+10. NFR-045 and NFR-046: the home of the one-item-per-line rule (the chain skills, the chain agents, or `rules/writing-standard.md`), given that the compact block must not carry it.
+
 **Source differences found (not requirements)**
 
 - `skills/pr-review/references/pr-detection.md:23`, `:24`, and other lines still hold the placeholder-credential hits that NFR-015 lists; FR-202 touches the same file, so the spec step handles both together.
@@ -5887,10 +6501,14 @@ Version 1.4 closes point 2 in part (the facts the build settled) and restates po
 | DocSignOff | The `/do` state where the user approves, edits, or cancels the chain documents |
 | Embedded instructions | A reviewer's list of text in a request or document that is aimed at the agent itself |
 | Untrusted-file wrapper | The `<untrusted-file>PATH</untrusted-file>` markup that marks a document path as data in a prompt |
-| Protected paths | `.agent/main-plan/**` and any file named `DECISIONS.md`, which no subagent may write |
+| Protected paths | `.agent/main-plan/**`, `.agent/review/**` (FR-317), `decisions/**` (FR-328), and any file named `DECISIONS.md`, which no subagent may write |
 | Auto-loaded files | `CLAUDE.md`, `CLAUDE.local.md`, and `AGENTS.md`, which Claude Code loads into later sessions |
 | Fail open | A hook failure lets the call proceed with a warning; only a positive match denies |
 | Wave | A group of steps that `/do` dispatches together because none waits on another |
+| Findings artifact | The file or files under `.agent/review/` that `/do` writes with a gate's merged findings and every reviewer report (FR-317) |
+| Terminal-block validation | An agent's check of its own `fsa` block before hand-back (FR-326); distinct from the developer verdict `self-check` |
+| Design reference | The file `specs/design-<capability>.md` that holds a capability's algorithm and implementation detail (FR-324) |
+| Frozen log | `DECISIONS.md` after the per-decision layout takes effect: never rewritten or appended to (FR-327) |
 
 ## 11. Revision history
 
@@ -5905,4 +6523,5 @@ Version 1.4 closes point 2 in part (the facts the build settled) and restates po
 | 1.6 | 2026-11-18 | Toni-Jan Keith Monserrat | Release 1.14.3 delta, PLANNED (1.14.3), no new elicitation (both points settled by the user). New FR-214 (no shell polling loops for background work; completion notification plus one `Read`, or `Monitor`; documentation-only enforcement, no hook or test) and FR-215 (`engines["claude-code"]` of `>=2.1.323` in `plugin.json`). Updated: Area C range in section 1, section 6 scope and out-of-scope, section 8 rows BR-010 and BR-011. FR-214 traces to UR-042 as the nearest row; no URD row names it |
 | 1.7 | 2026-11-19 | Toni-Jan Keith Monserrat | Release 1.14.4 delta, PLANNED (1.14.4), no new elicitation (five policies settled by the user). New NFR-026 (skill-size bar), FR-216 (reference depth, script-checked links exempt), FR-217 (contents list over 100 lines), FR-218 (eval suites for `do`, `code`, `debug`), FR-219 (model-routing note; current effort values stay the source of truth). Updated: section 6 scope, section 8 rows BR-002, BR-003, BR-010. FR-216 to FR-218 and NFR-026 trace to UR-042 as the nearest row, FR-219 to UR-002; no URD row names them |
 | 1.8 | 2026-11-20 | Toni-Jan Keith Monserrat | Delta, PLANNED, no release or version bump, no new elicitation (design settled by the user). New FR-250 (release-check runner, independent sections, exit 0/1/2), FR-251 (six-place version agreement), FR-252 (secret scan clean when nothing is staged), FR-253 (`.agent` ignored, untracked, no reopening negation). Extended FR-194 (root `CHANGELOG.md` as sixth file) and FR-173 (six-place agreement; manifest equality kept). Updated: header, section 1 Area C range, section 6 scope, section 8 rows BR-011 and BR-015. Follow-up, not a requirement: strict JSON parsing for the other plain `JSON.parse` readers (see `FR-NFR-harness-governance.md`, FR-248 and FR-249). FR-250 to FR-253 trace to UR-044, UR-045, and UR-046 as the nearest rows; no URD row names them |
+| 1.9 | 2026-12-13 | Toni-Jan Keith Monserrat | Delta, PLANNED, no release or version bump, no new elicitation (nine points settled by the user, `DECISIONS.md:640-643`). New FR-317 and FR-318 (findings artifact), FR-319 (task-planner scoped Edit), FR-320 (snapshot and hunk rejection), FR-321 and FR-322 (document-budget check and hook form), FR-323 (Revision history out), FR-324 (design reference), FR-325 (code-review-delta path), FR-326 (terminal-block validation), FR-327 and FR-328 (`decisions/` layout and write bar), NFR-043 to NFR-047 (section 5.10). IDs continue `FR-NFR-harness-governance.md`. One pointer line added under FR-074 for the superseded overwrite clause. Updated: header, section 1 Area C range, section 6 scope and out-of-scope, section 7 (constraint and process bullets), section 8 (added-rows table), section 9 (settled and open points), section 10 glossary. The rejected relaxation of the two-approval rule is recorded as a constraint and is not specified. FR-317 to FR-328 trace to existing UR rows (UR-006, UR-013, UR-019, UR-022, UR-036, UR-037, UR-064, UR-068, UR-069, UR-071, UR-082); no URD row names them |
 

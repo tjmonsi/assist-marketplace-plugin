@@ -7,9 +7,9 @@
 | **Feature** | Agent catalog: the 16 agent files, their models and tools, and per-agent behavior under `/do` |
 | **Parent feature** | spec-orchestration.md |
 | **Sub-features** | None |
-| **Requirement refs** | BR-002, BR-003, BR-005, BR-006, BR-010, BR-012, BR-013, BR-016, UR-001, UR-002, UR-004, UR-007, UR-011, UR-012, UR-013, UR-014, UR-019, UR-021, UR-031, UR-035, UR-036, UR-037, UR-038, UR-042, UR-049, FR-061, FR-065, FR-066, FR-067, FR-071, FR-072, FR-073, FR-074, FR-075, FR-076, FR-077, FR-078, FR-079, FR-080, FR-081, FR-082, FR-083, FR-084, FR-085, FR-093, FR-189, FR-190, FR-195, FR-199, NFR-003, NFR-014, NFR-015, NFR-020 |
+| **Requirement refs** | BR-002, BR-003, BR-005, BR-006, BR-010, BR-012, BR-013, BR-016, UR-001, UR-002, UR-004, UR-007, UR-011, UR-012, UR-013, UR-014, UR-019, UR-021, UR-031, UR-035, UR-036, UR-037, UR-038, UR-042, UR-049, FR-061, FR-065, FR-066, FR-067, FR-071, FR-072, FR-073, FR-074, FR-075, FR-076, FR-077, FR-078, FR-079, FR-080, FR-081, FR-082, FR-083, FR-084, FR-085, FR-093, FR-189, FR-190, FR-195, FR-199, FR-319, FR-326, NFR-003, NFR-014, NFR-015, NFR-020 |
 | **Feature type** | Configuration |
-| **Status** | Approved |
+| **Status** | Review |
 
 Status values: Draft, Review, Approved, Implemented.
 
@@ -745,3 +745,104 @@ Effort for `code-reviewer` and `researcher` changed from `xhigh` to `high` by th
 | Requirement | Spec section | Verified by |
 |---|---|---|
 | FR-195, NFR-012 (PLANNED) | MODIFIED Requirement: Reviewer drafts a PR review and ends Done (Scenario "Public draft holds only diff findings") | Reviewer fixture with an instruction-like code comment in the diff: the draft cites `src/util.ts:12`, quotes nothing, and holds no environment value or outside path |
+
+## Change Log: 2026-12-13
+
+**Source:** `docs/requirements/FR-NFR-assist-plugin.md` version 1.9 (2026-12-13, section C.15): FR-319 (`:5571`) and FR-326 (`:5813`), PLANNED and settled by the user (`DECISIONS.md:640-643`).
+This spec received a delta, so its Status moves from `Approved` to `Review` (delta rule 6, no same-turn approval).
+FR-319 adds the Edit tool to `task-planner`, superseding the tool set recorded at `DECISIONS.md:50` and the fix-pass overwrite clause of FR-074; the write-bar side is in spec-hooks-fsa-write-bar.md (Change Log 2026-12-13).
+FR-326 names the per-agent terminal-block validation step; the contract is in spec-orchestration-terminal-block.md (Change Log 2026-12-13).
+The change touches `agents/task-planner.md`, on the LLM surface, so the OWASP for LLM Gate applies (FR-061, FR-199; NFR-011).
+
+### Direct edits in this pass (no behavior change)
+
+- Status: Approved -> Review. Requirement refs gain FR-319 and FR-326.
+
+### Body text this entry supersedes (applied at the next fold)
+
+- Requirement: Ship 16 agent files with model, effort, and tools, the frontmatter table, the `task-planner` row: the `tools` cell reads `Read, Write, Edit, Grep, Glob`.
+- Requirement: Task-planner writes only its task-plan file: on a fix pass the agent changes the named task-plan file with Edit hunks and does not overwrite the whole file.
+
+### MODIFIED Requirements
+
+#### Requirement: Ship 16 agent files with model, effort, and tools
+
+**Was:** The frontmatter table's `task-planner` row reads `tools` `Read, Write, Grep, Glob`.
+
+**Now:** The frontmatter table's `task-planner` row reads `tools` `Read, Write, Edit, Grep, Glob`; the statement that the plugin ships 16 agent files that each declare name, model, effort, and tools is unchanged, and every other row is unchanged.
+
+**Reason:** FR-319 gives `task-planner` the Edit tool so a fix pass edits the task plan with hunks instead of overwriting it; this supersedes the tool set recorded at `DECISIONS.md:50`, which `DECISIONS.md` keeps as the record because it is append-only, and `/do` records the change as a new decision (FR-327).
+
+**Requirement refs:** FR-065, FR-319, UR-019, UR-037 | **Status:** PLANNED | **Source:** `docs/requirements/FR-NFR-assist-plugin.md:5571-5602` (FR-319); `agents/task-planner.md` frontmatter
+
+##### Scenario: Task-planner tools include Edit
+
+- **GIVEN** `agents/task-planner.md` after the change
+- **WHEN** a test reads its `tools`
+- **THEN** the list SHALL read `Read, Write, Edit, Grep, Glob`
+
+##### Scenario: Registry agrees on the new tools
+
+- **GIVEN** `agent-registry.md` lists `task-planner`
+- **WHEN** a test compares its Tools column with the frontmatter
+- **THEN** the Tools column SHALL name Edit
+
+#### Requirement: Task-planner writes only its task-plan file
+
+**Was:** (Change Log 2026-10-16) The `task-planner` agent SHALL write only `task-plan-<feature-slug>-<timestamp>.md` directly under `docs/task-plans/` of the git root and, on a fix pass, overwrite the task-plan file named in the prompt when that file is already in `docs/task-plans/`.
+
+**Now:** The `task-planner` agent SHALL write only `task-plan-<feature-slug>-<timestamp>.md` directly under `docs/task-plans/` of the git root and, on a fix pass, change the task-plan file named in the prompt with Edit hunks when that file is already in `docs/task-plans/`, leaving every line that no finding touches byte-identical, and SHALL NOT overwrite the whole file.
+
+**Reason:** FR-319 replaces the fix-pass overwrite clause of FR-074 with an Edit-hunk fix, so a fix pass changes only the lines a finding touches (the snapshot and hunk-rejection rule of spec-orchestration-dispatch.md, Requirement 20, judges the result).
+
+**Requirement refs:** FR-074, FR-319, UR-019, UR-037 | **Status:** PLANNED | **Source:** `docs/requirements/FR-NFR-assist-plugin.md:5571-5602` (FR-319); `agents/task-planner.md`
+
+The "First run (Built 1.11.1)" scenario in the Change Log 2026-10-16 is unchanged; a first run still creates one timestamped file.
+A rework of a legacy root-level plan still writes a new file in `docs/task-plans/` (spec-orchestration-spec-first.md, Requirement 17) and does not edit the root-level file.
+
+##### Scenario: Fix pass edits hunks
+
+- **GIVEN** a fix prompt with two findings on `docs/task-plans/task-plan-auth-20261213-1000.md`
+- **WHEN** the agent fixes them
+- **THEN** the agent SHALL use Edit hunks and every line that no finding touches SHALL stay byte-identical
+
+##### Scenario: No whole-file overwrite on a fix pass
+
+- **GIVEN** a fix pass on a task plan already in `docs/task-plans/`
+- **WHEN** the agent applies the fix
+- **THEN** the agent SHALL NOT rewrite the whole file
+
+### ADDED Requirements
+
+#### Requirement: Each agent runs terminal-block validation before hand-back
+
+Each agent file and the `/do` references SHALL name a terminal-block validation step the agent runs before hand-back, which checks that the final message ends in a closed `fsa` block with all ten fields and a state that fits the agent's `## States` table where it has one and corrects each defect, and SHALL NOT call this step "self-check". (FR-326; `DECISIONS.md:640-643`, deferred defaults)
+
+**Requirement refs:** FR-326, FR-068, FR-077, UR-022 | **Status:** PLANNED | **Source:** `docs/requirements/FR-NFR-assist-plugin.md:5813-5840` (FR-326); spec-orchestration-terminal-block.md (Change Log 2026-12-13, Requirement: Terminal-block validation before hand-back)
+
+The contract is in spec-orchestration-terminal-block.md; this requirement fixes that each of the 16 agent files names the step.
+The ten agents with no `## States` table check the closed fence, the ten fields, and a state of `Done`, `NeedsInput`, or `Error`.
+The `developer` file keeps the test-run verdict word `self-check` (FR-077); terminal-block validation is a distinct step named distinctly.
+
+##### Scenario: Agent file names the step
+
+- **GIVEN** any of the 16 agent files after the change
+- **WHEN** a reader looks for the pre-hand-back check
+- **THEN** the file SHALL name "terminal-block validation"
+
+##### Scenario: Developer keeps the self-check verdict
+
+- **GIVEN** `agents/developer.md` after the change
+- **WHEN** a reader reads the test-run verdict and the validation step
+- **THEN** the verdict SHALL read `self-check=pass`, `self-check=fail`, or `self-check=not-run` and the validation step SHALL read "terminal-block validation"
+
+### REMOVED Requirements
+
+None.
+
+### Traceability for this change
+
+| Requirement | Spec section | Verified by |
+|---|---|---|
+| FR-319 | Change Log 2026-12-13: MODIFIED Requirement: Ship 16 agent files with model, effort, and tools; MODIFIED Requirement: Task-planner writes only its task-plan file | `agents/task-planner.md` tools read `Read, Write, Edit, Grep, Glob`; a fix pass edits hunks and overwrites nothing |
+| FR-326 | Change Log 2026-12-13: ADDED Requirement: Each agent runs terminal-block validation before hand-back | Each of the 16 agent files names "terminal-block validation"; the developer file keeps the `self-check` verdict word |

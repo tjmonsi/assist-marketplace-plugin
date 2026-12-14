@@ -11,6 +11,7 @@
 - **Spec ID:** [SPEC-NNN]
 - **Linked Requirements:** [FR-NNN, NFR-MMM, ...]
 - **Use Cases:** [UC-NNN, UC-MMM, ...]
+- **Design references:** [specs/design-<capability>.md for each capability that has one, or "None"]
 
 One sentence summary of what the feature does.
 
@@ -32,6 +33,7 @@ One sentence summary of what the feature does.
 - **Satisfies:** [SPEC-003 -> FR-045 -> UC-012 -> AC-1]
 - **Code references:** `languages/[lang].md`, `frameworks/[framework].md`, `patterns/[lang]/[pattern].md`
 - **Notes:** Brief description of what this step implements.
+- **Notes:** Link `specs/design-<capability>.md` here or in Code references when the capability has a design reference, and restate none of its algorithm.
 
 ### Step 2: [Brief title]
 
@@ -52,6 +54,9 @@ One sentence summary of what the feature does.
 - **Step N:** Tests (unit + integration), owned by `developer-tester`; list test paths only (the developer never writes test paths)
 
 Each subsequent step can depend on previous steps' outputs.
+
+A new plan carries no Revision history table.
+Write new and touched text one sentence or one table row per line.
 
 ---
 

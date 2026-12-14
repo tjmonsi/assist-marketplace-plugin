@@ -25,6 +25,9 @@
 // Harness governance Tranche 4: the Protected globs table also holds the rule-mode store glob
 // `**/.agent/governance/rule-modes.json` (FR-245, FR-238; spec-hooks-code-scan.md, Requirement: Rule-mode store governs
 // advisory versus blocking; the same task plan, Step 32), so it holds eight entries.
+// 2026-12-13 change (spec-hooks-fsa-write-bar.md, Change Log 2026-12-13): the table also holds `**/.agent/review/**`
+// (FR-317) and `decisions/**` (FR-328), placed in that order after `**/.agent/main-plan/**`, so it holds ten entries;
+// task-planner gains the Edit tool (FR-319, spec-orchestration-agents.md).
 //
 // SKILL.md split (task plan Step 5): the Dispatch body (Send, Failed steps, Review gates, SARIF file), Read each
 // result, Change check, Symlink guards, and Decision records moved verbatim (apart from headings and links) into
@@ -518,10 +521,12 @@ test("rule file values equal the code lists in hooks/lib/fsa-paths.js", () => {
   });
 });
 
-test("rule file binding strings: protected globs (plan files, the two confirmation-store files, the governance audit log, the project settings file, the governance profile, the session purpose record, and the rule-mode store), protected file, auto-loaded names, and the task-plan glob", () => {
-  // [Scenario: Tables present | same requirement | FR-180 | FR-186; Tranche 1 | FR-242 | FR-245: the confirmation store directory .agent/governance/confirmations/ holds confirmations.jsonl and pending.jsonl; Tranche 2 | FR-224 | FR-245: **/.agent/logs/governance/** is the audit log; Tranche 3 | FR-245 | FR-231 | FR-247: **/.claude/settings.json, **/.agent/governance/profile.json, and **/.agent/governance/session-purpose.json; Tranche 4 | FR-245 | FR-238: **/.agent/governance/rule-modes.json is the rule-mode store]
+test("rule file binding strings: protected globs (plan files, the findings directory, the decisions directory, the two confirmation-store files, the governance audit log, the project settings file, the governance profile, the session purpose record, and the rule-mode store), protected file, auto-loaded names, and the task-plan glob", () => {
+  // [Scenario: Tables present | same requirement | FR-180 | FR-186; Tranche 1 | FR-242 | FR-245: the confirmation store directory .agent/governance/confirmations/ holds confirmations.jsonl and pending.jsonl; Tranche 2 | FR-224 | FR-245: **/.agent/logs/governance/** is the audit log; Tranche 3 | FR-245 | FR-231 | FR-247: **/.claude/settings.json, **/.agent/governance/profile.json, and **/.agent/governance/session-purpose.json; Tranche 4 | FR-245 | FR-238: **/.agent/governance/rule-modes.json is the rule-mode store; Change Log 2026-12-13 | FR-317 | FR-328: **/.agent/review/** and decisions/** follow the main-plan glob, in that order]
   assert.deepStrictEqual(values(guardTable("### Protected globs"), "globs"), [
     "**/.agent/main-plan/**",
+    "**/.agent/review/**",
+    "decisions/**",
     "**/.agent/governance/confirmations/confirmations.jsonl",
     "**/.agent/governance/confirmations/pending.jsonl",
     "**/.agent/logs/governance/**",
@@ -535,9 +540,11 @@ test("rule file binding strings: protected globs (plan files, the two confirmati
   assert.deepStrictEqual(values(guardTable("### Task-plan glob"), "glob"), ["docs/task-plans/task-plan-*.md"]);
 });
 
-test("fsa-paths.js protected globs hold the two confirmation-store files, the governance audit log, the project settings file, the governance profile, the session purpose record, and the rule-mode store next to the plan files", () => {
-  // [FR-242 | FR-245 | 2.29 Pending record is not a confirmation | 2.32 Evidence and toggle stores denied; Tranche 2 | FR-224: the audit log glob; Tranche 3 | FR-245 | FR-231 | FR-247: the settings file, the profile, and the session purpose record; Tranche 4 | FR-245 | FR-238: the rule-mode store]
+test("fsa-paths.js protected globs hold the findings directory, the decisions directory, the two confirmation-store files, the governance audit log, the project settings file, the governance profile, the session purpose record, and the rule-mode store next to the plan files", () => {
+  // [FR-242 | FR-245 | 2.29 Pending record is not a confirmation | 2.32 Evidence and toggle stores denied; Tranche 2 | FR-224: the audit log glob; Tranche 3 | FR-245 | FR-231 | FR-247: the settings file, the profile, and the session purpose record; Tranche 4 | FR-245 | FR-238: the rule-mode store; Change Log 2026-12-13 | FR-317 | FR-328: the findings directory and the decisions directory]
   assert.ok(fsaPaths.PROTECTED_GLOBS.indexOf("**/.agent/main-plan/**") !== -1);
+  assert.ok(fsaPaths.PROTECTED_GLOBS.indexOf("**/.agent/review/**") !== -1);
+  assert.ok(fsaPaths.PROTECTED_GLOBS.indexOf("decisions/**") !== -1);
   assert.ok(fsaPaths.PROTECTED_GLOBS.indexOf("**/.agent/governance/confirmations/confirmations.jsonl") !== -1);
   assert.ok(fsaPaths.PROTECTED_GLOBS.indexOf("**/.agent/governance/confirmations/pending.jsonl") !== -1);
   assert.ok(fsaPaths.PROTECTED_GLOBS.indexOf("**/.agent/logs/governance/**") !== -1);
@@ -545,7 +552,7 @@ test("fsa-paths.js protected globs hold the two confirmation-store files, the go
   assert.ok(fsaPaths.PROTECTED_GLOBS.indexOf("**/.agent/governance/profile.json") !== -1);
   assert.ok(fsaPaths.PROTECTED_GLOBS.indexOf("**/.agent/governance/session-purpose.json") !== -1);
   assert.ok(fsaPaths.PROTECTED_GLOBS.indexOf("**/.agent/governance/rule-modes.json") !== -1);
-  assert.strictEqual(fsaPaths.PROTECTED_GLOBS.length, 8);
+  assert.strictEqual(fsaPaths.PROTECTED_GLOBS.length, 10);
 });
 
 test("task-planner.md holds a one-row table under '## Write scope' whose first cell is the single code span of the glob", () => {
@@ -568,8 +575,8 @@ test("task-planner.md holds a one-row table under '## Write scope' whose first c
 // FR-186, FR-074, FR-184: task-planner.md text
 // ---------------------------------------------------------------------------
 
-test("task-planner.md fix-pass responsibility (line 19): overwrite only a file already in docs/task-plans, new file for a root-level plan", () => {
-  // [Scenario: Fix pass / Rework of a root-level plan | spec-orchestration-agents.md "Task-planner writes only its task-plan file" | FR-074 | FR-184 | FR-186]
+test("task-planner.md fix-pass responsibility (line 19): change only a file already in docs/task-plans with Edit hunks, new file for a root-level plan", () => {
+  // [Scenario: Fix pass / Rework of a root-level plan | spec-orchestration-agents.md "Task-planner writes only its task-plan file" | FR-074 | FR-184 | FR-186 | FR-319]
   const text = read("agents/task-planner.md");
   const lines = linesOf(text);
   const resp = lines.findIndex((l) => l.trim() === "**Responsibilities:**");
@@ -577,8 +584,9 @@ test("task-planner.md fix-pass responsibility (line 19): overwrite only a file a
   assert.ok(resp >= 0 && model > resp);
   const bullet = lines.slice(resp, model).find((l) => /^- On a fix pass/.test(l));
   assert.ok(bullet, "no '- On a fix pass' bullet among the responsibilities");
-  assert.ok(/overwrite the task-plan file whose path the prompt gives/.test(bullet));
-  assert.ok(/only when that file is already in `docs\/task-plans\/`/.test(bullet), "overwrite condition missing: " + bullet);
+  assert.ok(/change the task-plan file whose path the prompt gives with Edit hunks, leaving every untouched line byte-identical/.test(bullet), "Edit-hunk wording missing: " + bullet);
+  assert.ok(!/overwrite the task-plan file/.test(bullet), "the overwrite wording is gone: " + bullet);
+  assert.ok(/only when that file is already in `docs\/task-plans\/`/.test(bullet), "change condition missing: " + bullet);
   assert.ok(/root-level plan/.test(bullet));
   assert.ok(/new timestamped file in `docs\/task-plans\/`/.test(bullet));
   assert.ok(/leave the root-level file as it is|root-level file (stays|unchanged)/.test(bullet));
@@ -596,17 +604,23 @@ test("task-planner.md Write scope paragraph: docs/task-plans of the git root, wo
   assert.ok(!/at the project root/i.test(para), "the 4803a0d root-level wording is gone");
 });
 
-test("task-planner.md description, opening paragraph, and Tools line name docs/task-plans/, not the project root", () => {
-  // [Requirement: Task-planner writes only its task-plan file | spec-orchestration-agents.md | FR-074 | FR-186]
+test("task-planner.md description, opening paragraph, and Tools line name docs/task-plans/, not the project root, and grant Edit", () => {
+  // [Requirement: Task-planner writes only its task-plan file | spec-orchestration-agents.md | FR-074 | FR-186 | FR-319]
   const text = read("agents/task-planner.md");
   const fm = joined(frontMatter(text));
   assert.ok(/docs\/task-plans\//.test(fm));
   assert.ok(!/project root|repository root/i.test(fm), "front matter description still names the root");
+  assert.ok(/Writes and edits only a task-plan-\*\.md file under docs\/task-plans\/; no Bash or PowerShell tool/.test(fm), "description wording: " + fm);
+  assert.ok(/^tools: \[Read, Write, Edit, Grep, Glob\]$/m.test(fm), "front matter tools: " + fm);
   const lines = linesOf(text);
   const tools = lines.find((l) => l.indexOf("**Tools:**") === 0);
-  assert.ok(tools && /docs\/task-plans\//.test(tools) && /no Edit, Bash, or PowerShell/.test(tools));
+  assert.ok(tools && /docs\/task-plans\//.test(tools), "Tools line: " + tools);
+  assert.ok(/^\*\*Tools:\*\* Read, Write, Edit, Grep, Glob \(/.test(tools), "Tools line lists Edit: " + tools);
+  assert.ok(/no Bash or PowerShell; writes and edits only a `task-plan-\*\.md` file under `docs\/task-plans\/`/.test(tools), "Tools line wording: " + tools);
+  assert.ok(!/no Edit/.test(tools), "Tools line still says no Edit: " + tools);
   const opening = lines.slice(lines.findIndex((l) => /^# /.test(l)) + 1, lines.findIndex((l) => l.trim() === "**Responsibilities:**")).join(" ");
   assert.ok(/docs\/task-plans\//.test(opening));
+  assert.ok(/a hook limits its Write and Edit to a `task-plan-\*\.md` file directly under `docs\/task-plans\/`/.test(opening), "opening paragraph wording: " + opening);
 });
 
 test("task-planner.md example terminal block puts the artifact under docs/task-plans/ and keeps the ten fields", () => {
@@ -874,14 +888,18 @@ test("fix-phase-rules.md: the task-plan fix overwrites only a file in docs/task-
   lines.forEach((l) => assert.ok(/new file/.test(l) && /root-level/.test(l), "root-level plan gets a new file: " + l.slice(0, 100)));
 });
 
-test("agent-registry.md: both task-planner rows carry the docs/task-plans/ scope and the overwrite condition", () => {
-  // [Requirement: Task-planner writes only its task-plan file | spec-orchestration-agents.md | FR-189 | FR-186 | FR-184]
+test("agent-registry.md: both task-planner rows carry the docs/task-plans/ scope and the Edit-hunk fix-pass condition, and the agent row lists Edit", () => {
+  // [Requirement: Task-planner writes only its task-plan file | spec-orchestration-agents.md | FR-189 | FR-186 | FR-184 | FR-319]
   const rows = linesOf(read("skills/do/references/agent-registry.md")).filter((l) => l.indexOf("| **task-planner** |") === 0);
   assert.ok(rows.length >= 2, "the agent table (line 18) and the skill table (line 36) both list task-planner");
   rows.forEach((r) => {
     assert.ok(r.indexOf("docs/task-plans/task-plan-*.md") !== -1, "scope: " + r.slice(0, 80));
-    assert.ok(/overwrites the same file only when it is already in `docs\/task-plans\/`/.test(r), "overwrite condition: " + r.slice(0, 80));
+    assert.ok(/a fix pass changes the same file with Edit hunks only when it is already in `docs\/task-plans\/`/.test(r), "Edit-hunk condition: " + r.slice(0, 80));
+    assert.ok(!/overwrites the same file/.test(r), "the overwrite wording is gone: " + r.slice(0, 80));
   });
+  const agentRow = rows.find((r) => r.indexOf("| Sonnet |") !== -1);
+  assert.ok(agentRow, "the agent table row names the model");
+  assert.ok(agentRow.indexOf("| Read, Write, Edit, Grep, Glob |") !== -1, "tool column: " + agentRow.slice(0, 200));
 });
 
 test("agent-registry.md: the intake-reviewer conflict-check row names the new document locations", () => {

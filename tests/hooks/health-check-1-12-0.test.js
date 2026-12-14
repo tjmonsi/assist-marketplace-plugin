@@ -28,9 +28,10 @@
 // at least 1 allow and 2 deny cases; confirmation-record: at least 3 no-record and 1 record cases).
 // Harness governance Tranche 2 (specs/spec-hooks-health-check.md, Change Log 2026-11-06, Requirement:
 // Self-tests, NFR-035, FR-219, FR-221, FR-223, FR-224): the GUARDS list names fifteen hooks, with the
-// report-only logging filters audit-log, gate-evidence, and goal-guard added; the fsa-write-bar corpus holds
+// report-only logging filters audit-log, gate-evidence, and goal-guard added; the fsa-write-bar corpus held
 // 80 allow and 148 deny cases for the shell write path (including the multi-source cp and mv into a protected
-// directory). The report-only set is writing-context plus those three.
+// directory) and now holds 84 allow and 156 deny cases (the decisions/** write protection of FR-328 and the
+// review-findings path). The report-only set is writing-context plus those three.
 // Harness governance Tranche 3 (specs/spec-hooks-health-check.md, Change Log 2026-11-06 (Tranche 3), Requirement:
 // Self-tests, NFR-035, FR-230, FR-233, FR-246, FR-247, FR-086): the GUARDS list names nineteen hooks, every
 // script except health-check, with the guards phi-outbound-guard and ferpa-disclosure-guard, the filter
@@ -259,8 +260,9 @@ function slashes(p) {
 // Corpus sizes
 // ---------------------------------------------------------------------------
 
-// prose-gate and prose-advisor take the 1.13.1 sizes (Change Log 2026-10-23); fsa-write-bar takes the Tranche 2 size
-// (Change Log 2026-11-06, the shell write path, with the multi-source cp and mv cases); the rest are unchanged.
+// prose-gate and prose-advisor take the 1.13.1 sizes (Change Log 2026-10-23); fsa-write-bar takes its current size (84 allow
+// and 156 deny cases: the shell write path of Change Log 2026-11-06, with the multi-source cp and mv cases, plus the
+// decisions/** and review-findings cases); the rest are unchanged.
 const SIZES = [
   ["doc-cli-guard", 16, 23],
   ["sa-mermaid-only", 16, 28],
@@ -269,7 +271,7 @@ const SIZES = [
   ["commit-attribution-guard", 17, 22],
   ["prose-gate", 24, 38],
   ["prose-advisor", 10, 12],
-  ["fsa-write-bar", 80, 148],
+  ["fsa-write-bar", 84, 156],
 ];
 
 // The report-only set: writing-context and the five logging filters (audit-log, code-scan, data-access-log, gate-evidence, goal-guard).

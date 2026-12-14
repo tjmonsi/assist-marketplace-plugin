@@ -1,0 +1,200 @@
+# spec-decisions-layout
+
+## Metadata
+
+| Field | Value |
+|---|---|
+| **Feature** | DECISIONS.md per-decision layout: frozen legacy log, `decisions/` directory, generated index |
+| **Parent feature** | spec-orchestration.md |
+| **Sub-features** | None |
+| **Requirement refs** | BR-012, UR-019, UR-064, FR-016, FR-041, FR-042, FR-188, FR-191, FR-327, FR-328, NFR-047 |
+| **Feature type** | General (Policy and Tooling) |
+| **Status** | Draft |
+
+Status values: Draft, Review, Approved, Implemented.
+
+Baseline: PLANNED, no release number (`docs/requirements/FR-NFR-assist-plugin.md:5476`, section C.15).
+Paths that start with `skills/`, `hooks/`, or `scripts/` are relative to `plugins/assist-plugin/`; `DECISIONS.md`, `decisions/`, and `.agent/` are relative to the repository root.
+The migration algorithm lives in [design-decisions-layout.md](design-decisions-layout.md); this spec holds the behaviour and the scenarios and does not restate the algorithm (FR-324).
+
+## Description
+
+The existing `DECISIONS.md` is frozen as the legacy canonical log: it is never rewritten, reformatted, or appended to, and it stays byte-identical to its frozen state (FR-327, NFR-047).
+Each new architectural decision is written as one file `decisions/<ID>.md`, and a generated index lists every decision file (FR-327).
+The one-time migration generates one per-decision file under `decisions/` for each entry in the frozen log and writes the index; `/do` or the user runs it, because every subagent is denied `decisions/**` (FR-327, FR-328).
+The feature exists so a decision is a small addressable file rather than a line in a long append-only log, so the write bar protects new decisions the way it protects `DECISIONS.md` (FR-328), and so every `DECISIONS.md:N` citation already in the requirements and specs keeps resolving against the unchanged frozen file (NFR-047).
+
+## Triggered by
+
+| Trigger type | Source | Condition |
+|---|---|---|
+| Called by feature | `/do` records a decision | FR-016, FR-041, FR-042, FR-188, or a `FR-NFR-harness-governance.md` decision-record rule fires |
+| One-time run | The migration | `/do` or the user runs the generator once after the write bar protects `decisions/**` (FR-328) |
+
+## Required data
+
+| Data | Source | Type | Notes |
+|---|---|---|---|
+| Frozen legacy log | `DECISIONS.md` | Markdown | Read-only after the freeze; the migration's only source |
+| New decision content | `/do` at an approval, waiver, or architectural answer | Markdown | Written to `decisions/<ID>.md` |
+| Decision files | `decisions/*.md` | Markdown | One file per decision; each written once |
+| Generated index | `decisions/index.md` | Markdown | Regenerated from the set of decision files |
+| Freeze commit | The commit that freezes `DECISIONS.md` | Git ref | NFR-047 diffs against it |
+
+## Decision-id format
+
+A decision id is `YYYYMMDD-NN-<slug>`, where `YYYYMMDD` is the decision date, `NN` is a two-digit sequence number within that date starting at `01`, and `<slug>` is a lowercase kebab-case summary of the decision heading, for example `20261213-01-task-planner-edit-tool`.
+A new decision takes the current date and the next free `NN` for that date; a migrated legacy entry takes the date of its heading, its order within that date, and a slug from its heading text.
+The id is unique across `decisions/`, so a reader resolves a decision from a citation without opening the file.
+
+### Requirement: The legacy log is frozen and byte-identical
+
+The existing `DECISIONS.md` SHALL be frozen as the legacy canonical log, SHALL NOT be rewritten, reformatted, or appended to, and SHALL stay byte-identical to its frozen state after the per-decision layout takes effect.
+
+**Requirement refs:** FR-327, NFR-047, FR-112 | **Status:** PLANNED | **Source:** `docs/requirements/FR-NFR-assist-plugin.md:5842-5858` (FR-327); `:6181` (NFR-047); FR-112 keeps protecting `DECISIONS.md`
+
+The freeze is measured against the freeze commit: `git diff <freeze-commit> -- DECISIONS.md` is empty (NFR-047; `docs/requirements/FR-NFR-assist-plugin.md:6181`).
+A commit that changes `DECISIONS.md` after the freeze is a breach of NFR-047 and is reported.
+`fsa-write-bar` still denies every subagent a write of `DECISIONS.md` (FR-112; spec-hooks-fsa-write-bar.md, Requirement: Protected paths for every subagent).
+
+#### Scenario: Legacy citation still resolves
+
+- **GIVEN** a requirement that cites `DECISIONS.md:50`
+- **WHEN** a reader opens `DECISIONS.md` at line 50
+- **THEN** the line SHALL hold the same text as before the layout took effect
+
+#### Scenario: Frozen log unchanged after migration
+
+- **GIVEN** the migration has run
+- **WHEN** `git diff <freeze-commit> -- DECISIONS.md` runs
+- **THEN** it SHALL print nothing
+
+#### Scenario: A change to the frozen log is a breach
+
+- **GIVEN** a commit that appends a line to `DECISIONS.md` after the freeze
+- **WHEN** the diff against the freeze commit is read
+- **THEN** it SHALL show a change and the commit SHALL be reported as a breach of NFR-047
+
+### Requirement: New decisions are written as per-decision files
+
+The `/do` skill SHALL write each new decision as `decisions/<ID>.md` and SHALL NOT append to `DECISIONS.md`, including each decision that FR-016, FR-041, FR-042, FR-188, or a `FR-NFR-harness-governance.md` rule records.
+
+**Requirement refs:** FR-327, FR-016, FR-041, FR-042, FR-188 | **Status:** PLANNED | **Source:** `docs/requirements/FR-NFR-assist-plugin.md:5842-5858` (FR-327, the new-decisions and redirect statements)
+
+After the layout takes effect the append target in FR-016, FR-041, FR-042, and FR-188 is `decisions/<ID>.md`, and the "Missing file" scenario of FR-042 (create `DECISIONS.md`) no longer applies (FR-327; `docs/requirements/FR-NFR-assist-plugin.md:5853`).
+Those requirements are not rewritten; this requirement is the reading rule for them.
+Each `decisions/<ID>.md` is written once and is never modified afterward (the append-only rule of the directory); a correction is a new decision file that supersedes the earlier one and cites it.
+Only the main-session `/do` or the user writes `decisions/**`; a subagent is denied it (FR-328; spec-hooks-fsa-write-bar.md).
+
+#### Scenario: New decision after the layout takes effect
+
+- **GIVEN** the user approves a plan that records an architectural decision
+- **WHEN** `/do` records approval
+- **THEN** `/do` SHALL write `decisions/<ID>.md`, SHALL update the index, and SHALL NOT change `DECISIONS.md`
+
+#### Scenario: Waiver record redirected
+
+- **GIVEN** the user answers Skip spec-first (FR-041)
+- **WHEN** `/do` records the waiver
+- **THEN** `/do` SHALL write the waiver record to `decisions/<ID>.md` and SHALL NOT append to `DECISIONS.md`
+
+#### Scenario: An existing decision file is never modified
+
+- **GIVEN** an existing `decisions/20261213-01-task-planner-edit-tool.md`
+- **WHEN** a later decision revises it
+- **THEN** `/do` SHALL write a new `decisions/<ID>.md` that cites the earlier file and SHALL leave the earlier file byte-identical
+
+### Requirement: The index lists every decision file and is regenerated
+
+The plugin SHALL generate an index of the decision files at `decisions/index.md`, the index SHALL list every decision file including each new one, and the index SHALL be regenerated whenever a decision file is added.
+
+**Requirement refs:** FR-327 | **Status:** PLANNED | **Source:** `docs/requirements/FR-NFR-assist-plugin.md:5846-5848` (FR-327, the index and index-complete statements)
+
+The index is `decisions/index.md`, a generated file with one row per decision, each row holding the id, the date, the heading, and, for a migrated entry, its source line range in the frozen log.
+The regeneration trigger is a write of a new `decisions/<ID>.md`: `/do` regenerates the index in the same step it writes the new decision, and the one-time migration writes the index for the legacy set.
+A reader (and the requirements that read decisions, FR-022, FR-024, FR-073, FR-188, FR-191) consults `decisions/index.md` to find a decision by date, id, or heading, then opens the named file; the frozen `DECISIONS.md` is read for a legacy `DECISIONS.md:N` citation.
+The index is the one file in `decisions/` that is overwritten on regeneration; each per-decision file is write-once (NFR-047 applies only to the frozen `DECISIONS.md`, not to the generated index).
+
+#### Scenario: Index complete after a new decision
+
+- **GIVEN** `decisions/` holds N decision files and `/do` writes one more
+- **WHEN** `/do` regenerates the index
+- **THEN** `decisions/index.md` SHALL list N+1 entries, the new one included
+
+#### Scenario: Reader consults the index
+
+- **GIVEN** a reader needs the decision that settled the task-planner Edit tool
+- **WHEN** the reader opens `decisions/index.md`
+- **THEN** the index SHALL name the decision file and the reader SHALL open that file
+
+### Requirement: The migration is generated from the frozen log and run by the orchestrator or the user
+
+The one-time migration SHALL generate one `decisions/<ID>.md` file for each entry in the frozen `DECISIONS.md`, SHALL write the index from those files, SHALL preserve each entry's text, and SHALL be run by `/do` or by the user, because every subagent is denied `decisions/**` (FR-328).
+
+**Requirement refs:** FR-327, FR-328, NFR-047 | **Status:** PLANNED | **Source:** `docs/requirements/FR-NFR-assist-plugin.md:5845-5858` (FR-327, the layout, generated, and migration-run statements)
+
+A subagent MAY build the generator and the write-bar protections, and `/do` or the user runs the one-time migration after the protections are live (FR-327; `docs/requirements/FR-NFR-assist-plugin.md:5855`).
+The generator reads the frozen log, splits it into per-decision entries, assigns each an id by the decision-id format, writes `decisions/<ID>.md` with the entry's preserved text and a `Source: DECISIONS.md:A-B` header line that records its line range in the frozen log, and writes the index.
+The frozen log is never edited by the migration, so every `DECISIONS.md:N` citation stays valid (NFR-047).
+The migration algorithm, including the entry-split rule and the slug derivation, is in [design-decisions-layout.md](design-decisions-layout.md).
+
+#### Scenario: Legacy entries generated
+
+- **GIVEN** a frozen `DECISIONS.md` with N entries
+- **WHEN** the generator runs
+- **THEN** `decisions/` SHALL hold N per-decision files and the index SHALL list N entries
+
+#### Scenario: Migration run by a subagent is denied
+
+- **GIVEN** a subagent that tries to write a generated file under `decisions/`
+- **WHEN** the write bar evaluates it
+- **THEN** the hook SHALL deny it (FR-328; spec-hooks-fsa-write-bar.md)
+
+#### Scenario: Preserved text and source header
+
+- **GIVEN** a frozen entry at `DECISIONS.md:640-643`
+- **WHEN** the generator writes its file
+- **THEN** `decisions/<ID>.md` SHALL hold the entry's text and a `Source: DECISIONS.md:640-643` header, and `DECISIONS.md:640-643` SHALL read the same text as before
+
+## Algorithmic steps
+
+Start-to-end data flow of the layout, from the frozen log through the generated files to a reader.
+Source: [spec-decisions-layout-flow.mmd](spec-decisions-layout-flow.mmd).
+The migration algorithm is in [design-decisions-layout.md](design-decisions-layout.md).
+
+```mermaid
+flowchart TD
+  FR[("Frozen DECISIONS.md (byte-identical, NFR-047)")] --> GEN["Migration: split into entries, assign ids, preserve text"]
+  GEN --> DF[("decisions/ID.md, one per entry, write-once")]
+  GEN --> IDX[("decisions/index.md: id, date, heading, source range")]
+  NEW["/do records a new decision"] --> W["Write decisions/new-ID.md"]
+  W --> DF
+  W --> RG["Regenerate decisions/index.md"]
+  RG --> IDX
+  DF --> READ["Reader or FR-022/024/073/188/191 consult the index, open the file"]
+  IDX --> READ
+  FR --> CITE["Legacy DECISIONS.md:N citation resolves against the frozen file"]
+```
+
+![DECISIONS.md per-decision layout data flow](spec-decisions-layout-flow.png)
+
+Rendered with `mmdc -i specs/spec-decisions-layout-flow.mmd -o specs/spec-decisions-layout-flow.png`.
+The `.mmd` source is the record; re-render it after any edit.
+
+## Error handling
+
+| Error condition | Handling strategy | Outcome |
+|---|---|---|
+| A write would modify `DECISIONS.md` after the freeze | Denied for a subagent (FR-112); reported as an NFR-047 breach for any committed change | The frozen file stays byte-identical |
+| A subagent write of `decisions/**` | Denied by `fsa-write-bar` (FR-328) | The orchestrator or the user writes it |
+| A correction to an existing decision | Write a new decision file that cites the earlier one | The earlier file stays byte-identical |
+| The migration runs twice | The generator writes the same ids and overwrites the index only | Per-decision files are write-once; the index is regenerated |
+
+## Traceability
+
+| Requirement | Spec section | Verified by |
+|---|---|---|
+| FR-327, NFR-047 | Requirement: The legacy log is frozen and byte-identical | `git diff <freeze-commit> -- DECISIONS.md` empty after migration; a post-freeze change reported as a breach; `DECISIONS.md:50` unchanged |
+| FR-327 | Requirement: New decisions are written as per-decision files | A new decision and a waiver written to `decisions/<ID>.md` with no change to `DECISIONS.md`; an existing decision file left byte-identical |
+| FR-327 | Requirement: The index lists every decision file and is regenerated | Index holds N+1 entries after a new decision; a reader finds a decision through the index |
+| FR-327, FR-328 | Requirement: The migration is generated from the frozen log and run by the orchestrator or the user | N frozen entries become N files and N index rows; a subagent write of `decisions/**` denied; preserved text and source header |

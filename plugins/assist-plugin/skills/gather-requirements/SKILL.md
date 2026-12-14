@@ -116,6 +116,20 @@ A root-level document that the prompt names as an existing document to update is
 
 Write scope: the skill pre-approves edits only to `./docs/requirements/BRD-*.md`, `./docs/requirements/URD-*.md`, `./docs/requirements/FR-NFR-*.md`, and `./docs/requirements/requirements-*.json` in the working directory; a write to any other path asks the user first. A session started in a subdirectory of the repository writes to the repository's `docs/requirements/`, so Claude Code asks the user first; that prompt is intended.
 
+### Revision history file
+
+A new requirements document holds no Revision history table.
+The table lives in `docs/requirements/revision-history/<document>.md`, where `<document>` is the document's file name (for example `BRD-<project-slug>.md`), and that file holds only the table.
+An existing document that carries the table moves it there when the document is next touched; an untouched document is not rewritten.
+Read the history file only when the prompt names it; an ordinary `elicit`, `document`, or `review` run never opens it.
+The history file sits outside the pre-approved write scope above, so writing it asks the user first when the skill runs directly; under `/do` the chain step's Writes list names it.
+
+### Line layout
+
+Write new and touched requirement text one sentence or one table row per line, and leave untouched lines as they are.
+Do not rewrite an existing document to meet this layout.
+The rule lives in [rules/writing-standard.md](../../rules/writing-standard.md) only.
+
 ### Finding the git root
 
 This skill has no Bash tool, so it cannot run `git rev-parse`. Use the root and the absolute output path that the `/do` prompt names. Without them, probe the working directory and then each parent in turn for `.git/HEAD` (a normal clone, where `.git` is a directory) or a file named `.git` (a linked worktree or submodule). The first directory that holds either is the root. A Glob for the bare name `.git` misses a directory, so do not rely on it. When no parent matches, use the working directory.

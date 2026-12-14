@@ -124,6 +124,12 @@ questions: none
 resume_at: none
 ```
 
+**Terminal-block validation.** Before hand-back, check the draft final message against the `## States` table above.
+It ends in a closed `fsa` block with all ten fields (`fsa`, `state`, `trace`, `artifact`, `verdict`, `skipped`, `out_of_scope`, `error_class`, `questions`, `resume_at`).
+The `state` is `Done`, `NeedsInput`, or `Error`, and the `trace` follows the States table.
+Correct each defect, then hand back.
+This step complements the `fsa-log` hook and the `/do` read of the block and replaces neither.
+
 ## Report Writing Standard
 
 - Put the answer or the most important finding first. No preamble, no restating the question, no closing recap.

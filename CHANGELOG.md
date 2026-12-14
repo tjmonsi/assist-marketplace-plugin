@@ -2,6 +2,26 @@
 
 All notable changes to assist-plugin-marketplace are documented in this file.
 
+## [1.16.0] - 2026-12-14
+
+### Added
+
+- Review findings artifact: each review gate writes its merged findings and reviewer reports to `.agent/review/findings-<step-id>-<gate>.md`, and fix and re-review prompts name the file so the findings survive a context compaction. Only `/do` writes and removes it, and it counts no approvals
+- Advisory document-budget gate check: the planning gate runs `scripts/check-document-budget.js` on each spec, design reference, and task plan against `rules/document-budgets.json`. It never blocks, and only the token flag routes a document to a split
+- Per-capability design reference: a capability with a substantial algorithm gets `specs/design-<capability>.md`, and the spec holds behavior and Scenarios and links to it
+- Code-review-delta path: a code-review finding that changes an approved spec reruns only the touched capability (requirements when a SHALL changes, spec delta, task-plan delta), with one DocSignOff question per delta document
+- Terminal-block validation: each dispatched agent checks its draft final message for a closed `fsa` block with all ten fields and a valid state before hand-back
+- DECISIONS.md per-decision layout: new decisions are write-once `decisions/<YYYYMMDD-NN-slug>.md` files with a generated `decisions/index.md`, built by `scripts/migrate-decisions.js`; the legacy `DECISIONS.md` stays frozen
+- Control register rows CTL-317, CTL-321, CTL-327, and CTL-328 (35 rows in total) for the findings artifact, the document-budget gate, the decisions layout, and the `decisions/**` write bar
+- Health self-test cases for the `decisions/**` and `.agent/review/**` write bar in the `fsa-write-bar` corpus
+
+### Changed
+
+- `task-planner` gains the Edit tool, scoped by `fsa-write-bar` to `docs/task-plans/task-plan-*.md`, and `/do` snapshots a chain document before a fix pass and rejects a hunk that no reported finding covers
+- Revision history moves out of a spec into `specs/revision-history/<spec>.md` and out of a requirements document into `docs/requirements/revision-history/<document>.md`; a new document holds no Revision history table
+- Chain-document prose follows a one-item-per-line rule: one sentence or one table row per line for new and touched text
+- `fsa-write-bar` denies every subagent a write under `.agent/review/**` and `decisions/**`, in the Write, Edit, MultiEdit, and NotebookEdit tools and in a subagent `Bash` command, with the same protection as `.agent/main-plan/**` and `DECISIONS.md`
+
 ## [1.15.0] - 2026-11-26
 
 ### Added

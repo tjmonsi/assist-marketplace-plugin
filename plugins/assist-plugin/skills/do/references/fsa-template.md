@@ -89,6 +89,17 @@ A block is valid when it is closed (the fence ends), carries all ten fields, and
 
 When a dispatched agent's final message has no valid block, `/do` reads it as `Error` with class `no-terminal-block`. `/do` sends one `SendMessage` retry asking for the block, then fails the step.
 
+### Terminal-block validation
+
+Each dispatched agent runs terminal-block validation on its draft final message before hand-back.
+The agent checks that the message ends in a closed `fsa` block with all ten fields: `fsa`, `state`, `trace`, `artifact`, `verdict`, `skipped`, `out_of_scope`, `error_class`, `questions`, and `resume_at`.
+The agent checks that `state` is `Done`, `NeedsInput`, or `Error`, and, where it has a `## States` table, that `trace` follows the table.
+An agent with no `## States` table checks the closed fence, the ten fields, and the state only.
+The agent corrects each defect it finds, then hands back.
+Each agent file repeats this step, because an agent cannot open this file.
+The step is named "terminal-block validation" and never "self-check", because the developer verdict values `self-check=pass`, `self-check=fail`, and `self-check=not-run` keep that word.
+The step complements the `fsa-log` backstop and the `/do` read of the block above, and replaces neither: a block still missing or invalid after validation draws the `fsa-log` warning and the `no-terminal-block` read.
+
 ### Dispatch prompt text
 
 Agents run in their own context and cannot open this file: a path relative to `/do` does not resolve for them. Every dispatch prompt, resume message, and retry prompt `/do` writes therefore carries this text, with the block copied in full:

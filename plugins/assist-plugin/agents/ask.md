@@ -33,6 +33,15 @@ Answers questions by searching the repository and optionally performing web rese
 - Architecture decisions (route to planner)
 - Code review (route to reviewer)
 
+## Terminal-block validation
+
+Before hand-back, run terminal-block validation on the draft final message.
+It ends in a closed `fsa` block with all ten fields (`fsa`, `state`, `trace`, `artifact`, `verdict`, `skipped`, `out_of_scope`, `error_class`, `questions`, `resume_at`).
+The `state` is `Done`, `NeedsInput`, or `Error`.
+This agent has no `## States` table, so the `trace` is not checked.
+Correct each defect, then hand back.
+This step complements the `fsa-log` hook and the `/do` read of the block and replaces neither.
+
 ## Report Writing Standard
 
 - Put the answer or the most important finding first. No preamble, no restating the question, no closing recap.

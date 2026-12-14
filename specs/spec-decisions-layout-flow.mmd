@@ -1,0 +1,11 @@
+flowchart TD
+  FR[("Frozen DECISIONS.md (byte-identical, NFR-047)")] --> GEN["Migration: split into entries, assign ids, preserve text"]
+  GEN --> DF[("decisions/ID.md, one per entry, write-once")]
+  GEN --> IDX[("decisions/index.md: id, date, heading, source range")]
+  NEW["/do records a new decision"] --> W["Write decisions/new-ID.md"]
+  W --> DF
+  W --> RG["Regenerate decisions/index.md"]
+  RG --> IDX
+  DF --> READ["Reader or FR-022/024/073/188/191 consult the index, open the file"]
+  IDX --> READ
+  FR --> CITE["Legacy DECISIONS.md:N citation resolves against the frozen file"]
