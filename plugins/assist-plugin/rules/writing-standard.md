@@ -98,6 +98,8 @@ It lives in this file only: `rules/writing-standard-compact.md` and `hooks/lib/p
 - **No preamble.** Skip openers ("Let me", "I'll start by", "Great question") and never restate the question or the task.
 - **No recap.** Do not close by summarizing what was just said or listing the steps taken, unless asked.
 - **Length follows content.** A yes or no question gets one line. A review gets one entry per finding and nothing for areas that passed.
+- **Minimal is not the same as short.** Cut preamble, recap, and repetition, and keep the evidence, the numbers, and the next action the reader needs. When a bound helps, set it in sentences or paragraphs ("two paragraphs at most"), not in words.
+- **High-signal results.** Return a condensed summary of what changed and what was found, with the file and line. Do not echo full file contents or large diffs; name the path and the changed lines instead.
 - **One line when clean.** A check that finds nothing reports it in one line: "All 68 tests pass." or "No findings."
 - **No sign-off.** End on the last piece of content; no offers of further help.
 

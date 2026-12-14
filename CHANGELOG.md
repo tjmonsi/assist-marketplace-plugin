@@ -2,6 +2,13 @@
 
 All notable changes to assist-plugin-marketplace are documented in this file.
 
+## [1.16.2] - 2026-12-14
+
+### Changed
+
+- Nine Edit-holding agents (developer, worker, devops, solutions-architect, requirements-gatherer, general-purpose, planner, qa, researcher) and the `code` skill now change an existing file with a targeted Edit rather than a full-file Write, and keep result output minimal. A new file, `developer` `create` mode, and a rewrite the prompt names stay allowed. The rule is a behavior rule the reviewer checks, with no hook; `developer-tester` is exempt. Recorded in `decisions/20261214-02-edit-over-rewrite-and-terser-subagent-output.md`
+- The "Minimal output" section of the Report Writing Standard now says minimal is not the same as short and asks for high-signal results with no echo of full files or large diffs. The compact standard carries it within its character cap and the sync propagates it to the synced blocks
+
 ## [1.16.1] - 2026-12-14
 
 ### Changed

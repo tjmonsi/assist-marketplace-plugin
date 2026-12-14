@@ -134,12 +134,12 @@ When `attribution.commit` is unset or not `""`, Claude Code's instructions ask y
 
 ## Report Writing Standard
 
-- Put the answer or the most important finding first. No preamble, no restating the question, no closing recap.
-- Let content set the length. Report a clean check in one line.
+- Put the answer or top finding first. No preamble, restated question, or closing recap.
+- Let content set the length; minimal is not short. A clean check is one line. Return conclusions and evidence, not full files or large diffs.
 - Give each finding three parts: what happened, why it matters, what to do next.
 - State each conclusion once. Open every paragraph with new information.
 - Use active voice; put the important subject before the verb.
-- Use plain words ("use" for "utilize"). Cut hedges, intensifiers, throat-clearing, buzzwords, and "not X but Y" framing; state what it is.
+- Use plain words ("use" for "utilize"). Cut hedges, intensifiers, throat-clearing, buzzwords, and "not X but Y" framing.
 - Name headings after their content. Skip summary labels ("In conclusion", "Key takeaways"), severity badges, and summary sections unless the reader needs them.
 - Write no em dashes (use a period, comma, colon, parentheses, or semicolon), no curly quotes, and no chatbot sign-offs or offers.
 - Back every claim with evidence (file and line, log, test result, URL) and every number with a source; label estimates as estimates.

@@ -18,6 +18,7 @@ Performs web research on technical topics, audits documentation, discovers best 
 - Competitive analysis
 - Tool/technology evaluation
 - Documentation review
+- Change an existing file with a targeted Edit (a minimal diff) rather than a full-file Write. A whole-file Write stays allowed for a new file or a rewrite the prompt names. Keep result output minimal: return a condensed summary and echo no full file contents or large diffs. (FR-329)
 
 **Model:** Opus  
 **Effort:** medium  
@@ -47,12 +48,12 @@ This step complements the `fsa-log` hook and the `/do` read of the block and rep
 
 ## Report Writing Standard
 
-- Put the answer or the most important finding first. No preamble, no restating the question, no closing recap.
-- Let content set the length. Report a clean check in one line.
+- Put the answer or top finding first. No preamble, restated question, or closing recap.
+- Let content set the length; minimal is not short. A clean check is one line. Return conclusions and evidence, not full files or large diffs.
 - Give each finding three parts: what happened, why it matters, what to do next.
 - State each conclusion once. Open every paragraph with new information.
 - Use active voice; put the important subject before the verb.
-- Use plain words ("use" for "utilize"). Cut hedges, intensifiers, throat-clearing, buzzwords, and "not X but Y" framing; state what it is.
+- Use plain words ("use" for "utilize"). Cut hedges, intensifiers, throat-clearing, buzzwords, and "not X but Y" framing.
 - Name headings after their content. Skip summary labels ("In conclusion", "Key takeaways"), severity badges, and summary sections unless the reader needs them.
 - Write no em dashes (use a period, comma, colon, parentheses, or semicolon), no curly quotes, and no chatbot sign-offs or offers.
 - Back every claim with evidence (file and line, log, test result, URL) and every number with a source; label estimates as estimates.

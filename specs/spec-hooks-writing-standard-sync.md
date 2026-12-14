@@ -7,9 +7,9 @@
 | **Feature** | Writing standard sync: rewrite and check every `## Report Writing Standard` block from the compact standard |
 | **Parent feature** | spec-hooks-platform.md |
 | **Sub-features** | None |
-| **Requirement refs** | BR-008, UR-043, FR-123, FR-124, NFR-018 |
+| **Requirement refs** | BR-008, UR-043, FR-123, FR-124, FR-329, NFR-018 |
 | **Feature type** | Tooling |
-| **Status** | Approved |
+| **Status** | Review |
 
 Status values: Draft, Review, Approved, Implemented.
 
@@ -222,3 +222,51 @@ Not applicable.
 | FR-123 | Requirement: Compact standard validation; Requirement: Block boundaries; Requirement: Block rendering; Requirement: Rewrite mode | Changed-rule, hand-edit, fence scenarios |
 | FR-124 | Requirement: Check mode | Drifted-block and all-equal scenarios |
 | NFR-018 | Requirement: Check mode; Requirement: Block rendering | `node plugins/assist-plugin/scripts/sync-writing-standard.js --check` exits 0 |
+
+## Change Log: 2026-12-14
+
+**Source:** `docs/requirements/FR-NFR-assist-plugin.md:5958-5987` (FR-329, PLANNED 1.16.2, settled by the user); `decisions/20261214-02-edit-over-rewrite-and-terser-subagent-output.md`.
+This spec received a delta, so its Status moves from `Approved` to `Review` (delta rule 6, no same-turn approval).
+FR-329 re-tightens the "Minimal output" guidance in `rules/writing-standard.md` (and its compact form and `hooks/lib/prose-rules.js`) and then re-runs this sync; the change touches `rules/` and the synced `agents/` and `skills/` blocks, on the LLM surface, so the OWASP for LLM Gate applies (FR-061, FR-199).
+The sync script's block-boundary, rendering, rewrite, and check logic does not change; only the synced content does.
+
+### Direct edits in this pass (no behavior change)
+
+- Requirement refs gain FR-329.
+
+### ADDED Requirements
+
+#### Requirement: Propagate the re-tightened minimal-output guidance within the compact cap
+
+After FR-329 adds the concise-result and no-echo practices to the "Minimal output" guidance in `rules/writing-standard.md` and its compact form, `scripts/sync-writing-standard.js` SHALL propagate the updated `## Report Writing Standard` block to every synced block in `agents/` and `skills/` (the 36 blocks FR-329 names), the compact standard SHALL stay at or below the 1,195-character documented size (NFR-002) under the 1,400-character hard stop the validation gate already enforces, and `--check` SHALL exit 0 (FR-124, with FR-107 and FR-123 green).
+
+**Requirement refs:** FR-329, FR-123, FR-124, NFR-018
+**Status:** PLANNED
+**Source:** `docs/requirements/FR-NFR-assist-plugin.md:5958-5987` (FR-329); `decisions/20261214-02-edit-over-rewrite-and-terser-subagent-output.md`
+
+The re-tightened "Minimal output" wording lives in `rules/writing-standard.md` and the compact file and is not restated here.
+This delta constrains the content the sync carries and its size, not the script's block-boundary, rendering, rewrite, or check logic, which stand as written.
+
+##### Scenario: Re-tightened guidance propagated
+
+- **GIVEN** the compact file carries the FR-329 concise-result and no-echo practices in its "Minimal output" bullet
+- **WHEN** the script runs without `--check`
+- **THEN** every `## Report Writing Standard` block in `agents/` and `skills/` SHALL equal the compact bullets, including the re-tightened text
+
+##### Scenario: Compact standard within the cap
+
+- **GIVEN** the compact file after the FR-329 edit
+- **WHEN** the validation gate measures it
+- **THEN** the text SHALL be at or below 1,195 characters, under the 1,400-character hard stop, and the gate SHALL accept it
+
+##### Scenario: Check green after propagation
+
+- **GIVEN** every block equals the compact file after the sync
+- **WHEN** the script runs with `--check`
+- **THEN** it SHALL exit 0
+
+### Traceability for this change
+
+| Requirement | Spec section | Verified by |
+|---|---|---|
+| FR-329 (PLANNED) | Change Log 2026-12-14: ADDED Requirement: Propagate the re-tightened minimal-output guidance within the compact cap | Compact file at or below 1,195 characters after the "Minimal output" edit; a rewrite run carries the re-tightened bullets into every `agents/` and `skills/` block; `node plugins/assist-plugin/scripts/sync-writing-standard.js --check` exits 0 |

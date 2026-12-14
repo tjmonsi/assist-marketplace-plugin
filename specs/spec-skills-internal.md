@@ -7,9 +7,9 @@
 | **Feature** | Internal skills preloaded by agents (`code`, `pentest`, `integrated-test`, `run-test`) and traceability markers |
 | **Parent feature** | spec-skills.md |
 | **Sub-features** | None |
-| **Requirement refs** | BR-005, BR-010, UR-014, UR-042, UR-049, FR-167, FR-168, FR-169, FR-170, FR-171, NFR-024 |
+| **Requirement refs** | BR-005, BR-010, UR-014, UR-019, UR-025, UR-042, UR-049, FR-167, FR-168, FR-169, FR-170, FR-171, FR-329, NFR-024 |
 | **Feature type** | Tooling |
-| **Status** | Approved |
+| **Status** | Review |
 
 Status values: Draft, Review, Approved, Implemented.
 
@@ -303,3 +303,50 @@ Not applicable: the repository has no submodules. `integrated-test` places tests
 | FR-171 | Requirement: Run existing suites without installing | qa runs on a uv project with and without `.venv`; report verdict at 55 percent coverage |
 | NFR-024 | Requirement: Run existing suites without installing | Report coverage line compared with 70 percent |
 | UR-014, UR-042, UR-049, BR-005, BR-010 | Requirements above, by their refs | As listed per requirement |
+
+## Change Log: 2026-12-14
+
+**Source:** `docs/requirements/FR-NFR-assist-plugin.md:5958-5987` (FR-329, PLANNED 1.16.2, settled by the user); `decisions/20261214-02-edit-over-rewrite-and-terser-subagent-output.md`.
+This spec received a delta, so its Status moves from `Approved` to `Review` (delta rule 6, no same-turn approval).
+FR-329 adds the edit-over-rewrite and minimal-output rule to the `code` skill the `developer` agent preloads; the matching per-agent rule is in spec-orchestration-agents.md (Change Log 2026-12-14, edit over rewrite and minimal output).
+The change touches `skills/`, on the LLM surface, so the OWASP for LLM Gate applies (FR-061, FR-199).
+
+### Direct edits in this pass (no behavior change)
+
+- Requirement refs gain FR-329.
+
+### ADDED Requirements
+
+#### Requirement: The code skill prefers a targeted Edit and keeps output minimal
+
+The internal `code` skill SHALL direct the `developer` agent to change an existing file with a targeted Edit (a minimal diff) rather than a full-file Write, and to keep its result output minimal, echoing no full file contents or large diffs and returning a condensed summary; a whole-file Write stays allowed for a new file, for `developer` `create` mode, and for a rewrite the prompt names.
+
+**Requirement refs:** FR-329, UR-019, UR-025 | **Status:** PLANNED | **Source:** `docs/requirements/FR-NFR-assist-plugin.md:5958-5987` (FR-329); `decisions/20261214-02-edit-over-rewrite-and-terser-subagent-output.md`
+
+This is a behavior rule the reviewer checks, with no hook; it cites FR-319 as the `task-planner` scoped-Edit precedent.
+The rule lives in the `code` skill and in each Edit-holding agent file (spec-orchestration-agents.md), not in `rules/writing-standard-compact.md`, which is prose-only, is injected into read-only agents, and is capped at 1,195 characters (NFR-002).
+The `code` grants keep Read, Write, and Edit (Dependencies table above); this rule governs which to use and adds no tool.
+
+##### Scenario: Edit over rewrite in a code change
+
+- **GIVEN** a developer task to change one function in an existing source file with the `code` skill loaded
+- **WHEN** the developer applies the change
+- **THEN** it SHALL use a targeted Edit, every line outside the change SHALL stay byte-identical, and the result SHALL be a condensed summary with no full-file echo
+
+##### Scenario: New file or named rewrite allowed
+
+- **GIVEN** a task to create a new source file, a `developer` `create` run, or a rewrite the prompt names
+- **WHEN** the developer writes the file
+- **THEN** it MAY use a whole-file Write and the reviewer SHALL NOT flag it
+
+##### Scenario: Unprompted overwrite flagged
+
+- **GIVEN** the developer overwrites an existing file with Write when no carve-out applies
+- **WHEN** the reviewer checks the change
+- **THEN** the reviewer SHALL report a finding and no hook SHALL deny the write
+
+### Traceability for this change
+
+| Requirement | Spec section | Verified by |
+|---|---|---|
+| FR-329 (PLANNED) | Change Log 2026-12-14: ADDED Requirement: The code skill prefers a targeted Edit and keeps output minimal | Developer fixtures with the `code` skill: a one-function change uses a targeted Edit and leaves untouched lines byte-identical; a new-file or named-rewrite write is not flagged; an unprompted overwrite is flagged with no hook deny |

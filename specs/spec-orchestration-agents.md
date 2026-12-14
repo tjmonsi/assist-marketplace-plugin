@@ -7,7 +7,7 @@
 | **Feature** | Agent catalog: the 16 agent files, their models and tools, and per-agent behavior under `/do` |
 | **Parent feature** | spec-orchestration.md |
 | **Sub-features** | None |
-| **Requirement refs** | BR-002, BR-003, BR-005, BR-006, BR-010, BR-012, BR-013, BR-016, UR-001, UR-002, UR-004, UR-007, UR-011, UR-012, UR-013, UR-014, UR-019, UR-021, UR-031, UR-035, UR-036, UR-037, UR-038, UR-042, UR-049, FR-061, FR-065, FR-066, FR-067, FR-071, FR-072, FR-073, FR-074, FR-075, FR-076, FR-077, FR-078, FR-079, FR-080, FR-081, FR-082, FR-083, FR-084, FR-085, FR-093, FR-189, FR-190, FR-195, FR-199, FR-319, FR-326, NFR-003, NFR-014, NFR-015, NFR-020 |
+| **Requirement refs** | BR-002, BR-003, BR-005, BR-006, BR-010, BR-012, BR-013, BR-016, UR-001, UR-002, UR-004, UR-007, UR-011, UR-012, UR-013, UR-014, UR-019, UR-021, UR-025, UR-031, UR-035, UR-036, UR-037, UR-038, UR-042, UR-049, FR-061, FR-065, FR-066, FR-067, FR-071, FR-072, FR-073, FR-074, FR-075, FR-076, FR-077, FR-078, FR-079, FR-080, FR-081, FR-082, FR-083, FR-084, FR-085, FR-093, FR-189, FR-190, FR-195, FR-199, FR-319, FR-326, FR-329, NFR-003, NFR-014, NFR-015, NFR-020 |
 | **Feature type** | Configuration |
 | **Status** | Review |
 
@@ -852,3 +852,56 @@ None.
 **Source:** `decisions/20261214-01-adopt-lower-reasoning-effort-defaults-for-nine-agents.md` (2026-12-14), the user's recorded decision to lower reasoning-effort defaults for nine agents with no model-tier change.
 
 Effort lowered for nine agents by the user's own decision (`decisions/20261214-01-adopt-lower-reasoning-effort-defaults-for-nine-agents.md`): `developer`, `developer-tester`, `devops`, `qa`, `task-planner`, `worker`, and `researcher` from `high` to `medium`, and `planner` and `solutions-architect` from `xhigh` to `high`; the Frontmatter table above and the effort column of Requirement 10 in spec-orchestration-planning.md are edited in place, no `model` cell changes, `ask`, `code-reviewer`, `explore`, `general-purpose`, `intake-reviewer`, `requirements-gatherer`, and `reviewer` are unchanged, and Status stays as it is.
+
+## Change Log: 2026-12-14 (edit over rewrite and minimal output)
+
+**Source:** `docs/requirements/FR-NFR-assist-plugin.md:5958-5987` (FR-329, PLANNED 1.16.2, settled by the user); `decisions/20261214-02-edit-over-rewrite-and-terser-subagent-output.md`.
+This spec received a delta; its Status stays `Review` (already `Review` from the Change Log 2026-12-13; delta rule 6, no same-turn approval).
+FR-329 extends the scoped-Edit precedent FR-319 set for `task-planner` (Change Log 2026-12-13) to the nine other Edit-holding agents, and leaves FR-074 and the FR-319 `task-planner` fix pass as written.
+The change touches `agents/`, on the LLM surface, so the OWASP for LLM Gate applies (FR-061, FR-199).
+
+### Direct edits in this pass (no behavior change)
+
+- Requirement refs gain FR-329.
+
+### ADDED Requirements
+
+#### Requirement: Edit-holding agents change a file with a targeted Edit and keep output minimal
+
+The `developer`, `worker`, `devops`, `solutions-architect`, `requirements-gatherer`, `general-purpose`, `planner`, `qa`, and `researcher` agents SHALL change an existing file with a targeted Edit (a minimal diff) rather than a full-file Write, and SHALL keep their result output minimal, echoing no full file contents or large diffs and returning a condensed summary; a whole-file Write stays allowed for a new file, for `developer` `create` mode, and for a rewrite the prompt names. (FR-329)
+
+**Requirement refs:** FR-329, FR-319, UR-019, UR-025 | **Status:** PLANNED | **Source:** `docs/requirements/FR-NFR-assist-plugin.md:5958-5987` (FR-329); `decisions/20261214-02-edit-over-rewrite-and-terser-subagent-output.md`
+
+This is a behavior rule the reviewer checks; no hook enforces it, mirroring the FR-319 `task-planner` Edit-hunk precedent.
+The rule lives in each named agent file, not in `rules/writing-standard-compact.md`, which is prose-only, is injected into read-only agents, and is capped at 1,195 characters (NFR-002).
+`developer-tester` is exempt because it has no Edit tool; giving it Edit would change the FSA write-bar table and need its own decision.
+
+##### Scenario: Targeted edit of an existing file
+
+- **GIVEN** a `developer` prompt to fix one function in an existing source file
+- **WHEN** the agent changes the file
+- **THEN** the agent SHALL use a targeted Edit, every line outside the fix SHALL stay byte-identical, and the result SHALL be a condensed summary with no full-file echo
+
+##### Scenario: New file or named rewrite
+
+- **GIVEN** a prompt for a new file, a `developer` `create` run, or a rewrite the prompt names
+- **WHEN** the agent writes the file
+- **THEN** the agent MAY use a whole-file Write and the reviewer SHALL NOT flag it
+
+##### Scenario: Unprompted full-file overwrite
+
+- **GIVEN** an agent overwrites an existing file with Write when no carve-out applies
+- **WHEN** the reviewer checks the change
+- **THEN** the reviewer SHALL report a finding and no hook SHALL deny the write
+
+##### Scenario: Developer-tester exempt
+
+- **GIVEN** the `developer-tester` agent, which has no Edit tool
+- **WHEN** the reviewer checks its writes
+- **THEN** the reviewer SHALL NOT apply the edit-over-rewrite rule to it
+
+### Traceability for this change
+
+| Requirement | Spec section | Verified by |
+|---|---|---|
+| FR-329, FR-319 (PLANNED) | Change Log 2026-12-14 (edit over rewrite and minimal output): ADDED Requirement: Edit-holding agents change a file with a targeted Edit and keep output minimal | Reviewer fixtures: a targeted Edit on an existing file leaves untouched lines byte-identical and echoes no full file; a carve-out write (new file, `create` mode, named rewrite) is not flagged; an unprompted overwrite is flagged with no hook deny; `developer-tester` is not held to the rule |

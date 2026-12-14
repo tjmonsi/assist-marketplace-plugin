@@ -5955,6 +5955,37 @@ A project that keeps its own root-level `decisions/` folder of design notes woul
 - **WHEN** `node plugins/assist-plugin/scripts/check-fsa-tables.js --check` runs
 - **THEN** it SHALL exit 1
 
+### FR-329: Edit over rewrite and minimal output
+
+**Statement (edit):** The `developer`, `worker`, `devops`, `solutions-architect`, `requirements-gatherer`, `general-purpose`, `planner`, `qa`, and `researcher` agents, and the `code` skill, SHALL change an existing file with a targeted Edit (a minimal diff) and SHALL NOT overwrite it with a full-file Write.
+**Statement (carve-out):** A whole-file Write SHALL remain allowed for a new file, for `developer` `create` mode, and for a rewrite that the prompt names.
+**Statement (output):** The same agents and skill SHALL keep their result output minimal: they SHALL NOT echo full file contents or large diffs, and SHALL return a condensed, high-signal summary.
+**Statement (exempt):** `developer-tester` is exempt because it has no Edit tool.
+**Statement (placement):** The rule SHALL live in each named agent file and in the `code` skill, and SHALL NOT live in `rules/writing-standard-compact.md`, which is prose-only, is injected into read-only agents, and is capped at 1,195 characters (NFR-002).
+**Statement (enforcement):** The rule SHALL be a behavior rule that the reviewer checks, with no hook.
+**Statement (standard):** The "Minimal output" guidance in `rules/writing-standard.md` SHALL gain the concise-result and no-echo practices above, `scripts/sync-writing-standard.js` SHALL propagate it to the 36 synced `## Report Writing Standard` blocks, and the compact standard SHALL stay at or below 1,195 characters (NFR-002) with the sync check green (FR-107, FR-123, FR-124).
+**Traces to:** UR-019, UR-025 | **Priority:** Must | **Status:** PLANNED (1.16.2)
+**Source:** FR-319 (the task-planner scoped-Edit precedent); `decisions/20261214-02-edit-over-rewrite-and-terser-subagent-output.md`. Official Anthropic sources, accessed 2026-12-14: https://platform.claude.com/docs/en/agents-and-tools/tool-use/text-editor-tool ; https://www.anthropic.com/research/swe-bench-sonnet ; https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-latency ; https://www.anthropic.com/engineering/writing-tools-for-agents ; https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents
+Rationale: a targeted Edit touches only the matched span, and fewer generated tokens finish faster; the stated basis is the output-token saving.
+No official page ties the edit style to a specific latency number, so this requirement states no latency figure and adds no numeric output-token NFR.
+FR-074 stays as written; FR-319 already covers the `task-planner` fix pass.
+The change touches `agents/`, `skills/`, and `rules/`, so the OWASP for LLM gate applies (FR-061, FR-199).
+
+#### Scenario: Edit of an existing file
+- **GIVEN** a `developer` prompt that asks for a one-function fix in an existing source file
+- **WHEN** the agent changes the file
+- **THEN** the agent SHALL use a targeted Edit, every line outside the fix SHALL stay byte-identical, and the result SHALL be a condensed summary with no full-file echo
+
+#### Scenario: New file or named rewrite
+- **GIVEN** a prompt that asks for a new file, a `developer` `create` run, or a rewrite that the prompt names
+- **WHEN** the agent writes the file
+- **THEN** the agent MAY use a whole-file Write and the reviewer SHALL NOT flag it
+
+#### Scenario: Unprompted full-file overwrite
+- **GIVEN** an agent overwrites an existing file with Write when no carve-out applies
+- **WHEN** the reviewer checks the change
+- **THEN** the reviewer SHALL report a finding, and no hook SHALL deny the write
+
 ## 5. Non-functional requirements
 
 Each requirement uses the form:

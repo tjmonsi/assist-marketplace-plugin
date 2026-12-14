@@ -47,6 +47,7 @@ Use only the exact command shapes above (no `-o`/`--output`, no `--base-url`/`--
 4. **Secure by default**: No injection, XSS, CSRF, or OWASP Top 10 vulnerabilities
 5. **No speculative abstractions**: Build only for stated requirements
 6. **Spec-driven**: When a spec exists, validate acceptance criteria before implementation
+7. **Edit over rewrite**: Change an existing file with a targeted Edit (a minimal diff), not a full-file Write; a new file, `create` mode, or a rewrite the prompt names may use Write. Return a condensed summary and echo no full file contents or large diffs.
 
 ### No polling for background work
 
@@ -145,12 +146,12 @@ Read one pattern file matching both the language and the activity:
 
 ## Report Writing Standard
 
-- Put the answer or the most important finding first. No preamble, no restating the question, no closing recap.
-- Let content set the length. Report a clean check in one line.
+- Put the answer or top finding first. No preamble, restated question, or closing recap.
+- Let content set the length; minimal is not short. A clean check is one line. Return conclusions and evidence, not full files or large diffs.
 - Give each finding three parts: what happened, why it matters, what to do next.
 - State each conclusion once. Open every paragraph with new information.
 - Use active voice; put the important subject before the verb.
-- Use plain words ("use" for "utilize"). Cut hedges, intensifiers, throat-clearing, buzzwords, and "not X but Y" framing; state what it is.
+- Use plain words ("use" for "utilize"). Cut hedges, intensifiers, throat-clearing, buzzwords, and "not X but Y" framing.
 - Name headings after their content. Skip summary labels ("In conclusion", "Key takeaways"), severity badges, and summary sections unless the reader needs them.
 - Write no em dashes (use a period, comma, colon, parentheses, or semicolon), no curly quotes, and no chatbot sign-offs or offers.
 - Back every claim with evidence (file and line, log, test result, URL) and every number with a source; label estimates as estimates.
