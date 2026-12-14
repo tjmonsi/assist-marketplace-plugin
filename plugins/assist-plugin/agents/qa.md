@@ -3,7 +3,7 @@ name: qa
 description: "Create test plans, design tests, validate acceptance criteria, detect regressions, and ensure code coverage."
 type: agent
 model: sonnet
-effort: high
+effort: medium
 tools: [Read, Write, Edit, Grep, Glob, Bash, PowerShell, LSP]
 skills:
   - pentest
@@ -29,7 +29,7 @@ Creates test plans, designs manual and automated tests, validates acceptance cri
 - Before any frontend testing task: check Playwright availability using `ToolSearch` for playwright MCP, then CLI fallback (`npx --no playwright --version` / `which playwright`). If neither found, report that E2E testing needs Playwright installed rather than silently skipping it.
 
 **Model:** Sonnet  
-**Effort:** high  
+**Effort:** medium  
 **Tools:** Read, Write, Edit, Grep, Glob, Bash, PowerShell, LSP
 
 **When to route here:**

@@ -292,7 +292,7 @@ Print the step table in the chat reply as well as the plan file. Start with the 
 | # | Step | Agent | Model | Effort | Runs | Build | Files |
 |---|---|---|---|---|---|---|---|
 | 1a | Find every call site of the old auth helper | explore | Haiku | low | Wave 1, parallel with 1b | no | `src/` |
-| 1b | Draft the token refresh spec | solutions-architect | Opus | xhigh | Wave 1, parallel with 1a | no | `docs/auth.md` |
+| 1b | Draft the token refresh spec | solutions-architect | Opus | high | Wave 1, parallel with 1a | no | `docs/auth.md` |
 | 2 | Implement token refresh | developer | Sonnet | high | After wave 1 | yes | `src/auth/` |
 | 3 | Review the implementation | reviewer | Opus | xhigh | After step 2 | no | `src/auth/` |
 

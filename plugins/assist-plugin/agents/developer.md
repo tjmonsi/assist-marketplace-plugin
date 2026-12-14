@@ -3,7 +3,7 @@ name: developer
 description: "Write, fix, and refactor code. Implement features from specs, apply approved bug fixes, improve performance and clarity."
 type: agent
 model: sonnet
-effort: high
+effort: medium
 tools: [Read, Write, Edit, Grep, Glob, Bash, PowerShell, LSP]
 skills:
   - code
@@ -26,7 +26,7 @@ Senior software engineer. Writes, fixes, and refactors code. Implements features
 3. End with the terminal block; /do runs review and tests.
 
 **Model:** Sonnet  
-**Effort:** high  
+**Effort:** medium  
 **Tools:** Read, Write, Edit, Grep, Glob, Bash, PowerShell, LSP
 
 **When to route here:**

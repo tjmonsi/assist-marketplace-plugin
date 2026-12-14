@@ -73,22 +73,22 @@ Decision table for assigning Claude models to agents in the `do` orchestrator.
 |-------|--------|--------|
 | orchestrator (`do`) | xhigh | Plan creation, routing, synthesis |
 | ask | medium | Question answering, repo search, documentation lookup |
-| developer | high | Implementation, testing, debugging |
-| developer-tester | high | Test design (black-box), acceptance criteria coverage |
+| developer | medium | Implementation, testing, debugging |
+| developer-tester | medium | Test design (black-box), acceptance criteria coverage |
 | reviewer | xhigh | Security + code quality (critical) |
-| planner | xhigh | Architecture, roadmap, risk analysis (Sonnet tier + iteration) |
+| planner | high | Architecture, roadmap, risk analysis (Sonnet tier + iteration) |
 | commit | low | Message formatting, staging (no reasoning) |
-| qa | high | Test design, coverage, validation |
-| solutions-architect | xhigh | API/schema design, complex specs (Opus tier) |
+| qa | medium | Test design, coverage, validation |
+| solutions-architect | high | API/schema design, complex specs (Opus tier) |
 | requirements-gatherer | medium | Requirements elicitation |
 | intake-reviewer | medium | Read-only `review` of a user file against the gather-requirements checklist, and read-only `conflict-check` of a build request against existing documents |
-| task-planner | high | Spec-to-task-plan conversion with traceable, ordered steps |
-| devops | high | Infrastructure, deployment, monitoring |
-| researcher | high | Research, documentation, best practices (Opus tier) |
+| task-planner | medium | Spec-to-task-plan conversion with traceable, ordered steps |
+| devops | medium | Infrastructure, deployment, monitoring |
+| researcher | medium | Research, documentation, best practices (Opus tier) |
 | code-reviewer | high | Formal review, sign-off authority |
 | explore | low | Pure search, no complex reasoning |
 | general-purpose | medium | Ad-hoc, experimentation |
-| worker | high | Multi-discipline, end-to-end delivery |
+| worker | medium | Multi-discipline, end-to-end delivery |
 
 ---
 
@@ -140,24 +140,27 @@ The planner now defaults to Sonnet instead of Opus.
 
 **Why:**
 - Architecture planning is iterative by nature: plans get reviewed and revised before execution starts, regardless of model.
-- Sonnet + a review/fix loop reaches the same plan quality as a single Opus pass, at a fraction of the cost.
-- Opus pricing is roughly 5x Sonnet's for input tokens. Planning documents are typically large (10K-30K tokens of repo context), so the per-plan savings are substantial.
+- The review/fix loop is where plan quality is corrected, so the first pass can start on Sonnet.
+- Opus pricing is roughly 2x Sonnet's per token (list price, $4 vs. $2 per MTok input). Planning documents are typically large (10K-30K tokens of repo context), so a single Sonnet pass costs $0.02 to $0.06 less than a single Opus pass (10K tokens: $0.02 vs. $0.04; 30K tokens: $0.06 vs. $0.12).
 - Opus remains available as an override for genuinely high-stakes or ambiguous architecture (see Override Decision Matrix).
 
-**Example:** A 20K-token planning pass costs approximately $0.06 on Sonnet vs. $0.30 on Opus. With one review/fix iteration (Sonnet), total cost is still well under a single Opus pass.
+**Example:** A 20K-token planning pass costs approximately $0.04 on Sonnet vs. $0.08 on Opus (input tokens at list price).
+One Sonnet pass plus one Sonnet review/fix iteration costs about $0.08, roughly one Opus pass, so the saving is the gap between a single Sonnet pass and a single Opus pass.
+Each further iteration adds about $0.04.
+These figures are list-price estimates, not a measured run.
 
 ### Cost Savings vs. Token Context
 
 The 3-tier routing strategy (Haiku/Sonnet/Opus) optimizes **cost and latency**, not token footprint:
 
 - **Token context is identical**: Haiku reads the same instruction context as Opus. Routing only changes which model processes it.
-- **Cost difference is significant**: 
-  - Haiku: ~$0.08 per 1M input tokens
-  - Opus: ~$15 per 1M input tokens
-  - For a 10K-token task: Haiku = $0.0008, Opus = $0.15
+- **Cost difference is significant** (list-price estimates): 
+  - Haiku: $0.10 per 1M input tokens
+  - Opus: $4 per 1M input tokens
+  - For a 10K-token task: Haiku = $0.001, Opus = $0.04
 - **Latency also improves**: Smaller models typically return responses faster than Opus.
 
-**Example:** Routing the `explore` agent (pure search, no reasoning) to Haiku saves ~$0.10 per typical call vs. routing to Opus, while reading identical documentation/agent context.
+**Example:** Routing the `explore` agent (pure search, no reasoning) to Haiku saves about $0.04 per call on the 10K-token basis above (list-price estimate) vs. routing to Opus, while reading identical documentation/agent context.
 
 For per-scenario token measurements and optimization strategy, see [../../../docs/TOKEN_OPTIMIZATION.md](../../../docs/TOKEN_OPTIMIZATION.md).
 
@@ -165,10 +168,13 @@ For per-scenario token measurements and optimization strategy, see [../../../doc
 
 ## When migrating to Opus 5.5 or Sonnet 5.5
 
-This section proposes default-effort values for the 5.5 model family. It changes nothing today.
+This section records how the per-agent effort values were adopted for the 5.5 model family.
+The per-agent effort values in the Effort Level Assignment table above were adopted on 2026-12-14 by user decision, recorded in `decisions/20261214-01-adopt-lower-reasoning-effort-defaults-for-nine-agents.md`.
+No model tier changed.
+The orchestrator, `reviewer`, `code-reviewer`, and the always-Sonnet fix phase are unchanged.
 
-- **Opus 5.5:** medium effort as the proposed default.
-- **Sonnet 5.5:** high effort as the proposed default.
+- **Opus 5.5:** medium effort was the earlier proposed family default, superseded by the per-agent values.
+- **Sonnet 5.5:** high effort was the earlier proposed family default, superseded by the per-agent values.
 
-The values in the Effort Level Assignment table above stay the source of truth. Adopting any proposed value needs a separate recorded user decision. Until then, no agent frontmatter, tier, or override changes.
+The values in the Effort Level Assignment table above stay the source of truth.
 

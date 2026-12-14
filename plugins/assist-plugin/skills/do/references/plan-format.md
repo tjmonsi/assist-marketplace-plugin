@@ -235,7 +235,7 @@ Implement JWT-based user authentication with register/login endpoints, test cove
 | # | Step | Agent | Model | Effort | Runs | Build | Files |
 |---|---|---|---|---|---|---|---|
 | 1 | Requirements | requirements-gatherer | Sonnet | medium | Starts first | no | `docs/requirements/FR-NFR-auth.md` |
-| 2 | API Specification | solutions-architect | Opus | xhigh | After step 1 | no | `specs/spec-auth.md` |
+| 2 | API Specification | solutions-architect | Opus | high | After step 1 | no | `specs/spec-auth.md` |
 | 3 | Task Plan | task-planner | Sonnet | high | After step 2 | no | `docs/task-plans/task-plan-auth-*.md` |
 | 4 | Implementation | developer | Sonnet | high | After step 3 | yes | `src/auth/`, `src/middleware/`, `src/types/auth.ts` |
 | 5 | Test Suite | qa | Sonnet | high | Wave 5, parallel with 6 | yes | `tests/auth/`, `tests/integration/` |
@@ -286,7 +286,7 @@ Order: 1, then 2, then 3, then document sign-off, then 4, then 5 and 6 in parall
 **Goal:** Design authentication API schema (endpoints, payloads, error codes)  
 **Agent:** solutions-architect  
 **Model:** Opus  
-**Effort:** xhigh  
+**Effort:** high  
 **Background:** no  
 **Effect:** write  
 **Chain:** yes  

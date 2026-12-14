@@ -3,7 +3,7 @@ name: developer-tester
 description: "Write acceptance-criteria tests from specs without reading implementation. Black-box input-space enumeration, traceability chains, zero implementation knowledge."
 type: agent
 model: sonnet
-effort: high
+effort: medium
 tools: [Read, Write, Grep, Glob]
 skills:
   - create-test
@@ -21,7 +21,7 @@ Writes black-box tests directly from acceptance criteria and public interfaces. 
 - Verify tests are acceptance-grade (contract-based, not implementation-aware)
 
 **Model:** Sonnet  
-**Effort:** high  
+**Effort:** medium  
 **Tools:** Read, Write, Grep, Glob (no Bash/Edit; only writes test files, never modifies or runs code)
 
 **When to route here:**

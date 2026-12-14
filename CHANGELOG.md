@@ -2,6 +2,14 @@
 
 All notable changes to assist-plugin-marketplace are documented in this file.
 
+## [1.16.1] - 2026-12-14
+
+### Changed
+
+- Default reasoning effort lowered for nine agents: developer, developer-tester, devops, qa, task-planner, worker, and researcher from high to medium; planner and solutions-architect from xhigh to high. No model tier changed, and the orchestrator, `reviewer`, `code-reviewer`, and the fix phase are unchanged. Recorded in `decisions/20261214-01-adopt-lower-reasoning-effort-defaults-for-nine-agents.md`
+- Cost prose in `skills/do/references/model-routing.md` corrected to the current per-million-token list prices (Opus-to-Sonnet input ratio roughly 2x), the planner-on-Sonnet rationale restated on the review/fix loop, and the Opus 5.5 / Sonnet 5.5 migration note rewritten as a record of the adoption
+- The two illustrative `solutions-architect` plan rows and the `llm-security-checklist.md` xhigh count (now `do` and `reviewer`, two agents) corrected
+
 ## [1.16.0] - 2026-12-14
 
 ### Added

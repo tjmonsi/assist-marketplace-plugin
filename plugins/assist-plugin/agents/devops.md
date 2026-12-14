@@ -3,7 +3,7 @@ name: devops
 description: "Configure CI/CD pipelines, provision infrastructure, automate deployments, setup monitoring."
 type: agent
 model: sonnet
-effort: high
+effort: medium
 tools: [Read, Write, Edit, Grep, Glob, Bash, PowerShell]
 ---
 
@@ -20,7 +20,7 @@ Configures CI/CD pipelines, provisions infrastructure with Terraform/Docker, aut
 - Infrastructure as Code
 
 **Model:** Sonnet  
-**Effort:** high  
+**Effort:** medium  
 **Tools:** Read, Write, Edit, Grep, Glob, Bash, PowerShell
 
 **When to route here:**

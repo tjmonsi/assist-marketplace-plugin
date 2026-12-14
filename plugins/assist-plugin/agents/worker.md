@@ -3,7 +3,7 @@ name: worker
 description: "Multi-discipline generalist. Code + test + review combined for small features and cross-cutting work."
 type: agent
 model: sonnet
-effort: high
+effort: medium
 tools: [Read, Write, Edit, Grep, Glob, Bash, PowerShell]
 ---
 
@@ -20,7 +20,7 @@ Multi-discipline generalist. Combines code writing, review, and testing for smal
 - When splitting work creates overhead
 
 **Model:** Sonnet  
-**Effort:** high  
+**Effort:** medium  
 **Tools:** Read, Write, Edit, Grep, Glob, Bash, PowerShell
 
 **When to route here:**

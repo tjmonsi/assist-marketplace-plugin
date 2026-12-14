@@ -40,26 +40,26 @@ The plugin ships 16 agent files that `/do` dispatches as `assist-plugin:<name>`.
 
 The plugin SHALL ship 16 agent files (ask, code-reviewer, developer, developer-tester, devops, explore, general-purpose, intake-reviewer, planner, qa, requirements-gatherer, researcher, reviewer, solutions-architect, task-planner, worker) that each declare name, model, effort, and tools in frontmatter. (FR-065; `agents/*.md` lines 1 to 10)
 
-Frontmatter as read at the baseline, except that the `effort` of code-reviewer and researcher follows the 2026-10-17 change (Change Log 2026-10-17):
+Frontmatter as read at the baseline, except that the `effort` of code-reviewer follows the 2026-10-17 change (Change Log 2026-10-17) and the `effort` of the nine agents lowered on 2026-12-14 follows the Change Log 2026-12-14 (`decisions/20261214-01-adopt-lower-reasoning-effort-defaults-for-nine-agents.md`), which holds the current per-agent effort values:
 
 | Agent | `model` | `effort` | `tools` | `skills` |
 |---|---|---|---|---|
 | ask | sonnet | medium | Read, Grep, Glob, WebSearch, WebFetch | none |
 | code-reviewer | opus | high | Read, Grep, Glob, LSP | none |
-| developer | sonnet | high | Read, Write, Edit, Grep, Glob, Bash, PowerShell, LSP | code |
-| developer-tester | sonnet | high | Read, Write, Grep, Glob | create-test |
-| devops | sonnet | high | Read, Write, Edit, Grep, Glob, Bash, PowerShell | none |
+| developer | sonnet | medium | Read, Write, Edit, Grep, Glob, Bash, PowerShell, LSP | code |
+| developer-tester | sonnet | medium | Read, Write, Grep, Glob | create-test |
+| devops | sonnet | medium | Read, Write, Edit, Grep, Glob, Bash, PowerShell | none |
 | explore | haiku | low | Read, Grep, Glob | none |
 | general-purpose | sonnet | medium | Read, Write, Edit, Grep, Glob, Bash, PowerShell | none |
 | intake-reviewer | sonnet | medium | Read, Grep, Glob | gather-requirements |
-| planner | sonnet | xhigh | Read, Write, Edit, Grep, Glob | none |
-| qa | sonnet | high | Read, Write, Edit, Grep, Glob, Bash, PowerShell, LSP | pentest, integrated-test, run-test |
+| planner | sonnet | high | Read, Write, Edit, Grep, Glob | none |
+| qa | sonnet | medium | Read, Write, Edit, Grep, Glob, Bash, PowerShell, LSP | pentest, integrated-test, run-test |
 | requirements-gatherer | sonnet | medium | Read, Write, Edit, Grep, Glob | gather-requirements |
-| researcher | opus | high | Read, Write, Edit, Grep, Glob, Bash, PowerShell, WebSearch, WebFetch | none |
+| researcher | opus | medium | Read, Write, Edit, Grep, Glob, Bash, PowerShell, WebSearch, WebFetch | none |
 | reviewer | opus | xhigh | Read, Grep, Glob, LSP | none |
-| solutions-architect | opus | xhigh | Read, Write, Edit, Grep, Glob, Bash | spec-from-requirements |
-| task-planner | sonnet | high | Read, Write, Grep, Glob | task-plan |
-| worker | sonnet | high | Read, Write, Edit, Grep, Glob, Bash, PowerShell | none |
+| solutions-architect | opus | high | Read, Write, Edit, Grep, Glob, Bash | spec-from-requirements |
+| task-planner | sonnet | medium | Read, Write, Grep, Glob | task-plan |
+| worker | sonnet | medium | Read, Write, Edit, Grep, Glob, Bash, PowerShell | none |
 
 Source difference: the `general-purpose` frontmatter `description` says the agent is not a fallback, but at 1.11.1 its body at `agents/general-purpose.md:15`, `:27`, and `:38` describes it as the agent for work no other agent matches, which disagrees with FR-007. This spec follows FR-007 (spec-orchestration-planning.md, Requirement 9). OPEN-5 is closed: the body is corrected (FR-007, PLANNED 1.12.0; spec-orchestration-planning.md, Change Log 2026-10-16, Requirement 9).
 
@@ -846,3 +846,9 @@ None.
 |---|---|---|
 | FR-319 | Change Log 2026-12-13: MODIFIED Requirement: Ship 16 agent files with model, effort, and tools; MODIFIED Requirement: Task-planner writes only its task-plan file | `agents/task-planner.md` tools read `Read, Write, Edit, Grep, Glob`; a fix pass edits hunks and overwrites nothing |
 | FR-326 | Change Log 2026-12-13: ADDED Requirement: Each agent runs terminal-block validation before hand-back | Each of the 16 agent files names "terminal-block validation"; the developer file keeps the `self-check` verdict word |
+
+## Change Log: 2026-12-14
+
+**Source:** `decisions/20261214-01-adopt-lower-reasoning-effort-defaults-for-nine-agents.md` (2026-12-14), the user's recorded decision to lower reasoning-effort defaults for nine agents with no model-tier change.
+
+Effort lowered for nine agents by the user's own decision (`decisions/20261214-01-adopt-lower-reasoning-effort-defaults-for-nine-agents.md`): `developer`, `developer-tester`, `devops`, `qa`, `task-planner`, `worker`, and `researcher` from `high` to `medium`, and `planner` and `solutions-architect` from `xhigh` to `high`; the Frontmatter table above and the effort column of Requirement 10 in spec-orchestration-planning.md are edited in place, no `model` cell changes, `ask`, `code-reviewer`, `explore`, `general-purpose`, `intake-reviewer`, `requirements-gatherer`, and `reviewer` are unchanged, and Status stays as it is.

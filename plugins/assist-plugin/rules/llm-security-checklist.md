@@ -328,7 +328,7 @@ terminates.
 - `skills/do/references/review-protocol.md` caps each code, planning, and OWASP for LLM gate at 10
   iterations (two consecutive LGTMs are the normal pass). At the cap `/do` runs no further developer
   or reviewer round and escalates to the user with continue, waive, or abort (FR-218).
-- `effort: xhigh` is set on `do`, `reviewer`, `planner`, `solutions-architect`. Four of the
+- `effort: xhigh` is set on `do` and `reviewer`. Two of the
   most-invoked paths run at the highest reasoning budget.
 - `skills/do/references/dispatch.md` (section "Send") supports parallel background agents with no concurrency cap.
 - `agents/researcher.md` `WebFetch` can pull arbitrarily large pages into an Opus context.

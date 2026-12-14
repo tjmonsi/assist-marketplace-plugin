@@ -3,7 +3,7 @@ name: solutions-architect
 description: "Translate requirements to specs, design APIs and schemas, create data flows, define error handling."
 type: agent
 model: opus
-effort: xhigh
+effort: high
 tools: [Read, Write, Edit, Grep, Glob, Bash]
 skills:
   - spec-from-requirements
@@ -35,7 +35,7 @@ After creating specs from requirements, generate diagrams using [diagram-generat
 Use the `spec-from-requirements` skill's classify-first templates and delta mode for specifications.
 
 **Model:** Opus  
-**Effort:** xhigh  
+**Effort:** high  
 **Tools:** Read, Write, Edit, Grep, Glob, Bash (mermaid-cli only, enforced by hooks/sa-mermaid-only.js)
 
 **When to route here:**

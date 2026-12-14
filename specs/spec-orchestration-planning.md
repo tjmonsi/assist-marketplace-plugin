@@ -332,21 +332,21 @@ At 1.11.1 `ask` has no row in either table of `model-routing.md` (lines 7-25 and
 |---|---|---|---|
 | orchestrator (`/do`) | Opus | xhigh | No |
 | ask | Sonnet (`skills/do/SKILL.md:219`) | medium (`agents/ask.md:6`) | Undefined at 1.11.1: no row in `model-routing.md`; PLANNED (1.12.0): `Yes` (Change Log 2026-10-16) |
-| developer | Sonnet | high | Yes |
-| developer-tester | Sonnet | high | Yes |
+| developer | Sonnet | medium | Yes |
+| developer-tester | Sonnet | medium | Yes |
 | reviewer | Opus | xhigh | No |
-| planner | Sonnet | xhigh | Yes |
-| qa | Sonnet | high | Yes |
-| solutions-architect | Opus | xhigh | Yes |
+| planner | Sonnet | high | Yes |
+| qa | Sonnet | medium | Yes |
+| solutions-architect | Opus | high | Yes |
 | requirements-gatherer | Sonnet | medium | No |
 | intake-reviewer | Sonnet | medium | No |
-| task-planner | Sonnet | high | Yes |
-| devops | Sonnet | high | Yes |
-| researcher | Opus | high | No |
+| task-planner | Sonnet | medium | Yes |
+| devops | Sonnet | medium | Yes |
+| researcher | Opus | medium | No |
 | code-reviewer | Opus | high | No |
 | explore | Haiku | low | No |
 | general-purpose | Sonnet | medium | Yes |
-| worker | Sonnet | high | Yes |
+| worker | Sonnet | medium | Yes |
 
 Every fix-phase dispatch runs on Sonnet whatever the table says (spec-orchestration-review-gates.md).
 
@@ -354,7 +354,7 @@ Every fix-phase dispatch runs on Sonnet whatever the table says (spec-orchestrat
 
 - **GIVEN** a step assigned to `solutions-architect`
 - **WHEN** the plan is built
-- **THEN** `/do` SHALL show model Opus and effort xhigh unless the user overrides it
+- **THEN** `/do` SHALL show model Opus and effort high unless the user overrides it
 
 #### Scenario: Refused override
 
@@ -580,3 +580,9 @@ Body edits made in place in this pass, none a behavior change on its own: the Ba
 | FR-009 | MODIFIED Requirement 8 | AgentSelection fixtures with a matching discovered agent, with and without a registry match |
 | FR-007 | MODIFIED Requirement 9 | Text test over `agents/general-purpose.md` |
 | FR-010 | MODIFIED Requirement 10 | `model-routing.md` rows; plan table for an `ask` step; Change models fixture |
+
+## Change Log: 2026-12-14
+
+**Source:** `decisions/20261214-01-adopt-lower-reasoning-effort-defaults-for-nine-agents.md` (2026-12-14), the user's recorded decision to lower reasoning-effort defaults for nine agents with no model-tier change.
+
+The Effort column of Requirement 10 is edited in place for nine agents by the user's own decision (`decisions/20261214-01-adopt-lower-reasoning-effort-defaults-for-nine-agents.md`): `developer`, `developer-tester`, `qa`, `task-planner`, `devops`, `worker`, and `researcher` from `high` to `medium`, and `planner` and `solutions-architect` from `xhigh` to `high`; the Scenario "Default assignment" now reads effort high for `solutions-architect`; no Default model or Can Override cell changes, `orchestrator`, `ask`, `reviewer`, `requirements-gatherer`, `intake-reviewer`, `code-reviewer`, `explore`, and `general-purpose` are unchanged, and the matching Frontmatter table in spec-orchestration-agents.md is edited in the same pass.

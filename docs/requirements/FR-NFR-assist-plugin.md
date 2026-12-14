@@ -225,11 +225,12 @@ Section 5 holds the non-functional requirements. Each FR heading is followed by 
 **Statement:** The `/do` skill SHALL set each step's model and effort from `model-routing.md` and keep the default model of an agent whose Can Override value is `No`.
 **Traces to:** UR-002 | **Priority:** Must | **Status:** Built (1.11.1); PLANNED (1.12.0): the `ask` row
 **Source:** `skills/do/references/model-routing.md` (lines 7-25 and 53-71 have no `ask` row at 1.11.1); `skills/do/SKILL.md` (PlanApproval); the answer to OPEN-4 in `plan-deferred-decisions-20261016-1059.md`
+**Adopted effort values:** recorded in `decisions/20261214-01-adopt-lower-reasoning-effort-defaults-for-nine-agents.md`
 
 #### Scenario: Default assignment
 - **GIVEN** a step assigned to `solutions-architect`
 - **WHEN** the plan is built
-- **THEN** `/do` SHALL show model Opus and effort xhigh unless the user overrides it
+- **THEN** `/do` SHALL show model Opus and effort high unless the user overrides it
 
 #### Scenario: Ask row (PLANNED, 1.12.0)
 - **GIVEN** a step assigned to `ask`

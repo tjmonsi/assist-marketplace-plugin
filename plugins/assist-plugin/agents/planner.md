@@ -3,7 +3,7 @@ name: planner
 description: "Design system architecture, create roadmaps, analyze dependencies and risks, define technical strategy."
 type: agent
 model: sonnet
-effort: xhigh
+effort: high
 tools: [Read, Write, Edit, Grep, Glob]
 ---
 
@@ -19,7 +19,7 @@ Designs system architecture, creates implementation roadmaps, analyzes dependenc
 - Identify critical path
 
 **Model:** Sonnet  
-**Effort:** xhigh  
+**Effort:** high  
 **Tools:** Read, Write, Edit, Grep, Glob
 
 **When to route here:**
