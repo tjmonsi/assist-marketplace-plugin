@@ -1,0 +1,14 @@
+# Compliance profile flags, enforced by default
+
+Source: DECISIONS.md:293-302
+
+## 2026-10-28: Compliance profile flags, enforced by default
+
+Decision: The SOC 2, HIPAA, and FERPA governance controls are configured through two files. A flag in the `env` block of the committed `.claude/settings.json` controls which profiles a project switches off; when the flag is absent all three are enforced, so the default needs no settings change (Claude Code's documented env mechanism, confirmed against `/anthropics/claude-code` `examples/settings/settings-hipaa.json` and the settings precedence in `mods/types/claude-code.d.ts`). The plugin hooks read the flag from `process.env`. The detailed data (PHI patterns, data-class path globs, BAA references) lives in a separate `.agent/governance/profile.json`. This resolves PN-2 (task plan `docs/task-plans/task-plan-harness-governance-20261028-0759.md:144`): the configuration is a settings flag plus a data file, not one `.agent/governance/profile.json` holding both toggles and data.
+
+All three profiles are enforced by default: a project gets SOC 2, HIPAA, and FERPA controls active unless it opts out, rather than opting in. This flips the prior opt-in assumption for HIPAA and FERPA recorded at the task plan Step 23 note (`docs/task-plans/task-plan-harness-governance-20261028-0759.md:325`, citing BRD assumption A-9). Core audit logging stays always-on as before (FR-228).
+
+Missing or malformed configuration: an absent configuration is the safe default, so the controls run in log-only mode and never hard-deny, because nothing is tagged to match. A malformed configuration while a profile is enforced fails closed, denying the guarded tagged-path operations until it is fixed. This is the fail-closed exception to the Hook Fail-Open Rule (`plugins/assist-plugin/rules/assist-plugin-rule.md:404-416`) that NFR-028 needs, and it settles decision D-1 (task plan `:127`).
+
+Turning a check off is governed: the off switch is a change to the committed `.claude/settings.json` that the user applies, because the plugin never edits a settings file itself; the hooks honor only the committed project settings source, so a personal `.claude/settings.local.json` cannot silently disable enforcement (settings precedence per `mods/types/claude-code.d.ts` puts local above project, so the hooks read the project source directly rather than the merged value); each disablement writes a logged event (FR-228) and needs its own DECISIONS.md entry. `.claude/settings.json` and `.agent/governance/profile.json` are protected from subagent writes, which is the governance-profile part of decision D-2 (task plan `:128`, `:144`); the other D-2 paths (confirmation store, `.agent/logs/governance/**`, purpose record, rule-mode store) still need their own confirmation.
+Plan: .agent/main-plan/plan-harness-governance-20261028-0759.md

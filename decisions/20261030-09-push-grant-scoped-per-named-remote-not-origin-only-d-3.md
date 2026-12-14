@@ -1,0 +1,8 @@
+# Push grant scoped per named remote, not origin-only (D-3 refined)
+
+Source: DECISIONS.md:411-414
+
+## 2026-10-30: Push grant scoped per named remote, not origin-only (D-3 refined)
+
+Decision: Refines the earlier 2026-10-30 "Gap-3 push grant" decision for a multi-remote workflow (the user also creates mirror repositories). The push-permission grant is scoped to a named remote, and more than one named remote is allowed; it is not restricted to origin alone. FR-216 and the Step-7 health check are adjusted so that they flag only a wildcard or unscoped push grant (for example `Bash(git push *)` or `Bash(git push:*)`, which auto-approve pushing to any remote, including one an injected instruction could add), and do not flag a push grant that names a specific second remote (for example a mirror). The protection the grant preserves is that no wildcard auto-approves an arbitrary remote; each trusted remote is enumerated explicitly. For this repository only `origin` (github:tjmonsi/assist-marketplace-plugin.git) is currently configured, so the applied grant today is `Bash(git push origin *)`; when the user adds a mirror remote they add a matching named grant (`Bash(git push <mirror-name> *)`) for it. The grant lives in the user's committed `.claude/settings.json` or personal `.claude/settings.local.json`; the plugin never edits settings, so the user applies it. Gap 3 closes once the user's settings hold only named-remote push grants and no wildcard. This changes FR-216's "recommend `Bash(git push origin *)`" wording to "recommend scoping each push grant to a named remote and flag only wildcard/unscoped grants", a requirements and task-plan (Step 7) change folded in a follow-up batch.
+Plan: .agent/main-plan/plan-harness-governance-20261028-0759.md

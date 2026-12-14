@@ -1,0 +1,8 @@
+# Correction to the match-path MCP residual scope (key names only, not discriminator values)
+
+Source: DECISIONS.md:540-543
+
+## 2026-11-14: Correction to the match-path MCP residual scope (key names only, not discriminator values)
+
+Decision: A correctness note refining the 2026-11-14 "goal-guard blocking-match MCP discriminator and key-name hardening approved for build" entry, choice 2. That choice's residual example said a hijack placed only in a key name OR a discriminator value does not trigger a match and is not withheld. That is inaccurate for discriminator values. The alignment-check scanner (collectText in goal-guard.js) reads every string value in the result, the type, mimeType, and role values included, because it recurses into object values and never into object keys; so a hijack in a discriminator value is a scanned string value, triggers a match on its own, and is blanked on the MCP match path by the approved change. The one genuine residual is a hijack placed only in an object KEY NAME, because the scanner does not read key names; closing that needs the scanner to read key names and stays deferred to the Step 36 reassessment (an FR-238 precision concern). The decision's substance is unchanged: the scanner is not extended by this change, and the match-path change blanks MCP discriminator values and renames object key names. Surfaced by the task-planner reading the as-built collectText and confirmed against the code. The spec delta (spec-hooks-goal-guard.md, the 2026-11-14 blocking-match section) states the corrected scope and passed the planning gate.
+Plan: .agent/main-plan/plan-goalguard-matchpath-mcp-20261114-0620.md

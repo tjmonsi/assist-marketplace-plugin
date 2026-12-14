@@ -1,0 +1,8 @@
+# Hook-enforce the findings artifact directory (OWASP-for-LLM gate follow-on)
+
+Source: DECISIONS.md:645-648
+
+## 2026-12-13: Hook-enforce the findings artifact directory (OWASP-for-LLM gate follow-on)
+
+Decision: the OWASP-for-LLM gate on the /do findings-artifact change found that `.agent/review/` re-enters the orchestrator context after a compaction, the same context class as `.agent/main-plan/`, yet the approved design guarded it with a prompt behavior rule only (FR-317, which stated no new hook). The user chose the stricter resolution: `.agent/review/**` is added to the fsa-write-bar subagent-protected globs, giving it the same hook enforcement as `.agent/main-plan/**` and `DECISIONS.md`, so every subagent is denied a write there (through the Write tools and the Bash redirection route) while /do remains the sole writer. This supersedes the behavior-rule-only detail of FR-317: FR-317, the glossary Protected paths entry in `FR-NFR-assist-plugin.md`, `specs/spec-orchestration-dispatch.md` (findings-artifact requirement), and `specs/spec-hooks-fsa-write-bar.md` are updated to state the hook enforcement, and the build adds `.agent/review/**` to the fsa-write-bar protected-path list alongside the `decisions/**` addition. Subagents never legitimately write under `.agent/review/`, so the added denial changes no valid workflow. The blast radius before this change was already contained (the file is read inside the untrusted-data wrapper, nothing is quoted as instructions, approvals count only terminal-block verdicts, a symlinked `.agent/review` fails closed, and the next reviewer pass re-audits); the hook closes the write-bar parity gap with `.agent/main-plan/`.
+Plan: .agent/main-plan/plan-do-chain-cost-fixes-20261213-1517.md
