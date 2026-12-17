@@ -79,6 +79,7 @@ The checkout service SHALL accept an order from an unauthenticated session when 
 10. **Move the Revision history table.** When the spec carries a Revision history table, move the table to `specs/revision-history/<spec>.md` in the same pass and leave the Change Log sections as they are.
 11. **One item per line.** Write the added Change Log text one sentence or one table row per line, and leave untouched lines as they are.
 12. **Link the design reference.** When the delta changes a capability that has `specs/design-<capability>.md`, put the algorithm change in the design reference and keep the delta to behavior and Scenarios, with a link to it.
+13. **Keep the Known limitations table in the spec file.** A delta of a spec in either case of FR-343 (a trigger path read from the repository `CLAUDE.md`, or a named guard, filter, or hook) adds a "Known limitations" subsection to its Change Log entry when the section is missing, and an entry that points to a design reference keeps its table in the `spec-*.md` file, never in the design reference.
 
 ## Folding a delta into the main body
 

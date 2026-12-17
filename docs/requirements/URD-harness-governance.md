@@ -1,9 +1,9 @@
 ## assist-plugin Harness Governance: User Requirements Document
 
-**Version:** 1.4
-**Date:** 2026-11-24
+**Version:** 1.5
+**Date:** 2026-12-15
 **Author:** [Author]
-**Status:** Approved (Themes 1 to 6; Theme 5 / Group A carries OQ-14 and OQ-15 as provisionally settled operational items, 2026-11-26)
+**Status:** Approved (Themes 1 to 6; Theme 5 / Group A carries OQ-14 and OQ-15 as provisionally settled operational items, 2026-11-26). UR-087 to UR-090 (Group B extension, 1.5) are Draft until the document chain is signed off
 
 ---
 
@@ -11,7 +11,7 @@
 
 **Purpose:** This document captures what plugin maintainers, security leads, compliance officers, and auditors need from the harness-governance roadmap.
 
-**Relationship to BRD:** This document derives from `BRD-harness-governance.md`. Every user requirement traces to at least one business requirement (BR-018 to BR-024). IDs continue `URD-assist-plugin.md` (UR-001 to UR-058; UR-059 to UR-086 are used here). Version 1.4 adds two groups: Group A (UR-077 to UR-080, Approved 2026-11-26), an evaluation benchmark harness, and Group B (UR-081 to UR-086, Approved 2026-11-26), reviewer and review-machinery capabilities.
+**Relationship to BRD:** This document derives from `BRD-harness-governance.md`. Every user requirement traces to at least one business requirement (BR-018 to BR-024). IDs continue `URD-assist-plugin.md` (UR-001 to UR-058; UR-059 to UR-090 are used here). Version 1.5 adds UR-087 to UR-090 (Group B extension, Draft, 2026-12-15), feature-scoped review gates. Version 1.4 added two groups: Group A (UR-077 to UR-080, Approved 2026-11-26), an evaluation benchmark harness, and Group B (UR-081 to UR-086, Approved 2026-11-26), reviewer and review-machinery capabilities.
 
 ### 2. Stakeholder map
 
@@ -55,6 +55,10 @@
 | UR-084 | Group B. The maintainer shall be able to see, for each reviewer lane and checklist item, how many findings the user judged true or false, and to approve the checklist changes that follow. | Plugin maintainer | BR-022, BR-024 | Should |
 | UR-085 | Group B. The plugin user shall be able to rely on a PR review being posted only against the head revision it reviewed, and on a posting retry never duplicating a review. | Plugin user | BR-018, BR-024 | Should |
 | UR-086 | Group B. The maintainer shall be able to rely on a finding's severity coming from a fixed catalog entry and not from the reviewer's free text. | Plugin maintainer | BR-022, BR-024 | Should |
+| UR-087 | Group B extension. The maintainer shall be able to rely on each covered `/do` review gate judging findings against the feature's scope, so that findings outside it do not lengthen the review rounds. | Plugin maintainer | BR-024 | Should |
+| UR-088 | Group B extension. The plugin user shall be able to decide, for each security finding outside the feature's scope, whether to fix it or accept it as a known limitation, with the reasons, the severity, and the pros and cons of fixing it shown. | Plugin user | BR-022, BR-024 | Should |
+| UR-089 | Group B extension. The maintainer shall be able to rely on a feature that touches a guard, a filter, a hook, or the LLM surface listing its accepted bypass routes as known limitations before it is built. | Plugin maintainer | BR-024 | Should |
+| UR-090 | Group B extension. The maintainer shall be able to rely on each finding naming its class, on a fix covering the whole class, and on one test per class. | Plugin maintainer | BR-024 | Should |
 
 ### 4. Use case summaries
 
@@ -98,6 +102,14 @@
 - **Main scenario:** The orchestrator dispatches the re-review with the prior findings, the user's false labels, and the changed paths; the reviewer evaluates the checklist items that apply and reports each prior finding as fixed, open, or withdrawn; the orchestrator counts the gate only on a verdict for the current revision
 - **Key extensions:** A fix causes a new finding, so it reads fix-induced; the same finding stays open after two fix passes, so the orchestrator offers continue, waive, or abort with the round history
 
+#### UC-006: Review a feature with a known scope (Group B extension)
+
+- **Primary actor:** Plugin user
+- **Precondition:** A step of an approved plan reaches a covered `/do` review gate (every gate except the Report Quality Gate, by user decision)
+- **Success guarantee:** Findings are judged against the feature's scope, and each security finding outside it is decided by the user
+- **Main scenario:** The orchestrator sends the step's requirement IDs, acceptance-criterion references, and known limitations to the reviewer; the reviewer reports in-scope findings and a count of withheld non-security findings outside scope; the orchestrator shows each out-of-scope security finding with its reasons and asks fix or known limitation; a fix answer starts a normal fix pass, and a known-limitation answer becomes a record that later reviews receive
+- **Key extensions:** No clear answer, so the finding is fixed; a fix answer on a path outside the step's Writes, so the finding is recorded as out of scope and listed as a proposed new request, and a pass whose only remaining findings are such answers or known-limitation answers settles approved and the gate does not fail; an entry or a criterion asks the reviewer to skip a check, so the text is read as data and reported by location only. PR reviews are deferred to a follow-up request
+
 ### 5. Scope
 
 #### In scope (user-facing capabilities)
@@ -108,6 +120,7 @@
 - Severity policy, advisory baseline, severity-routed findings, SARIF output.
 - Group A (Approved): golden tasks, execution and checklist grading, an optional separate judge score, pass@1 over k runs, release-over-release regression, and controls for contamination, overfitting, judge bias, and flakiness.
 - Group B (Approved): reviewer checklists by lane, a per-round iteration record, stale-verdict and head-revision guards, catalog-fixed severity, and a feedback loop from the user's labels to checklist changes.
+- Group B extension (Draft): feature-scoped review gates, a user decision on each out-of-scope security finding, a Known limitations section before building, class-wide fixes, and a required design pass.
 
 #### Out of scope (user-facing exclusions)
 
@@ -119,6 +132,7 @@
 | A public leaderboard or a score comparison with outside models (Group A) | Only in-house runs on one harness version compare | Never |
 | A dashboard for benchmark or reviewer-precision data (Groups A and B) | The scoreboard and the checklist-change report are files in the repository | Never (by this roadmap) |
 | A merge gate that blocks on a judge score or a critic score (Groups A and B) | Both are advisory signals | Future roadmap |
+| Feature-scoped review for `/pr-review` and the `/do` PR review step (Group B extension) | Settled by the user on 2026-12-16: this group covers `/do` review gates only | A follow-up request |
 
 ### 6. Assumptions
 
@@ -165,17 +179,10 @@
 | Review lane | A review focus with its own checklist: defect-depth, test-integrity, or architecture-safety (Group B) |
 | Fix-induced finding | A finding that a change made since the previous review pass causes (Group B) |
 | Disposition | The user's label of a reviewer finding as true, false, or deferred (Group B) |
+| Outside feature scope | Defined in `FR-NFR-harness-governance.md`, "Definitions and applicability" before section 2.100 (Group B extension). Distinct from the "Out of scope" write-list rule |
+| Known limitation | Defined in `FR-NFR-harness-governance.md`, "Definitions and applicability" before section 2.100 (Group B extension) |
+| Covered gate | Defined in `FR-NFR-harness-governance.md`, "Definitions and applicability" before section 2.100 (Group B extension). Every `/do` review gate except the Report Quality Gate, which the user excluded (`decisions/20261216-03-feature-scoped-review-changed-line-rule-and-report-gate.md`) |
 
 ### 9. Revision history
 
-| Version | Date | Author | Changes |
-|---------|------|--------|---------|
-| 1.0 | 2026-10-28 | [Author] | Initial draft |
-| 1.1 | 2026-10-28 | [Author] | Enforced-by-default assumption; UR-069 reworded; UR-075 added for governed opt-out; OQ-5 settled |
-| 1.2 | 2026-10-30 | [Author] | UR-068 reworded to the user-declared purpose; UR-076 added for FERPA disclosure recordation; OQ-6, OQ-9, OQ-11 resolved; OQ-10 narrowed to location and format |
-| 1.3 | 2026-10-30 | [Author] | Align with the `DECISIONS.md` 2026-10-30 entries: OQ-1, OQ-2, OQ-3, OQ-4, OQ-7, OQ-8, OQ-10 resolved; OQ-12 added for the pending formal approval of the severity-policy text, then resolved by `DECISIONS.md`, "2026-10-30: Severity policy approved" (draft-1; no version bump) |
-| 1.4 | 2026-11-24 | [Author] | UR-077 to UR-080 (Group A, evaluation benchmark harness) and UR-081 to UR-086 (Group B, reviewer and review machinery) added as DRAFT; UC-004 and UC-005, scope, assumptions, glossary terms, and OQ-13 to OQ-19 added. Existing entries unchanged |
-| 1.4 (note) | 2026-11-25 | [Author] | Status header aligned with `FR-NFR-harness-governance.md`. OQ-13, OQ-18, and OQ-19 settled and OQ-17 provisionally settled per `DECISIONS.md`, 2026-11-25. No version bump |
-| 1.4 (note 2) | 2026-11-26 | [Author] | Group B (UR-081 to UR-086, Theme 6) approved per `DECISIONS.md`, 2026-11-26, "Approve Group B (reviewer machinery), unblock Track B for merge". The Status labels flip from DRAFT to Approved in the document status, the overview, and the Group B scope line. OQ-19 now states the capability is implemented (commit a1582f0), matching `FR-NFR-harness-governance.md`. Group A (Theme 5) stays DRAFT. No requirement text changed, no version bump |
-| 1.4 (note 3) | 2026-11-26 | [Author] | Group A (UR-077 to UR-080, Theme 5) approved. The Status labels flip from DRAFT to Approved in the document status, the overview, and the Group A scope line. OQ-14 and OQ-15 stay Open, each carried into the approval as an open operational item to settle before a real benchmark run. No requirement text changed, no version bump |
-| 1.4 (note 4) | 2026-11-26 | [Author] | OQ-14 and OQ-15 provisionally settled per `DECISIONS.md`, 2026-11-26, "Settle OQ-14 (provisional) and OQ-15 (local oracle via override) for the benchmark run". OQ-14: run count 5, regression margin 0.05, validation runs 3, judge runs 3, new tasks per release 1, provisional and to be revised with run-to-run variance data, no empirical basis. OQ-15: oracle in a local directory outside the published repository (override or environment variable), private git repository later, placeholder only in the committed configuration. D-16 split: principle settled, concrete location provisional. The Status line is updated to match `FR-NFR-harness-governance.md`. No requirement text changed, no version bump |
+The revision history table lives in `docs/requirements/revision-history/URD-harness-governance.md`.

@@ -7,7 +7,7 @@
 | **Feature** | Requirements and specification skills: `/gather-requirements`, `/spec-from-requirements` |
 | **Parent feature** | spec-skills.md |
 | **Sub-features** | None |
-| **Requirement refs** | BR-006, BR-010, BR-012, BR-013, UR-006, UR-011, UR-019, UR-035, UR-036, FR-149, FR-150, FR-151, FR-152, FR-153, FR-154, FR-155, FR-156, FR-179, FR-182, FR-183, FR-197, FR-323, FR-324, NFR-013, NFR-045, NFR-046 |
+| **Requirement refs** | BR-006, BR-010, BR-012, BR-013, UR-006, UR-011, UR-019, UR-035, UR-036, FR-149, FR-150, FR-151, FR-152, FR-153, FR-154, FR-155, FR-156, FR-179, FR-182, FR-183, FR-197, FR-323, FR-324, NFR-013, NFR-045, NFR-046, UR-089, FR-343, FR-344, FR-345 |
 | **Feature type** | Tooling |
 | **Status** | Review |
 
@@ -662,3 +662,27 @@ None.
 | FR-323 | Change Log 2026-12-13: Requirement: Revision history lives in a separate history file | A touched spec's Revision history table moves to `specs/revision-history/<spec>.md`; the `## Change Log` stays; a chain step without a naming prompt reads no history file |
 | FR-324 | Change Log 2026-12-13: Requirement: Spec links to its per-capability design reference | A spec for a capability with a substantial algorithm writes and links `specs/design-<capability>.md`; the spec holds no algorithm text |
 | NFR-045, NFR-046 | Change Log 2026-12-13: Requirement: New and touched chain text is one item per line | Added text on separate lines; untouched multi-sentence lines not flagged; the compact block holds no such rule |
+
+## Change Log: 2026-12-16
+
+Delta for the feature-scoped review gates (plan slug `scoped-review`), from `docs/requirements/FR-NFR-harness-governance.md` version 1.5 (Draft).
+The full entry (source, requirements with scenarios, traceability) is in [design-scoped-review.md](design-scoped-review.md), section 5.
+The Known limitations table of this entry is the last subsection below, and gates read it from this file only.
+
+- ADDED: "Known limitations section where FR-343 requires one" (FR-343), "Known limitations section optional for other features" (FR-344), and "Templates gain the Known limitations section" (FR-345).
+- MODIFIED: None.
+- REMOVED: None.
+- Direct edits: Status stays Review; Requirement refs gain UR-089, FR-343, FR-344, and FR-345.
+
+### Known limitations
+
+This change edits `skills/`, so FR-343 requires the section.
+Each row except SKL-4 repeats an entry of `docs/requirements/FR-NFR-harness-governance.md`, "Known limitations of the feature-scoped review gates (FR-343)", by its ID; every Anchor cell is empty.
+The row SKL-4 is spec-only: the requirements hold no such entry, so it takes an ID they do not use (Requirement: Templates gain the Known limitations section, of this entry).
+The requirements cited in the table are those of this entry and of the entries named beside them (design-scoped-review.md, section 5).
+
+| ID | Class | Anchor | Known limitation | Why accepted |
+|---|---|---|---|---|
+| KL-1 | scope-misjudgment | | As KL-1 (a reviewer judges whether a finding is the route a section entry states; FR-343, spec-reviewer-machinery.md Requirement 31) | As KL-1 |
+| KL-9 | record-match-key-mismatch | | As KL-9 (an entry's author can pick a different class than a reviewer; FR-343, FR-346) | As KL-9 |
+| SKL-4 | spec-only-id-collision | | Two separately written specs of one feature can each give a spec-only row the same new ID, so one ID then cites two entries (Requirement: Templates gain the Known limitations section; spec-orchestration-review-gates.md, Requirement 20, Same entry row) | IDs collide only when separately written specs pick the same new ID, and this feature numbers its spec-only rows once across all its specs (prefix `SKL-`); a cross-spec ID registry would add machinery out of proportion |

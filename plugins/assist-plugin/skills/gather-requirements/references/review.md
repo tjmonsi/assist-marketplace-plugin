@@ -25,6 +25,7 @@ Evaluate each requirement against [quality-checklist.md](quality-checklist.md). 
 - Are success criteria defined?
 - Are constraints and assumptions documented?
 - Does every FR have at least one GIVEN/WHEN/THEN scenario, including a failure path?
+- Does the FR-NFR document carry a "Known limitations" section when the feature is on an OWASP for LLM gate trigger path (read from the repository `CLAUDE.md`, Governance, "LLM security") or the plan or requirements name a guard, filter, or hook? Report a missing section only in those two cases.
 
 ### 4. Consistency check
 

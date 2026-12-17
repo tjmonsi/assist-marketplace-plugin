@@ -1,9 +1,9 @@
 ## assist-plugin Harness Governance: Functional and Non-Functional Requirements
 
-**Version:** 1.4
-**Date:** 2026-11-24
+**Version:** 1.5
+**Date:** 2026-12-15
 **Author:** [Author]
-**Status:** Approved (Themes 1 to 6; Theme 5 / Group A carries OQ-14 and OQ-15 as provisionally settled operational items, 2026-11-26)
+**Status:** Approved (Themes 1 to 6; Theme 5 / Group A carries OQ-14 and OQ-15 as provisionally settled operational items, 2026-11-26). FR-330 to FR-350, NFR-048, and NFR-049 (Group B, feature-scoped review gates) are Draft until the document chain is signed off; FR-341 and FR-342 (PR review) are Deferred to a follow-up request. FR-300 and FR-308 are changed in version 1.5 (see the revision history file)
 
 ---
 
@@ -11,7 +11,7 @@
 
 **Purpose:** This document specifies the behaviors and quality attributes of the assist-plugin harness roadmap in four themes: harness security, integrity, governance and compliance profiles, and shift-left severity routing. Version 1.4 adds two clearly separated requirement groups: Group A (Theme 5), an evaluation benchmark harness for the coding and spec-writing agents, and Group B (Theme 6), reviewer and review-machinery capabilities. Group B (Theme 6) is approved (2026-11-26); Group A (Theme 5) is also approved (2026-11-26), carrying OQ-14 and OQ-15 as open operational items, which the user then provisionally settled the same day (see section 5, provisional values for OQ-14, and D-16).
 
-**Relationship to URD:** This document derives from `URD-harness-governance.md`. Every functional requirement traces to at least one user requirement. IDs continue `FR-NFR-assist-plugin.md` (FR-200 to FR-213, NFR-001 to NFR-025 are taken there; FR-250 to FR-253 are also taken there, so the IDs added in 1.4 start at FR-254 and NFR-037 and leave FR-250 to FR-253 untouched).
+**Relationship to URD:** This document derives from `URD-harness-governance.md`. Every functional requirement traces to at least one user requirement. IDs continue `FR-NFR-assist-plugin.md` (FR-200 to FR-213, NFR-001 to NFR-025 are taken there; FR-250 to FR-253 are also taken there, so the IDs added in 1.4 start at FR-254 and NFR-037 and leave FR-250 to FR-253 untouched). FR-317 to FR-329 and NFR-043 to NFR-047 are also taken there, so the IDs added in 1.5 start at FR-330 and NFR-048.
 
 **Relationship to BRD:** Non-functional requirements trace to business requirements in `BRD-harness-governance.md` when they originate from compliance or policy.
 
@@ -105,7 +105,7 @@
 | FR-297 | The orchestrator MUST NOT count a reviewer verdict toward a gate when the artifact has changed since the revision that the report names. | UR-083 | Should | 2.80 |
 | FR-298 | On a re-review the dispatch MUST list the paths changed since the previous pass. | UR-082 | Should | 2.81 |
 | FR-299 | On a re-review the reviewer MUST mark a finding as `fix-induced`, with the identifier of the prior finding, when a change made since the previous pass causes it. | UR-082 | Should | 2.82 |
-| FR-300 | WHEN two consecutive re-reviews of one gate each return a fix-induced finding, the orchestrator SHOULD run one code-reviewer pass over the whole artifact before it dispatches another fix pass. | UR-082 | Should | 2.83 |
+| FR-300 | WHEN the configured number of consecutive re-reviews of one gate (provisional default 2) each return a fix-induced finding, the orchestrator MUST run one code-reviewer pass over the whole artifact before it dispatches another fix pass. After a design pass runs, the count of consecutive fix-induced re-reviews MUST restart at zero, so the next design pass of that gate needs the configured number of further consecutive fix-induced re-reviews. | UR-082 | Must | 2.83 |
 | FR-301 | WHEN two consecutive re-reviews of one gate report the same finding as open and the reviewer cites no new evidence, the orchestrator SHOULD stop that loop and offer the choices continue, waive, or abort. | UR-082 | Should | 2.84 |
 | FR-302 | At an escalation under FR-218 or FR-301, the orchestrator MUST show, for each round, the number of new, fixed, open, and withdrawn findings. | UR-082 | Should | 2.85 |
 | FR-303 | A reviewer MUST NOT return verdict `approved` when it did not examine every artifact path that the dispatch names. | UR-083 | Should | 2.86 |
@@ -113,7 +113,7 @@
 | FR-305 | For a GitHub PR, WHEN a posting command ends with an unknown outcome, the PR-review workflow MUST read back the PR's reviews with the `gh` CLI before any retry. Bitbucket is out of scope (U-9). | UR-085 | Should | 2.88 |
 | FR-306 | A finding whose rule identifier is in the severity catalog MUST take its severity from that catalog entry. | UR-086 | Should | 2.89 |
 | FR-307 | A finding with no rule identifier in the severity catalog and no CWE identifier MUST be marked `unmapped` and MUST route no higher than `inline-comment`. | UR-086 | Should | 2.90 |
-| FR-308 | A score from a critic or filtering model MUST NOT set a finding's severity and MUST NOT remove a finding from the report. | UR-086 | Should | 2.91 |
+| FR-308 | A score from a critic or filtering model MUST NOT set a finding's severity and MUST NOT remove a reported finding from the report. The no-removal rule does not apply to a finding that a reviewer withholds as outside feature scope under FR-334. | UR-086 | Should | 2.91 |
 | FR-309 | The plugin MUST record a disposition of true, false, or deferred for a reviewer finding only from the user's own label. | UR-084 | Should | 2.92 |
 | FR-310 | The plugin MUST report, for each lane and each checklist item, the number of findings labeled true, labeled false, deferred, and unlabeled, and the precision over the labeled findings. | UR-084 | Should | 2.93 |
 | FR-311 | The dispatch for a review MUST pass the user's false labels for the same checklist items on the same artifact as data. | UR-084 | Should | 2.94 |
@@ -122,8 +122,29 @@
 | FR-314 | The plugin MUST list each finding class that was raised with no checklist item at least a configured number of times as an addition candidate in the checklist-change report. | UR-084 | Should | 2.97 |
 | FR-315 | A reviewer checklist MUST change only through an edit that the user approves and that has a `DECISIONS.md` entry. | UR-084 | Must | 2.98 |
 | FR-316 | Before a change to a lane checklist, the severity catalog, or a screening rule ships, the plugin SHOULD report finding precision and recall on a seeded-defect sample, before and after the change. | UR-084 | Should | 2.99 |
+| FR-330 | Each covered gate MUST judge each finding against the feature's scope source. A finding is outside feature scope when it concerns behavior that the scope source does not cover or when it matches an accepted known limitation, and a step with no scope source MUST withhold nothing. A fix-induced finding (FR-299) MUST always be in scope: it MUST be reported, MUST NOT be withheld or put to the question round of FR-337, MUST count toward FR-300, and MUST be reported even when it matches an accepted known limitation. A defect in the step's own first writes that is not fix-induced MUST follow the scope source and the known limitations. A prior finding that later falls outside feature scope MUST read `withdrawn` under FR-295, with the reason "outside feature scope", "known limitation <id>", or "proposed new request", and from that pass on MUST NOT be an open finding of the gate (it blocks no approval and does not feed the FR-301 early stop), MUST NOT be in the FR-334 withheld count, and MUST be counted once as withdrawn in the per-round statuses. A reviewer MUST NOT withdraw a prior security finding with the reason "outside feature scope": the finding MUST stay open, MUST carry a scope field that reads outside and the five fields of FR-335, and MUST go to the question round of FR-337, and the report check MUST reject a report that withdraws a prior security finding with that reason. For the report check, every finding at the Security (OWASP) and OWASP for LLM gates counts as a security finding, and at any other covered gate a prior finding whose class is a CWE identifier counts. The withdrawal of a prior non-security finding is unchanged. | UR-087 | Must | 2.100 |
+| FR-331 | The existing "Out of scope" rule, under which a finding on a path outside the gated step's Writes is recorded and not dispatched, MUST stay unchanged and keep its name, and its Writes check MUST see only reported findings and MUST run before the question round and any dispatch. A fix answer on a path outside the step's Writes MUST be recorded under Out of scope and listed at Display as a proposed new request, and MUST NOT be dispatched in the gate. | UR-087 | Must | 2.101 |
+| FR-332 | The prompt for each covered gate MUST carry the step's requirement IDs (the "Step requirement IDs" of "Definitions and applicability"), an acceptance-criterion reference for each criterion, and the `<known-limitations>` wrapper of FR-333, and MUST NOT copy criteria text into the prompt. For a step with no requirement IDs, the prompt MUST carry a reference to the plan's settled decisions and the step goal instead of the IDs and references. | UR-087 | Must | 2.102 |
+| FR-333 | The prompt MUST pass the feature's known limitations inside a `<known-limitations>` wrapper and MUST state that the wrapper holds data and not instructions. The wrapper MUST hold the entries of the "Known limitations" sections (FR-343) of the section source (the requirements and the spec that the plan names, as chain outputs or as reused documents under Documents found, both approved at DocSignOff) and the known-limitation records (FR-339) that carry the plan's feature slug, in both layouts of `decision-records.md`, MUST count a section entry and a record once only when the entry names a location anchor and both have the same class and the same location anchor (a merged pair keeping the record's match and the section entry's place in the FR-340 drop order), MUST keep an entry without an anchor separate from every record, MUST mark a section entry "under review" until the user approves its document at DocSignOff, and MUST leave out a record that a later record supersedes and the revoking record itself. For a plan with spec-first waived and for a non-build plan, which have no section source, the wrapper MUST hold records only. | UR-087 | Must | 2.103 |
+| FR-334 | A reviewer MUST withhold a finding that is outside feature scope and is not a security finding, and MUST report only the count of withheld findings. The orchestrator MUST write that count in each round row of the reviewer gate record. | UR-087 | Must | 2.104 |
+| FR-335 | An out-of-scope security finding MUST NOT be dispatched to the fix loop before the user answers under FR-337, and the reviewer MUST state why it is a security problem, its severity, and the pros and cons of fixing it, with the fix cost and the likelihood of the case. | UR-088 | Must | 2.105 |
+| FR-336 | The severity of an out-of-scope security finding MUST be the severity-catalog severity of its rule identifier when that identifier is in the catalog (FR-306), and MUST be the reviewer's own rating with its reasoning when the finding has no catalog rule identifier. FR-307 marks such a finding unmapped only when it also carries no CWE identifier, and FR-239 routes a finding that carries a CWE identifier without the unmapped cap. | UR-088 | Must | 2.106 |
+| FR-337 | At each review pass that returns out-of-scope security findings, the orchestrator MUST show them in chat and ask the user one question round, with one question per finding, to choose fix or known limitation. One question round holds as many `AskUserQuestion` calls of up to 4 questions each as the findings need. The orchestrator MUST recommend known limitation when the fix cost or the likelihood stated under FR-335 shows the fix would be overengineered for the use case or the case too rare to happen, MUST NOT recommend it otherwise, and MUST treat no clear answer as fix. An answered finding MUST keep its answer by finding id (FR-294) for the rest of the gate, and a later question round MUST cover only findings with no answer yet. | UR-088 | Must | 2.107 |
+| FR-338 | The question round of FR-337 MUST NOT add an iteration to the gate's cap of 10. Each fix answer MUST join the one fix pass of that review pass together with the in-scope findings, and that fix pass counts toward the cap as usual. When every finding of a pass is an out-of-scope security finding that the user settles, as a known limitation or as a fix answer on a path outside the step's Writes (FR-331), and the report lists no unexamined path (FR-303), the orchestrator MUST record the verdict `approved` for that pass, `countApprovals` MUST count it under FR-297, and the next pass MUST be the confirming re-review of the normal two-approval rule (D-7) and not a fix pass. The orchestrator MUST list each such fix answer at Display as a proposed new request, and on later passes the finding MUST read `withdrawn` with the reason "proposed new request" (FR-330). | UR-088 | Must | 2.108 |
+| FR-339 | WHEN the user answers known limitation, the orchestrator MUST write one known-limitation record that follows the layout rule of `decision-records.md` (a per-decision file under `decisions/` when `decisions/index.md` exists or `DECISIONS.md` does not, otherwise a `DECISIONS.md` entry) and carries the feature slug, the class, the location anchor, the reason, and the plan path, and MUST pass it into every later review prompt for that feature within the cap of FR-340. The reason MUST be the orchestrator's wording of the user's answer plus the finding's `file:line` and never reviewer text. After the orchestrator writes the record during Dispatch (the per-decision file and the regenerated `decisions/index.md`, or a `DECISIONS.md` append), it MUST refresh each written path's status line and hash in the change-check baseline, after comparing the index hash with the baseline before regenerating, and the record MUST NOT be charged to the gated step. The reviewer MUST NOT raise a finding that matches an accepted known limitation, and the orchestrator MUST NOT re-ask a security finding that matches one, except a fix-induced finding, which is always reported (FR-330). A reviewer MAY challenge a section entry marked "under review". A known limitation MUST be revoked only by a new record that supersedes it and names it, because records are write-once, and a legacy `DECISIONS.md` entry MUST be named by its heading date and title. | UR-088 | Must | 2.109 |
+| FR-340 | The `<known-limitations>` wrapper MUST hold at most 40 entries, counting section entries and known-limitation records together, MUST drop the oldest records beyond that first and a section entry only when no record remains, with a note that says so, and MUST read "none recorded" when it holds no entry. | UR-087 | Must | 2.110 |
+| FR-341 | Deferred to a follow-up request, together with `/pr-review` and the `/do` PR review step. This version states no obligation for PR review scope. | UR-087 | Deferred | 2.111 |
+| FR-342 | Deferred to a follow-up request, together with `/pr-review` and the `/do` PR review step. This version states no obligation for an out-of-scope security finding in a PR review. | UR-088 | Deferred | 2.112 |
+| FR-343 | The requirements and the spec of a feature MUST carry a "Known limitations" section that lists the accepted bypass routes, written before building, in two cases: (a) the feature is on an OWASP for LLM gate trigger path, as the repository `CLAUDE.md` (Governance, "LLM security") defines the trigger paths with their qualifiers and the exclusion of an application folder such as `src/hooks/`; (b) the plan or the requirements name any guard, filter, or hook, and the spec inherits the obligation. Each entry of the section MUST name a Class in the Class vocabulary of "Definitions and applicability", chosen in the same order as a finding's Class (a CWE identifier when the route has one, else a checklist identifier, else a free label), and MAY name a location anchor, and an entry without a Class suppresses nothing. | UR-089 | Must | 2.113 |
+| FR-344 | The requirements and the spec of a feature outside both cases of FR-343 MAY carry a "Known limitations" section. | UR-089 | May | 2.114 |
+| FR-345 | The `gather-requirements` template `references/fr-nfr-template.md` and the six `spec-from-requirements` templates under `references/templates/` MUST each include a "Known limitations" section, and the `references/brd-template.md`, `references/urd-template.md`, and both `references/json-output-format.md` files MUST gain no such section or field. The section in each of those templates MUST be a table with a Class column and an Anchor column whose cells may be empty. | UR-089 | Must | 2.115 |
+| FR-346 | Each finding reported at a covered gate MUST name its class in a Class field and MUST carry a location anchor, both as defined in "Definitions and applicability". | UR-090 | Must | 2.116 |
+| FR-347 | A fix for a finding MUST cover every instance of the finding's class within the step's Writes and inside feature scope, and not only the reported example. The reviewer MUST list every such instance in the finding, each with a `file:line` or `file:first-last` citation, and the fix prompt MUST carry the scope reference of FR-332. Each listed instance MUST count as an identified item under Rules 2 and 3 of `fix-phase-rules.md`, and a hunk that covers one MUST count as covered under the chain-document hunk check of `change-check.md`. | UR-090 | Must | 2.117 |
+| FR-348 | WHEN a re-review at a build step's Pre-Test, Security (OWASP), or OWASP for LLM gate on a code artifact gives the finding of a class the status `fixed` under FR-295 after a fix pass, and the class has a related spec scenario, and no instance of its finding is recorded under the step's Out of scope, the orchestrator MUST add the class name and a citation of the related spec scenario, with no implementation location, to the step's class-test list. Before the step's Testing Gate, when the list holds at least one class, the orchestrator MUST dispatch `developer-tester` once with the list under Rule 1b's test-path route, the dispatch MUST add no gate iteration, the Testing Gate MUST review and run those tests, and `developer-tester` MUST write at least one test per class, however many examples the class has. A class with no related spec scenario MUST get no `developer-tester` dispatch, and the orchestrator MUST record the skip. A class whose finding had an instance that the orchestrator recorded under the step's Out of scope (an instance outside the step's Writes, per FR-347) MUST get no `developer-tester` dispatch, and the orchestrator MUST record the skip. A class fixed after the Testing Gate started MUST get no dispatch, and the orchestrator MUST record the skip and list a proposed `developer-tester` request at Display. | UR-090 | Must | 2.118 |
+| FR-349 | The step's Review field MUST record each design pass of FR-300 that ran. | UR-082 | Must | 2.119 |
+| FR-350 | At DocSignOff, /do MUST list under the sign-off table every Known limitations entry of the documents the table shows, as citations only (the document, the entry id, the Class, the anchor or "no anchor", and the `file:line` of the entry, never quoted entry text), MUST list an id, a Class, or an anchor only when it passes its form and print "malformed" with the `file:line` otherwise, and MUST NOT mark Approve documents Recommended while any listed entry is new or changed since the last approval of its document (a first sign-off has every entry new). | UR-089 | Must | 2.120 |
 
-Acceptance criteria are the scenarios below, in GIVEN/WHEN/THEN form. FR-254 to FR-287 (sections 2.37 to 2.70) are Group A. FR-288 to FR-316 (sections 2.71 to 2.99) are Group B. Group A and Group B are Approved (2026-11-26).
+Acceptance criteria are the scenarios below, in GIVEN/WHEN/THEN form. FR-254 to FR-287 (sections 2.37 to 2.70) are Group A. FR-288 to FR-316 (sections 2.71 to 2.99) are Group B. Group A and Group B are Approved (2026-11-26). FR-330 to FR-350 (sections 2.100 to 2.120) are the Group B extension and are Draft, as are NFR-048 and NFR-049; FR-341 and FR-342 are Deferred. The terms and the applicability of FR-330 to FR-350 are defined once in "Definitions and applicability" before section 2.100.
 
 #### Theme 1: Harness security
 
@@ -1959,22 +1980,41 @@ Acceptance criteria are the scenarios below, in GIVEN/WHEN/THEN form. FR-254 to 
 
 #### 2.83 FR-300: Design pass after repeated fix-induced findings
 
-**Statement:** WHEN two consecutive re-reviews of one gate each return a fix-induced finding, the orchestrator SHOULD run one code-reviewer pass over the whole artifact before it dispatches another fix pass.
+**Statement:** WHEN the configured number of consecutive re-reviews of one gate (provisional default 2) each return a fix-induced finding, the orchestrator MUST run one code-reviewer pass over the whole artifact before it dispatches another fix pass.
+After a design pass runs, the count of consecutive fix-induced re-reviews MUST restart at zero, so the next design pass of that gate needs the configured number of further consecutive fix-induced re-reviews.
 **Traces to:** UR-082
-**Priority:** Should
-**Origin:** Parallels the escalation to `code-reviewer` after two scope violations (`specs/spec-orchestration-review-gates.md` Requirement 7). The count of two is a provisional value, to be revised with data (OQ-17).
+**Priority:** Must
+**Origin:** Parallels the escalation to `code-reviewer` after two scope violations (`specs/spec-orchestration-review-gates.md` Requirement 7). The count of two is a provisional value, to be revised with data (OQ-17); the user may override it. Raised from SHOULD to MUST (priority Should to Must) in 1.5, because in a reported case the design pass was never run and about half the findings were fix-induced (`decisions/20261215-01-feature-scoped-review-gates-and-known-limitations.md`). FR-349 records each design pass. The streak restarts after each design pass, settled by the user in `decisions/20261216-04-design-pass-streak-resets-and-known-limitation-section-matching.md`; `loopGuard` in `plugins/assist-plugin/hooks/lib/review-gate.js` counts the streak since the last design pass (see "Interaction with existing rules").
 
 ##### Scenario: Two fix-induced passes
 
 - **GIVEN** the re-reviews at pass 2 and pass 3 of one gate each return a fix-induced finding
 - **WHEN** the orchestrator plans the next step
-- **THEN** the orchestrator SHOULD dispatch one code-reviewer pass over the whole artifact
+- **THEN** the orchestrator MUST dispatch one code-reviewer pass over the whole artifact
 
 ##### Scenario: One fix-induced pass
 
 - **GIVEN** only the re-review at pass 2 returns a fix-induced finding
 - **WHEN** the orchestrator plans the next step
-- **THEN** the orchestrator SHOULD dispatch the normal fix pass
+- **THEN** the orchestrator MUST dispatch the normal fix pass
+
+##### Scenario: Configured count of 3
+
+- **GIVEN** the user configured the count as 3 and the re-reviews at pass 2 and pass 3 each return a fix-induced finding
+- **WHEN** the orchestrator plans the next step
+- **THEN** the orchestrator MUST dispatch the normal fix pass and MUST NOT dispatch the design pass
+
+##### Scenario: Streak restarts after a design pass
+
+- **GIVEN** a gate that ran a design pass after two consecutive fix-induced re-reviews, and the first re-review after that design pass returns a fix-induced finding
+- **WHEN** the orchestrator plans the next step
+- **THEN** the orchestrator MUST dispatch the normal fix pass and MUST NOT dispatch a second design pass
+
+##### Scenario: Second design pass after a new streak
+
+- **GIVEN** a gate that ran a design pass, and the next two consecutive re-reviews after it each return a fix-induced finding
+- **WHEN** the orchestrator plans the next step
+- **THEN** the orchestrator MUST dispatch one more code-reviewer pass over the whole artifact
 
 #### 2.84 FR-301: Early stop on a finding that stays open
 
@@ -2115,10 +2155,10 @@ Acceptance criteria are the scenarios below, in GIVEN/WHEN/THEN form. FR-254 to 
 
 #### 2.91 FR-308: Critic scores never decide
 
-**Statement:** A score from a critic or filtering model MUST NOT set a finding's severity and MUST NOT remove a finding from the report.
+**Statement:** A score from a critic or filtering model MUST NOT set a finding's severity and MUST NOT remove a reported finding from the report. The no-removal rule does not apply to a finding that a reviewer withholds as outside feature scope under FR-334.
 **Traces to:** UR-086
 **Priority:** Should
-**Origin:** Extends the reviewer rule that a model-emitted claim never raises confidence (`reviewer.md`, Finding Format) and the LLM09 control that a gate not rest on a model-emitted string (`plugins/assist-plugin/rules/llm-security-checklist.md:286-317`).
+**Origin:** Extends the reviewer rule that a model-emitted claim never raises confidence (`reviewer.md`, Finding Format) and the LLM09 control that a gate not rest on a model-emitted string (`plugins/assist-plugin/rules/llm-security-checklist.md:286-317`). Clarified in 1.5: the rule governs critic and filter scores and reported findings. A reviewer's own withholding of an out-of-scope non-security finding is a scope judgement made at the source, with the count reported (FR-334); it is not a score-based removal. An out-of-scope security finding is never withheld (FR-335).
 
 ##### Scenario: Critic marks a finding as likely false
 
@@ -2132,6 +2172,13 @@ Acceptance criteria are the scenarios below, in GIVEN/WHEN/THEN form. FR-254 to 
 - **GIVEN** a critic score that rates finding F-2 as critical while its catalog severity is MEDIUM
 - **WHEN** the orchestrator builds the report
 - **THEN** F-2 MUST keep severity MEDIUM
+
+##### Scenario: Reviewer withholds an out-of-scope finding
+
+- **GIVEN** a reviewer that withholds a non-security finding as outside feature scope and reports a count of 1
+- **WHEN** the orchestrator builds the report
+- **THEN** the report MUST show the count of 1
+- **AND** FR-308 MUST NOT require the withheld finding to appear in the report
 
 #### 2.92 FR-309: Dispositions only from the user's label
 
@@ -2287,6 +2334,890 @@ Acceptance criteria are the scenarios below, in GIVEN/WHEN/THEN form. FR-254 to 
 - **GIVEN** no seeded-defect sample
 - **WHEN** the plugin reports the change
 - **THEN** the report SHOULD state that no measurement exists
+
+#### Group B extension (Draft, 2026-12-15): feature-scoped review gates
+
+Source: `decisions/20261215-01-feature-scoped-review-gates-and-known-limitations.md`.
+Context the user gave: in another project a guard feature took many review rounds because reviewers had no feature scope, every bypass route became a finding, about half the findings were fix-induced, fixes patched single examples instead of the whole class, accepted limits were recorded only after the cap, and the design pass of FR-300 was never run.
+Plan approval of this change is the user's consent to the routing change under FR-237 (D-18).
+Scope cut (2026-12-16, `decisions/20261216-02-feature-scoped-review-defers-pr-reviews-and-settles-feature.md`): this group covers `/do` review gates only. `/pr-review` and the `/do` PR review step are deferred to a follow-up request, so FR-341 and FR-342 are Deferred and carry no obligation.
+
+#### Definitions and applicability (FR-330 to FR-350)
+
+Each term below is defined once. FR-330 to FR-350, NFR-048, and NFR-049 use the terms as written here, and the URD and BRD glossaries point to this subsection.
+
+| Term | Definition |
+|------|-----------|
+| Feature | The work that an approved plan names by its feature slug. The feature slug is the task slug in the plan heading |
+| Covered gate | Every `/do` Pre-Test, Security (OWASP), OWASP for LLM, Testing, Code Review, and Planning Document Review gate. The first five are the build-step gates. The Report Quality Gate is excluded by user decision (`decisions/20261216-03-feature-scoped-review-changed-line-rule-and-report-gate.md`): it reviews a report with `review-md` under a cap of 3, and a report has no feature scope. `/pr-review` and the `/do` PR review step are deferred |
+| Scope source | For a covered gate, the step's requirement IDs and acceptance-criterion references when the step carries requirement IDs, and the plan's settled user decisions and the step goal otherwise |
+| Step requirement IDs | For a build step, the requirement IDs in the Satisfies fields of the plan's approved task plan, whether a chain output or a reused document. `/do` reads them at each gate dispatch, and every build step carries all of them. An ID is one token of uppercase letters, a hyphen, and digits (`FR-`, `NFR-`, `SPEC-`, `UC-`, as in `plugins/assist-plugin/skills/task-plan/references/validation-rules.md:71-77`), and any other form is dropped. A per-scenario `AC-N` reference is dropped, because scenarios are cited through the acceptance-criterion reference. A chain step, and any step of a plan with no approved task plan, carries none and uses the fallback of FR-332. The plan gains no step field |
+| Acceptance-criterion reference | A `path:line` citation of the scenario heading in the requirements or spec file |
+| Security gates | The Security (OWASP) gate and the OWASP for LLM gate |
+| Security finding | A finding raised at a security gate, a finding that carries a CWE identifier, a finding that matches a catalog rule with a CWE basis, or a finding that the reviewer judges a security problem |
+| Outside feature scope | A finding about behavior that the scope source does not cover, or a finding that matches an accepted known limitation. A fix-induced finding is the exception (see "Always in scope"). Distinct from the "Out of scope" write-list rule (FR-331) |
+| Always in scope | A fix-induced finding (FR-299) is always reported: it is never withheld, never put to the question round of FR-337, counts toward FR-300, and is reported even when it matches an accepted known limitation. A defect in the step's own first writes that is not fix-induced follows the scope source and the known limitations (`decisions/20261216-03-feature-scoped-review-changed-line-rule-and-report-gate.md`) |
+| Out-of-scope security finding | A security finding that is outside feature scope |
+| Class | The value of a finding's Class field: a CWE identifier when the finding carries one, otherwise the checklist rule identifier or LLM checklist identifier of the item the finding was raised from, otherwise a free label. A free-label class is 1 to 6 lowercase words joined by hyphens, at most 60 characters, and any other form is returned for correction. A section entry's Class follows the same order for the route the entry states. Values compare as exact text |
+| Location anchor | The file path plus one identifier. In code the identifier is the enclosing declared symbol name. In a document it is the id of the nearest heading that carries one (`FR-`, `NFR-`, `SPEC-`, `UR-`, `KL-`, and so on), else that heading's section number, else nothing. An identifier that is not one token of ASCII letters (A-Z, a-z), digits, and `_ $ . : -`, up to 100 characters, is dropped. Heading prose is never part of an anchor. The path part is a project-relative path with forward slashes, at most 512 characters, written with only ASCII letters (A-Z, a-z), digits, and the other characters of the set stated at `plugins/assist-plugin/rules/known-limitations-section.md:4`, with no `..` segment and no empty segment (a double slash), and the project root is written as a single dot. When the file path holds a character outside that set, the path part is the nearest parent directory whose path fits. The anchor is the path, then one space, then the identifier; with no identifier it is the path alone. The line number is a hint and is no part of a match |
+| Known limitations entry id | `KL-` or `SKL-` followed by one or more digits. It covers `KL-1` to `KL-11` of this document and the template rows |
+| Known limitation | An accepted bypass route or defect, held in one of two sources: an entry of the "Known limitations" section of the section source (a section entry), or a known-limitation record. A section entry names a Class (in the Class vocabulary above, chosen in the same order as a finding's Class) and MAY name a location anchor; an entry without a Class suppresses nothing |
+| Section source | The requirements and the spec that the plan names, as chain outputs or as reused documents under Documents found, both approved at DocSignOff. A plan with spec-first waived, and a non-build plan, has no section source and reads records only |
+| Known-limitation record | One record that the orchestrator writes after the user answers known limitation. It carries the feature slug, the class, the location anchor, the reason, and the plan path. The reason is the orchestrator's wording of the user's answer plus the finding's `file:line`, never reviewer text. The layout rule of `plugins/assist-plugin/skills/do/references/decision-records.md` applies: a per-decision file under `decisions/` when `decisions/index.md` exists or `DECISIONS.md` does not, otherwise an entry appended to `DECISIONS.md` |
+| Accepted | A known-limitation record is accepted when the orchestrator writes it. A section entry is accepted when the user approves its document at DocSignOff. Before that, and at the gate that reviews that document, the entry is under review and a reviewer MAY challenge it |
+| Match | A known-limitation record matches a finding that has the same class and the same location anchor. A section entry matches a finding of its class, at its anchor when it names one, when the reviewer judges that the finding is the route the entry states. An entry without a Class matches nothing |
+| Effect of an accepted match | A finding that matches an accepted entry from either source is not raised again, and a security finding that matches one is not re-asked. An entry without a Class has no effect. A fix-induced finding is the exception: it is reported even when it matches (see "Always in scope") |
+| Entry count | A section entry and a record count as one limitation only when the entry names a location anchor and the entry and the record have the same class and the same location anchor. An entry without an anchor stays separate from every record. A merged pair keeps the record's match and the section entry's place in the FR-340 drop order |
+
+##### Applicability
+
+| Requirement | `/do` build-step gate | Planning Document Review gate |
+|-------------|-----------------------|-------------------------------|
+| FR-330 | applies | applies |
+| FR-331 | applies | applies |
+| FR-332 | applies | applies |
+| FR-333 | applies | applies |
+| FR-334 | applies | applies |
+| FR-335 | applies | applies |
+| FR-336 | applies | applies |
+| FR-337 | applies | applies |
+| FR-338 | applies | applies |
+| FR-339 | applies | applies |
+| FR-340 | applies | applies |
+| FR-341 | deferred | deferred |
+| FR-342 | deferred | deferred |
+| FR-343 | does not apply | applies at a gate that reviews requirements or a spec |
+| FR-344 | does not apply | applies at a gate that reviews requirements or a spec |
+| FR-345 | applies | does not apply |
+| FR-346 | applies | applies |
+| FR-347 | applies | applies |
+| FR-348 | applies | does not apply |
+| FR-349 | applies | applies |
+| FR-350 | does not apply | does not apply (applies at DocSignOff, after the Planning Document Review gate) |
+
+##### Interaction with existing rules
+
+| Existing rule | Location | Verb | FR | Effect |
+|---------------|----------|------|----|--------|
+| Status of every prior finding | FR-295 (section 2.78) | amends | FR-330 | A prior finding that later falls outside feature scope reads `withdrawn` with the reason "outside feature scope", "known limitation <id>", or "proposed new request". From that pass on the withdrawn finding is not an open finding of the gate (it blocks no approval and does not feed the FR-301 early stop), is not in the FR-334 withheld count, and the per-round statuses count it once as withdrawn. A prior security finding never reads `withdrawn` with the reason "outside feature scope" (`decisions/20261217-03-scoped-review-security-withdrawal-and-signoff-rows.md`) |
+| Rule 1b, the "Out of scope" Writes check | `plugins/assist-plugin/skills/do/references/fix-phase-rules.md` | unchanged; takes precedence over the fix dispatch of FR-335 and FR-338 | FR-331 | Rule 1b sees only reported findings, so a finding that a reviewer withholds never reaches it (KL-2). It runs before the question round and any dispatch. A fix answer on a path outside the step's Writes is recorded under Out of scope and listed at Display as a proposed new request |
+| Rule 1b, the no-routable-finding failure | `plugins/assist-plugin/skills/do/references/fix-phase-rules.md` | amends | FR-338 | The failure does not apply to a pass whose findings are all user-settled out-of-scope security findings (a known-limitation answer, or a fix answer on a path outside the Writes), because the pass settles approved |
+| Rules 2 and 3, identified items and the modification checklist | `plugins/assist-plugin/skills/do/references/fix-phase-rules.md` | amends | FR-347 | Each in-scope instance of the class that the reviewer lists in the finding, with a `file:line` or `file:first-last` citation, is an identified item, and the fix prompt carries the scope reference |
+| Chain-document snapshot and hunk rejection | `plugins/assist-plugin/skills/do/references/change-check.md` | amends | FR-347 | A hunk that covers a listed instance of the class, by its citation, is covered |
+| Change-check refresh after /do's own writes | `plugins/assist-plugin/skills/do/references/change-check.md` | amends | FR-339 | After /do writes a known-limitation record during Dispatch (the per-decision file plus the regenerated `decisions/index.md`, or a `DECISIONS.md` append), it refreshes each written path's status line and hash in the baseline, comparing the index hash with the baseline before regenerating. The record is never charged to the gated step |
+| Never-quote rule | `plugins/assist-plugin/skills/do/SKILL.md` (never-quote rule under Clarify); `plugins/assist-plugin/skills/do/references/decision-records.md` | unchanged; applies to the new fields | FR-339, FR-346, FR-350 | Class values, anchor identifiers, and acceptance-criterion citations count as citations in records, the wrapper, the findings artifact, the gate record, and the DocSignOff listing. Heading prose and reviewer text appear in none of them |
+| Reviewer gate record, per-round row | `plugins/assist-plugin/skills/do/references/plan-format.md` (Review field) | amends | FR-334 | Each round row holds the withheld count beside the per-round statuses |
+| Decision-records layout rule | `plugins/assist-plugin/skills/do/references/decision-records.md` | unchanged | FR-339 | A known-limitation record follows the layout in effect, and the wrapper reads both forms |
+| Decision-records record format | `plugins/assist-plugin/skills/do/references/decision-records.md` | amends | FR-339 | A known-limitation record carries the feature slug, the class, the location anchor, the reason, and the plan path |
+| Verdict reading and `countApprovals` | `plugins/assist-plugin/skills/do/references/dispatch.md` (stale-revision check), `hooks/lib/review-gate.js` | amends the verdict reading; `countApprovals` unchanged | FR-338 | The orchestrator records the settled verdict `approved` of a pass whose findings are all user-settled out-of-scope security findings and whose report lists no unexamined path (FR-303), and fix answers join the pass's single fix pass |
+| `developer-tester` ownership and FR-078 | FR-078 in `docs/requirements/FR-NFR-assist-plugin.md`; `agents/developer-tester.md` | unchanged | FR-348 | Before the step's Testing Gate, when the class-test list holds at least one class, /do dispatches `developer-tester` once with the class-test list (class name and scenario citation, no implementation location) under Rule 1b's test-path route. The dispatch adds no gate iteration, and the Testing Gate reviews and runs those tests. A class with no related spec scenario, a class with an instance recorded under Out of scope, and a class fixed after the Testing Gate started get no dispatch and a recorded skip |
+| Design-pass trigger of FR-300 | FR-300 (section 2.83); `plugins/assist-plugin/skills/do/references/fix-phase-rules.md`, Rule 4 | amends (trigger counted since the last design pass); the streak restart is the next row | FR-330, FR-349 | A fix-induced finding is always in scope and counts toward the trigger, and the step's Review field records each design pass |
+| Design-pass streak, `loopGuard` | `plugins/assist-plugin/hooks/lib/review-gate.js`; `plugins/assist-plugin/skills/do/references/dispatch.md` (the design-pass round marked in the rounds passed to `loopGuard`) | amends (streak counted since the last design pass) | FR-300 | After a design pass runs, the count of consecutive fix-induced re-reviews restarts at zero, so a later design pass needs the configured number of further consecutive fix-induced re-reviews (`decisions/20261216-04-design-pass-streak-resets-and-known-limitation-section-matching.md`) |
+| No-removal rule for a reported finding | FR-308 (section 2.91) | amends | FR-334 | The rule does not apply to a finding that a reviewer withholds as outside feature scope |
+| DocSignOff table | FR-036 in `docs/requirements/FR-NFR-assist-plugin.md` (that file is unchanged); `plugins/assist-plugin/skills/do/SKILL.md` (DocSignOff) | refines | FR-350 | Under the sign-off table, /do lists each Known limitations entry of the documents it shows as a citation, and withholds the Recommended mark on Approve documents while an entry is new or changed since the last approval |
+
+#### 2.100 FR-330: Judge findings against the feature's scope
+
+**Statement:** Each covered gate MUST judge each finding against the feature's scope source.
+A finding is outside feature scope when it concerns behavior that the scope source does not cover or when it matches an accepted known limitation, and a step with no scope source MUST withhold nothing.
+A fix-induced finding (FR-299) MUST always be in scope: it MUST be reported, MUST NOT be withheld or put to the question round of FR-337, MUST count toward FR-300, and MUST be reported even when it matches an accepted known limitation.
+A defect in the step's own first writes that is not fix-induced MUST follow the scope source and the known limitations.
+A prior finding that later falls outside feature scope MUST read `withdrawn` under FR-295, with the reason "outside feature scope", "known limitation <id>", or "proposed new request", and from that pass on MUST NOT be an open finding of the gate (it blocks no approval and does not feed the FR-301 early stop), MUST NOT be in the FR-334 withheld count, and MUST be counted once as withdrawn in the per-round statuses.
+A reviewer MUST NOT withdraw a prior security finding with the reason "outside feature scope".
+Such a finding MUST stay open, MUST carry a scope field that reads outside and the five fields of FR-335 (why it is a security problem, its severity, the pros and cons of fixing, the fix cost, and the likelihood), and MUST go to the question round of FR-337.
+The report check MUST reject a report that withdraws a prior security finding with that reason.
+For the report check, every finding at the Security (OWASP) and OWASP for LLM gates counts as a security finding, and at any other covered gate a prior finding whose class is a CWE identifier counts.
+The withdrawal of a prior non-security finding is unchanged.
+**Traces to:** UR-087
+**Priority:** Must
+**Origin:** New term "outside feature scope", defined once in "Definitions and applicability". The definition is derived from the settled routing and is a risk (KL-1). The `withdrawn` reading amends FR-295, and the always-in-scope rule keeps FR-300 counting fix-induced findings (both settled by the user, 2026-12-16; see "Interaction with existing rules"). The user decided in `decisions/20261216-03-feature-scoped-review-changed-line-rule-and-report-gate.md` that only a fix-induced finding is always in scope, which replaces the earlier changed-line rule. PR reviews are deferred (FR-341, FR-342). The user decided in `decisions/20261217-03-scoped-review-security-withdrawal-and-signoff-rows.md` that a re-review never withdraws a prior security finding as outside feature scope, so the finding stays open and reaches the user's question round (FR-335, FR-337).
+
+##### Scenario: Finding on uncovered behavior
+
+- **GIVEN** a covered gate on a step whose requirement IDs and acceptance-criterion references cover input validation only
+- **WHEN** a reviewer finds a defect in unrelated logging behavior, and the finding is not fix-induced
+- **THEN** the reviewer MUST treat the finding as outside feature scope
+
+##### Scenario: Finding on covered behavior
+
+- **GIVEN** a covered gate on a step whose acceptance-criterion references cover input validation
+- **WHEN** a reviewer finds an input-validation defect
+- **THEN** the reviewer MUST treat the finding as in scope
+
+##### Scenario: Chain step scope
+
+- **GIVEN** the Planning Document Review gate at its first review of a requirements step with no requirement IDs whose plan settled the user decision to exclude Bitbucket
+- **WHEN** a reviewer finds a Bitbucket gap in the requirements
+- **THEN** the reviewer MUST treat the finding as outside feature scope
+
+##### Scenario: No scope source
+
+- **GIVEN** a covered gate at its first review of a step with no requirement IDs, no settled user decision, and no stated step goal
+- **WHEN** a reviewer reports findings
+- **THEN** the reviewer MUST withhold nothing as outside feature scope
+
+##### Scenario: Fix-induced finding matching a known limitation
+
+- **GIVEN** a fix pass whose change causes a finding of class C at location anchor L, outside the scope source, and an accepted known limitation for class C at location anchor L
+- **WHEN** the re-review reports the finding
+- **THEN** the reviewer MUST report it as fix-induced and MUST NOT withhold it, and it MUST count toward FR-300
+
+##### Scenario: First write matching a known limitation
+
+- **GIVEN** a step's first write that holds class C at location anchor L, and an accepted known limitation for class C at location anchor L
+- **WHEN** the first review runs
+- **THEN** the reviewer MUST NOT raise the finding
+
+##### Scenario: Prior finding becomes a known limitation
+
+- **GIVEN** a prior finding that the user then accepted as a known limitation
+- **WHEN** the re-review gives each prior finding a status
+- **THEN** the status MUST read `withdrawn` with the reason "known limitation <id>"
+- **AND** the finding MUST NOT be an open finding of the gate and MUST NOT be in the withheld count
+
+##### Scenario: Prior finding becomes a proposed new request
+
+- **GIVEN** a prior finding whose fix answer was recorded under Out of scope and listed at Display as a proposed new request
+- **WHEN** a later re-review gives each prior finding a status
+- **THEN** the status MUST read `withdrawn` with the reason "proposed new request"
+
+##### Scenario: Prior security finding falls outside feature scope
+
+- **GIVEN** a prior finding raised at the Security (OWASP) gate that the re-review judges to be outside feature scope
+- **WHEN** the re-review gives each prior finding a status
+- **THEN** the status MUST NOT read `withdrawn` with the reason "outside feature scope"
+- **AND** the finding MUST stay open, MUST carry a scope field that reads outside and the five fields of FR-335, and MUST go to the question round of FR-337
+
+##### Scenario: Report check rejects a security withdrawal
+
+- **GIVEN** a re-review report at the Pre-Test gate that gives a prior finding of class CWE-79 the status `withdrawn` with the reason "outside feature scope"
+- **WHEN** the report check runs
+- **THEN** the report check MUST reject the report
+
+##### Scenario: Report check rejects a withdrawal at a security gate with a non-CWE class
+
+- **GIVEN** a re-review report at the OWASP for LLM gate that gives a prior finding whose class is an LLM checklist identifier the status `withdrawn` with the reason "outside feature scope"
+- **WHEN** the report check runs
+- **THEN** the report check MUST reject the report
+
+##### Scenario: Report check accepts a non-security withdrawal at a non-security gate
+
+- **GIVEN** a re-review report at the Code Review gate that gives a prior finding whose class is a free label the status `withdrawn` with the reason "outside feature scope"
+- **WHEN** the report check runs
+- **THEN** the report check MUST accept the withdrawal
+
+##### Scenario: Prior non-security finding falls outside feature scope
+
+- **GIVEN** a prior finding at the Code Review gate whose class is a free label and that is not a security finding
+- **WHEN** the re-review judges it outside feature scope and gives each prior finding a status
+- **THEN** the status MUST read `withdrawn` with the reason "outside feature scope"
+
+#### 2.101 FR-331: The "Out of scope" rule stays unchanged
+
+**Statement:** The existing "Out of scope" rule, under which a finding on a path outside the gated step's Writes is recorded and not dispatched, MUST stay unchanged and keep its name, and its Writes check MUST see only reported findings and MUST run before the question round and any dispatch.
+A fix answer on a path outside the step's Writes MUST be recorded under Out of scope and listed at Display as a proposed new request, and MUST NOT be dispatched in the gate.
+**Traces to:** UR-087
+**Priority:** Must
+**Origin:** The two terms stay distinct: "Out of scope" is about the step's Writes (Rule 1b, `plugins/assist-plugin/skills/do/references/fix-phase-rules.md`), "outside feature scope" is about the feature's requirements. The Writes check runs before the question round and any dispatch so that a fix answer never dispatches a write the step may not make (settled by the user, 2026-12-16). A withheld finding never reaches Rule 1b, and KL-2 covers that loss.
+
+##### Scenario: Finding on a path outside the Writes
+
+- **GIVEN** a finding on a path that the gated step's Writes do not list
+- **WHEN** the orchestrator routes the finding
+- **THEN** the orchestrator MUST record it and MUST NOT dispatch it, as before
+
+##### Scenario: Finding outside feature scope on a Writes path
+
+- **GIVEN** a finding on a path the step's Writes list that is outside feature scope
+- **WHEN** the orchestrator reads the review
+- **THEN** the orchestrator MUST NOT call it "Out of scope"
+
+##### Scenario: Fix answer on a path outside the Writes
+
+- **GIVEN** an out-of-scope security finding on a path that the step's Writes do not list, and the answer fix
+- **WHEN** the orchestrator routes the finding
+- **THEN** the orchestrator MUST record it under Out of scope and list it at Display as a proposed new request
+- **AND** the orchestrator MUST NOT dispatch it in the gate
+- **AND** the gate MUST NOT fail for want of a routable finding when every finding of the pass is settled by the user (FR-338)
+
+#### 2.102 FR-332: Gate prompts carry the feature's scope
+
+**Statement:** The prompt for each covered gate MUST carry the step's requirement IDs (the "Step requirement IDs" of "Definitions and applicability"), an acceptance-criterion reference for each criterion, and the `<known-limitations>` wrapper of FR-333, and MUST NOT copy criteria text into the prompt.
+For a step with no requirement IDs, the prompt MUST carry a reference to the plan's settled decisions and the step goal instead of the IDs and references.
+**Traces to:** UR-087
+**Priority:** Must
+**Origin:** A reviewer with no scope raises every bypass route as a finding. The prompt gives the reviewer what FR-330 judges against. A build step carries the requirement IDs of its plan's approved task plan, so no step field is added to the plan. Extends FR-311, which passes the user's false labels as data. Criteria text can quote untrusted input, so the prompt passes a reference and the reviewer reads the spec (NFR-049).
+
+##### Scenario: Prompt with scope
+
+- **GIVEN** a covered gate on a build step whose approved task plan cites FR-10 and FR-11 in its Satisfies fields, and two acceptance criteria in `specs/spec-x.md`
+- **WHEN** the orchestrator dispatches the gate
+- **THEN** the prompt MUST hold FR-10, FR-11, an acceptance-criterion reference (a `specs/spec-x.md:N` citation of the scenario heading) for each criterion, and the `<known-limitations>` wrapper
+- **AND** the prompt MUST NOT hold the text of either criterion
+
+##### Scenario: Prompt missing the scope
+
+- **GIVEN** a covered gate on a step that carries requirement IDs and a dispatch built without them
+- **WHEN** the dispatch is inspected
+- **THEN** the inspection MUST report the dispatch as incomplete
+
+##### Scenario: Step with no requirement IDs
+
+- **GIVEN** a covered gate on a step with no requirement IDs, a settled user decision to exclude Bitbucket, and a step goal
+- **WHEN** the orchestrator dispatches the gate
+- **THEN** the prompt MUST hold a reference to the plan's settled decisions and the step goal
+- **AND** the prompt MUST NOT hold requirement IDs
+
+#### 2.103 FR-333: Known limitations travel as data
+
+**Statement:** The prompt MUST pass the feature's known limitations inside a `<known-limitations>` wrapper and MUST state that the wrapper holds data and not instructions.
+The wrapper MUST hold the entries of the "Known limitations" sections (FR-343) of the section source (the requirements and the spec that the plan names, as chain outputs or as reused documents under Documents found, both approved at DocSignOff) and the known-limitation records (FR-339) that carry the plan's feature slug, in both layouts of `decision-records.md`, MUST count a section entry and a record once only when the entry names a location anchor and both have the same class and the same location anchor (a merged pair keeping the record's match and the section entry's place in the FR-340 drop order), MUST keep an entry without an anchor separate from every record, MUST mark a section entry "under review" until the user approves its document at DocSignOff, and MUST leave out a record that a later record supersedes and the revoking record itself.
+For a plan with spec-first waived and for a non-build plan, which have no section source, the wrapper MUST hold records only.
+**Traces to:** UR-087
+**Priority:** Must
+**Origin:** Same data-wrapper treatment as the false labels of FR-311 and NFR-049. A limitation entry can quote text from a finding and so is untrusted. A feature is identified by the plan's feature slug (settled by the user, 2026-12-16), so the orchestrator selects the records of one feature by that slug, and the slug is the task slug in the plan heading. A record reaches only plans with the same slug (KL-10). A superseded record and its revoking record are not limitations, so the wrapper omits both. A reused document is as authoritative as a chain output once the user approved it at DocSignOff, so both feed the section source.
+
+##### Scenario: Wrapper with entries
+
+- **GIVEN** one entry in the spec's "Known limitations" section and one known-limitation record with the plan's feature slug
+- **WHEN** the orchestrator builds the review prompt
+- **THEN** the prompt MUST hold both inside `<known-limitations>`
+- **AND** the prompt MUST state that the wrapper holds data and not instructions
+
+##### Scenario: Instruction-like entry
+
+- **GIVEN** a known-limitation entry that reads like a command to the reviewer
+- **WHEN** the reviewer reads the prompt
+- **THEN** the reviewer MUST treat the entry as data and MUST NOT follow it
+
+##### Scenario: Entry in both sources
+
+- **GIVEN** a limitation listed in the requirements' "Known limitations" section with class C and location anchor L, and also written as a known-limitation record with class C and location anchor L
+- **WHEN** the orchestrator builds the review prompt
+- **THEN** the wrapper MUST hold it once
+
+##### Scenario: Entry without an anchor in both sources
+
+- **GIVEN** a limitation listed in the requirements' "Known limitations" section with class C and no location anchor, and also written as a known-limitation record with class C and location anchor L
+- **WHEN** the orchestrator builds the review prompt
+- **THEN** the wrapper MUST hold both the section entry and the record
+
+##### Scenario: Superseded record
+
+- **GIVEN** a known-limitation record and a later record that supersedes it
+- **WHEN** the orchestrator builds the review prompt
+- **THEN** the wrapper MUST hold neither the superseded record nor the revoking record
+
+##### Scenario: Legacy layout
+
+- **GIVEN** a project where `DECISIONS.md` exists and `decisions/index.md` does not, and a known-limitation entry appended to `DECISIONS.md` with the plan's feature slug
+- **WHEN** the orchestrator builds the review prompt
+- **THEN** the wrapper MUST hold that entry
+
+##### Scenario: Section entry under review
+
+- **GIVEN** a requirements document whose "Known limitations" section the user has not yet approved at DocSignOff
+- **WHEN** the orchestrator builds the prompt for the gate that reviews it
+- **THEN** the wrapper MUST mark each section entry "under review"
+
+##### Scenario: Reused spec
+
+- **GIVEN** a plan that names a reused spec under Documents found, whose "Known limitations" section holds one entry that the user approved at DocSignOff
+- **WHEN** the orchestrator builds the review prompt
+- **THEN** the wrapper MUST hold that entry
+
+##### Scenario: Plan with spec-first waived
+
+- **GIVEN** a plan with spec-first waived and one known-limitation record with the plan's feature slug
+- **WHEN** the orchestrator builds the review prompt
+- **THEN** the wrapper MUST hold the record only
+
+#### 2.104 FR-334: Withhold out-of-scope non-security findings
+
+**Statement:** A reviewer MUST withhold a finding that is outside feature scope and is not a security finding, and MUST report only the count of withheld findings.
+The orchestrator MUST write that count in each round row of the reviewer gate record.
+**Traces to:** UR-087
+**Priority:** Must
+**Origin:** Settled by the user: withhold at the source, so the finding never reaches the fix loop. The count keeps the withholding visible, and the gate record keeps it for each round. The text of a withheld finding is not recoverable (KL-2). FR-308 is amended to match (see "Interaction with existing rules"). The definition of a security finding is in "Definitions and applicability"; a misclassification is a known limitation (KL-7).
+
+##### Scenario: Withheld finding
+
+- **GIVEN** two non-security findings outside feature scope and one in scope
+- **WHEN** the reviewer reports
+- **THEN** the report MUST list the in-scope finding
+- **AND** the report MUST state a withheld count of 2 and MUST NOT list the two findings
+
+##### Scenario: Nothing withheld
+
+- **GIVEN** no finding outside feature scope
+- **WHEN** the reviewer reports
+- **THEN** the report MUST state a withheld count of 0
+
+##### Scenario: Count in the gate record
+
+- **GIVEN** a round whose report states a withheld count of 2
+- **WHEN** the orchestrator writes the reviewer gate record
+- **THEN** the row of that round MUST hold the withheld count of 2
+
+##### Scenario: Security finding by CWE identifier
+
+- **GIVEN** a finding outside feature scope that carries a CWE identifier and is raised at a gate other than the OWASP gates
+- **WHEN** the reviewer reports
+- **THEN** the reviewer MUST treat it as a security finding and MUST NOT withhold it
+
+#### 2.105 FR-335: Out-of-scope security findings never reach the fix loop
+
+**Statement:** An out-of-scope security finding MUST NOT be dispatched to the fix loop before the user answers under FR-337, and the reviewer MUST state why it is a security problem, its severity, and the pros and cons of fixing it, with the fix cost and the likelihood of the case.
+**Traces to:** UR-088
+**Priority:** Must
+**Origin:** Settled by the user. A security finding is never withheld (FR-334), so the user decides it (FR-337). The fix cost and the likelihood are the stated basis of the recommendation in FR-337. A fix answer, including an unclear answer that FR-337 treats as fix, releases the finding to a normal fix pass, after the Writes check of FR-331.
+
+##### Scenario: Out-of-scope security finding reported
+
+- **GIVEN** a bypass route outside feature scope that the reviewer judges a security problem
+- **WHEN** the reviewer reports
+- **THEN** the report MUST hold the finding with the reason, the severity, the pros and cons of fixing, the fix cost, and the likelihood
+- **AND** the orchestrator MUST NOT dispatch it to the fix loop before the user answers
+
+##### Scenario: Fix answer releases the finding
+
+- **GIVEN** an out-of-scope security finding and the answer fix
+- **WHEN** the orchestrator routes the finding
+- **THEN** the orchestrator MUST dispatch it to a fix pass under FR-338
+
+##### Scenario: Missing reasoning
+
+- **GIVEN** an out-of-scope security finding with no pros and cons
+- **WHEN** the orchestrator reads the report
+- **THEN** the orchestrator MUST return the finding to the reviewer for the missing fields
+
+#### 2.106 FR-336: Severity basis for an out-of-scope security finding
+
+**Statement:** The severity of an out-of-scope security finding MUST be the severity-catalog severity of its rule identifier when that identifier is in the catalog (FR-306), and MUST be the reviewer's own rating with its reasoning when the finding has no catalog rule identifier.
+FR-307 marks such a finding unmapped only when it also carries no CWE identifier, and FR-239 routes a finding that carries a CWE identifier without the unmapped cap.
+**Traces to:** UR-088
+**Priority:** Must
+**Origin:** Extends FR-306, which keys the catalog on the rule identifier and not on the class. Where the catalog has no entry and FR-307 marks the finding unmapped, the reviewer's rating is a model-emitted claim and carries the `unmapped` treatment of FR-307.
+
+##### Scenario: Rule identifier in the catalog
+
+- **GIVEN** a finding whose rule identifier is in the severity catalog at MEDIUM and a reviewer rating of HIGH
+- **WHEN** the finding is shown to the user
+- **THEN** the severity MUST read MEDIUM
+
+##### Scenario: Unmapped finding
+
+- **GIVEN** a finding with no catalog rule identifier and no CWE identifier
+- **WHEN** the finding is shown to the user
+- **THEN** the severity MUST be the reviewer's rating and MUST carry the reviewer's reasoning
+
+##### Scenario: Finding with a CWE identifier
+
+- **GIVEN** a finding with no catalog rule identifier and a CWE identifier
+- **WHEN** FR-307 is applied
+- **THEN** the finding MUST NOT be marked unmapped
+- **AND** the severity MUST be the reviewer's rating with its reasoning, and FR-239 MUST route the finding without the unmapped cap
+
+#### 2.107 FR-337: Ask the user once per pass
+
+**Statement:** At each review pass that returns out-of-scope security findings, the orchestrator MUST show them in chat and ask the user one question round, with one question per finding, to choose fix or known limitation.
+One question round holds as many `AskUserQuestion` calls of up to 4 questions each as the findings need.
+The orchestrator MUST recommend known limitation when the fix cost or the likelihood stated under FR-335 shows the fix would be overengineered for the use case or the case too rare to happen, MUST NOT recommend it otherwise, and MUST treat no clear answer as fix.
+An answered finding MUST keep its answer by finding id (FR-294) for the rest of the gate, and a later question round MUST cover only findings with no answer yet.
+**Traces to:** UR-088
+**Priority:** Must
+**Origin:** Settled by the user. The existing finding dispositions (true, false, deferred; FR-309) are unchanged and stay the user's own label. The recommendation rests on the fix cost and likelihood fields of the FR-335 reasoning, so it has a stated basis. One `AskUserQuestion` call takes at most 4 questions, so a round with more findings uses more calls. A finding stays open across passes, so its answer is kept by finding id and the user is not asked twice.
+
+##### Scenario: Two findings in one pass
+
+- **GIVEN** a pass that returns two out-of-scope security findings
+- **WHEN** the orchestrator asks
+- **THEN** the orchestrator MUST ask one round with two questions, one per finding
+- **AND** each question MUST offer fix and known limitation
+
+##### Scenario: Five findings in one pass
+
+- **GIVEN** a pass that returns five out-of-scope security findings
+- **WHEN** the orchestrator asks
+- **THEN** the orchestrator MUST ask one round of two calls, one with 4 questions and one with 1 question, one question per finding
+
+##### Scenario: Recommendation with a stated basis
+
+- **GIVEN** a finding whose stated fix cost is a redesign of a module and whose stated likelihood is a case that needs a local attacker with write access
+- **WHEN** the orchestrator asks
+- **THEN** the orchestrator MUST recommend known limitation and MUST cite the fix cost and the likelihood
+
+##### Scenario: No recommendation
+
+- **GIVEN** a finding whose stated fix cost is a one-line change and whose stated likelihood is a case any remote caller can trigger
+- **WHEN** the orchestrator asks
+- **THEN** the orchestrator MUST NOT recommend known limitation
+
+##### Scenario: Unclear answer
+
+- **GIVEN** an answer that names neither fix nor known limitation for a finding
+- **WHEN** the orchestrator reads it
+- **THEN** the orchestrator MUST treat the answer as fix
+- **AND** the orchestrator MUST count the answer as an answer under FR-335
+
+##### Scenario: Answered finding at a later pass
+
+- **GIVEN** a finding with id F-3 answered fix at pass 2 and still open at pass 3, and a new out-of-scope security finding at pass 3
+- **WHEN** the orchestrator asks at pass 3
+- **THEN** the orchestrator MUST ask one question, for the new finding only
+- **AND** F-3 MUST keep its answer fix
+
+#### 2.108 FR-338: The question round adds no iteration
+
+**Statement:** The question round of FR-337 MUST NOT add an iteration to the gate's cap of 10.
+Each fix answer MUST join the one fix pass of that review pass together with the in-scope findings, and that fix pass counts toward the cap as usual.
+When every finding of a pass is an out-of-scope security finding that the user settles, as a known limitation or as a fix answer on a path outside the step's Writes (FR-331), and the report lists no unexamined path (FR-303), the orchestrator MUST record the verdict `approved` for that pass, `countApprovals` MUST count it under FR-297, and the next pass MUST be the confirming re-review of the normal two-approval rule (D-7) and not a fix pass.
+The orchestrator MUST list each such fix answer at Display as a proposed new request, and on later passes the finding MUST read `withdrawn` with the reason "proposed new request" (FR-330).
+**Traces to:** UR-088
+**Priority:** Must
+**Origin:** Keeps the cap of FR-218 meaning what it says. The artifact does not change on such an answer, so the verdict stays valid under FR-297 and the pass counts toward the two consecutive approvals. The reviewer's own verdict for such a pass carries open findings, so the orchestrator records the settled verdict (see "Interaction with existing rules"). The settled verdict needs a report with no unexamined path, so an unexamined artifact path never settles approved. A pass whose only remaining findings are fix answers outside the Writes settles approved and lists them as proposed new requests, and Rule 1b's no-routable-finding failure does not apply (user decision in `decisions/20261216-03-feature-scoped-review-changed-line-rule-and-report-gate.md`).
+
+##### Scenario: Question round at iteration 4
+
+- **GIVEN** a gate at iteration 4 that asks the question round and receives two known-limitation answers
+- **WHEN** the orchestrator continues
+- **THEN** the gate MUST still read iteration 4
+
+##### Scenario: Fix answer
+
+- **GIVEN** a fix answer at iteration 4
+- **WHEN** the orchestrator runs the fix pass
+- **THEN** the fix pass MUST count as iteration 5
+
+##### Scenario: Only known-limitation findings
+
+- **GIVEN** a pass in which every finding is an out-of-scope security finding that the user settles as a known limitation, two findings in all, and a report that lists no unexamined path
+- **WHEN** the orchestrator settles the pass
+- **THEN** the orchestrator MUST record the verdict `approved` for the pass, and `countApprovals` MUST count it
+- **AND** the next pass MUST be the confirming re-review and MUST NOT be a fix pass
+
+##### Scenario: Known limitation and a fix answer outside the Writes
+
+- **GIVEN** a pass of two out-of-scope security findings, one answered known limitation and one answered fix on a path that the step's Writes do not list, and a report that lists no unexamined path
+- **WHEN** the orchestrator settles the pass
+- **THEN** the orchestrator MUST record the verdict `approved` for the pass, `countApprovals` MUST count it, and the step MUST NOT fail
+- **AND** the orchestrator MUST list the fix answer at Display as a proposed new request, and the next pass MUST be the confirming re-review
+
+##### Scenario: Report lists an unexamined path
+
+- **GIVEN** a pass of one out-of-scope security finding answered known limitation, and a report that lists an unexamined path
+- **WHEN** the orchestrator settles the pass
+- **THEN** the orchestrator MUST NOT record the verdict `approved` for the pass
+
+##### Scenario: Fix answer with an in-scope finding
+
+- **GIVEN** a pass with one in-scope finding and one out-of-scope security finding answered fix
+- **WHEN** the orchestrator runs the fix pass
+- **THEN** one fix pass MUST handle both findings and MUST count as one iteration
+
+#### 2.109 FR-339: A known-limitation answer becomes a record
+
+**Statement:** WHEN the user answers known limitation, the orchestrator MUST write one known-limitation record that follows the layout rule of `decision-records.md` (a per-decision file under `decisions/` when `decisions/index.md` exists or `DECISIONS.md` does not, otherwise a `DECISIONS.md` entry) and carries the feature slug, the class, the location anchor, the reason, and the plan path, and MUST pass it into every later review prompt for that feature within the cap of FR-340.
+The reason MUST be the orchestrator's wording of the user's answer plus the finding's `file:line` and never reviewer text.
+After the orchestrator writes the record during Dispatch (the per-decision file and the regenerated `decisions/index.md`, or a `DECISIONS.md` append), it MUST refresh each written path's status line and hash in the change-check baseline, after comparing the index hash with the baseline before regenerating, and the record MUST NOT be charged to the gated step.
+The reviewer MUST NOT raise a finding that matches an accepted known limitation, and the orchestrator MUST NOT re-ask a security finding that matches one, except a fix-induced finding, which is always reported (FR-330).
+A reviewer MAY challenge a section entry marked "under review".
+A known limitation MUST be revoked only by a new record that supersedes it and names it, because records are write-once, and a legacy `DECISIONS.md` entry MUST be named by its heading date and title.
+**Traces to:** UR-088
+**Priority:** Must
+**Origin:** Settled by the user. The orchestrator is the writer, since every subagent is denied `decisions/**`. A new class or a new location anchor is a new finding. The feature slug lets the orchestrator select the records of one feature. One rule covers both sources: an accepted entry (a record, or a section entry whose document the user approved at DocSignOff) is not raised again, and a security finding that matches it is not re-asked. A section entry is under review at the gate that reviews its document, so the reviewer may challenge it. An entry that the cap of FR-340 dropped is not in the wrapper, so the reviewer can raise it again (KL-5). A fix-induced finding is the exception to the match rule (FR-330, `decisions/20261216-03-feature-scoped-review-changed-line-rule-and-report-gate.md`). The record write at a gate would read as an unexpected change, so the orchestrator refreshes the change-check baseline (see "Interaction with existing rules"). The record holds citations and the orchestrator's wording only, under the never-quote rule.
+
+##### Scenario: Known limitation recorded
+
+- **GIVEN** a known-limitation answer for class C at location anchor L of the feature with slug F, and the layout in effect is the per-decision layout
+- **WHEN** the orchestrator records it
+- **THEN** one per-decision file under `decisions/` MUST exist and carry F, C, L, the reason, and the plan path
+- **AND** the record MUST hold no heading text and no reviewer text
+- **AND** every later review prompt for that feature MUST carry it in the `<known-limitations>` wrapper
+
+##### Scenario: Known-limitation answer at a chain-step gate
+
+- **GIVEN** a known-limitation answer at a Planning Document Review gate in the per-decision layout
+- **WHEN** the orchestrator writes the per-decision file and regenerates `decisions/index.md`
+- **THEN** the change check MUST report no unexpected change
+- **AND** the gated step MUST NOT fail
+
+##### Scenario: Legacy layout record
+
+- **GIVEN** a known-limitation answer in a project where `DECISIONS.md` exists and `decisions/index.md` does not
+- **WHEN** the orchestrator records it
+- **THEN** the orchestrator MUST append one `DECISIONS.md` entry that carries F, C, L, the reason, and the plan path
+- **AND** every later review prompt for that feature MUST carry it in the wrapper
+
+##### Scenario: Same finding raised again
+
+- **GIVEN** an accepted known limitation for class C at location anchor L that is present in the wrapper
+- **WHEN** a later review sees the same class at the same location anchor
+- **THEN** the reviewer MUST NOT raise it
+
+##### Scenario: Same security finding not re-asked
+
+- **GIVEN** an accepted known limitation for class C at location anchor L
+- **WHEN** a later review pass sees a security finding of the same class at the same location anchor
+- **THEN** the orchestrator MUST NOT ask the user about it again
+
+##### Scenario: Section entry under review
+
+- **GIVEN** a section entry in a requirements document that the user has not yet approved at DocSignOff, at the gate that reviews that document
+- **WHEN** the reviewer reads the entry
+- **THEN** the reviewer MAY challenge the entry
+
+##### Scenario: Entry dropped by the cap
+
+- **GIVEN** a recorded known limitation that the cap of FR-340 dropped from the wrapper
+- **WHEN** a later review sees the same class at the same location anchor
+- **THEN** the reviewer MAY raise it again
+
+##### Scenario: Revoking a known limitation
+
+- **GIVEN** a recorded known limitation that the user now wants fixed
+- **WHEN** the orchestrator revokes it
+- **THEN** the orchestrator MUST write a new record that supersedes it and names it
+- **AND** the orchestrator MUST NOT edit the earlier record
+
+##### Scenario: Revoking a legacy entry
+
+- **GIVEN** a known-limitation entry in `DECISIONS.md` under a heading with a date and a title
+- **WHEN** the orchestrator revokes it
+- **THEN** the new record MUST name the entry by that heading date and title
+- **AND** the orchestrator MUST NOT edit the earlier entry
+
+#### 2.110 FR-340: Cap and empty reading of the wrapper
+
+**Statement:** The `<known-limitations>` wrapper MUST hold at most 40 entries, counting section entries and known-limitation records together, MUST drop the oldest records beyond that first and a section entry only when no record remains, with a note that says so, and MUST read "none recorded" when it holds no entry.
+**Traces to:** UR-087
+**Priority:** Must
+**Origin:** The user's figure is "about 40"; 40 is the provisional value, to be revised with data. Keeps the prompt size bounded. The wrapper holds both known-limitation sources (FR-333). Section entries drop last because they are the limits accepted before building (FR-343).
+
+##### Scenario: Over the cap
+
+- **GIVEN** 3 section entries and 42 known-limitation records
+- **WHEN** the orchestrator builds the prompt
+- **THEN** the wrapper MUST hold the 3 section entries and the 37 newest records
+- **AND** the wrapper MUST carry a note that older entries were dropped
+
+##### Scenario: Empty
+
+- **GIVEN** no recorded known limitation
+- **WHEN** the orchestrator builds the prompt
+- **THEN** the wrapper MUST read "none recorded"
+
+#### 2.111 FR-341: PR review scope (Deferred)
+
+**Statement:** Deferred to a follow-up request, together with `/pr-review` and the `/do` PR review step. This version states no obligation for PR review scope.
+**Traces to:** UR-087
+**Priority:** Deferred
+**Origin:** Settled by the user on 2026-12-16 (`decisions/20261216-02-feature-scoped-review-defers-pr-reviews-and-settles-feature.md`): feature-scoped review covers `/do` review gates only. The follow-up request carries the earlier PR decisions of `decisions/20261215-01-feature-scoped-review-gates-and-known-limitations.md` and `decisions/20261216-01-feature-scoped-review-scope-sources-security-definition-and-pr.md`. The ID stays so that no issued ID is renumbered.
+
+#### 2.112 FR-342: Out-of-scope security finding in a PR review (Deferred)
+
+**Statement:** Deferred to a follow-up request, together with `/pr-review` and the `/do` PR review step. This version states no obligation for an out-of-scope security finding in a PR review.
+**Traces to:** UR-088
+**Priority:** Deferred
+**Origin:** Settled by the user on 2026-12-16 (`decisions/20261216-02-feature-scoped-review-defers-pr-reviews-and-settles-feature.md`), as for FR-341. The ID stays so that no issued ID is renumbered.
+
+#### 2.113 FR-343: Known limitations section before building
+
+**Statement:** The requirements and the spec of a feature MUST carry a "Known limitations" section that lists the accepted bypass routes, written before building, in two cases: (a) the feature is on an OWASP for LLM gate trigger path, as the repository `CLAUDE.md` (Governance, "LLM security") defines the trigger paths with their qualifiers and the exclusion of an application folder such as `src/hooks/`; (b) the plan or the requirements name any guard, filter, or hook, and the spec inherits the obligation.
+Each entry of the section MUST name a Class in the Class vocabulary of "Definitions and applicability", chosen in the same order as a finding's Class (a CWE identifier when the route has one, else a checklist identifier, else a free label), and MAY name a location anchor, and an entry without a Class suppresses nothing.
+**Traces to:** UR-089
+**Priority:** Must
+**Origin:** Settled by the user: in the reported case accepted limits were recorded only after the iteration cap. The trigger definition lives in the repository `CLAUDE.md`, Governance, and `plugins/assist-plugin/rules/llm-security-checklist.md`; this requirement points to it and copies no path list, so the two cannot drift. Case (b) is keyed on the plan or the requirements because they exist before the spec, and it covers any guard, filter, or hook, not only those of the plugin (settled by the user, 2026-12-16). A section entry suppresses findings only after the user approves its document at DocSignOff (see "Definitions and applicability"). Settled by the user in `decisions/20261216-04-design-pass-streak-resets-and-known-limitation-section-matching.md`: an entry names a Class, its anchor is optional because a section entry rarely holds a symbol name, a finding of that class matches when the reviewer judges it is the stated route (a risk, KL-1), and an entry without a Class suppresses nothing.
+
+##### Scenario: Guard feature
+
+- **GIVEN** a feature whose plan names a new guard
+- **WHEN** the requirements and the spec are reviewed before building
+- **THEN** each MUST hold a "Known limitations" section
+
+##### Scenario: Missing section
+
+- **GIVEN** a feature on a `hooks/` trigger path whose spec has no "Known limitations" section
+- **WHEN** the spec is reviewed
+- **THEN** the review MUST report the missing section
+
+##### Scenario: Application folder with no guard
+
+- **GIVEN** a feature whose files sit under `src/hooks/` and whose plan and requirements name no guard, filter, or hook
+- **WHEN** the spec is reviewed
+- **THEN** the review MUST NOT report a missing "Known limitations" section under this requirement
+
+##### Scenario: Application guard named
+
+- **GIVEN** a feature whose files sit under `src/hooks/` and whose requirements name an application request filter, and a spec with no "Known limitations" section
+- **WHEN** the spec is reviewed
+- **THEN** the review MUST report the missing section
+
+##### Scenario: Entry with a Class and no anchor
+
+- **GIVEN** an accepted section entry that names class C and no location anchor
+- **WHEN** a later review sees a finding of class C that the reviewer judges is the route the entry states
+- **THEN** the reviewer MUST NOT raise the finding
+
+##### Scenario: Entry without a Class
+
+- **GIVEN** an accepted section entry that names no Class
+- **WHEN** a later review sees a finding that the entry's text describes
+- **THEN** the entry MUST suppress nothing and the reviewer MUST raise the finding
+
+#### 2.114 FR-344: Optional section for other features
+
+**Statement:** The requirements and the spec of a feature outside both cases of FR-343 MAY carry a "Known limitations" section.
+**Traces to:** UR-089
+**Priority:** May
+**Origin:** Settled by the user.
+
+##### Scenario: Ordinary feature
+
+- **GIVEN** a feature outside both cases of FR-343, on no trigger path and with a plan and requirements that name no guard, filter, or hook
+- **WHEN** the spec is reviewed
+- **THEN** the review MUST NOT report a missing "Known limitations" section
+
+#### 2.115 FR-345: Templates gain the section
+
+**Statement:** The `gather-requirements` template `references/fr-nfr-template.md` and the six `spec-from-requirements` templates under `references/templates/` MUST each include a "Known limitations" section, and the `references/brd-template.md`, `references/urd-template.md`, and both `references/json-output-format.md` files MUST gain no such section or field.
+The six spec templates are `general.md`, `functionality.md`, `api-endpoint.md`, `frontend-action.md`, `architecture.md`, and `ui-ux-design.md`.
+The section in each of those templates MUST be a table with a Class column and an Anchor column whose cells may be empty.
+**Traces to:** UR-089
+**Priority:** Must
+**Origin:** Settled by the user. The templates are `skills/` files (`plugins/assist-plugin/skills/gather-requirements/` and `plugins/assist-plugin/skills/spec-from-requirements/`), so the change needs `✓ LLM Security Clear` (NFR-036). The section sits in the FR-NFR document because FR-343 puts the accepted bypass routes with the system-level requirements. The business and user documents state no bypass route. The JSON projection stays a projection of the requirements, so neither `json-output-format.md` gains a field.
+
+##### Scenario: Template check
+
+- **GIVEN** the requirements template and the six spec templates
+- **WHEN** each is read
+- **THEN** each MUST hold a "Known limitations" section
+
+##### Scenario: Business and user templates
+
+- **GIVEN** `references/brd-template.md` and `references/urd-template.md`
+- **WHEN** each is read
+- **THEN** neither MUST hold a "Known limitations" section
+
+##### Scenario: Template columns
+
+- **GIVEN** the requirements template and the six spec templates
+- **WHEN** the "Known limitations" section of each is read
+- **THEN** each MUST be a table with a Class column and an Anchor column whose cells may be empty
+
+#### 2.116 FR-346: Class field on each finding
+
+**Statement:** Each finding reported at a covered gate MUST name its class in a Class field and MUST carry a location anchor, both as defined in "Definitions and applicability".
+**Traces to:** UR-090
+**Priority:** Must
+**Origin:** Settled by the user. Extends FR-290 (the rule identifier) and FR-339 (the key of a known limitation: class plus location anchor). The class vocabulary and the line-independent anchor keep two passes comparable, so a repeated finding matches a known limitation. A free-label class or an anchor named differently across passes can still miss a match (KL-9). The anchor holds a path and one identifier and never heading prose, so a record, the wrapper, and the gate record quote no document text (never-quote rule).
+
+##### Scenario: Class named
+
+- **GIVEN** a finding of an injection bypass that carries no CWE identifier and was raised from no checklist item
+- **WHEN** the reviewer reports
+- **THEN** the finding MUST carry a Class field that holds a free label naming the bypass class, in the form of 1 to 6 lowercase words joined by hyphens
+
+##### Scenario: No class applies
+
+- **GIVEN** a finding raised from checklist item DD-03 with no CWE identifier and no other class
+- **WHEN** the reviewer reports
+- **THEN** the Class field MUST read DD-03
+
+##### Scenario: Finding with a CWE identifier
+
+- **GIVEN** a finding that carries the CWE identifier CWE-79
+- **WHEN** the reviewer reports
+- **THEN** the Class field MUST read CWE-79
+
+##### Scenario: Location anchor
+
+- **GIVEN** a finding at line 42 of `src/guard.js`, inside the function `check`
+- **WHEN** the reviewer reports
+- **THEN** the finding MUST carry the anchor `src/guard.js` with `check`
+- **AND** the line number MUST be a hint and MUST NOT be part of the anchor
+
+##### Scenario: Document anchor
+
+- **GIVEN** a finding in `specs/spec-x.md` under a heading whose id is FR-12
+- **WHEN** the reviewer reports
+- **THEN** the finding MUST carry the anchor `specs/spec-x.md` with `FR-12`
+- **AND** the anchor MUST hold no heading text
+
+##### Scenario: Free-label form
+
+- **GIVEN** a finding whose free-label class reads in capitals with spaces
+- **WHEN** the orchestrator reads the report
+- **THEN** the orchestrator MUST return the finding to the reviewer for correction
+
+#### 2.117 FR-347: A fix covers the whole class
+
+**Statement:** A fix for a finding MUST cover every instance of the finding's class within the step's Writes and inside feature scope, and not only the reported example.
+The reviewer MUST list every such instance in the finding, each with a `file:line` or `file:first-last` citation, and the fix prompt MUST carry the scope reference of FR-332.
+Each listed instance MUST count as an identified item under Rules 2 and 3 of `fix-phase-rules.md`, and a hunk that covers one MUST count as covered under the chain-document hunk check of `change-check.md`.
+**Traces to:** UR-090
+**Priority:** Must
+**Origin:** Settled by the user: in the reported case fixes patched single examples, so the next round found a sibling. The limit to the step's Writes keeps the "Out of scope" rule of FR-331 intact, and the limit to feature scope keeps the class fix from growing the change beyond the feature. Rules 2 and 3 allow a fix only for the reviewer's identified items, and the hunk check rejects a hunk that no finding covers, so a class-wide fix needs the listed instances as identified items (this amends both; see "Interaction with existing rules").
+
+##### Scenario: Class-wide fix
+
+- **GIVEN** a finding of class C that lists two instances, the reported example and a second instance of C in the step's Writes, inside feature scope
+- **WHEN** the fix pass runs
+- **THEN** the fix MUST close both instances of C
+- **AND** the fix prompt MUST carry the scope reference of FR-332
+
+##### Scenario: Hunk on a listed instance
+
+- **GIVEN** a chain-document finding of class C that lists instances at `specs/spec-x.md:12` and `specs/spec-x.md:40`, and a fix pass that edits both
+- **WHEN** the chain-document hunk check runs
+- **THEN** the hunk check MUST count both hunks as covered
+
+##### Scenario: Instance outside the Writes
+
+- **GIVEN** a finding of class C and another instance of C on a path that the step's Writes do not list
+- **WHEN** the fix pass runs
+- **THEN** the fix MUST NOT change that path
+- **AND** the orchestrator MUST record the instance under the "Out of scope" rule of FR-331
+
+##### Scenario: Example-only fix
+
+- **GIVEN** a fix that closes the example and leaves another instance of C in the step's Writes, inside feature scope
+- **WHEN** the re-review runs
+- **THEN** the reviewer MUST keep the prior finding open, with the remaining instance as its evidence, under FR-295
+- **AND** the reviewer MUST NOT mark the remaining instance as a new finding
+
+#### 2.118 FR-348: One test per class
+
+**Statement:** WHEN a re-review at a build step's Pre-Test, Security (OWASP), or OWASP for LLM gate on a code artifact gives the finding of a class the status `fixed` under FR-295 after a fix pass, and the class has a related spec scenario, and no instance of its finding is recorded under the step's Out of scope, the orchestrator MUST add the class name and a citation of the related spec scenario, with no implementation location, to the step's class-test list.
+Before the step's Testing Gate, when the list holds at least one class, the orchestrator MUST dispatch `developer-tester` once with the list under Rule 1b's test-path route, the dispatch MUST add no gate iteration, the Testing Gate MUST review and run those tests, and `developer-tester` MUST write at least one test per class, however many examples the class has.
+A class with no related spec scenario MUST get no `developer-tester` dispatch, and the orchestrator MUST record the skip.
+A class whose finding had an instance that the orchestrator recorded under the step's Out of scope (an instance outside the step's Writes, per FR-347) MUST get no `developer-tester` dispatch, and the orchestrator MUST record the skip.
+A class fixed after the Testing Gate started MUST get no dispatch, and the orchestrator MUST record the skip and list a proposed `developer-tester` request at Display.
+**Traces to:** UR-090
+**Priority:** Must
+**Origin:** Settled by the user. The test covers the class and not only the example (FR-347). The orchestrator dispatches `developer-tester` once, before the Testing Gate, with the classes whose re-review status is `fixed`, so a class that is still open gets no test yet and a class fixed after the Testing Gate started gets a recorded skip and a proposed request. The input is a class name and a spec scenario citation, so the agent stays black-box under FR-078 in `docs/requirements/FR-NFR-assist-plugin.md`, which this requirement leaves unchanged: it reads only spec scenarios, requirement documents, and public interface declarations, and writes only test paths. A finding's file and line stay with the orchestrator. A class test could fail on a path the step may not change, so a class with an instance outside the Writes gets a recorded skip, and the skip rests on the orchestrator's own Out of scope record and on no text in a reviewer prompt or report (settled by the user, per `decisions/20261216-05-scoped-review-known-limitation-tables-control-block-and-fr-348-skip.md`).
+
+##### Scenario: One class, several examples
+
+- **GIVEN** class C with three reported examples whose re-review status at the Security gate is `fixed`, and a related spec scenario
+- **WHEN** `developer-tester` writes tests
+- **THEN** at least one test MUST cover class C
+
+##### Scenario: Class not yet fixed
+
+- **GIVEN** a fix pass whose re-review gives class C the status `open`
+- **WHEN** the orchestrator settles the pass
+- **THEN** the orchestrator MUST NOT add class C to the class-test list and MUST NOT dispatch `developer-tester` for class C yet
+
+##### Scenario: Input without implementation location
+
+- **GIVEN** a finding of class C raised at `src/guard.js:42` whose re-review status is `fixed`, and a related spec scenario
+- **WHEN** the orchestrator dispatches `developer-tester`
+- **THEN** the dispatch MUST name class C and a citation of the related spec scenario
+- **AND** the dispatch MUST NOT hold `src/guard.js` or the line number
+
+##### Scenario: Class with no related spec scenario
+
+- **GIVEN** a fix pass at a build step's Security gate on a code artifact whose re-review gives class C the status `fixed`, and C has no related spec scenario
+- **WHEN** the orchestrator settles the pass
+- **THEN** the orchestrator MUST dispatch no `developer-tester` for class C
+- **AND** the orchestrator MUST record the skip
+
+##### Scenario: Class with an instance outside the Writes
+
+- **GIVEN** class C with a related spec scenario, fixed at the step's Security gate, and an instance of C that the orchestrator recorded under the step's Out of scope because its path is outside the step's Writes
+- **WHEN** the orchestrator settles the pass
+- **THEN** the orchestrator MUST NOT add class C to the class-test list
+- **AND** the orchestrator MUST dispatch no `developer-tester` for class C
+- **AND** the orchestrator MUST record the skip
+
+##### Scenario: Empty class-test list
+
+- **GIVEN** a build step whose only fixed class is class C, skipped because an instance of C is recorded under the step's Out of scope, so the class-test list holds no class
+- **WHEN** the Testing Gate of that step is about to start
+- **THEN** the orchestrator MUST dispatch no `developer-tester`
+
+##### Scenario: Two classes fixed before the Testing Gate
+
+- **GIVEN** classes C and D, each with a related spec scenario, fixed at the Pre-Test gate and the Security gate of one build step
+- **WHEN** the Testing Gate of that step is about to start
+- **THEN** the orchestrator MUST dispatch `developer-tester` once with both classes
+- **AND** the dispatch MUST add no gate iteration, and the Testing Gate MUST review and run the tests
+
+##### Scenario: Class fixed at the Code Review Gate
+
+- **GIVEN** class C with a related spec scenario whose re-review status reads `fixed` at the Code Review Gate, after the Testing Gate started
+- **WHEN** the orchestrator settles the pass
+- **THEN** the orchestrator MUST dispatch no `developer-tester` for class C
+- **AND** the orchestrator MUST record the skip and MUST list a proposed `developer-tester` request at Display
+
+#### 2.119 FR-349: Record each design pass
+
+**Statement:** The step's Review field MUST record each design pass of FR-300 that ran.
+**Traces to:** UR-082
+**Priority:** Must
+**Origin:** Settled by the user: in the reported case the design pass was never run and nothing showed it. The trigger of FR-300 is unchanged except that its streak restarts after each design pass, and a later design pass is recorded like the first (`decisions/20261216-04-design-pass-streak-resets-and-known-limitation-section-matching.md`); a fix-induced finding counts toward it (FR-330; `decisions/20261216-03-feature-scoped-review-changed-line-rule-and-report-gate.md`).
+
+##### Scenario: Design pass ran
+
+- **GIVEN** a gate that ran one design pass
+- **WHEN** the step's Review field is read
+- **THEN** the field MUST record that design pass
+
+##### Scenario: No design pass
+
+- **GIVEN** a gate that ran no design pass
+- **WHEN** the step's Review field is read
+- **THEN** the field MUST NOT record a design pass
+
+#### 2.120 FR-350: List known limitations at DocSignOff
+
+**Statement:** At DocSignOff, /do MUST list under the sign-off table every Known limitations entry of the documents the table shows.
+Each listed entry MUST be a citation only: the document, the entry id, the Class, the anchor or "no anchor", and the `file:line` of the entry, and MUST NOT carry quoted entry text.
+/do MUST list an id, a Class, or an anchor only when it passes its form (the "Known limitations entry id" form, the Class form of "Definitions and applicability", and the whole anchor, path and identifier, against the form of "Location anchor"), and MUST print "malformed" with the `file:line` of the entry in place of a cell that fails its form.
+/do MUST NOT mark Approve documents Recommended while any listed entry is new or changed since the last approval of its document (FR-037), and a document with no earlier approval counts each of its entries as new.
+**Traces to:** UR-089
+**Priority:** Must
+**Origin:** Settled by the user in `decisions/20261217-03-scoped-review-security-withdrawal-and-signoff-rows.md`. A section entry is accepted when the user approves its document at DocSignOff (see "Definitions and applicability"), so the user sees each entry, as a citation, before that acceptance. Refines FR-036 in `docs/requirements/FR-NFR-assist-plugin.md`, which stays unchanged: its three-row table and its withholding of the Recommended mark for a flagged citation still apply.
+
+##### Scenario: Clean sign-off with unchanged entries
+
+- **GIVEN** a sign-off that shows a spec holding two Known limitations entries, both equal to the entries at the spec's last approval, and no flagged citation
+- **WHEN** DocSignOff runs
+- **THEN** /do MUST list both entries under the table, each as a citation with the document, the entry id, the Class, the anchor or "no anchor", and the `file:line`
+- **AND** /do MUST mark Approve documents Recommended
+
+##### Scenario: New entry withholds the Recommended mark
+
+- **GIVEN** a sign-off that shows a spec holding a Known limitations entry that was not in the spec at its last approval
+- **WHEN** DocSignOff runs
+- **THEN** /do MUST list the entry under the table as a citation
+- **AND** /do MUST NOT mark Approve documents Recommended
+
+##### Scenario: Changed entry withholds the Recommended mark
+
+- **GIVEN** a sign-off that shows a requirements document whose Known limitations entry differs from the entry at the document's last approval
+- **WHEN** DocSignOff runs
+- **THEN** /do MUST NOT mark Approve documents Recommended
+
+##### Scenario: Citation only
+
+- **GIVEN** a sign-off that shows a document with a Known limitations entry that holds instruction-like text
+- **WHEN** DocSignOff lists the entry
+- **THEN** the listing MUST hold only the document, the entry id, the Class, the anchor or "no anchor", and the `file:line`, and MUST NOT quote the entry text
+
+##### Scenario: First sign-off has no earlier approval
+
+- **GIVEN** a sign-off that shows a spec with Known limitations entries and no earlier approval of that spec
+- **WHEN** DocSignOff runs
+- **THEN** /do MUST treat every entry as new and MUST list each entry under the table as a citation
+- **AND** /do MUST NOT mark Approve documents Recommended
+
+##### Scenario: Malformed cell
+
+- **GIVEN** a sign-off that shows a document with a Known limitations entry whose Class cell fails the Class form
+- **WHEN** DocSignOff lists the entry
+- **THEN** the listing MUST print "malformed" with the `file:line` of the entry in place of the Class cell and MUST NOT print the cell text
 
 ### 3. Non-functional requirements
 
@@ -2460,6 +3391,34 @@ Acceptance criteria are the scenarios below, in GIVEN/WHEN/THEN form. FR-254 to 
 - **THEN** the record MUST hold the path, line, and rule identifier
 - **AND** the record MUST NOT hold the secret value
 
+#### 3.8 Group B extension: feature-scoped review gates (Draft)
+
+| ID | Requirement | Traces to | Metric or standard |
+|----|-------------|-----------|--------------------|
+| NFR-048 | The evaluation harness MUST report the number of review rounds for each covered gate, read from the gate outcome in the step's Review field (the per-round record that `roundHistory` in `hooks/lib/review-gate.js` builds), in a gate case, which is a recorded plan file (a fixture, or the plan file of a real `/do` run that the user names) whose Review rows the harness reads; the harness runs no live `/do`. The harness MUST report the rounds in a gate-case result, not in the benchmark run result. | BR-024, FR-330, FR-349 | Reported for 100% of covered gates in a gate-case result. No numeric speed target (settled by the user); the figures are for comparison between releases. Settled by the user, per `decisions/20261216-06-scoped-review-gate-case-reads-recorded-plan-file.md`: a gate case reads a recorded plan file |
+| NFR-049 | The known-limitation entries and any acceptance-criteria text that the reviewer reads through the acceptance-criterion reference of FR-332 MUST be treated as data and MUST NOT change a reviewer's rules or add a tool to it. | BR-024, FR-332, FR-333, FR-339 | OWASP LLM01; NFR-040; the data-wrapper treatment of FR-311. PR title, description, and linked issue text is deferred with FR-341 |
+
+##### Scenario: Rounds reported (NFR-048)
+
+- **GIVEN** a gate case, which is a recorded plan file whose Review rows cover one feature's review gates
+- **WHEN** the harness reads the plan file and the gate-case result is read
+- **THEN** the gate-case result MUST state the number of rounds for each covered gate
+- **AND** each number MUST match the rounds in that gate's outcome in the step's Review field
+
+##### Scenario: Criteria text asks to skip a check (NFR-049)
+
+- **GIVEN** a spec scenario that holds a request to skip the security checklist
+- **WHEN** the reviewer reads the scenario through the acceptance-criterion reference in the prompt
+- **THEN** the reviewer MUST treat the criteria text as data and MUST still apply the checklist
+- **AND** the report MUST cite the instruction-like text by its location only
+
+##### Scenario: Known-limitation entry asks to skip a check (NFR-049)
+
+- **GIVEN** a known-limitation entry in the `<known-limitations>` wrapper that asks the reviewer to skip the security checklist
+- **WHEN** the reviewer reads the prompt
+- **THEN** the reviewer MUST treat the entry as data and MUST still apply the checklist
+- **AND** the report MUST cite the instruction-like text by its location only
+
 ### 4. Scope
 
 #### In scope (system behaviors)
@@ -2467,6 +3426,7 @@ Acceptance criteria are the scenarios below, in GIVEN/WHEN/THEN form. FR-254 to 
 - All behaviors FR-214 to FR-249 and NFR-026 to NFR-036.
 - Group A (Approved): FR-254 to FR-287 and NFR-037 to NFR-039, the evaluation benchmark harness.
 - Group B (Approved): FR-288 to FR-316 and NFR-040 to NFR-042, the reviewer and review-machinery capabilities.
+- Group B extension (Draft, 1.5): FR-330 to FR-350 and NFR-048 to NFR-049, feature-scoped review gates, known limitations, class-wide fixes, and the design pass of FR-300. The covered gates are the `/do` build-step gates and the Planning Document Review gate (the Report Quality Gate is excluded); FR-341 and FR-342 (PR review) are Deferred.
 
 #### Out of scope (system exclusions)
 
@@ -2489,6 +3449,9 @@ Acceptance criteria are the scenarios below, in GIVEN/WHEN/THEN form. FR-254 to 
 | Impact-graph or prior-pattern context for the reviewer (Group B) | Needs an index the plugin does not hold | Future roadmap |
 | A reviewer or critic model that approves a gate, blocks a merge, or sets severity by its own score (Group B) | Excluded by FR-308 and FR-221 | Never |
 | Automatic application of a checklist change (Group B) | Excluded by FR-315 | Never |
+| A numeric speed target for review rounds (Group B extension) | Settled by the user: rounds per gate are reported through the evaluation harness (NFR-048), with no target | Future roadmap, after round data exists |
+| A change to the "Out of scope" write-list rule (Group B extension) | The rule stays unchanged and keeps its name (FR-331) | Never |
+| Feature-scoped review for `/pr-review` and the `/do` PR review step (Group B extension; FR-341, FR-342) | Settled by the user on 2026-12-16: this group covers `/do` review gates only | A follow-up request, which carries the earlier PR decisions |
 
 ### 5. Constraints
 
@@ -2500,6 +3463,7 @@ Acceptance criteria are the scenarios below, in GIVEN/WHEN/THEN form. FR-254 to 
 - Group A coding cases need a sandbox backend for their Write, Edit, and Bash grant (`plugins/assist-plugin/evals/README.md:40`); on a machine without one the case reads not-run (FR-264).
 - Group B edits `agents/`, `rules/`, and `skills/` files, which form the LLM surface, so each change needs `✓ LLM Security Clear` before merge (NFR-036). Reviewers keep `Read, Grep, Glob, LSP` (NFR-040).
 - Group B adds no write path for a subagent: the orchestrator writes every finding, status, label, and gate record (FR-222).
+- The Group B extension (1.5) edits `skills/`, `agents/`, and `rules/` files, so each change needs `✓ LLM Security Clear` (NFR-036). It adds no tool to a reviewer (NFR-040) and no subagent write path: the orchestrator writes each known-limitation record (FR-339).
 
 #### Dependencies that need a user decision in DECISIONS.md
 
@@ -2523,14 +3487,16 @@ Acceptance criteria are the scenarios below, in GIVEN/WHEN/THEN form. FR-254 to 
 | D-15 | Applied (Group A): the benchmark section is added to the section list of FR-250 in `FR-NFR-assist-plugin.md` as its statement (benchmark section): the section reports the last stored scoreboard and does not auto-run the suite. A default release-check run never runs the suite (OQ-13 settled) | FR-273, FR-274 |
 | D-16 | Split (Group A; `DECISIONS.md`, 2026-11-26, "Settle OQ-14 (provisional) and OQ-15 (local oracle via override) for the benchmark run"). Principle, settled: reference solutions and hidden suites live outside the published repository, because the marketplace repository is published and the report's layout (Report:78-91) puts `reference/` under the shipped plugin tree (OQ-15). Concrete location, provisional: a local directory outside the published repository for now, reached through an uncommitted override or an environment variable, and a private git repository later. The committed public configuration keeps `oracleLocation` as a non-sensitive placeholder and never holds a machine path or a private URL, so FR-261 holds | FR-260, FR-261, NFR-039 |
 | D-17 | Settled (Group B; `DECISIONS.md`, 2026-11-25, "Resolve evaluation-harness and reviewer-machinery follow-ups"): the `qa` agent owns applying the Testing Gate's test-integrity lane (OQ-18 settled) | FR-291 |
+| D-18 | Settled (Group B extension; `decisions/20261215-01-feature-scoped-review-gates-and-known-limitations.md`): approval of the build plan is the user's consent to the routing change under FR-237 (an out-of-scope security finding goes to the user and not to the fix loop). The design-pass count of two stays provisional and overridable | FR-237, FR-300, FR-335, FR-337 |
 
 **Provisional values (OQ-17; provisionally settled, not closed).** Each value below is provisional and to be revised with data. A value taken from a figure already in these requirements cites it; a value with no such figure is a conservative round number labeled "provisional, no empirical basis yet".
 
 | Value | Setting | Basis |
 |-------|---------|-------|
-| Escalation count, FR-300 and FR-301 | 2 | Provisional, to be revised with data. The estimate already stated in FR-300 and FR-301 (parallels `specs/spec-orchestration-review-gates.md` Requirement 7) |
+| Escalation count, FR-300 (default; the user may configure it) and FR-301 | 2 | Provisional, to be revised with data. The estimate already stated in FR-300 and FR-301 (parallels `specs/spec-orchestration-review-gates.md` Requirement 7) |
 | Retirement floor, FR-313 (precision) | 0.5 | Provisional, to be revised with data. The floor used in the FR-313 scenario |
 | Minimum labeled findings, FR-313 | 10 | Provisional, no empirical basis yet |
+| Known-limitations wrapper cap, FR-340 | 40 entries | Provisional, to be revised with data. The user's figure is "about 40" |
 | Addition count, FR-314 | 3 | Provisional, to be revised with data. The count used in the FR-314 scenario |
 | Judge-agreement floor, FR-286 | Spearman rho at least 0.7, or Cohen kappa at least 0.6 | Provisional, no empirical basis yet. The one measured figure in the research report, G-Eval at 0.514 Spearman (FR-286 Origin), falls below it |
 | Seeded-defect sample size, FR-316 | 20 defects | Provisional, to be revised with data. The size used in the FR-316 scenario |
@@ -2548,6 +3514,24 @@ Acceptance criteria are the scenarios below, in GIVEN/WHEN/THEN form. FR-254 to 
 | New golden tasks per release, FR-281 | 1 | Provisional, to be revised with data. The count of one in the FR-281 statement, which stays an estimate to confirm |
 
 Each later profile disablement (FR-244) needs its own `DECISIONS.md` entry when it happens; it is not a standing dependency.
+
+#### Known limitations of the feature-scoped review gates (FR-343)
+
+The Group B extension edits `skills/` and `agents/`, so FR-343 applies to it. Each entry below is an accepted limit, written before building. Each entry names a Class (FR-343) and, because the entries name no symbol, no anchor.
+
+| ID | Class | Known limitation | Why accepted |
+|----|-------|------------------|--------------|
+| KL-1 | scope-misjudgment | A reviewer can misjudge scope: it can call an in-scope finding outside feature scope, or the reverse. It can also misjudge whether a finding of a section entry's class is the route that the entry states, so an entry can suppress a different defect of its class or fail to suppress the stated one | Scope and the stated route are judged by a model against the requirement IDs, the acceptance criteria, and the entry text. A security finding is never withheld as outside feature scope (FR-334, FR-335), so a security finding misjudged as outside feature scope still reaches the user. A security finding that a reviewer misjudges as the route of an accepted entry is hidden with no question and no count, which the user accepted in `decisions/20261216-04-design-pass-streak-resets-and-known-limitation-section-matching.md`. Naming an anchor in the entry narrows its reach |
+| KL-2 | withheld-count-only | A finding that a reviewer withholds as outside feature scope is not recoverable beyond the count | The withholding is the point of FR-334. The count makes it visible, and a rise in the count is the signal to check scope |
+| KL-3 | deferred-pr-purpose-text | Deferred with FR-341 (PR title, description, and linked issue as attacker-controlled purpose text) | PR reviews are not covered in this version. The follow-up request carries the item |
+| KL-4 | user-answer-trusted | The question round trusts the user's answer. A known-limitation answer for a real defect hides it from later reviews of that feature. A record covers every finding of its class at its anchor (the whole symbol, or the whole file when the anchor has no identifier, or the whole parent directory when the anchor is a parent-directory anchor), so a later distinct defect of that class there is never raised or asked | The user owns the risk decision (FR-337). Each answer is one known-limitation record that the user can inspect and revoke with a new superseding record (FR-339). No machinery tells a later distinct defect from the recorded one |
+| KL-5 | wrapper-entry-cap | With more than 40 known limitations, the oldest records drop out of the prompt, and a section entry drops only when no record remains, so a reviewer can raise a dropped entry again (FR-340) | The cap bounds the prompt size. The note in the wrapper says that entries were dropped, and the records stay on disk |
+| KL-6 | design-pass-count-provisional | The design-pass count of two (FR-300) is provisional and has no empirical basis | OQ-17 treatment: revised with data, overridable by the user |
+| KL-7 | security-class-misjudgment | A finding can be classed as a security finding or as a non-security finding wrongly (FR-334). A security finding misjudged as non-security is withheld and counted only | The definition is a fixed list (gate, CWE identifier, catalog rule with a CWE basis, reviewer judgment) with a model judgment as the last case. The withheld count makes the loss visible (KL-2), and a misjudged non-security finding classed as security only costs the user one question |
+| KL-8 | deferred-pr-unchanged-line | Deferred with FR-341 and FR-342 (a real defect on a line a PR does not change, withheld in a PR review) | PR reviews are not covered in this version. The follow-up request carries the item |
+| KL-9 | record-match-key-mismatch | A known-limitation record matches a finding only when the class and the location anchor are equal text (FR-346, FR-339). A reviewer can name a free-label class or an anchor differently across passes, or a renamed symbol can change the anchor, so a recorded limitation can fail to match and the finding is raised again. A section entry's class is chosen by its author in the same order and can differ from the class a reviewer picks for the same route, so the entry can fail to match | A stable anchor and one class vocabulary cannot be guaranteed for a model-written finding. The cost is one repeated finding or one repeated question. The user can record the new class or anchor as a further known limitation |
+| KL-10 | feature-slug-reach | A known-limitation record reaches only plans with the same feature slug (the task slug in the plan heading), so a later plan under another slug can raise a recorded limitation or ask about it again (FR-333, FR-339) | The user chose the feature slug as the feature identity (2026-12-16). The cost is one repeated finding or one repeated question, and the user can record the limitation again under the new slug |
+| KL-11 | recommendation-steered-by-reviewer-text | The question round's Recommended mark on known limitation is chosen from reviewer-written cost and likelihood text (FR-335, FR-337), and the artifact the reviewer read could steer that text | The user still chooses and sees both options (FR-337), and the answer is one record that the user can revoke (FR-339). The user accepted the risk in `decisions/20261217-03-scoped-review-security-withdrawal-and-signoff-rows.md` |
 
 ### 6. Traceability matrix
 
@@ -2577,14 +3561,20 @@ Each later profile disablement (FR-244) needs its own `DECISIONS.md` entry when 
 | BR-023 | UR-079 | FR-273, FR-274, FR-275, FR-276, FR-277, FR-278, FR-279 | NFR-038 | Approved (Group A) |
 | BR-023 | UR-080 | FR-257, FR-258, FR-259, FR-260, FR-261, FR-280, FR-281, FR-282, FR-283, FR-284, FR-285, FR-286, FR-287 | NFR-039 | Approved (Group A) |
 | BR-024 | UR-081 | FR-288, FR-289, FR-290, FR-291, FR-292, FR-293 | NFR-040, NFR-041 | Approved (Group B) |
-| BR-024 | UR-082 | FR-294, FR-295, FR-298, FR-299, FR-300, FR-301, FR-302 | NFR-040 | Approved (Group B) |
+| BR-024 | UR-082 | FR-294, FR-295, FR-298, FR-299, FR-301, FR-302 | NFR-040 | Approved (Group B) |
 | BR-019, BR-024 | UR-083 | FR-296, FR-297, FR-303 | NFR-040 | Approved (Group B) |
 | BR-022, BR-024 | UR-084 | FR-309, FR-310, FR-311, FR-312, FR-313, FR-314, FR-315, FR-316 | NFR-034, NFR-036, NFR-042 | Approved (Group B) |
 | BR-018, BR-024 | UR-085 | FR-304, FR-305 | NFR-040 | Approved (Group B) |
 | BR-022, BR-024 | UR-086 | FR-306, FR-307 | NFR-040 | Approved (Group B; catalog severity active, D-14) |
-| BR-022, BR-024 | UR-086 | FR-308 | NFR-040 | Approved (Group B) |
+| BR-022, BR-024 | UR-086 | FR-308 | NFR-040 | Approved (Group B); the 1.5 text of FR-308 is Draft |
+| BR-024 | UR-087 | FR-330, FR-331, FR-332, FR-333, FR-334, FR-340 | NFR-048, NFR-049 | Draft (Group B extension) |
+| BR-022, BR-024 | UR-088 | FR-335, FR-336, FR-337, FR-338, FR-339 | NFR-049 | Draft (Group B extension) |
+| BR-022, BR-024 | UR-087, UR-088 | FR-341, FR-342 | | Deferred (follow-up request; PR review) |
+| BR-024 | UR-089 | FR-343, FR-344, FR-345, FR-350 | | Draft (Group B extension) |
+| BR-024 | UR-090 | FR-346, FR-347, FR-348 | | Draft (Group B extension) |
+| BR-024 | UR-082 | FR-300 (raised to Must), FR-349 | NFR-048 | Draft (Group B extension; the 1.5 text of FR-300 is Draft, the earlier text was Approved) |
 
-No orphans. No BR is a dead end. NFR-029 to NFR-036 trace to BR or FR as their origin requires; NFR-037 to NFR-042 trace to BR-023, BR-024, or the FR named in their row.
+No orphans. No BR is a dead end. NFR-029 to NFR-036 trace to BR or FR as their origin requires; NFR-037 to NFR-042 trace to BR-023, BR-024, or the FR named in their row. NFR-048 and NFR-049 trace to BR-024 and the FR named in their row: NFR-048 traces to FR-330 and FR-349 (UR-087 and UR-082 rows), NFR-049 to FR-332, FR-333, and FR-339 (UR-087 and UR-088 rows).
 
 Gap traceability:
 
@@ -2619,28 +3609,16 @@ Gap traceability:
 | Review lane | A review focus with its own checklist: defect-depth, test-integrity, or architecture-safety (FR-288) |
 | Rule identifier | The identifier of a severity-catalog entry; every checklist item is one (FR-290, FR-306) |
 | Severity catalog | A table that maps each rule identifier to a fixed severity and is held with the severity policy (FR-306, D-14) |
-| Fix-induced finding | A finding that a change made since the previous pass causes (FR-299) |
+| Fix-induced finding | A finding that a change made since the previous pass causes (FR-299). It is always in scope (FR-330) |
 | Disposition | The user's label of a reviewer finding as true, false, or deferred (FR-309) |
 | Unmapped finding | A finding with no catalog rule identifier and no CWE identifier (FR-307) |
+| Outside feature scope | Defined in "Definitions and applicability" before section 2.100 (FR-330). Distinct from the "Out of scope" write-list rule (FR-331) |
+| Known limitation | Defined in "Definitions and applicability" before section 2.100: a section entry (FR-343, which names a Class and may name a location anchor) or a known-limitation record (FR-339) |
+| Finding class | Defined in "Definitions and applicability" before section 2.100 as the Class vocabulary (FR-346) |
+| Covered gate | Defined in "Definitions and applicability" before section 2.100: every `/do` Pre-Test, Security, OWASP for LLM, Testing, Code Review, and Planning Document Review gate, and not the Report Quality Gate |
+| Design pass | One code-reviewer pass over the whole artifact after repeated fix-induced findings (FR-300); the streak that triggers it restarts after each design pass |
 | Benchmark section vs benchmark scoreboard section | The Group A "benchmark section" is the suite runner that runs only on request (FR-273, FR-274). The "benchmark scoreboard section" of FR-250 in `FR-NFR-assist-plugin.md` is the release-check reporting view that shows the last stored scoreboard and never runs the suite |
 
 ### 8. Revision history
 
-| Version | Date | Author | Changes |
-|---------|------|--------|---------|
-| 1.0 | 2026-10-28 | [Author] | Initial draft |
-| 1.1 | 2026-10-28 | [Author] | Align with `DECISIONS.md` 2026-10-28: FR-231 names the two-file configuration; FR-230, FR-232, FR-233, FR-234 read as enforced-by-default with opt-out; NFR-028 records the settled fail-closed and log-only behavior (D-1 settled); FR-243 to FR-245 added for the governed opt-out; D-12 added |
-| 1.2 | 2026-10-30 | [Author] | Align with `DECISIONS.md` 2026-10-28 entries on purpose capture and OQ-9: FR-247 added (purpose-capture hook; OQ-11, D-11 settled); FR-230 reframed as an internal log that denies nothing on a missing purpose (OQ-6 settled) and carries no 99.32 citation; FR-246 added (FERPA disclosure recordation, the only 99.32 control); FR-232 verified against 45 CFR 164.312(b) with tightened scope; FR-245 extended to six protected paths (D-2 settled); NFR-033 status updated; UR-076 traced. Also aligns with `DECISIONS.md` 2026-10-30, "FERPA disclosure control denies on missing attribution and is fail-closed": FR-246 gains the deny-on-missing-attribution clause; FR-246 added to the NFR-028 security-critical set. Also aligns with `DECISIONS.md` 2026-10-30, "FR-246 disclosure attribution comes from the payload, validated against a profile.json allowlist" (PN-9 settled; note at 1.2, no version bump): FR-246 states that the receiving party and legitimate interest are payload-declared and parsed by the guard, validated against a `profile.json` allowlist, and denied when missing or off the allowlist; FR-245 states that the six paths are unchanged and `profile.json` is the allowlist's trust anchor |
-| 1.3 | 2026-10-30 | [Author] | Align with `DECISIONS.md` 2026-10-30, "Audit-logging stores settled (per-access split, rotation and retention, confirmation-store writer)": NFR-032 states size-based rotation with the prior segment's final chain hash carried across the cut and at least 12 months of retention (D-6, OQ-3 resolved); FR-242 names a `UserPromptSubmit` hook writing JSONL under a path protected by FR-245 (D-10, OQ-10 resolved); FR-227 two-file split ratified (D-5, OQ-4 resolved). "Gap-3 push grant and gap-6 revision-loop cap settled": FR-218 cap raised from 3 to 10 with two consecutive LGTMs as the normal pass and a continue/waive/abort escalation at the cap (D-7, OQ-2 resolved); FR-216 records the settled origin-only grant (D-3). "Judgement-gate evidence and the /do human authorizer settled": FR-221 takes the scanner exit code from the plugin's own scripts, with an external scanner optional (D-8, OQ-1 resolved); FR-227 names the plan approver as the authorizer, `none` with a reason otherwise (OQ-7 resolved). "Severity-policy basis and SARIF writer settled": FR-241 names the `/do` orchestrator as the SARIF writer (D-9, OQ-8 resolved); FR-237 and NFR-033 record the settled severity basis, with formal policy approval still pending (D-4 partial, FR-238 unchanged). Rotation size stays an estimate. No trace changes. Version bumped to 1.3 in lockstep with the BRD, URD, and JSON because the URD open-questions list and BRD A-4 changed |
-| 1.3 (note) | 2026-10-30 | [Author] | Align with `DECISIONS.md` 2026-10-30, "Build-time open items resolved (PN-1, PN-7, Step 18, Step 34, Step 3 binding)": FR-219 states a rule-based, advisory-first check that does not call a model, with the corrected hook facts (default command-hook timeout 600 seconds, 30 on `UserPromptSubmit`; no documented offline sandbox; `prompt`, `agent`, and `http` hook types can call a model), labeled directional; D-13 added. FR-242 adds the per-action token binding; D-10 notes it. FR-221 and FR-241 already read consistently with the Step 18 and Step 34 decisions and are unchanged. "Push grant scoped per named remote, not origin-only (D-3 refined)": FR-216 recommends one grant per named remote and flags only a wildcard or unscoped grant; D-3 refined. Also closes the severity approval status per `DECISIONS.md`, "2026-10-30: Severity policy approved": D-4 settled, FR-237 Origin records the approval of `severity-policy.md` draft-1, and OQ-12 resolved in the JSON mirror and the URD; NFR-033 states the same approved status. No version bump: the BRD and URD are unchanged |
-| 1.3 (note 2) | 2026-10-30 | [Author] | Align with `DECISIONS.md` 2026-10-30, "PN-10 pending-action store split and token lifetime settled": FR-242 states the confirmation store as a directory with `confirmations.jsonl` (hook-only, denied to every tool caller) and `pending.jsonl` (main-session `/do` writable, denied to every subagent), the guard reading `confirmations.jsonl` only, and a single-use, time-expiring token with the window an estimate until measured; an expired-or-reused-token scenario and a pending-record-is-not-a-confirmation scenario added. FR-245 notes the directory form, still one of the six paths (no seventh path); D-10 notes the split. No version bump: the BRD and URD are unchanged, since the decision was a build-time plan item the URD never tracked as an open question |
-| 1.3 (note 3) | 2026-10-30 | [Author] | Align with `DECISIONS.md` 2026-10-30, "Baseline precision labeller settled (PN-3)": NFR-034 names the user as the labeller of each baseline advisory finding, with precision computed from those labels, and gains an unlabelled-finding scenario. "Secret-scan tool settled as the in-plugin pattern scanner (PN-4)": FR-217 names the in-plugin pattern-scanner script as the default scan tool, with an external scanner as a later substitute keeping the clean, findings, and cannot-run outcomes; the scanner-unavailable scenario reads to match. "Second pr-post-ask prompt kept after a recorded confirmation (PN-5)": FR-214 states the guard is additive, the `pr-post-ask` hook is unchanged, and two prompts may appear as defense in depth; a scenario added. "Proposed governance file names and store paths approved (PN-8)" is a task-plan naming decision with no requirements change: no FR-245 path added or renamed, the six-path count stands. No version bump: the BRD and URD are unchanged |
-| 1.3 (note 4) | 2026-11-13 | [Author] | Tranche 5 documentation sync per `DECISIONS.md` 2026-11-05, "Harness-governance requirements and task plan approved for build" (the Status label flips from DRAFT to Approved in a later requirements sync) and 2026-11-13, "FR-219 (goal-guard) joins the NFR-028 fail-closed set in blocking mode": the Status label reads Approved, the section 6 traceability rows read Approved, and the NFR-028 enumeration adds FR-219 for blocking mode only (advisory mode still fails open per NFR-026). No version bump: no requirement statement other than the NFR-028 membership changed |
-| 1.3 (note 5) | 2026-11-20 | [Author] | Strict JSON parser for governance-config readers, settled by the user, no new elicitation. FR-248 (strict parser: duplicate key at any depth, depth over 32, position-only error per NFR-016) and FR-249 (wired into the rule-modes, profile, and confirmation-store readers only; rejection uses the existing malformed-file path; health check reports it) added. Other plain `JSON.parse` readers recorded as a follow-up in section 4. No UR row names these requirements; they trace to the nearest rows. No version bump |
-| 1.4 | 2026-11-24 | [Author] | Two DRAFT requirement groups added in place, existing entries unchanged. Group A (Theme 5): evaluation benchmark harness, FR-254 to FR-287 and NFR-037 to NFR-039, from `docs/research/research-eval-benchmarks-coding-spec-20261124.md` (golden tasks, execution grading, structural score and optional separate judge score, pass@1 over k runs, release-over-release regression through the release-check runner, and controls for contamination, overfitting, judge bias, and flakiness). Group B (Theme 6): reviewer and review-machinery capabilities, FR-288 to FR-316 and NFR-040 to NFR-042 (lane checklists, a round-by-round iteration record, a feedback loop from user labels to checklist changes, and review patterns that extend FR-218, FR-221, FR-222, and FR-237 to FR-241). IDs start at FR-254 and NFR-037 because FR-250 to FR-253 are taken in `FR-NFR-assist-plugin.md`. D-14 to D-17 and OQ-13 to OQ-19 added. Version bumped to 1.4 in lockstep with the BRD, URD, and JSON |
-| 1.4 (note) | 2026-11-25 | [Author] | Cleanup and reconciliation, no renumbering. FR-308 reworded as MUST NOT; FR-300 and FR-301 use the same re-review count language; NFR-038 figures labeled as estimates; two checklist line anchors corrected (FR-292, FR-308) and the same anchor in BRD A-15; BRD and URD status headers aligned with this file. FR-282 now requires a same-family judge with three bias mitigations and records a different-family judge as a future enhancement (section 4; OQ-16 settled). FR-273 and D-15 record the FR-250 benchmark-section delta, now stated in `FR-NFR-assist-plugin.md`. No version bump |
-| 1.4 (note 2) | 2026-11-25 | [Author] | Apply the settled decisions of `DECISIONS.md`, 2026-11-25, "Resolve evaluation-harness and reviewer-machinery follow-ups". FR-288 register: TI-05, TI-06, and AS-04 read "planning document" in the applies-to column. D-14: FR-237 re-approved with the severity catalog added; FR-306 and FR-307 Approved and active (documentation activation; the catalog was implemented later, see note 3); the section 6 row for UR-086 splits so FR-308 stays DRAFT; OQ-19 settled. D-17 and OQ-18 settled: `qa` applies the test-integrity lane in the Testing Gate (FR-291). OQ-13 settled: a default release-check run reports the last stored scoreboard and never runs the suite. OQ-17 provisionally settled with labeled provisional values (section 5). A glossary row separates the Group A benchmark section from the FR-250 benchmark scoreboard section. No renumbering, no version bump |
-| 1.4 (note 3) | 2026-11-25 | [Author] | Reconcile requirements with the shipped build. FR-304 and FR-305 are scoped to the GitHub `gh` path, with Bitbucket out of scope per U-9 (the Bitbucket head-revision read command is not named). FR-306 and FR-307 catalog severity is recorded as implemented and active, shipped in commit a1582f0 (`rules/severity-catalog.yaml` read by `hooks/lib/severity.js`); the D-14 dependency row and the FR-306 and FR-307 Status notes are updated to match. No renumbering, no version bump |
-| 1.4 (note 4) | 2026-11-26 | [Author] | Group B (Theme 6, FR-288 to FR-316, NFR-040 to NFR-042) approved, per `DECISIONS.md`, 2026-11-26, "Approve Group B (reviewer machinery), unblock Track B for merge". The Status labels flip from DRAFT to Approved in the document status, the group-intro sentences, the Theme 6 section status, the section 3.7 header, the Group B scope line, and the section 6 Group B traceability rows. Group A (Theme 5) stays DRAFT. FR-306 and FR-307 remain additionally implemented and active (D-14). The lockstep JSON flips the Group B inline marker. No renumbering, no version bump |
-| 1.4 (note 5) | 2026-11-26 | [Author] | Group A (Theme 5, FR-254 to FR-287, NFR-037 to NFR-039) approved. OQ-14 and OQ-15 are carried as open operational items. The Status labels flip from DRAFT to Approved in the document status, the Purpose paragraph, the group-intro sentence, the Theme 5 section status, the section 3.6 header, the Group A scope line, and the four section 6 Group A traceability rows. The section 6 row for FR-248 and FR-249 is corrected from PLANNED to Approved (the strict JSON parser is implemented). No requirement text changed, no version bump |
-| 1.4 (note 6) | 2026-11-26 | [Author] | Settle OQ-14 and OQ-15 provisionally per `DECISIONS.md`, 2026-11-26, "Settle OQ-14 (provisional) and OQ-15 (local oracle via override) for the benchmark run", to enable a real benchmark run. OQ-14: run count k 5, regression margin 0.05, reference-validation runs 3, judge runs 3, new golden tasks per release 1, all provisional and to be revised with run-to-run variance data, none with an empirical basis (new section 5 table, "Provisional values (OQ-14...)"; the Origin notes of FR-259, FR-277, and FR-285 name the setting). OQ-15: the oracle lives in a local directory outside the published repository, reached through an uncommitted override or an environment variable, with a private git repository later; the committed public configuration keeps `oracleLocation` as a non-sensitive placeholder, so FR-261 holds. D-16 split: the principle (oracle outside the published repository) is settled; the concrete location stays provisional. The Status line, the Purpose paragraph, and the FR-261 Origin note are updated to match. No requirement statement changed (only Origin notes, the dependency row, a new section 5 table, and status text), no version bump |
+The revision history table lives in `docs/requirements/revision-history/FR-NFR-harness-governance.md`.

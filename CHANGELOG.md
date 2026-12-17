@@ -2,6 +2,35 @@
 
 All notable changes to assist-plugin-marketplace are documented in this file.
 
+## [1.17.0] - 2026-12-17
+
+### Added
+
+- `/do` review gates are now feature-scoped, and known limitations are recorded before building in a "Known limitations" section of the requirements and the spec.
+- The section is required for a feature on an OWASP for LLM trigger path or one that names a guard, filter, or hook.
+- A known-limitation record is written at the user's answer.
+- Each covered gate prompt carries the feature scope (step requirement IDs and acceptance-criterion references, or the plan's User Decisions and the step goal).
+- Each covered gate prompt also carries a `<known-limitations>` wrapper and a `<finding-marks>` block of `/do`'s own marks about prior findings.
+- Reviewers report only in-scope findings and a withheld count.
+- An out-of-scope security finding is reported with its reasoning and put to the user once per pass as a fix-or-known-limitation question.
+- The question round adds no iteration to the cap of 10.
+- Each finding names a `class` and an `anchor` and lists every instance of its class, so a fix closes the whole class.
+- `/do` dispatches `developer-tester` once with the fixed classes before the Testing Gate.
+- `validateReport` rejects a report with no withheld count, a class in the wrong form, a missing anchor, or a missing out-of-scope security field.
+- Each review pass writes one `Round:` row in the step's Review field.
+- `scripts/eval-harness/gate-rounds.js` reports the rounds of each covered gate per step from a recorded plan file, with no target and no live run.
+
+### Changed
+
+- The Rule 4 design pass is required after the configured number of consecutive fix-induced re-reviews, and it is recorded in the step's Review field.
+- The fix-induced streak restarts after each design pass.
+- Every review pass after the first carries the prior findings with their ids, whatever the rework count.
+- A reviewer's scope withholding, with the count reported, is not a removal under the critic-score rule.
+- PR-review scoping (FR-341, FR-342) is deferred and is not part of this release.
+- `validateReport` rejects a report that withdraws a prior security finding as outside feature scope (`security-withdrawn-outside-scope`), and a `scope: outside` status entry that lacks its out-of-scope fields.
+- The DocSignOff table lists the Known limitations entries of the shown documents, and the Approve documents option keeps its Recommended mark only when no listed entry is new or changed since the last approval.
+- The anchor rule names "ASCII letters A-Z, a-z" in the finding format, the Known limitations rules, the requirements template, and the review protocol.
+
 ## [1.16.2] - 2026-12-14
 
 ### Changed

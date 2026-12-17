@@ -7,9 +7,9 @@
 | **Feature** | DECISIONS.md per-decision layout: frozen legacy log, `decisions/` directory, generated index |
 | **Parent feature** | spec-orchestration.md |
 | **Sub-features** | None |
-| **Requirement refs** | BR-012, UR-019, UR-064, FR-016, FR-041, FR-042, FR-188, FR-191, FR-327, FR-328, NFR-047 |
+| **Requirement refs** | BR-012, UR-019, UR-064, FR-016, FR-041, FR-042, FR-188, FR-191, FR-327, FR-328, NFR-047, UR-088, FR-339 |
 | **Feature type** | General (Policy and Tooling) |
-| **Status** | Draft |
+| **Status** | Review |
 
 Status values: Draft, Review, Approved, Implemented.
 
@@ -198,3 +198,28 @@ The `.mmd` source is the record; re-render it after any edit.
 | FR-327 | Requirement: New decisions are written as per-decision files | A new decision and a waiver written to `decisions/<ID>.md` with no change to `DECISIONS.md`; an existing decision file left byte-identical |
 | FR-327 | Requirement: The index lists every decision file and is regenerated | Index holds N+1 entries after a new decision; a reader finds a decision through the index |
 | FR-327, FR-328 | Requirement: The migration is generated from the frozen log and run by the orchestrator or the user | N frozen entries become N files and N index rows; a subagent write of `decisions/**` denied; preserved text and source header |
+
+## Change Log: 2026-12-16
+
+Delta for the feature-scoped review gates (plan slug `scoped-review`), from `docs/requirements/FR-NFR-harness-governance.md` version 1.5 (Draft).
+The full entry (source, requirements with scenarios and the record example, traceability) is in [design-scoped-review.md](design-scoped-review.md), section 4.
+The Known limitations table of this entry is the last subsection below, and gates read it from this file only.
+
+- ADDED: "A known-limitation record carries the feature key" (FR-339, FR-346) and "A known limitation is revoked only by a superseding record" (FR-339, FR-327, NFR-047).
+- MODIFIED: None.
+- REMOVED: None.
+- Direct edits: Status Draft -> Review; Requirement refs gain UR-088 and FR-339.
+
+### Known limitations
+
+The records feed the review gates of a feature that edits `skills/`, so FR-343 requires the section.
+Each row except SKL-1 and SKL-2 repeats an entry of `docs/requirements/FR-NFR-harness-governance.md`, "Known limitations of the feature-scoped review gates (FR-343)", by its ID; every Anchor cell is empty.
+The rows SKL-1 and SKL-2 are spec-only: the requirements hold no such entries, so they take IDs they do not use (spec-skills-requirements-specs.md, Change Log 2026-12-16, Requirement: Templates gain the Known limitations section).
+The requirements cited in the table are those of this entry and of spec-orchestration-review-gates.md (design-scoped-review.md, sections 4 and 2).
+
+| ID | Class | Anchor | Known limitation | Why accepted |
+|---|---|---|---|---|
+| KL-4 | user-answer-trusted | | As KL-4 (a record covers its class at its anchor; Requirement: A known-limitation record carries the feature key, FR-339) | As KL-4 |
+| KL-10 | feature-slug-reach | | As KL-10 (records are selected by feature slug; Requirement: A known-limitation record carries the feature key, FR-339) | As KL-10 |
+| SKL-1 | migrated-record-duplicate | | A record that `scripts/migrate-decisions.js` copied from `DECISIONS.md` exists in both layouts, so the wrapper counts it twice (spec-orchestration-review-gates.md, Requirement 20, Records row), and a `Supersedes:` line that names the legacy heading leaves the migrated copy in the wrapper (Requirement: A known limitation is revoked only by a superseding record) | Rare case; a record-identity map between the layouts would add machinery out of proportion |
+| SKL-2 | legacy-title-collision | | Two known-limitation entries of one class at two anchors on one date can carry the same legacy heading title, so a `Supersedes:` line that names that date and title is ambiguous (Requirement: A known limitation is revoked only by a superseding record) | Rare case; the legacy file is frozen and a unique legacy id would add machinery out of proportion |

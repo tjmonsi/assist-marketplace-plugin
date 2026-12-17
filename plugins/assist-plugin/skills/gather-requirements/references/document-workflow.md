@@ -60,6 +60,11 @@ Each FR gets at least one `#### Scenario:` block in GIVEN/WHEN/THEN form, coveri
 
 Each exclusion records: item, reason, deferred to (phase/version/never).
 
+Write a "Known limitations" section in the FR-NFR document, listing the accepted bypass routes before building, when the feature is on an OWASP for LLM gate trigger path (read the trigger paths from the repository `CLAUDE.md`, Governance, "LLM security", and copy no path list) or the plan or the requirements name a guard, filter, or hook.
+Any other feature may carry the section.
+Each entry names a Class and may name an Anchor, as [fr-nfr-template.md](fr-nfr-template.md) shows.
+Leave the BRD, the URD, and the JSON projection without this section.
+
 ### 8. Write output files
 
 Write every file to `docs/requirements/` under the git root of the session's working directory (see "Finding the git root" in [SKILL.md](../SKILL.md#finding-the-git-root)), creating the folder when it is missing. A root-level document the prompt names for update is updated in place and never copied.

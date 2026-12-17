@@ -166,12 +166,16 @@ With `--json`, emit the spec as JSON alongside the Markdown using [references/js
 
 | Check | What it verifies | Finding level when it fails |
 |---|---|---|
-| Completeness | Every Requirement has at least one Scenario; every template section is present or explicitly marked "Not applicable"; error handling covers more than the happy path | CRITICAL |
+| Completeness | Every Requirement has at least one Scenario; every template section is present or explicitly marked "Not applicable", except that the "Known limitations" section is required in the two cases below only and its absence is never reported otherwise; error handling covers more than the happy path | CRITICAL |
 | Correctness | Requirement refs point at IDs that exist in the requirements documents; the traceability table has no orphan rows; RFC 2119 keywords are present and singular | CRITICAL |
 | Coherence | The file uses one template's sections only; the Feature type matches the classification; parent and sub-feature links resolve to real files; a spec holds no Revision history table; a spec links to its design reference when one exists and restates no algorithm from it | WARNING |
 | Style | Scenario names describe the case, statements name observables, no pseudo-code outside the gate | SUGGESTION |
 
 Report CRITICAL, WARNING, and SUGGESTION findings. Review is non-blocking: it does not change the spec's Status.
+
+Report a missing "Known limitations" section as a completeness finding in two cases only: the feature is on an OWASP for LLM gate trigger path (read the trigger paths from the repository `CLAUDE.md`, Governance, "LLM security", and copy no path list), or the plan or the requirements name any guard, filter, or hook.
+A feature outside both cases may carry the section, and its absence is never reported.
+For a spec whose Change Log entry points to a design reference, the section is the table in that entry in the `spec-*.md` file, and the review reports it missing whatever the design reference holds.
 
 ## Cloud architecture
 

@@ -44,6 +44,23 @@ The benchmark scores the plugin on two task suites: `dev/` (coding tasks scored 
 - **Scoreboard.** Results are stored by plugin version in `plugins/assist-plugin/evals/scoreboard.json`, created by the first stored run. A row holds the version, the suite, and scores only. Full per-run output goes to `evals/results/` (git-ignored). `release-check.js` compares the new scores with the stored ones and reports a regression when a score drops by more than the configured margin.
 - **Cost.** A full run is estimated at $25 to $75 (an estimate, not a measured figure). Every stored result records its own cost and elapsed time.
 
+## Gate case
+
+A gate case reports the number of review rounds of each covered gate (Pre-Test, Security, OWASP for LLM, Testing, Code Review, Planning Document Review), per step and gate, as a figure for comparing releases (NFR-048).
+It reads the `Round:` rows in the Review field of a recorded plan file, in the one form `skills/do/references/plan-format.md` defines, and runs no live `/do`.
+The recorded plan file is a fixture under `evals/gate/<case>/plan.md`, or the plan file of a real `/do` run that the user names.
+A gate with no `Round:` row in any step reads "no round data", never 0, and so does every gate of a plan file written before 1.17.0.
+The Report Quality Gate is not a covered gate and has no count.
+The case sets no target and raises no regression finding, so the reader never exits 1.
+The case is `evals/gate/01-scoped-review-rounds/`: `plan.md` holds 3 Pre-Test and 2 Security rows in step 4a, and `expected.json` holds the expected counts.
+
+```
+node plugins/assist-plugin/scripts/eval-harness/gate-rounds.js --case 01-scoped-review-rounds
+node plugins/assist-plugin/scripts/eval-harness/gate-rounds.js --plan <recorded plan file> [--store]
+```
+
+`--store` writes the counts to `evals/results/gate-<timestamp>.json` (git-ignored, never overwriting a file). Exit 0 is a read, and exit 2 is a bad flag or an unreadable file.
+
 ## Limits and skills that need care
 
 - **Benchmark oracle.** The run settings in `evals/harness.config.json` ship as provisional values with no empirical basis: run count 5, regression margin 0.05, reference validation runs 3, judge runs 3, new tasks per release 1. Replace them once measured data exists. The private oracle location is yours to set through `ASSIST_EVAL_ORACLE_DIR` or `evals/harness.config.local.json`; a `--benchmark` request cannot run until it resolves. A task marked `"template": true` in its `task.json` is a worked sample, left out of the case list unless `--case` names it. Production golden tasks are still yours to author. A judge-agreement floor ships as a provisional value with no empirical basis; replace it once labeled samples exist.

@@ -10,6 +10,9 @@
 // Round shape (the orchestrator builds one per review report it read):
 //   verdict    "approved" or "returned"
 //   revision   the revision the report named
+//   settled    true when /do settled the pass with the verdict "approved" (every finding user-settled); counted as any approval
+//   kind       "design-pass" for the whole-artifact design-pass round; it ends the run of fix-induced rounds and counts in none
+//   withheld   the withheld count of the round, summed by /do over the lane reports of the pass
 //   findings   [{id, status}]            status "new" or "fix-induced" for a defect found in that round
 //   statuses   [{id, status, new_evidence?}]   status "fixed", "open", or "withdrawn" for a prior finding;
 //                                          new_evidence is true when the re-review cited new evidence for it
@@ -33,6 +36,7 @@ const PROVISIONAL_GUARD_DEFAULTS = Object.freeze({ fixInducedCount: 2, openCount
 const STATUS_NEW = "new";
 const STATUS_FIX_INDUCED = "fix-induced";
 const PRIOR_STATUSES = ["fixed", "open", "withdrawn"];
+const DESIGN_PASS_KIND = "design-pass";
 
 function isRecord(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -81,7 +85,8 @@ function dispatchLimit(running, ready) {
 }
 
 // [spec-reviewer-machinery Req 14 -> FR-302] [RULE-007] One row for each round: {round, new, fixed, open, withdrawn, fixInduced,
-// noStatusData}. `new` counts the findings the round tagged new or fix-induced, and `fixInduced` counts the second kind alone.
+// noStatusData, withheld}. [spec-reviewer-machinery Req 27 -> FR-334] `withheld` is copied from the round's own number, which /do
+// writes as the sum of the lane counts, so this function sums nothing. `new` counts the findings the round tagged new or fix-induced, and `fixInduced` counts the second kind alone.
 // A round whose report held no statuses is marked `noStatusData: true` and its fixed, open, and withdrawn counts are null, never 0.
 function roundHistory(rounds) {
   return listOf(rounds).map((round, index) => {
@@ -98,6 +103,7 @@ function roundHistory(rounds) {
       withdrawn: countOf("withdrawn"),
       fixInduced: findings.filter((finding) => finding.status === STATUS_FIX_INDUCED).length,
       noStatusData,
+      withheld: isCount(own.withheld) ? own.withheld : 0,
     };
   });
 }
@@ -119,9 +125,12 @@ function guardThresholds(config) {
 }
 
 // The length of the run of rounds that ends at the last round and holds a fix-induced finding.
+// [spec-reviewer-machinery Req 12 -> FR-300] The run ends at the last round marked `kind: "design-pass"`, and that round counts
+// in no run, so the count restarts at zero after each design pass.
 function fixInducedRun(rounds) {
   let run = 0;
   for (let i = rounds.length - 1; i >= 0; i--) {
+    if (isRecord(rounds[i]) && rounds[i].kind === DESIGN_PASS_KIND) break;
     const findings = isRecord(rounds[i]) ? listOf(rounds[i].findings) : [];
     if (!findings.some((finding) => isRecord(finding) && finding.status === STATUS_FIX_INDUCED)) break;
     run++;
@@ -144,8 +153,8 @@ function openRun(rounds, id) {
 // the rounds of one gate. `config` is {fixInducedCount, openCount}; a count that is absent or not a whole number of 1 or more
 // falls back to PROVISIONAL_GUARD_DEFAULTS (2 each). Returns
 //   {designPass, earlyStop, fixInducedRun, openRun, openFindings, thresholds, defaultsApplied}
-// `designPass` is true when the last `fixInducedCount` rounds each hold a fix-induced finding: the orchestrator should dispatch
-// one code-reviewer pass over the whole artifact before another fix pass. `earlyStop` is true when a prior finding stays open,
+// `designPass` is true when the last `fixInducedCount` rounds since the last design-pass round each hold a fix-induced finding:
+// the orchestrator should dispatch one code-reviewer pass over the whole artifact before another fix pass. `earlyStop` is true when a prior finding stays open,
 // with no new evidence, in the last `openCount` rounds: the orchestrator should stop the loop and offer continue, waive, or
 // abort. `openFindings` lists the ids behind `earlyStop`. `defaultsApplied` names each count that took its provisional default,
 // so a caller can label it provisional.

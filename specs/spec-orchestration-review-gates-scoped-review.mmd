@@ -1,0 +1,30 @@
+flowchart TD
+  S["Covered gate opens on a step<br/>(Report Quality Gate and PR reviews excluded)"] --> P["/do builds the prompt: step requirement IDs and<br/>acceptance-criterion references, or settled decisions and step goal;<br/>known-limitations wrapper as data, at most 40 entries"]
+  P --> RV["Reviewer pass: Class, location anchor, and every<br/>in-scope instance of the class on each finding"]
+  RV --> FI{"Fix-induced?"}
+  FI -->|"yes"| IN["Reported in scope;<br/>counts toward the design-pass streak"]
+  FI -->|"no"| KM{"Matches an accepted<br/>known limitation?"}
+  KM -->|"yes, security"| HID["Not raised, not asked, not counted"]
+  KM -->|"yes, non-security"| WH["Withheld; count in the report<br/>and the round row of the gate record"]
+  KM -->|"no"| SC{"Inside the scope source?"}
+  SC -->|"yes"| IN
+  SC -->|"no, non-security"| WH
+  SC -->|"no, security"| OS["Reported with reason, severity,<br/>pros and cons, fix cost, likelihood"]
+  IN --> WC["/do: Writes check first (Out of scope rule unchanged)"]
+  OS --> WC
+  WC --> Q["One question round per pass for the open<br/>out-of-scope security findings; no iteration added;<br/>no clear answer means fix"]
+  Q -->|"known limitation"| KL["/do writes a known-limitation record;<br/>refreshes the change-check baseline"]
+  Q -->|"fix, path outside the Writes"| PNR["Out of scope; proposed new request at Display"]
+  Q -->|"fix, path in the Writes"| FX["One fix pass on Sonnet covering every<br/>listed instance of each class"]
+  WC -->|"in-scope finding in the Writes"| FX
+  KL --> ALL{"Every finding settled by the user<br/>and no unexamined path?"}
+  PNR --> ALL
+  ALL -->|"yes"| APP["Settled verdict approved;<br/>next pass is the confirming re-review"]
+  ALL -->|"no"| FX
+  FX --> RR["Re-review: statuses; a prior finding now outside feature scope, or with its in-Writes<br/>instances closed and an instance left outside the Writes, reads withdrawn"]
+  RR --> CT["A class fixed at Pre-Test, Security, or OWASP for LLM joins the class-test list<br/>only with a related spec scenario and nothing of the class recorded under<br/>Out of scope (an instance or a whole finding); otherwise the skip is recorded"]
+  CT --> DP{"Configured streak of fix-induced<br/>re-reviews since the last design pass?"}
+  DP -->|"yes"| DPS["Design pass: one code-reviewer pass over the whole artifact;<br/>recorded in the Review field; streak restarts"]
+  DP -->|"no"| RV
+  DPS --> RV
+  APP --> END["Gate ends on two consecutive counted approvals;<br/>before the Testing Gate, developer-tester runs once on the class-test list<br/>only when the list holds at least one class"]

@@ -172,9 +172,9 @@ Present for a build plan. A build step writes code, config, pipelines, infrastru
   - `failed`: the agent ended in `Error`, sent no terminal block after one retry, reached a relay maximum (3 in one phase or 10 in total), or left review findings unresolved at the gate's cap and the user chose `abort` (no further round runs at the cap). A PR review step is also `failed` on a fetch, link-check, or post error
   - `skipped`: a step it depends on failed, or the user cancelled at DocSignOff ("Skipped: documents not approved"). An intake review step that fails skips nothing
 - **Done:** Completion timestamp + summary (added by orchestrator when the step finishes). A `failed` step records its `error_class` and reason here. A `skipped` step records "Skipped: depends on failed step N". Any `skipped:` marker from the agent's terminal block is copied here.
-- **Review:** Review outcome if applicable (LGTM, Revision requested, N/A). For a gate that ran `reviewer` or `code-reviewer`, it also holds the gate record fields listed under "Reviewer gate record" below. `/do` writes them; no reviewer writes any of them
+- **Review:** Review outcome if applicable (LGTM, Revision requested, N/A). For a gate that ran `reviewer` or `code-reviewer`, or the Testing Gate run by `qa` (round rows only), it also holds the gate record fields listed under "Reviewer gate record" below. `/do` writes them; no reviewer writes any of them
 - **Writer:** Who recorded the Review outcome and the gate record, always `orchestrator`. The orchestrator (`/do`) writes every review verdict and approval status in the plan file and marks each record `Writer: orchestrator`. A producer agent never writes the status of the artifact it produced, so no record names a producer as its writer. A hook may write an approval record of its own, such as the confirmation store, and marks it `Writer: hook`. The write bar already denies a subagent's write to `.agent/main-plan/**`; the `Writer:` field makes the sole writer visible in the record.
-- **Out of scope:** Work the agent reported in `out_of_scope` but may not do. The orchestrator does not dispatch it; Display raises it as a new request.
+- **Out of scope:** Work the agent reported in `out_of_scope` but may not do. The orchestrator does not dispatch it; Display raises it as a new request. Each finding or listed class instance that the Writes check recorded here names its finding id and its `file:line` citation, and `/do` writes it as a copy and never reads it to build a prompt (review-protocol.md, Source check). A fix answer on a path outside the Writes is recorded here and listed at Display as a proposed new request.
 
 ### Writing the Summary and Details Fields
 
@@ -189,14 +189,36 @@ Present for a build plan. A build step writes code, config, pipelines, infrastru
 - **Testing (>=70% coverage):** Code coverage must meet minimum (validated by `qa`). The gate clears only on the `gate-evidence` hook's record of the run (command, exit code, value), never on a qa sign-off string
 - **Code Review (sign-off):** Formal approval required (from a `code-reviewer` that did not produce the artifact). The gate clears on the recorded exits of the other gates plus that verdict with `file:line` findings
 
-Each gate that ran `reviewer` or `code-reviewer` also records the reviewer gate record below.
+Each gate that ran `reviewer` or `code-reviewer` also records the reviewer gate record below, and the Testing Gate run by `qa` records its round rows.
 
 ### Reviewer gate record
 
-For a gate that ran `reviewer` or `code-reviewer`, `/do` records these fields in the step's **Review** field, marked `Writer: orchestrator`. No reviewer writes any of them:
+For a gate that ran `reviewer` or `code-reviewer`, and for the Testing Gate run by `qa` (its round rows only), `/do` records these fields in the step's **Review** field, marked `Writer: orchestrator`. No reviewer writes any of them:
 
-- **merged findings:** the findings of the pass after `mergeFindings`, each with its stable id, rule id, `file:line`, severity, confidence, and routing, never finding text beyond the citation
-- **per-round statuses:** one row per round with the counts of new, fixed, open, withdrawn, and fix-induced findings, or "no status data" for a round whose report held no statuses
+- **merged findings:** the findings of the pass after `mergeFindings`, each with its stable id, rule id, `file:line`, normalized `anchor`, severity, confidence, and routing, never finding text beyond the citation
+- **per-round statuses:** one round row per round, written by `/do` only, after every pass, the Testing Gate's pass included, each row on its own line as a `- ` list item under the step's **Review** field.
+  A row is the line `- Round: step ...`; a row inside a table cell or after other text on the line is not a row.
+  This is the one round-row form, and it is the contract that `scripts/eval-harness/gate-rounds.js` reads.
+  The form is `Round: step <id>; gate <gate>; round <n>; new <n>; fixed <n>; open <n>; withdrawn <n>; fix-induced <n>; withheld <n>; marked <list>`.
+  Example: `Round: step 4a; gate Code Review; round 2; new 1; fixed 2; open 0; withdrawn 0; fix-induced 0; withheld 3; marked F-2 fix, F-5`.
+  A Security or OWASP for LLM row always shows `withheld 0`: every finding at those gates is a security finding and none is withheld.
+  A first round whose report held no statuses: `Round: step 4a; gate Pre-Test; round 1; new 3; fixed no status data; open no status data; withdrawn no status data; fix-induced 0; withheld 0; marked none`.
+  The earlier per-round statuses row, with no step and no gate, is replaced from 1.17.0, and a plan written earlier keeps it.
+- **round row fields:**
+
+  | Field | Value |
+  |---|---|
+  | step | The id of the plan step (for example `4a`) |
+  | gate | Exactly one of `Pre-Test`, `Security`, `OWASP for LLM`, `Testing`, `Code Review`, `Planning Document Review` |
+  | round | The round number, a positive integer |
+  | new | The count of findings the round tagged new or fix-induced, as `roundHistory` counts them |
+  | fix-induced | The count of the fix-induced findings among those counted in `new` |
+  | fixed, open, withdrawn | The counts of prior findings with each status in the round (a withdrawn finding counts once), or the words `no status data` in all three together, never 0, for a round whose report held no statuses |
+  | withheld | The withheld count of the round (at the Code Review Gate, the sum of the lane counts) |
+  | marked | The finding ids marked `out-of-scope-security` in the round, each followed by the user's answer (`fix`, `fix (unclear answer)`, or `known limitation`) once asked, separated by commas, or `none`; a copy `/do` never reads to build a prompt (review-protocol.md, Source check) |
+
+- **verdicts:** the reviewer's verdict of each pass and, for a pass that `/do` settled, the settled verdict `approved` (see review-protocol.md, "Reading a gate's outcome")
+- **design pass:** one line `Design pass: step <id>; gate <gate>; round <n>` for each design pass that ran, and none for a gate that ran none
 - **dispatch count:** the number of reviewer dispatches the gate used (at most three run at once)
 - **reviewed revision:** the revision the counted verdicts name, which must equal the artifact's current revision for an approval to count
 - **Writer:** `orchestrator`

@@ -7,7 +7,7 @@
 | **Feature** | `/do` review gates, fix phase, and merge signatures |
 | **Parent feature** | spec-orchestration.md |
 | **Sub-features** | None |
-| **Requirement refs** | BR-005, BR-006, UR-013, UR-014, UR-061, UR-063, UR-064, FR-054, FR-055, FR-056, FR-057, FR-058, FR-059, FR-060, FR-061, FR-193, FR-195, FR-199, FR-218, FR-221, FR-222, NFR-010, NFR-011, NFR-012, NFR-024, NFR-026, NFR-036 |
+| **Requirement refs** | BR-005, BR-006, UR-013, UR-014, UR-061, UR-063, UR-064, FR-054, FR-055, FR-056, FR-057, FR-058, FR-059, FR-060, FR-061, FR-193, FR-195, FR-199, FR-218, FR-221, FR-222, NFR-010, NFR-011, NFR-012, NFR-024, NFR-026, NFR-036, UR-087, UR-088, UR-090, UC-006, FR-330, FR-331, FR-332, FR-333, FR-335, FR-337, FR-338, FR-339, FR-340, FR-347, FR-348, NFR-049, SC-030 |
 | **Feature type** | Functionality |
 | **Status** | Review |
 
@@ -954,3 +954,33 @@ None.
 |---|---|---|
 | FR-321 | Change Log 2026-12-13: Requirement 17 | Planning-gate fixtures over the token budget (split, no block), over the line budget only (no split), and with an unreadable config (no block) |
 | FR-317, FR-318, NFR-044 | Change Log 2026-12-13: Requirement 18 | A second fix prompt names the artifact of both passes; one `approved` report does not end the gate; a LOW-only fix still needs a second consecutive `approved` |
+
+## Change Log: 2026-12-16
+
+Delta for the feature-scoped review gates (plan slug `scoped-review`), from `docs/requirements/FR-NFR-harness-governance.md` version 1.5 (Draft).
+The full entry (source, body text it supersedes, the data-flow diagram, requirements with scenarios, traceability) is in [design-scoped-review.md](design-scoped-review.md), section 2.
+The Known limitations table of this entry is the last subsection below, and gates read it from this file only.
+
+- ADDED: Requirements 19 to 25 (FR-330, FR-332, FR-333, FR-335, FR-337, FR-338, FR-339, FR-340, FR-347, FR-348, NFR-049, SC-030).
+- MODIFIED: Requirements 6 (FR-331, FR-338) and 7 (FR-347, FR-295).
+- REMOVED: None.
+- Data flow: [spec-orchestration-review-gates-scoped-review.png](spec-orchestration-review-gates-scoped-review.png), source [spec-orchestration-review-gates-scoped-review.mmd](spec-orchestration-review-gates-scoped-review.mmd).
+- Direct edits: Status stays Review; Requirement refs gain UR-087, UR-088, UR-090, UC-006, FR-330, FR-331, FR-332, FR-333, FR-335, FR-337, FR-338, FR-339, FR-340, FR-347, FR-348, NFR-049, and SC-030.
+
+### Known limitations
+
+This change edits `skills/` and `agents/` and names `hooks/lib/review-gate.js`, so FR-343 requires the section.
+Each row except SKL-6 and SKL-7 repeats an entry of `docs/requirements/FR-NFR-harness-governance.md`, "Known limitations of the feature-scoped review gates (FR-343)", by its ID and restates no route; every Anchor cell is empty.
+The rows SKL-6 and SKL-7 are spec-only: the requirements hold no such entries, so they take IDs they do not use (spec-skills-requirements-specs.md, Change Log 2026-12-16, Requirement: Templates gain the Known limitations section); SKL-5 was withdrawn and is not reused.
+Gates read this table from this file: Requirement 20, Section entries row.
+Requirement numbers in the table are those of this entry (design-scoped-review.md, section 2).
+
+| ID | Class | Anchor | Known limitation | Why accepted |
+|---|---|---|---|---|
+| KL-3 | deferred-pr-purpose-text | | As KL-3 (deferred with FR-341; no covered gate reads PR text) | As KL-3 |
+| KL-4 | user-answer-trusted | | As KL-4 (the question round trusts the user's answer; Requirements 21, 23) | As KL-4 |
+| KL-5 | wrapper-entry-cap | | As KL-5 (the oldest entries drop out of the wrapper over the cap; Requirement 20, Cap row) | As KL-5 |
+| KL-8 | deferred-pr-unchanged-line | | As KL-8 (deferred with FR-341 and FR-342) | As KL-8 |
+| KL-10 | feature-slug-reach | | As KL-10 (a record reaches only plans with the same feature slug; Requirement 20, Records row) | As KL-10 |
+| SKL-6 | class-test-skip-by-class | | When the class-test skip fires for a class, every other finding of that class loses its class test, so a finding fixed in full still gets no `developer-tester` dispatch (Requirement 24, the skip rule) | Rare case: two findings of one class must meet the skip rule; a class-test list item holds the class name and a scenario citation only, so the skip keys on the class as FR-348 does, and a skip by finding would need a finding id beside each item; the skip is recorded in the step's Done field, so the user sees the missing test (Requirement 24) |
+| SKL-7 | example-outside-writes-unfixed | | When a finding's example lies on a path outside the step's Writes, a listed instance of its class that lies in the Writes stays unfixed, and the class gets no class test (MODIFIED Requirement 7, status mapping, the row for an example outside the Writes; Requirement 24, the skip rule) | Rare case: the Writes check routes a whole finding by its path, a rule FR-331 keeps unchanged (MODIFIED Requirement 6); routing a finding by instance would change that rule, and the finding stays recorded under Out of scope, so it is not lost |

@@ -7,7 +7,7 @@
 | **Feature** | `/do` dispatch, result handling, and completion |
 | **Parent feature** | spec-orchestration.md |
 | **Sub-features** | None |
-| **Requirement refs** | BR-001, BR-005, BR-006, BR-007, BR-012, UR-001, UR-003, UR-004, UR-005, UR-012, UR-013, UR-019, UR-022, UR-030, UR-031, UR-054, UR-055, UR-059, FR-004, FR-031, FR-036, FR-043, FR-045, FR-046, FR-047, FR-048, FR-049, FR-050, FR-051, FR-052, FR-062, FR-063, FR-064, FR-190, FR-195, FR-202, FR-203, FR-206, FR-207, FR-208, FR-214, FR-216, FR-242, NFR-010, NFR-012, NFR-014, NFR-026 |
+| **Requirement refs** | BR-001, BR-005, BR-006, BR-007, BR-012, UR-001, UR-003, UR-004, UR-005, UR-012, UR-013, UR-019, UR-022, UR-030, UR-031, UR-054, UR-055, UR-059, FR-004, FR-031, FR-036, FR-043, FR-045, FR-046, FR-047, FR-048, FR-049, FR-050, FR-051, FR-052, FR-062, FR-063, FR-064, FR-190, FR-195, FR-202, FR-203, FR-206, FR-207, FR-208, FR-214, FR-216, FR-242, NFR-010, NFR-012, NFR-014, NFR-026, UR-090, FR-347 |
 | **Feature type** | Functionality |
 | **Status** | Review |
 
@@ -2441,3 +2441,24 @@ None.
 | FR-317, FR-318 | Change Log 2026-12-13: Requirement 19 | Merged findings and reports written to `.agent/review/`; reviewer writes none; fix and re-review prompts name the artifact inside the wrapper with the re-read instruction; data-class header when the source is tagged; removal at the chain terminal and at Cleanup for a non-chain step; symlink fails `policy-rejection` |
 | FR-320 | Change Log 2026-12-13: Requirement 20 | Hunk covered kept; out-of-scope hunk restored and re-dispatched once; a second rejection counts again; a rejection at iteration 9 reaches the FR-055 binding pass; a first write snapshotted only |
 | FR-325 | Change Log 2026-12-13: Requirement 21 | Spec-only finding dispatches two delta steps with one approval each and no requirements step; a SHALL change adds the requirements step; an unaffected capability gets no step; a new build keeps the three-step chain |
+
+## Change Log: 2026-12-16
+
+Delta for the feature-scoped review gates (plan slug `scoped-review`), from `docs/requirements/FR-NFR-harness-governance.md` version 1.5 (Draft).
+The full entry (source, requirement with scenarios, traceability) is in [design-scoped-review.md](design-scoped-review.md), section 3.
+The Known limitations table of this entry is the last subsection below, and gates read it from this file only.
+
+- ADDED: None.
+- MODIFIED: Requirement 20 (FR-320, FR-347).
+- REMOVED: None.
+- Direct edits: Status stays Review; Requirement refs gain UR-090 and FR-347.
+
+### Known limitations
+
+This change edits `skills/do/references/change-check.md`, so FR-343 requires the section.
+The row repeats an entry of `docs/requirements/FR-NFR-harness-governance.md`, "Known limitations of the feature-scoped review gates (FR-343)", by its ID; its Anchor cell is empty.
+The requirement cited in the table is that of this entry (design-scoped-review.md, section 3).
+
+| ID | Class | Anchor | Known limitation | Why accepted |
+|---|---|---|---|---|
+| KL-1 | scope-misjudgment | | As KL-1 (a reviewer can list an instance outside feature scope, which then counts as covered; MODIFIED Requirement 20, FR-347) | As KL-1 |

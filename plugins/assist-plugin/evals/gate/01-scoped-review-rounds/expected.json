@@ -1,0 +1,28 @@
+[
+  {
+    "step": "4a",
+    "gate": "Pre-Test",
+    "rounds": 3
+  },
+  {
+    "step": "4a",
+    "gate": "Security",
+    "rounds": 2
+  },
+  {
+    "gate": "OWASP for LLM",
+    "rounds": "no round data"
+  },
+  {
+    "gate": "Testing",
+    "rounds": "no round data"
+  },
+  {
+    "gate": "Code Review",
+    "rounds": "no round data"
+  },
+  {
+    "gate": "Planning Document Review",
+    "rounds": "no round data"
+  }
+]

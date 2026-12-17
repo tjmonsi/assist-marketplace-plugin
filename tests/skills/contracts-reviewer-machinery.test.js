@@ -4,10 +4,13 @@
 // skills/do/references/review-protocol.md, dispatch.md, read-each-result.md, fix-phase-rules.md, and plan-format.md, the rules
 // files rules/assist-plugin-rule.md, rules/reviewer-checklists.md, and rules/severity-policy.md. Task plan
 // docs/task-plans/task-plan-reviewer-machinery-20261125-0717.md, Steps 23 and 26 (the catalog-severity assertion is written in
-// its final form: the catalog rule, with no interim wording).
+// its final form: the catalog rule, with no interim wording). Updated by task plan
+// docs/task-plans/task-plan-scoped-review-20261215-2256.md, Step 10: the protocol-error count, the per-round statuses row of
+// plan-format.md, and the FR-308 sentences follow the 2026-12-16 delta of spec-reviewer-machinery.md.
 //
 // Sources: specs/spec-reviewer-machinery.md (Requirements 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 18, 19, 20, 21, 22,
-// 23, 24, and 25 and their Scenarios), docs/requirements/FR-NFR-harness-governance.md (FR-288 to FR-312, FR-315, FR-240,
+// 23, 24, and 25 and their Scenarios), specs/design-scoped-review.md section 1 (MODIFIED Requirement 19), section 6 (the round
+// row form), docs/requirements/FR-NFR-harness-governance.md (FR-288 to FR-312, FR-315, FR-240,
 // FR-306, FR-307, FR-308, NFR-040, NFR-042, OQ-17), and the lane-to-gate table of rules/reviewer-checklists.md. The spec carries
 // no SPEC-NNN id, so it is cited by file name.
 //
@@ -247,11 +250,17 @@ const FIVE_ERRORS = [
   "a report that names no reviewed revision",
 ];
 
-test(tag(2, "FR-289") + " review-protocol.md Review Output Rules: the five protocol errors are named and an incomplete report is rejected", () => {
+test(tag(2, "FR-289") + " review-protocol.md Review Output Rules: the nine protocol errors are named and an incomplete report is rejected", () => {
+  // The scoped-review delta adds four covered-gate errors (withheld count, class form, anchor, out-of-scope security fields)
+  // to the five of the first release, so the sentence states nine.
   const rules = section(PROTOCOL, "## Review Output Rules");
-  expectText("the Review Output Rules", rules, "The same rejection applies to five protocol errors");
+  expectText("the Review Output Rules", rules, "The same rejection applies to nine protocol errors");
   FIVE_ERRORS.forEach((e) => expectText("the Review Output Rules", rules, e));
   expectText("the Review Output Rules", rules, "on a re-review, a prior finding with no status");
+  expectText("the Review Output Rules", rules, "a report that states no withheld count");
+  expectText("the Review Output Rules", rules, "a finding whose class is not in the defined form");
+  expectText("the Review Output Rules", rules, "a finding with no anchor");
+  expectText("the Review Output Rules", rules, "an out-of-scope security finding that lacks one of why-security, pros, cons, fix-cost, or likelihood");
   expectText("the Review Output Rules", rules, "It dispatches no fix and records no gate outcome from the incomplete report.");
 });
 
@@ -529,9 +538,15 @@ test(tag(1, "FR-302") + " review-protocol.md: every escalation shows one row per
   expectText("Exhausting a gate", gate, "A round whose report held no statuses reads \"no status data\", never zero.");
 });
 
-test(tag(1, "FR-302") + " dispatch.md and plan-format.md: /do calls roundHistory at every escalation, and the gate record holds the per-round statuses", () => {
+test(tag(1, "FR-302") + " dispatch.md and plan-format.md: /do calls roundHistory at every escalation, and the gate record holds the per-round statuses as one round row per round", () => {
+  // The dispatch.md sentence stays byte-identical (task plan rule: a sentence an existing test matches stays as it is).
   expectText("dispatch.md", DISPATCH, "At every escalation /do calls roundHistory(rounds) and shows one row per round (new, fixed, open, and withdrawn counts, or \"no status data\").");
-  expectText("plan-format.md", PLAN_FORMAT, "one row per round with the counts of new, fixed, open, withdrawn, and fix-induced findings, or \"no status data\" for a round whose report held no statuses");
+  // plan-format.md: the per-round statuses bullet keeps its label and becomes the one round-row form of spec section 6.
+  const record = section(PLAN_FORMAT, "### Reviewer gate record");
+  expectText("plan-format.md", record, "per-round statuses:");
+  expectText("plan-format.md", record, "one round row per round, written by /do only, after every pass, the Testing Gate's pass included");
+  expectText("plan-format.md", record, "Round: step <id>; gate <gate>; round <n>; new <n>; fixed <n>; open <n>; withdrawn <n>; fix-induced <n>; withheld <n>; marked <list>");
+  expectText("plan-format.md", record, "no status data");
 });
 
 // ---------------------------------------------------------------------------
@@ -571,14 +586,16 @@ test(tag(1, "FR-292") + " dispatch.md: the library calls go through node -e in t
 // Requirements 19 and 20: no critic score, and the orchestrator writes every record
 // ---------------------------------------------------------------------------
 
-test(tag(1, "FR-308") + " review-protocol.md and dispatch.md: a critic or filtering score never sets severity or removes a finding", () => {
-  expectText("review-protocol.md", PROTOCOL, "A critic or filtering score never sets a finding's severity and never removes a finding.");
+test(tag(1, "FR-308") + " review-protocol.md and dispatch.md: a critic or filtering score never sets severity or removes a reported finding", () => {
+  // MODIFIED Requirement 19 (2026-12-16): "never removes a finding" reads "never removes a reported finding", because a finding
+  // that a reviewer withholds as outside feature scope, with the count stated, is not a removal.
+  expectText("review-protocol.md", PROTOCOL, "A critic or filtering score never sets a finding's severity and never removes a reported finding.");
   expectText("dispatch.md", DISPATCH, "The merge reads no critic or filtering score, so no score changes a severity or removes a finding.");
 });
 
 AGENTS.forEach((pair) => {
-  test(tag(2, "FR-308") + " " + pair[0] + ": no critic or filtering score sets a finding's severity or removes a finding", () => {
-    expectText(pair[0], pair[1], "No critic or filtering score sets a finding's severity or removes a finding.");
+  test(tag(2, "FR-308") + " " + pair[0] + ": no critic or filtering score sets a finding's severity or removes a reported finding", () => {
+    expectText(pair[0], pair[1], "No critic or filtering score sets a finding's severity or removes a reported finding.");
   });
 });
 

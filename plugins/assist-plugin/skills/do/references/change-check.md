@@ -8,6 +8,12 @@ When the project is a git repo and Preflight recorded no `(git failed)` marker, 
 
 **Refresh after /do's own writes.** Every comparison and refresh uses the same `<root>`. Just before each /do write to `<root>/DECISIONS.md` during Dispatch, compare the file's hash with the baseline; a mismatch is an unexpected change, reported and not absorbed. The window runs from the Preflight baseline to the end of the run, DocSignOff included. The appends at Approve (decisions, the waiver, the root note) come before the baseline exists and compare nothing. Then write and refresh. After each /do write to the plan file or to `DECISIONS.md` during Dispatch (a Status update, a NeedsInput answer recorded in `DECISIONS.md`, a sign-off timestamp), and after each /do write or removal under `<root>/.agent/pr-review/` for a PR review (Cleanup included), refresh that file's status line and, for `DECISIONS.md` and the PR review files, its hash in the baseline, so /do's own writes are never attributed to a step.
 
+A known-limitation record write (see decision-records.md, Known-limitation records) refreshes the baseline the same way, and the record is never charged to the gated step.
+In the per-decision layout, just before the write, compare the hash of `<root>/decisions/index.md` with its part (c) baseline entry (Preflight records one when the file exists); a mismatch is an unexpected change, reported and not absorbed.
+Then write the new decision file, regenerate `decisions/index.md`, and refresh the baseline for the new file and the regenerated index.
+In the legacy layout, compare the log file's hash as above, append the entry, and refresh.
+The check then reports no unexpected change for the record, and the gated step, a chain step included, does not fail for it.
+
 - A changed path is expected when it matches the Writes of a step that ran since the last snapshot. Anything else is an **unexpected change**.
 - Chain steps run one after another, so when exactly one step ran since the last snapshot, an unexpected change is attributable: that step fails (or stays failed) with `error_class` `policy-rejection` and the path in its **Done** field, and the Failed steps rule applies (later chain steps and build steps are `skipped`, so no sign-off is asked).
 - When several steps ran since the last snapshot (for example a write step beside the chain) or the change cannot be tied to one, list the path in the DocSignOff table as "unexpected change", and in Display if the run ends without sign-off.
@@ -38,6 +44,7 @@ Spec: spec-orchestration-dispatch Req 20 (FR-320).
 - The old range of a hunk is lines `a` to `a+b-1` of the snapshot.
   A pure insertion (`b` is 0) has the old range `a` to `a+1`.
 - A finding of this pass covers the line range it cites, taken as `file:line` or `file:first-last` relative to `<root>`, widened by 3 lines on each side (PROVISIONAL default, to be tuned with data).
+  A finding also covers the range of each class instance it lists by a `file:line` or `file:first-last` citation, widened the same way.
   A finding that cites a file with no line covers the whole file.
   Only the findings the fix prompt carried count; findings of earlier passes cover nothing.
 - A hunk is covered when its old range overlaps a range a finding covers in the same file.

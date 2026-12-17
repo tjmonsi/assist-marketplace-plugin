@@ -7,9 +7,9 @@
 | **Feature** | Reviewer lanes, iteration record, posting and approval guards, and the reviewer-improvement loop |
 | **Parent feature** | spec-orchestration-review-gates.md |
 | **Sub-features** | None |
-| **Requirement refs** | BR-018, BR-019, BR-022, BR-024, UR-081, UR-082, UR-083, UR-084, UR-085, UR-086, FR-288, FR-289, FR-290, FR-291, FR-292, FR-293, FR-294, FR-295, FR-296, FR-297, FR-298, FR-299, FR-300, FR-301, FR-302, FR-303, FR-304, FR-305, FR-306, FR-307, FR-308, FR-309, FR-310, FR-311, FR-312, FR-313, FR-314, FR-315, FR-316, NFR-040, NFR-041, NFR-042, SC-026, SC-027, SC-028 |
+| **Requirement refs** | BR-018, BR-019, BR-022, BR-024, UR-081, UR-082, UR-083, UR-084, UR-085, UR-086, FR-288, FR-289, FR-290, FR-291, FR-292, FR-293, FR-294, FR-295, FR-296, FR-297, FR-298, FR-299, FR-300, FR-301, FR-302, FR-303, FR-304, FR-305, FR-306, FR-307, FR-308, FR-309, FR-310, FR-311, FR-312, FR-313, FR-314, FR-315, FR-316, NFR-040, NFR-041, NFR-042, SC-026, SC-027, SC-028, UR-087, UR-088, UR-090, UC-006, FR-330, FR-334, FR-335, FR-336, FR-339, FR-343, FR-346, FR-347, FR-349, NFR-049 |
 | **Feature type** | Functionality |
-| **Status** | Approved |
+| **Status** | Review |
 
 Status values: Draft, Review, Approved, Implemented.
 
@@ -762,3 +762,34 @@ Not applicable: no smaller unit has its own spec. The severity catalog of Requir
 | D-17 | Settled (Group B; `DECISIONS.md`, 2026-11-25): the `qa` agent owns applying the Testing Gate's test-integrity lane | Requirement 1 (FR-291) |
 | OQ-17 | Provisionally settled, not closed (`FR-NFR-harness-governance.md` section 5): the escalation counts of Requirements 12 and 13 are 2, the retirement floor of Requirement 21 is 0.5, its minimum labeled findings 10, and its addition count 3; each is provisional and still overridable | Requirements 12, 13, 21 |
 | U-9 | Unset: this spec names no Bitbucket command to read a PR head revision or to read back reviews, so the current-head check (FR-304) and the post read-back (FR-305) bind the GitHub `gh` CLI path only; Bitbucket is out of scope for both until U-9 is settled | Requirements 16, 17 (FR-304, FR-305) |
+
+## Change Log: 2026-12-16
+
+Delta for the feature-scoped review gates (plan slug `scoped-review`), from `docs/requirements/FR-NFR-harness-governance.md` version 1.5 (Draft).
+The full entry (source, body text it supersedes, requirements with scenarios, traceability) is in [design-scoped-review.md](design-scoped-review.md), section 1.
+The Known limitations table of this entry is the last subsection below, and gates read it from this file only.
+
+- ADDED: Requirements 26 to 32 (FR-330, FR-334, FR-335, FR-336, FR-339, FR-343, FR-346, FR-347, FR-349, NFR-049).
+- MODIFIED: Requirements 7 (FR-295, FR-330, FR-335, FR-336, FR-347), 12 (FR-300), and 19 (FR-308).
+- REMOVED: None.
+- Direct edits: Status Approved -> Review; Requirement refs gain UR-087, UR-088, UR-090, UC-006, FR-330, FR-334, FR-335, FR-336, FR-339, FR-343, FR-346, FR-347, FR-349, and NFR-049.
+
+### Known limitations
+
+This change edits `agents/` and `skills/` and names `hooks/lib/review-gate.js`, so FR-343 requires the section.
+Each row except SKL-3, SKL-8, SKL-12, and SKL-13 repeats an entry of `docs/requirements/FR-NFR-harness-governance.md`, "Known limitations of the feature-scoped review gates (FR-343)", by its ID and restates no route; the wrapper counts a row and the requirements entry with the same ID once (spec-orchestration-review-gates.md, Change Log 2026-12-16, Requirement 20, Same entry row).
+No row names a symbol or an anchor, so every Anchor cell is empty.
+The rows SKL-3, SKL-8, SKL-12, and SKL-13 are spec-only: the requirements hold no such entries, so they take IDs they do not use (spec-skills-requirements-specs.md, Change Log 2026-12-16, Requirement: Templates gain the Known limitations section).
+Requirement numbers in the table are those of this entry (design-scoped-review.md, section 1).
+
+| ID | Class | Anchor | Known limitation | Why accepted |
+|---|---|---|---|---|
+| KL-1 | scope-misjudgment | | As KL-1 (a reviewer can misjudge scope or the route a section entry states; Requirements 26, 31) | As KL-1 |
+| KL-2 | withheld-count-only | | As KL-2 (a withheld finding is not recoverable beyond the count; Requirement 27) | As KL-2 |
+| KL-6 | design-pass-count-provisional | | As KL-6 (the design-pass count is provisional; MODIFIED Requirement 12) | As KL-6 |
+| KL-7 | security-class-misjudgment | | As KL-7 (a finding can be classed as security or non-security wrongly; Requirements 27, 28) | As KL-7 |
+| KL-9 | record-match-key-mismatch | | As KL-9 (a class or anchor named differently across passes can miss a match; Requirements 29, 31) | As KL-9 |
+| SKL-3 | anchorless-finding-rejected | | The anchor-present check of Requirement 29 rejects a finding that has no file, which `agents/reviewer.md` allows at Low confidence, so the reviewer must name a nearest path | Rare case; a no-path anchor form would add machinery out of proportion |
+| SKL-8 | late-listed-outside-instance | | An instance outside the Writes that the reviewer first lists during a re-review has no `writes-excluded` finding mark on that pass, so the finding reads `open` once and a fix pass runs with nothing to change (Requirement 30; spec-orchestration-review-gates.md, Change Log 2026-12-16, Requirement 25) | Rare case: Requirement 30 has the reviewer list every instance at the first report, so a late instance is uncommon; the cost is one fix pass with nothing to change, and the next pass carries the mark and reads the finding `withdrawn` (Requirement 30, FR-347) |
+| SKL-12 | security-withdrawal-reworded | | The report check of MODIFIED Requirement 7 matches the reason text "outside feature scope", so a re-review that withdraws a prior security finding as outside feature scope with the reason worded another way passes the check | The check is a pure function with no model call and cannot judge what a reason means; the reviewer rule of MODIFIED Requirement 7 still forbids the withdrawal in any wording, and the check catches the reason the rule names |
+| SKL-13 | security-withdrawal-class-unchecked | | At a gate other than Security (OWASP) and OWASP for LLM, the report check of MODIFIED Requirement 7 counts a prior finding as a security finding only when its class is a CWE id, so a withdrawal with the reason "outside feature scope" of a security finding whose class is a checklist class or a free label passes the check | `validateReport` is a pure function and cannot see the reviewer's security judgement or a catalog rule's CWE basis; FR-330 sets this check scope; the reviewer rule of MODIFIED Requirement 7 still forbids the withdrawal |

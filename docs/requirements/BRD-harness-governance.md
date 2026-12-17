@@ -1,9 +1,9 @@
 ## assist-plugin Harness Governance: Business Requirements Document
 
-**Version:** 1.4
-**Date:** 2026-11-24
+**Version:** 1.5
+**Date:** 2026-12-15
 **Author:** [Author]
-**Status:** Approved (Themes 1 to 6; Theme 5 / Group A carries OQ-14 and OQ-15 as provisionally settled operational items, 2026-11-26)
+**Status:** Approved (Themes 1 to 6; Theme 5 / Group A carries OQ-14 and OQ-15 as provisionally settled operational items, 2026-11-26). The Theme 6 Group B extension (1.5), including SC-029 and SC-030, is Draft until the document chain is signed off
 
 ---
 
@@ -37,7 +37,7 @@
 | BR-021 | To assign ownership and review cadence for every control, the business must map controls to the OWASP Agentic AI Top 10 and the NIST AI RMF functions. | Should | SC-020 |
 | BR-022 | To catch defects early without alert fatigue, the business must route findings by severity, blocking only high-confidence, high-severity ones. | Should | SC-021, SC-022 |
 | BR-023 | To know whether each release makes the coding and spec-writing agents better or worse, the business must measure their output on in-house golden tasks, graded by execution for code and by checklist plus an optional separate judge for specs, and track the scores release over release. (Group A, Approved) | Should | SC-023, SC-024, SC-025 |
-| BR-024 | To shorten review rounds and keep reviewer findings trustworthy, the business must give reviewers named checklists, a round-by-round iteration record, fixed-severity findings, and a feedback loop from the user's labels to checklist changes. (Group B, Approved) | Should | SC-026, SC-027, SC-028 |
+| BR-024 | To shorten review rounds and keep reviewer findings trustworthy, the business must give reviewers named checklists, a round-by-round iteration record, fixed-severity findings, and a feedback loop from the user's labels to checklist changes. (Group B, Approved) | Should | SC-026, SC-027, SC-028, SC-029, SC-030 |
 
 ### 4. Scope
 
@@ -49,6 +49,7 @@
 - Theme 4, shift-left severity routing: a severity policy, advisory-first baseline, blocking only on high confidence and high severity, severity and routing fields in reviewer output, and SARIF output.
 - Theme 5, Group A (Approved), evaluation benchmark harness: golden tasks for coding and for spec writing, execution grading for code, a structural checklist score plus an optional separate judge score for specs, pass@1 over k runs, release-over-release regression through the release-check runner, and controls for contamination, overfitting, judge bias, and flaky tests.
 - Theme 6, Group B (Approved), reviewer and review machinery: reviewer checklists by lane, a round-by-round iteration record, stale-verdict and head-revision guards, fixed-severity findings from a catalog, and a feedback loop from the user's labels to checklist changes.
+- Theme 6, Group B extension (Draft, 1.5), feature-scoped review gates: reviewers judge findings against the feature's scope, an out-of-scope security finding goes to the user to fix or accept as a known limitation, accepted bypass routes are written as known limitations before building, a fix covers the whole finding class, and the design pass is required. Traced to BR-024.
 
 #### Out of scope
 
@@ -67,6 +68,7 @@
 | Scanner-output ingestion, similarity-based suppression of repeated findings, and impact-graph context for the reviewer (Group B) | Each needs a new component or a measured threshold the plugin does not hold | Future roadmap |
 | A reviewer or critic model that approves a gate, blocks a merge, or sets severity by its own score (Group B) | Gates clear on evidence (FR-221) | Never |
 | Automatic application of a checklist change (Group B) | A checklist change alters the LLM surface and needs the user's approval | Never |
+| Feature-scoped review for `/pr-review` and the `/do` PR review step (Group B extension) | Settled by the user on 2026-12-16: this group covers `/do` review gates only | A follow-up request |
 
 ### 5. Constraints
 
@@ -99,6 +101,7 @@
 - A-14: Numeric values left to configuration have no empirically settled default: the run count k, the regression margin, the validation run count (FR-259), the judge run count (FR-285), the escalation counts of FR-300 and FR-301, and the precision floor of FR-313 (OQ-14, OQ-17). Any figure shown in a scenario is an example. OQ-17 and OQ-14 are provisionally settled: the values in `FR-NFR-harness-governance.md` (section 5, provisional values) are provisional and to be revised with data. For OQ-14 (`DECISIONS.md`, 2026-11-26) the values are run count 5, regression margin 0.05, validation runs 3, judge runs 3, and 1 new golden task per release, to be revised with run-to-run variance data; none has an empirical basis yet.
 - A-15: Concurrent lane review costs about three times one reviewer pass (estimate, not measured), and the plugin's existing cap on parallel agents (`plugins/assist-plugin/rules/llm-security-checklist.md:321-345`) sets at most three concurrent dispatches (FR-292).
 - A-16: Group A is approved (2026-11-26), carrying OQ-14 and OQ-15 as open operational items that the user then provisionally settled the same day (`DECISIONS.md`, 2026-11-26): the benchmark numbers are provisional (A-14), and the reference solutions and hidden suites live in a local directory outside the published repository, reached through an uncommitted override or an environment variable, with a private git repository later (D-16: principle settled, concrete location provisional). Group B is approved (2026-11-26). Neither changes the status or the approved text of FR-214 to FR-249 or NFR-026 to NFR-036.
+- A-17: The feature-scoped review gates (Group B extension) rest on user decisions of 2026-12-15 (`decisions/20261215-01-feature-scoped-review-gates-and-known-limitations.md`). In the case that prompted them, a guard feature took many review rounds because reviewers had no feature scope, about half the findings were fix-induced, fixes patched single examples, and accepted limits were recorded only after the cap. The design-pass count of two and the 40-entry cap on known limitations in a review prompt are provisional. Plan approval is the user's consent to the routing change under FR-237. The user settled on 2026-12-16 (`decisions/20261216-02-feature-scoped-review-defers-pr-reviews-and-settles-feature.md`) that feature-scoped review covers `/do` review gates only; `/pr-review` and the `/do` PR review step are deferred to a follow-up request. The user settled on 2026-12-16 (`decisions/20261216-03-feature-scoped-review-changed-line-rule-and-report-gate.md`) that only a fix-induced finding is always in scope, that the Report Quality Gate is excluded from feature scoping, and that a pass whose only remaining findings are fix answers outside the step's Writes settles approved and lists them as proposed new requests.
 
 ### 7. Success criteria
 
@@ -117,6 +120,8 @@
 | SC-026 | Reviews account for the recurring defect classes | Sample of reviewer reports | 100% of reports list each applicable checklist item as evaluated or skipped with a reason |
 | SC-027 | Re-reviews give a status for every prior finding | Sample of re-review reports | 100% of prior findings carry fixed, open, or withdrawn |
 | SC-028 | Reviewer precision comes only from the user's labels | Precision report against the label record | 0 agent-set labels counted |
+| SC-029 | Review rounds per covered gate are visible | Gate-case result of the evaluation harness, read from a recorded plan file (NFR-048) | 100% of covered gates report a round count. No numeric speed target |
+| SC-030 | No out-of-scope security finding reaches the fix loop before a user answer | Gate outcome records of passes that returned such a finding | 0 dispatched before the user's answer. An unclear answer that FR-337 treats as fix counts as an answer |
 
 ### 8. Glossary
 
@@ -138,17 +143,10 @@
 | Golden task | A task with a reference and a way to grade it, written in-house |
 | pass@1 | The probability that one run of a coding case passes, estimated as passes over completed runs |
 | Review lane | A review focus with its own checklist: defect-depth, test-integrity, or architecture-safety (Group B) |
+| Outside feature scope | Defined in `FR-NFR-harness-governance.md`, "Definitions and applicability" before section 2.100 (Group B extension). Distinct from the "Out of scope" write-list rule |
+| Known limitation | Defined in `FR-NFR-harness-governance.md`, "Definitions and applicability" before section 2.100 (Group B extension) |
+| Covered gate | Defined in `FR-NFR-harness-governance.md`, "Definitions and applicability" before section 2.100 (Group B extension). Every `/do` review gate except the Report Quality Gate, which the user excluded |
 
 ### 9. Revision history
 
-| Version | Date | Author | Changes |
-|---------|------|--------|---------|
-| 1.0 | 2026-10-28 | [Author] | Initial draft |
-| 1.1 | 2026-10-28 | [Author] | Align with the `DECISIONS.md` 2026-10-28 entry: A-9 flipped to enforced-by-default with opt-out; NFR-028 conflict settled; two-file compliance configuration; governed opt-out |
-| 1.2 | 2026-10-30 | [Author] | Align with the `DECISIONS.md` 2026-10-28 entries on purpose capture and OQ-9: source reliability and scope updated for the verified HIPAA control and the reframed FERPA controls; constraints for hook-written purpose and protected governance paths; A-10 narrowed, A-11 added |
-| 1.3 | 2026-10-30 | [Author] | Align with the `DECISIONS.md` 2026-10-30 entry on the revision-loop cap: A-4 states the cap of 10 (OQ-2 resolved) |
-| 1.4 | 2026-11-24 | [Author] | BR-023 (Group A, evaluation benchmark harness) and BR-024 (Group B, reviewer and review machinery) added as DRAFT with SC-023 to SC-028, scope, constraints, A-12 to A-16, and glossary terms. Existing entries unchanged |
-| 1.4 (note) | 2026-11-25 | [Author] | Status header aligned with `FR-NFR-harness-governance.md`. A-15 line anchor corrected (`llm-security-checklist.md:321-345`). A-12 and A-14 updated for OQ-13 settled and OQ-17 provisionally settled (`DECISIONS.md`, 2026-11-25). No version bump |
-| 1.4 (note 2) | 2026-11-26 | [Author] | Group B (BR-024, Theme 6) approved per `DECISIONS.md`, 2026-11-26, "Approve Group B (reviewer machinery), unblock Track B for merge". The Status labels flip from DRAFT to Approved in the document status, the overview, the BR-024 row, the Theme 6 scope line, and A-16. Group A (Theme 5) stays DRAFT. No requirement text changed, no version bump |
-| 1.4 (note 3) | 2026-11-26 | [Author] | Group A (BR-023, Theme 5) approved, with OQ-14 and OQ-15 carried as open operational items. The Status labels flip from DRAFT to Approved in the document status, the overview, the BR-023 row, the Theme 5 scope line, and A-16. No requirement text changed, no version bump |
-| 1.4 (note 4) | 2026-11-26 | [Author] | OQ-14 and OQ-15 provisionally settled per `DECISIONS.md`, 2026-11-26, "Settle OQ-14 (provisional) and OQ-15 (local oracle via override) for the benchmark run". The Status line, A-14, and A-16 are updated: OQ-14 values (5, 0.05, 3, 3, 1) are provisional and to be revised with run-to-run variance data; the oracle lives in a local directory outside the published repository for now, a private git repository later, and the committed public configuration holds only a placeholder. No requirement text changed, no version bump |
+The revision history table lives in `docs/requirements/revision-history/BRD-harness-governance.md`.

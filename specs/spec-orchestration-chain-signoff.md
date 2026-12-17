@@ -7,7 +7,7 @@
 | **Feature** | `/do` change check, chain artifact validation, and document sign-off |
 | **Parent feature** | spec-orchestration-spec-first.md |
 | **Sub-features** | None |
-| **Requirement refs** | BR-004, BR-006, BR-012, BR-013, UR-005, UR-006, UR-009, UR-019, FR-032, FR-033, FR-034, FR-035, FR-036, FR-037, FR-038, FR-039, FR-040, FR-064, FR-190, FR-192, FR-324, FR-325 |
+| **Requirement refs** | BR-004, BR-006, BR-012, BR-013, UR-005, UR-006, UR-009, UR-019, FR-032, FR-033, FR-034, FR-035, FR-036, FR-037, FR-038, FR-039, FR-040, FR-064, FR-190, FR-192, FR-324, FR-325, FR-350, UR-089 |
 | **Feature type** | Functionality |
 | **Status** | Review |
 
@@ -690,3 +690,179 @@ None.
 |---|---|---|
 | FR-325 | Change Log 2026-12-13: Requirement 15 | DocSignOff fixture: a reduced chain signs off the spec delta and the task-plan delta on separate approvals; an unaffected capability is not re-approved |
 | FR-324 | Change Log 2026-12-13: Requirement 16 | Artifact fixture: a reported `design-*.md` under `<root>/specs/` is accepted |
+
+## Change Log: 2026-12-17
+
+**Source:** `docs/requirements/FR-NFR-harness-governance.md` version 1.5 (Group B extension, Draft): FR-350 (section 2.120), the terms "Class", "Location anchor", "Known limitations entry id", "Known limitation", "Section source", and "Accepted" of "Definitions and applicability (FR-330 to FR-350)", and the "DocSignOff table" row of its table "Interaction with existing rules" (FR-350 refines FR-036); UR-089 in `URD-harness-governance.md`.
+User decision: `decisions/20261217-03-scoped-review-security-withdrawal-and-signoff-rows.md`.
+This spec received a delta, so its Status stays `Review` (delta rule 6, no same-turn approval).
+FR-036 in `docs/requirements/FR-NFR-assist-plugin.md` stays unchanged: its three-row option table, its citation list, and its conditions for withholding the Recommended mark still apply, and this entry adds a listing and one more condition.
+This entry belongs to the feature with plan slug `scoped-review`: a section entry is accepted when the user approves its document at DocSignOff, and the `<known-limitations>` wrapper that then passes it to the gates is in spec-orchestration-review-gates.md (Change Log 2026-12-16, Requirement 20, in design-scoped-review.md, section 2).
+
+### Direct edits in this pass (no behavior change)
+
+- Requirement refs gain FR-350 and UR-089.
+
+### Body text this entry supersedes (applied at the next fold)
+
+- Requirement 9, Scenario "Clean chain": its GIVEN also holds that none of the three documents holds a Known limitations entry, because at a first sign-off every entry counts as new and withholds the Recommended mark.
+- RULE-005: Approve documents is Recommended only when nothing is flagged, unexpected, changed since approval, or accepted unchanged, and no listed Known limitations entry is new or changed since the last approval of its document.
+- Output / Outcome, the DocSignOff table row: below the flagged `FILE:LINE` citations it also holds the Known limitations listing of MODIFIED Requirement 9.
+
+### Data flow of the sign-off listing
+
+Start-to-end flow of the listing and the Recommended mark under this entry.
+The Mermaid source is embedded here and not rendered, because a `.mmd` or image file under `specs/` lies outside the Writes of the step that wrote this entry.
+
+```mermaid
+flowchart TD
+  A["DocSignOff starts: every chain step completed, change check run"] --> B["Build the sign-off table rows and the flagged citations"]
+  B --> C["Read the Known limitations rows of each shown requirements document and spec-*.md file"]
+  C --> D{"Each cell passes its form?"}
+  D -->|yes| E["Show the cell value"]
+  D -->|no| F["Show malformed with the entry file:line"]
+  E --> G["List the entry under its document as a citation"]
+  F --> G
+  G --> H{"Stored hash for the document in Approved hashes?"}
+  H -->|none| I["Each entry of the document counts as new"]
+  H -->|differs| J["Each entry counts as changed, beside the changed since approval row"]
+  H -->|equal| K["Each entry counts as unchanged"]
+  I --> L{"Any entry new or changed, or any FR-036 condition?"}
+  J --> L
+  K --> L
+  L -->|yes| M["Ask with no Recommended mark on Approve documents"]
+  L -->|no| N["Ask with Approve documents marked Recommended"]
+  M --> O["End: the answer goes to Requirement 10, 11, or 12"]
+  N --> O
+```
+
+### ADDED Requirements
+
+None.
+
+### MODIFIED Requirements
+
+#### Requirement 9: Show the sign-off table
+
+**Was:** The statement as in the main body; the Approve documents row of the option table reads "Build steps become ready. Marked (Recommended) only when the flagged-citation list, the "unexpected change" rows, the "changed since approval" rows, and the accepted-unchanged rows are all empty".
+**Now:** The `/do` skill SHALL, once every chain step is `completed`, show a table of document, path, and one-line summary, list reported instruction-like citations as `FILE:LINE` grouped by document, and list under the table every Known limitations entry of the documents the table shows as a citation of the document, the entry id, the Class, the anchor or "no anchor", and the entry's `file:line`; the Approve documents row reads "Build steps become ready. Marked (Recommended) only when the flagged-citation list, the "unexpected change" rows, the "changed since approval" rows, and the accepted-unchanged rows are all empty, and no listed Known limitations entry is new or changed since the last approval of its document".
+**Reason:** FR-350, which refines FR-036 (Interaction table, the "DocSignOff table" row): a section entry is accepted when the user approves its document at DocSignOff, so the user sees each entry, as a citation, before that acceptance (`decisions/20261217-03-scoped-review-security-withdrawal-and-signoff-rows.md`).
+
+**Requirement refs:** FR-350, FR-036, FR-037, UR-089 | **Status:** PLANNED (scoped-review) | **Changes:** `skills/do/SKILL.md` (DocSignOff: the listing under the sign-off table and the Recommended condition)
+
+The listed entries are the rows of each "Known limitations" table in the shown requirements document and in each shown `spec-*.md` file, a table in a spec's Change Log entry included.
+These are the files that the Section entries row of spec-orchestration-review-gates.md (Change Log 2026-12-16, Requirement 20) reads; a task plan and a design reference hold no entry that a gate reads, so they add no listed entry.
+`/do` reads the rows from the shown files itself, and never from a terminal block, a reviewer report, or the `<known-limitations>` wrapper.
+
+The listing is a second table under the sign-off table, with the columns Document, ID, Class, Anchor, and Location, one row per entry, grouped by document in the sign-off table's order and in file order within a document.
+Document is the document's path from the sign-off table, and Location is the `file:line` of the entry's row, which `/do` finds by line number.
+Each cell is a citation under the never-quote rule (`skills/do/SKILL.md`, Clarify): the listing holds no Known limitation or Why accepted text, no heading text, and no other text of the entry.
+
+| Cell | Form it passes | Shown when the form passes | Shown when the form fails |
+|---|---|---|---|
+| ID | "Known limitations entry id": `KL-` or `SKL-` followed by one or more digits | The ID | `malformed (<file:line>)` |
+| Class | The Class form of "Definitions and applicability", the same form `validateReport` checks for a finding's class (spec-reviewer-machinery.md, Change Log 2026-12-16, Requirement 29, in design-scoped-review.md, section 1); an empty Class cell fails the form | The Class | `malformed (<file:line>)` |
+| Anchor | "Location anchor", checked whole: the path part (characters of `plugins/assist-plugin/rules/known-limitations-section.md:4`, at most 512 characters, no `..` segment, no empty segment) and the identifier (one token of ASCII letters, digits, and `_ $ . : -`, at most 100 characters) | The anchor; an empty Anchor cell, or a table with no Anchor column, reads `no anchor` | `malformed (<file:line>)` |
+
+FR-343 requires each entry to name a Class, so an empty Class cell reads `malformed (<file:line>)` like any other cell that fails its form.
+
+`/do` judges whether an entry is new or changed per document, against the `Approved hashes` field of this plan (Requirement 10).
+A document with no stored hash has no earlier approval, so each of its entries counts as new.
+A document whose hash differs from its stored hash already carries a "changed since approval" row, and each of its entries counts as changed.
+A document whose hash equals its stored hash has every entry unchanged since its last approval.
+The judgement adds no field to the plan file.
+Counting every entry of a changed document as changed alters no Recommended mark, because that document's "changed since approval" row withholds the mark under FR-036 already.
+A reused document under Documents found has no stored hash at the plan's first sign-off, so its entries count as new there and withhold the Recommended mark when it holds any entry.
+An entry removed since the last approval is not listed and adds no condition, because a removed entry suppresses nothing.
+The three options, the edit limit of Requirement 11, and the question text stay unchanged.
+
+The main-body Scenarios "Clean chain" (with the GIVEN of "Body text this entry supersedes") and "Flagged chain" stay.
+
+##### Scenario: Clean sign-off with unchanged entries [FR-350]
+
+- **GIVEN** a sign-off reached again after the plan file's `Documents approved` value was found edited by hand (Requirement 13), whose shown spec holds two Known limitations entries and has a hash equal to its stored hash, with no flagged citation and no "unexpected change", "changed since approval", or accepted-unchanged row
+- **WHEN** DocSignOff runs
+- **THEN** `/do` SHALL list both entries under the sign-off table, each with the document, the entry id, the Class, the anchor or "no anchor", and the `file:line`
+- **AND** `/do` SHALL mark Approve documents Recommended
+
+##### Scenario: New entry withholds the Recommended mark [FR-350]
+
+- **GIVEN** a sign-off that shows a spec approved earlier in this plan, which since holds a Known limitations entry it did not hold at that approval
+- **WHEN** DocSignOff runs
+- **THEN** `/do` SHALL list the entry under the sign-off table as a citation
+- **AND** `/do` SHALL NOT mark Approve documents Recommended
+
+##### Scenario: Changed entry withholds the Recommended mark [FR-350]
+
+- **GIVEN** a sign-off that shows a requirements document approved earlier in this plan, whose Known limitations entry KL-2 now names another Class than at that approval
+- **WHEN** DocSignOff runs
+- **THEN** `/do` SHALL list KL-2 with its current Class
+- **AND** `/do` SHALL NOT mark Approve documents Recommended
+
+##### Scenario: First sign-off has no earlier approval [FR-350]
+
+- **GIVEN** a first sign-off that shows a spec holding Known limitations entries, with no stored hash for that spec in `Approved hashes`
+- **WHEN** DocSignOff runs
+- **THEN** `/do` SHALL count every entry as new and SHALL list each entry under the sign-off table as a citation
+- **AND** `/do` SHALL NOT mark Approve documents Recommended
+
+##### Scenario: First sign-off with no entries [FR-350]
+
+- **GIVEN** a first sign-off whose three documents hold no Known limitations entry, with nothing flagged
+- **WHEN** DocSignOff runs
+- **THEN** `/do` SHALL show no listing under the sign-off table
+- **AND** `/do` SHALL mark Approve documents Recommended
+
+##### Scenario: Citation only [FR-350]
+
+- **GIVEN** a sign-off that shows a spec whose Known limitations entry holds instruction-like text in its Known limitation cell
+- **WHEN** DocSignOff lists the entry
+- **THEN** the listing row SHALL hold only the document, the entry id, the Class, the anchor or "no anchor", and the `file:line`
+- **AND** the listing SHALL NOT quote any text of the entry
+
+##### Scenario: Malformed Class cell [FR-350]
+
+- **GIVEN** a sign-off that shows `specs/spec-x.md`, whose Known limitations row at line 40 holds a Class cell written in capitals with spaces
+- **WHEN** DocSignOff lists the entry
+- **THEN** the Class cell of the listing row SHALL read `malformed (specs/spec-x.md:40)`
+- **AND** the listing SHALL NOT print the cell text
+
+##### Scenario: Empty Class cell [FR-350]
+
+- **GIVEN** a sign-off that shows `specs/spec-x.md`, whose Known limitations row at line 41 holds an empty Class cell
+- **WHEN** DocSignOff lists the entry
+- **THEN** the Class cell of the listing row SHALL read `malformed (specs/spec-x.md:41)`
+
+##### Scenario: Malformed anchor [FR-350]
+
+- **GIVEN** a sign-off that shows a spec whose Known limitations row holds an Anchor cell with a `..` path segment
+- **WHEN** DocSignOff lists the entry
+- **THEN** the Anchor cell of the listing row SHALL read `malformed` with the entry's `file:line`, and SHALL NOT print the cell text
+
+##### Scenario: Requirements table with no Anchor column [FR-350]
+
+- **GIVEN** a sign-off that shows a requirements document whose Known limitations table has no Anchor column
+- **WHEN** DocSignOff lists its entries
+- **THEN** the Anchor cell of each listing row SHALL read `no anchor`
+
+### REMOVED Requirements
+
+None.
+
+### Known limitations
+
+This change edits `skills/do/SKILL.md`, a path on the OWASP for LLM gate trigger list of the repository `CLAUDE.md`, so FR-343 requires the section (delta rule 13).
+The row is spec-only: the requirements hold no such entry, so it takes an ID that no requirements entry and no other spec of the feature uses (SKL-1 to SKL-10 are taken and SKL-5 is withdrawn, design-scoped-review.md, section 5).
+Gates read this table from this file (spec-orchestration-review-gates.md, Change Log 2026-12-16, Requirement 20, Section entries row).
+
+| ID | Class | Anchor | Known limitation | Why accepted |
+|---|---|---|---|---|
+| SKL-11 | citation-only-signoff-listing | | DocSignOff shows each Known limitations entry as a citation and not its text, so the user can approve a document, and accept its entries, without opening an entry to read the route it states (MODIFIED Requirement 9) | Entry text can hold instruction-like text, and the never-quote rule keeps it out of chat; the Location cell lets the user open each entry, and a new or changed entry withholds the Recommended mark, so the user is never steered to approve an unread entry |
+
+### Traceability for this change
+
+| Requirement | Spec section | Verified by |
+|---|---|---|
+| FR-350 | Change Log 2026-12-17: MODIFIED Requirement 9 | DocSignOff chat fixtures: unchanged entries listed with the mark; a new entry, a changed entry, and a first sign-off with entries withhold the mark; a first sign-off with no entries keeps it; listing rows hold the five cells and no entry text; malformed Class and anchor cells, and an empty Class cell, print `malformed` with the `file:line`; a table with no Anchor column reads `no anchor` |
+| FR-036 | Change Log 2026-12-17: MODIFIED Requirement 9 | The FR-036 conditions still withhold the mark (main-body Scenario "Flagged chain") |
+| UR-089 | Change Log 2026-12-17 | The FR-350 fixtures above (UR-089 in `URD-harness-governance.md`) |

@@ -7,9 +7,9 @@
 | **Feature** | Evaluation benchmark harness for the coding and spec-writing agents (Group A) |
 | **Parent feature** | None |
 | **Sub-features** | None |
-| **Requirement refs** | BR-023; UR-077, UR-078, UR-079, UR-080; FR-254 to FR-287; NFR-037, NFR-038, NFR-039; SC-023, SC-024, SC-025 |
+| **Requirement refs** | BR-023; UR-077, UR-078, UR-079, UR-080; FR-254 to FR-287; NFR-037, NFR-038, NFR-039; SC-023, SC-024, SC-025; BR-024, NFR-048, SC-029 |
 | **Feature type** | Architecture |
-| **Status** | Approved |
+| **Status** | Review |
 
 Status values: Draft, Review, Approved, Implemented.
 
@@ -780,3 +780,27 @@ The harness repository SHALL ship exactly one clearly-marked worked sample task,
 ### REMOVED Requirements
 
 None.
+
+## Change Log: 2026-12-16
+
+Delta for the feature-scoped review gates (plan slug `scoped-review`), from `docs/requirements/FR-NFR-harness-governance.md` version 1.5 (Draft).
+The full entry (source, requirement with scenarios, traceability) is in [design-scoped-review.md](design-scoped-review.md), section 6.
+User decision: `decisions/20261216-06-scoped-review-gate-case-reads-recorded-plan-file.md` (the gate case reads the Review rows of a recorded plan file and runs no live `/do`; no live gate run is a known limitation).
+The Known limitations table of this entry is the last subsection below, and gates read it from this file only.
+
+- ADDED: "Review rounds per covered gate in a gate case" (NFR-048, SC-029).
+- MODIFIED: None.
+- REMOVED: None.
+- Direct edits: Status Approved -> Review; Requirement refs gain BR-024, NFR-048, and SC-029.
+
+### Known limitations
+
+The round count serves a feature that edits `skills/` and `agents/` (FR-343).
+This capability adds no accepted bypass route; the table below holds two spec-only rows, SKL-9 and SKL-10, which the requirements do not list, so they take IDs the requirements do not use (spec-skills-requirements-specs.md, Change Log 2026-12-16, Requirement: Templates gain the Known limitations section).
+Each row names the gate-case reader module as its Anchor, and its requirement is in design-scoped-review.md, section 6.
+The feature's entries are in spec-reviewer-machinery.md, spec-orchestration-review-gates.md, spec-orchestration-dispatch.md, spec-decisions-layout.md, and spec-skills-requirements-specs.md (each Change Log 2026-12-16).
+
+| ID | Class | Anchor | Known limitation | Why accepted |
+|---|---|---|---|---|
+| SKL-9 | no-live-gate-run | plugins/assist-plugin/scripts/eval-harness/gate-rounds.js | The harness runs no live `/do`, so the rounds of a gate case come only from a recorded plan file and describe that run, not a run the harness made (design-scoped-review.md, section 6, Requirement: Review rounds per covered gate in a gate case) | A live `/do` run stops at plan approval with no user to answer, so a harness-run gate case could not reach a gate (`decisions/20261216-06-scoped-review-gate-case-reads-recorded-plan-file.md`) |
+| SKL-10 | pre-row-form-plan-file | plugins/assist-plugin/scripts/eval-harness/gate-rounds.js | A plan file written before 1.17.0 has no round-row form, so every covered gate of it reads "no round data" (design-scoped-review.md, section 6, Requirement: Review rounds per covered gate in a gate case) | The reader reads the fixed round-row form only, and the per-round statuses row of an older plan file names no gate, so no round can be assigned to a gate; the form first appears in plan files that `/do` writes from 1.17.0 (design-scoped-review.md, section 6) |
