@@ -4,13 +4,13 @@ Source of truth for all agents in assist-plugin. Used by `do` skill for routing.
 
 **Contents**
 
-- [All Agents (16)](#all-agents-16)
+- [All Agents (20)](#all-agents-20)
 - [Agent-Specific Skills](#agent-specific-skills)
 - [Routing Decision Tree](#routing-decision-tree)
 - [Model Tier Guidance](#model-tier-guidance)
 - [Override Model Strategy](#override-model-strategy)
 
-## All Agents (16)
+## All Agents (20)
 
 | Agent | Responsibilities | Default Model | Tools | Primary Intent Match |
 |-------|------------------|----------------|-------|----------------------|
@@ -26,7 +26,11 @@ Source of truth for all agents in assist-plugin. Used by `do` skill for routing.
 | **task-planner** | Turn an approved spec into an ordered task-plan file with the `task-plan` skill; writes and edits only `docs/task-plans/task-plan-*.md`; a fix pass changes the same file with Edit hunks only when it is already in `docs/task-plans/` | Sonnet | Read, Write, Edit, Grep, Glob | The Task plan step of the `/do` document chain; "turn this spec into coding steps" |
 | **devops** | CI/CD pipelines; infrastructure (Terraform/Docker); deployment; monitoring | Sonnet | Read, Write, Edit, Grep, Glob, Bash, PowerShell | "set up CI/CD", "create Terraform", "deploy X" |
 | **researcher** | Web research; documentation audit; best practices; competitive analysis | Opus | Read, Write, Edit, Grep, Glob, Bash, PowerShell, WebSearch, WebFetch | "research X library", "best practices for Y", "compare solutions" |
-| **code-reviewer** | Formal line-by-line review; critical sign-off; architectural evaluation; OWASP for LLM Gate audits (at the cap of 10 iterations `/do` escalates to the user: continue, waive, or abort; no further round and no binding final pass) | Opus | Read, Grep, Glob, LSP | "formal review", "critical change approval", "senior review needed" |
+| **code-reviewer** | Formal line-by-line review; critical sign-off; architectural evaluation; OWASP for LLM Gate audits (at the cap of 10 iterations `/do` offers the user the four choices: fix then one final review, up to 2 more rounds, waive, or abort; no round beyond the passes the chosen option names and no binding final pass) | Opus | Read, Grep, Glob, LSP | "formal review", "critical change approval", "senior review needed" |
+| **review-defect-depth** | Read-only lane reviewer for the defect-depth lane at the Code Review Gate and in a PR review run; checks the DD- items of `rules/reviewer-checklists.md`, one report with finding ids `DD-F<n>`; no Bash, no write | Opus | Read, Grep, Glob, LSP | "defect-depth lane", "find defects in the changed code" (dispatched by `/do` at the Code Review Gate) |
+| **review-test-integrity** | Read-only lane reviewer for the test-integrity lane; checks the TI- items against the test files and the spec scenarios; finding ids `TI-F<n>`; no Bash, no write | Opus | Read, Grep, Glob, LSP | "test-integrity lane", "do the tests prove the scenarios" (dispatched by `/do`) |
+| **review-architecture-safety** | Read-only lane reviewer for the architecture-safety lane; checks the AS- items; finding ids `AS-F<n>`; no Bash, no write | Opus | Read, Grep, Glob, LSP | "architecture-safety lane", "check boundaries and failure safety" (dispatched by `/do`) |
+| **document-reviewer** | Read-only reviewer for a requirements, spec, or task-plan document at the Planning Document Review gate beside `reviewer` (the TI-05, TI-06, and AS-04 items); checks the DRQ-, DSP-, DTP-, and SG items of the document checklists; finding ids `DR-F<n>`; no Bash, no write | Opus | Read, Grep, Glob, LSP | "review this spec", "check the task plan" (dispatched by `/do` with `reviewer`) |
 | **explore** | Code search; find definitions; grep symbols; locate callers | Haiku | Read, Grep, Glob | "find where X defined", "who calls this", "search for pattern" |
 | **general-purpose** | Ad-hoc analysis and experimentation the task names; takes a step only when it matches, never as a fallback | Sonnet | Read, Write, Edit, Grep, Glob, Bash, PowerShell | "try this experiment", "do an ad-hoc analysis of X" |
 | **worker** | Multi-discipline: code + test + review combined for small features | Sonnet | Read, Write, Edit, Grep, Glob, Bash, PowerShell | "implement and test", "quick fix with tests", "add logging to X" |
@@ -121,7 +125,7 @@ No clear match?
 |------|-------|-----------|--------|
 | **Low** | Haiku | Simple operations, pure search | explore |
 | **Medium** | Sonnet | Most development work, analysis | ask, developer, developer-tester, planner, qa, requirements-gatherer, intake-reviewer, task-planner, devops, general-purpose, worker |
-| **High** | Opus | Complex decisions, security, formal review | orchestrator (`do`), reviewer, code-reviewer, solutions-architect, researcher |
+| **High** | Opus | Complex decisions, security, formal review | orchestrator (`do`), reviewer, code-reviewer, review-defect-depth, review-test-integrity, review-architecture-safety, document-reviewer, solutions-architect, researcher |
 
 Planner moved from the High/Opus tier to the Medium/Sonnet tier; see "Planner Cost Savings (Sonnet default)" in model-routing.md for rationale. Opus remains available as an override for high-stakes or highly ambiguous architecture (see Override Model Strategy below).
 

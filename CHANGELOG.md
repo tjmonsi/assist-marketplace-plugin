@@ -2,6 +2,25 @@
 
 All notable changes to assist-plugin-marketplace are documented in this file.
 
+## [1.18.0] - 2026-12-22
+
+### Added
+
+- Four read-only Opus review agents: `review-defect-depth`, `review-test-integrity`, `review-architecture-safety`, and `document-reviewer`. The agent count is 20.
+- `/do` asks a lane question and dispatches the selected lane reviewers in parallel with `reviewer` and `code-reviewer`, then merges their findings across reviewers (`mergeFindings(reports, pairs)`).
+- At most four reviewer dispatches run at once at the Code Review Gate, five in a PR review run, and three elsewhere (`dispatchLimit(running, ready, cap)`).
+- The round cap now offers four choices: fix then one final review, up to 2 more rounds, waive, or abort. A round run after the cap is marked `after_cap` and starts no early stop. The FR-301 early stop keeps continue, waive, or abort.
+- New checklists: `code-review-checklist.md` and the requirements, spec, task-plan, and signals document checklists, all DRAFT until the user records approval. The severity policy is version draft-4 with 54 new catalog entries.
+- A PR review run follows fifteen states: a size check (6,000 changed lines, with a split recommendation), a scope step, the lane question, parallel reviewers, a merge, one drafting dispatch, one confirmation with a review hash, and the post with up to 20 inline comments.
+- The confirmation record carries an optional `review_hash`.
+
+### Changed
+
+- The planning gate reviews with `reviewer` and `document-reviewer` together.
+- The size-check and inline-comment `gh` and `bkt` forms are labeled unverified until run against a live host.
+- `phi-outbound-guard` and `ferpa-disclosure-guard` now judge the inline-comment post form `/do` writes (`gh api` or `bkt api` with an explicit `--method POST` and an `--input` file), and fail closed (NFR-028) for an inline-comment API call to a pull request's comments path. Hand-written variants are not judged (known limitation `decisions/20261223-02-known-limitation-lane-reviewers-cwe-693.md`).
+- The direct-run branch search in the `pr-review` skill carries a `--repo '<host>/<owner>/<repo>'` pin.
+
 ## [1.17.0] - 2026-12-17
 
 ### Added

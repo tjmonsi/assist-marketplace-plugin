@@ -100,6 +100,178 @@ AS-06:
   severity: MEDIUM
   basis: CWE-79
 
+# Code Review checklist (rules/code-review-checklist.md)
+CR-01:
+  severity: MEDIUM
+  basis: measured-precision
+CR-02:
+  severity: MEDIUM
+  basis: measured-precision
+CR-03:
+  severity: MEDIUM
+  basis: measured-precision
+CR-04:
+  severity: MEDIUM
+  basis: measured-precision
+CR-05:
+  severity: LOW
+  basis: measured-precision
+CR-06:
+  severity: MEDIUM
+  basis: measured-precision
+CR-07:
+  severity: LOW
+  basis: measured-precision
+CR-08:
+  severity: LOW
+  basis: measured-precision
+CR-09:
+  severity: MEDIUM
+  basis: measured-precision
+
+# Requirements document checklist (rules/document-checklist-requirements.md)
+DRQ-01:
+  severity: MEDIUM
+  basis: measured-precision
+DRQ-02:
+  severity: MEDIUM
+  basis: measured-precision
+DRQ-03:
+  severity: LOW
+  basis: measured-precision
+DRQ-04:
+  severity: MEDIUM
+  basis: measured-precision
+DRQ-05:
+  severity: MEDIUM
+  basis: measured-precision
+DRQ-06:
+  severity: LOW
+  basis: measured-precision
+DRQ-07:
+  severity: LOW
+  basis: measured-precision
+DRQ-08:
+  severity: LOW
+  basis: measured-precision
+
+# Spec and design checklist (rules/document-checklist-spec.md)
+DSP-01:
+  severity: MEDIUM
+  basis: measured-precision
+DSP-02:
+  severity: MEDIUM
+  basis: measured-precision
+DSP-03:
+  severity: MEDIUM
+  basis: measured-precision
+DSP-04:
+  severity: MEDIUM
+  basis: measured-precision
+DSP-05:
+  severity: MEDIUM
+  basis: measured-precision
+DSP-06:
+  severity: MEDIUM
+  basis: measured-precision
+DSP-07:
+  severity: LOW
+  basis: measured-precision
+DSP-08:
+  severity: LOW
+  basis: measured-precision
+
+# Task plan checklist (rules/document-checklist-task-plan.md)
+DTP-01:
+  severity: MEDIUM
+  basis: measured-precision
+DTP-02:
+  severity: MEDIUM
+  basis: measured-precision
+DTP-03:
+  severity: MEDIUM
+  basis: measured-precision
+DTP-04:
+  severity: MEDIUM
+  basis: measured-precision
+DTP-05:
+  severity: LOW
+  basis: measured-precision
+DTP-06:
+  severity: MEDIUM
+  basis: measured-precision
+DTP-07:
+  severity: MEDIUM
+  basis: measured-precision
+DTP-08:
+  severity: LOW
+  basis: measured-precision
+
+# Content-signal checklist (rules/document-checklist-signals.md)
+SGM-01:
+  severity: MEDIUM
+  basis: measured-precision
+SGM-02:
+  severity: MEDIUM
+  basis: measured-precision
+SGM-03:
+  severity: MEDIUM
+  basis: measured-precision
+SGM-04:
+  severity: MEDIUM
+  basis: measured-precision
+SGS-01:
+  severity: HIGH
+  basis: CWE-306
+SGS-02:
+  severity: HIGH
+  basis: CWE-862
+SGS-03:
+  severity: HIGH
+  basis: CWE-20
+SGS-04:
+  severity: HIGH
+  basis: CWE-312
+SGS-05:
+  severity: HIGH
+  basis: CWE-636
+SGN-01:
+  severity: MEDIUM
+  basis: measured-precision
+SGN-02:
+  severity: HIGH
+  basis: CWE-295
+SGN-03:
+  severity: MEDIUM
+  basis: measured-precision
+SGN-04:
+  severity: MEDIUM
+  basis: measured-precision
+SGC-01:
+  severity: MEDIUM
+  basis: measured-precision
+SGC-02:
+  severity: MEDIUM
+  basis: measured-precision
+SGC-03:
+  severity: MEDIUM
+  basis: measured-precision
+SGC-04:
+  severity: LOW
+  basis: measured-precision
+SGP-01:
+  severity: HIGH
+  basis: CWE-359
+SGP-02:
+  severity: MEDIUM
+  basis: measured-precision
+SGP-03:
+  severity: MEDIUM
+  basis: measured-precision
+SGP-04:
+  severity: MEDIUM
+  basis: measured-precision
+
 # In-plugin scanner rules (hooks/lib/code-rules.js) and the goal-guard hijack finding (hooks/impl/goal-guard.js)
 sql-string-concat:
   severity: HIGH

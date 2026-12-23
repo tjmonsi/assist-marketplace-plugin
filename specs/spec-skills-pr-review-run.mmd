@@ -1,0 +1,40 @@
+flowchart TD
+  S0(["PR review run starts: /do PR review step, or a direct /pr-review"]) --> P1["P1 Host classification: read origin, strip credentials, classify"]
+  P1 -->|"GitHub"| P4
+  P1 -->|"Bitbucket remote"| P2["P2 Bitbucket host pin: identity, presence tests, contexts, match, context name"]
+  P1 -->|"other host, bad name, no origin"| XF["End: failed, precondition-failed or tool-missing, nothing posted"]
+  P2 -->|"Data Center, pin passed"| P4
+  P2 -->|"Cloud, pin passed"| P3["P3 Cloud link check"]
+  P2 -->|"pin failed"| XF
+  P3 -->|"link matches"| P4["P4 Size check: additions plus deletions from file stats, one number printed, no diff text"]
+  P3 -->|"mismatch or failed view"| XF
+  P4 -->|"at most 6,000"| P6
+  P4 -->|"over 6,000, or stats missing or unreadable"| P5{"P5 Size question: continue, or recommend a split"}
+  P5 -->|"continue"| P6["P6 Fetch and tamper check: head read on GitHub, fetch chain, diff checks, scratch file hashed where written"]
+  P5 -->|"split: P6 to P12 skipped, no reviewer runs"| SP["P13 on a split: head read on GitHub, then the fixed split text written with the Write tool and read back"]
+  P6 -->|"fetch, diff, or symlink error"| XF
+  P6 --> P7["P7 Scope step: user-named spec, else one reviewer scope step; scratch hash re-checked on arrival"]
+  P7 -->|"hash mismatch, or scope step Error"| XF
+  P7 --> P8{"P8 Lane question: three lanes, all recommended, at least one"}
+  P8 --> PRE{"Precheck before P9: checklist files and catalog entries"}
+  PRE -->|"a checklist missing, or an item with no catalog entry: no reviewer dispatched at P9; a P7 scope step stays counted"| XF
+  PRE -->|"present"| P9["P9 Dispatch: reviewer security pass, code-reviewer, selected lane agents, at most 5 at once"]
+  P9 -->|"scratch path missing, or dispatch failed"| XF
+  P9 --> P10["P10 Merge: scratch-file hash re-check per block, dedupe, merged verdict"]
+  P9 -->|"reviewer NeedsInput: questions relayed with no PR text, one counted re-dispatch"| P9
+  P10 -->|"hash mismatch, reviewer Error, or second NeedsInput"| XF
+  P10 -->|"contradiction found"| P11{"P11 Contradiction question"}
+  P10 -->|"no contradiction"| P12
+  P11 --> P12["P12 Draft: code-reviewer drafts from merged findings; scratch hash re-checked; body and comment files written, hashed, read back; review hash over the set"]
+  P12 -->|"hash mismatch, drafter Error, second NeedsInput, over a cap, truncated read-back"| XF
+  P12 --> P13{"P13 Confirm: one question for the whole review, tokens, review hash bound in the confirmation"}
+  SP --> P13
+  SP -->|"head read failed"| XF
+  P13 -->|"no record; or leave out a comment, reviewed run only"| P13
+  P13 -->|"change the draft, reviewed run only, never on a split: one re-draft dispatch"| P12
+  P13 -->|"do not post"| XC["End: completed, nothing posted"]
+  P13 -->|"confirmed, review hash matches"| P14["P14 Post: head check, set-hash and item-hash check in each post command, body and verdict, then each inline comment"]
+  P14 -->|"posted, or declined at a hook prompt"| P15(["P15 End: completed, record, cleanup"])
+  P14 -->|"hash mismatch, moved head, post error"| XF
+  XC --> P15
+  XF --> P15F(["P15 End: failed, record; files kept until the Cleanup sweep"])

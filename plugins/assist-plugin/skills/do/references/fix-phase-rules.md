@@ -9,6 +9,7 @@ Rules governing the fix phase that follows a reviewer's request for changes. App
 - [Rule 2: Identified Items Only](#rule-2-identified-items-only)
 - [Status of a finding after a fix pass](#status-of-a-finding-after-a-fix-pass)
 - [Rule 3: Modification Checklist](#rule-3-modification-checklist)
+- [Rule 3b: Contradicting Findings Wait for the User](#rule-3b-contradicting-findings-wait-for-the-user)
 - [Rule 4: Fix-Induced Findings and Unchanged Open Findings](#rule-4-fix-induced-findings-and-unchanged-open-findings)
 - [Example](#example)
 - [Hard Constraint: Fix Phase Failure](#hard-constraint-fix-phase-failure)
@@ -114,6 +115,10 @@ The class-test list reads `fixed`, so a finding of the second or fourth row adds
 
 ---
 
+## Rule 3b: Contradicting Findings Wait for the User
+
+When the merge of a pass leaves two findings that contradict (one asks for a change the other asks to undo or forbid at the same location), `/do` asks the contradiction question of review-protocol.md ("Contradiction question") before the fix pass. No fix pass runs for either finding before the answer. The finding the user did not choose reads `withdrawn` with the reason "user chose <id>", and the fix prompt carries only the findings that remain, so a set-aside finding is absent from the fix prompt. The answer joins the next re-review prompt as data inside `<review-findings>`.
+
 ## Rule 4: Fix-Induced Findings and Unchanged Open Findings
 
 A re-review marks a finding `fix-induced` when a change since the previous pass causes it, and names the prior finding whose fix caused it. `/do` reads two signals from `loopGuard` in `hooks/lib/review-gate.js` (the call is in dispatch.md). Both counts are two by default. That count is a PROVISIONAL configured default, to be revised with data, and the user can override it.
@@ -158,7 +163,7 @@ If the fixing agent adds unrelated changes:
 3. Fix phase re-iterates: fixing agent resubmits with ONLY the identified items addressed
 4. The failed attempt counts toward the gate's one cap of 10 iterations (see review-protocol.md)
 5. Repeated scope violations (2+ in the same gate) escalate to code-reviewer for review of the fixing agent's output before continuing
-6. A gate that reaches the cap of 10 ends as review-protocol.md describes: no further developer or reviewer round, and escalation to the user with continue, waive, or abort
+6. A gate that reaches the cap of 10 ends as review-protocol.md describes: no developer or reviewer round beyond the passes the chosen option names, and the four choices of FR-359 offered to the user
 7. Consecutive fix-induced findings add a design pass, and an open finding with no new evidence stops the loop early (see Rule 4)
 8. On a chain document `/do` enforces this scope rule itself: it snapshots the document before the fix pass, treats a hunk that no reported finding covers as rejected, restores the snapshot, re-dispatches the fix pass once, and counts the rejection as one iteration of the cap (see change-check.md, Chain-document snapshot and hunk rejection)
 

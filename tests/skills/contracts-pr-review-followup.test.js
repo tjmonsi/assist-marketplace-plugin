@@ -19,6 +19,16 @@
 // the 2026-10-22 entry "PR file cleanup by name" (no glob in the cleanup; the body-hash check runs
 // as its own command before bkt pr approve; both forms work in bash and zsh).
 //
+// Lane reviewers (task plan docs/task-plans/task-plan-lane-reviewers-20261222-045239.md, Step 15; spec-skill-pr-review.md
+// 2026-12-21, FR-372, FR-373): the GitHub forms now carry --repo '<host>/<owner>/<repo>' (the direct-run branch search
+// included), the skill holds the one gh api inline-comment form, and the Step 3 text names the reviewer set and one
+// code-reviewer drafting dispatch.
+//
+// Lane reviewers design fix (FR-373; decision 20261223-04): every post command (gh pr review,
+// bkt pr approve, bkt pr comment, and the Cloud request-changes call) now starts with `<set check> &&`. The static pins
+// below assert the prefixed forms; the executed body-hash test still runs the unprefixed check-and-post parts, and the set
+// check itself is run in tests/skills/contracts-pr-review-set-check.test.js.
+//
 // Traceability format: [Ax | Scenario title | spec section | FR/NFR ids]. Ax is the acceptance row
 // of the task plan docs/task-plans/task-plan-post-1-12-0-followups-20261022-143806.md. The specs
 // use named requirement blocks and carry no SPEC-NNN id, so none is cited.
@@ -146,6 +156,8 @@ const CONTEXTS_CMD =
 const CLOUD_FILTER = '[.pull_requests[]? | select(.source.branch.name == "<branch>") | .id]';
 const DC_FILTER = 'select(.fromRef.displayId == "<branch>")';
 const LIST_CMD = "bkt pr list --context '<ctx>' <repo flags> --state OPEN --limit 0 --json --jq '" + CLOUD_FILTER + "'";
+// [FR-373] Every post command starts with the set check; the forms below are the commands without that prefix.
+const SET = "<set check> && ";
 const REQUEST_CHANGES = "bkt api '/repositories/<ws>/<slug>/pullrequests/<N>/request-changes' --context '<ctx>' --method POST";
 const MKTEMP = 'mktemp -d "${TMPDIR:-/tmp}/pr-review.XXXXXX"';
 const TEXT_FORM = '--text="$(cat -- \'<run folder>/body.txt\')"';
@@ -336,16 +348,16 @@ test("every bkt pr and bkt api command names --context '<ctx>' and no file uses 
 // A17: the Cloud request-changes call and the raw API rule
 // ---------------------------------------------------------------------------
 
-test("the Cloud request-changes call is the exact bkt api form with a relative path, --context, --method POST, and no repository flags", () => {
+test("the Cloud request-changes call is the exact bkt api form with a relative path, --context, --method POST, and no repository flags, behind the set check", () => {
   // [A17, A16 | Scenario: Raw API takes a relative path only; Request changes has no bkt command; Changes requested on Bitbucket Cloud
-  //  | spec-skills-pr-review.md Bitbucket command forms (DECISIONS.md step 1 V4: no repository flags) | FR-202 | FR-143]
+  //  | spec-skills-pr-review.md Bitbucket command forms (DECISIONS.md step 1 V4: no repository flags) | FR-202 | FR-143 | FR-373 (the call starts with the set check)]
   [SKILL, WORKFLOW].forEach((t, i) => {
     const who = i === 0 ? "SKILL.md" : "review-workflow.md";
-    const calls = fencedLines(t).filter((l) => /^bkt api\b/.test(l.text));
+    const calls = fencedLines(t).filter((l) => /\bbkt api '\/repositories\//.test(l.text));
     assert.strictEqual(calls.length, 1, who + ": expected exactly one bkt api command");
-    assert.strictEqual(calls[0].text, REQUEST_CHANGES, who + ": the request-changes call differs");
+    assert.strictEqual(calls[0].text, SET + REQUEST_CHANGES, who + ": the request-changes call differs");
     assert.ok(!/--(?:workspace|project|repo)\b/.test(calls[0].text), who + ": the call carries repository flags");
-    assert.strictEqual(calls[0].text.indexOf("'/repositories/"), 8, who + ": the path is not relative and does not start with /repositories/");
+    assert.strictEqual(calls[0].text.indexOf("'/repositories/"), SET.length + "bkt api ".length, who + ": the path is not relative and does not start with /repositories/");
     assert.ok(!/bkt api\s+['"]?https?:/.test(t), who + ": bkt api takes an absolute URL");
     assert.ok(/only after the comment above posted/i.test(t), who + ": the call is not tied to the comment posting first");
   });
@@ -381,22 +393,28 @@ test("partial diff and a failed first bkt pr view: report, do not review the par
   has(WORKFLOW, "A non-zero exit from `bkt pr diff` (its 15-second timeout can leave a partial file) means no review of that file: report the failure and ask the user to retry.");
 });
 
-test("GitHub fetch stays: gh pr view and gh pr diff redirect into the run folder, and no gh api call is used", () => {
-  // [A16 | Scenario: Numeric PR number is quoted | spec-skills-pr-review.md PR identification and fetch | FR-142]
-  const view = "gh pr view '<N>' --json title,body,author,state,files,comments,reviews,reviewRequests,mergeable > '<run folder>/view.json'";
-  const diff = "gh pr diff '<N>' > '<run folder>/diff'";
+test("GitHub fetch stays: gh pr view and gh pr diff pin the host and repository and redirect into the run folder, and the only gh api use is the inline-comment form", () => {
+  // [A16 | Scenario: Numeric PR number is quoted; GitHub Enterprise host pinned | spec-skills-pr-review.md PR identification and fetch; FR-372, FR-373 (lane-reviewers) | FR-142 | FR-372 | FR-373]
+  const view = "gh pr view '<N>' --repo '<host>/<owner>/<repo>' --json title,body,author,state,files,comments,reviews,reviewRequests,mergeable > '<run folder>/view.json'";
+  const diff = "gh pr diff '<N>' --repo '<host>/<owner>/<repo>' > '<run folder>/diff'";
+  const ghApiForm = "gh api --hostname '<host>' --method POST 'repos/<owner>/<repo>/pulls/<N>/comments' --input '<run folder>/comment-<k>.json'";
   [SKILL, WORKFLOW].forEach((t, i) => {
     const lines = fencedLines(t).map((l) => l.text);
     const who = i === 0 ? "SKILL.md" : "review-workflow.md";
     assert.ok(lines.indexOf(view) !== -1, who + " lacks " + view);
     assert.ok(lines.indexOf(diff) !== -1, who + " lacks " + diff);
+    has(t, ghApiForm, who + " lacks the gh api inline-comment form");
   });
-  ALL.forEach((f) => assert.ok(!/\bgh api\b/.test(f[1]), f[0] + " uses gh api"));
+  // With the one allowed form removed, no gh api use may remain in any pr-review file.
+  ALL.forEach((f) => {
+    const rest = f[1].split(ghApiForm).join("");
+    assert.ok(!/\bgh api\b/.test(rest), f[0] + " uses a gh api form other than the inline-comment form");
+  });
   has(SKILL, "**Conflicts** (GitHub only): on Bitbucket, say that bkt has no conflicts form and point to the PR's Merge check section, and run no other command for it");
 });
 
-test("PR by branch: the Cloud and Data Center filters, [] for no open PR, the branch pattern, and GitHub's gh pr list --head", () => {
-  // [A16 | Scenario: PR found by branch on Bitbucket; Branch name with a quote | spec-skills-pr-review.md PR identification and fetch (DECISIONS.md step 1 V11: array filters) | FR-142 | FR-202]
+test("PR by branch: the Cloud and Data Center filters, [] for no open PR, the branch pattern, and GitHub's gh pr list --repo --head", () => {
+  // [A16 | Scenario: PR found by branch on Bitbucket; Branch name with a quote | spec-skills-pr-review.md PR identification and fetch (DECISIONS.md step 1 V11: array filters); FR-372 (the direct-run branch search pins --repo) | FR-142 | FR-202 | FR-372]
   ALL.forEach((f) => {
     has(f[1], CLOUD_FILTER, f[0] + " lacks the Cloud branch filter");
     has(f[1], DC_FILTER, f[0] + " lacks the Data Center branch filter");
@@ -409,13 +427,13 @@ test("PR by branch: the Cloud and Data Center filters, [] for no open PR, the br
   has(SKILL, "It runs after pin step 3 and before pin step 4");
   has(WORKFLOW, "A branch argument is resolved first, after pin step 3:");
   has(SKILL, "An empty result means no open PR has that branch: report it and ask for a number. Several ids: list them and ask which one.");
-  has(DETECT, "gh pr list --head '<branch>' --state open --json number (only after the branch pattern check below)");
+  has(DETECT, "gh pr list --repo '<host>/<owner>/<repo>' --head '<branch>' --state open --json number (only after the branch pattern check below)");
   has(SKILL, "A branch name (given, or the current branch from `git rev-parse --abbrev-ref HEAD`) is used only when it matches `^[A-Za-z0-9._/-]+$`. Otherwise the skill asks for the PR number.");
   ALL.forEach((f) => assert.ok(!/--query/.test(joined(fencedLines(f[1]).map((l) => l.text))), f[0] + " uses --query in a command"));
 });
 
 test("<N> is used only when it matches ^[0-9]+$ and is single-quoted in every command, the GitHub commands included", () => {
-  // [A16 | Scenario: Non-numeric PR number; Numeric PR number is quoted | spec-skills-pr-review.md PR identification and fetch | FR-142]
+  // [A16 | Scenario: Non-numeric PR number; Numeric PR number is quoted | spec-skills-pr-review.md PR identification and fetch | FR-142 | FR-373 (the gh pr review commands start with the set check)]
   has(SKILL, "The PR number `<N>` is used only when it matches `^[0-9]+$`, whether it comes from the argument or from the ids `bkt pr list` returns. Any other value goes into no command, and the skill asks the user for the PR number. Every `<N>` in a command is single-quoted, the GitHub commands included.");
   ALL.forEach((f) => {
     fencedLines(f[1]).filter(isCommandLine).forEach((l) => {
@@ -424,12 +442,12 @@ test("<N> is used only when it matches ^[0-9]+$ and is single-quoted in every co
   });
   const skillLines = fencedLines(SKILL).map((l) => l.text);
   ["--approve", "--request-changes", "--comment"].forEach((flag) => {
-    const cmd = "gh pr review '<N>' " + flag + " --body-file '<run folder>/body.txt'";
+    const cmd = SET + "gh pr review '<N>' --repo '<host>/<owner>/<repo>' " + flag + " --body-file '<run folder>/body.txt'";
     assert.ok(skillLines.indexOf(cmd) !== -1, "SKILL.md lacks " + cmd);
   });
   const workflowLines = fencedLines(WORKFLOW).map((l) => l.text);
   ["--approve", "--request-changes"].forEach((flag) => {
-    const cmd = "gh pr review '<N>' " + flag + " --body-file '<run folder>/body.txt'";
+    const cmd = SET + "gh pr review '<N>' --repo '<host>/<owner>/<repo>' " + flag + " --body-file '<run folder>/body.txt'";
     assert.ok(workflowLines.indexOf(cmd) !== -1, "review-workflow.md lacks " + cmd);
   });
 });
@@ -471,13 +489,13 @@ test("no verdict maps to bkt pr decline", () => {
 // A16: the post sequences, the body-hash check, and the hook-prompt outcomes
 // ---------------------------------------------------------------------------
 
-test("post sequences: the Cloud request-changes call follows the comment and is absent for Data Center, and each bkt post is its own Bash command", () => {
+test("post sequences: the Cloud request-changes call follows the comment and is absent for Data Center, each bkt post is its own Bash command, and each starts with the set check", () => {
   // [A16 | Scenario: Changes requested on Bitbucket Cloud; Cloud comment fails; Request-changes call fails after the comment
-  //  | spec-skills-pr-review.md Verdict confirmation gate | FR-143 | FR-206]
+  //  | spec-skills-pr-review.md Verdict confirmation gate | FR-143 | FR-206 | FR-373 (decision 20261223-04: every post command starts with the set check)]
   const s4 = sectionText(SKILL, "### 4. Review Submission (Confirmation Required)");
   has(s4, 'Post sequences after a "yes" (each line is one Bash command; the skill stops at the first failure or rejection).');
   [
-    "| GitHub, any verdict | `gh pr review '<N>'` with `--approve`, `--request-changes`, or `--comment`, and `--body-file '<run folder>/body.txt'` |",
+    "| GitHub, any verdict | `gh pr review '<N>' --repo '<host>/<owner>/<repo>'` with `--approve`, `--request-changes`, or `--comment`, and `--body-file '<run folder>/body.txt'` |",
     "| Bitbucket, approved | `bkt pr approve`, then `bkt pr comment` with the draft |",
     "| Bitbucket Cloud, changes requested | `bkt pr comment` with the draft, then the `bkt api` request-changes call |",
     "| Bitbucket Data Center, changes requested | `bkt pr comment` with the draft; the PR stays open |",
@@ -489,13 +507,15 @@ test("post sequences: the Cloud request-changes call follows the comment and is 
   [SKILL, WORKFLOW].forEach((t, i) => {
     const who = i === 0 ? "SKILL.md" : "review-workflow.md";
     fencedLines(t).filter(isCommandLine).forEach((l) => {
-      if (/\bbkt pr approve\b|^bkt api\b/.test(l.text)) {
-        assert.ok(!/&&|;|\|/.test(l.text), who + ":" + l.n + ": a posting command joined to another command: " + l.text);
+      if (/\bbkt pr approve\b|\bbkt api '\/repositories\//.test(l.text)) {
+        assert.strictEqual(l.text.indexOf(SET), 0, who + ":" + l.n + ": a posting command does not start with the set check: " + l.text);
+        const rest = l.text.slice(SET.length);
+        assert.ok(!/&&|;|\|/.test(rest), who + ":" + l.n + ": a posting command joined to another command: " + l.text);
       }
       if (/\bbkt pr comment\b/.test(l.text)) {
-        // The comment command may join only its own body-hash check.
-        assert.ok(l.text.indexOf(BODY_CHECK + " && bkt pr comment ") === 0, who + ":" + l.n + ": the comment command does not carry its own body-hash check: " + l.text);
-        assert.ok(!/;/.test(l.text.slice(BODY_CHECK.length)), who + ":" + l.n + ": the comment command is joined to another command: " + l.text);
+        // The comment command may join only the set check and its own body-hash check.
+        assert.ok(l.text.indexOf(SET + BODY_CHECK + " && bkt pr comment ") === 0, who + ":" + l.n + ": the comment command does not carry the set check and its own body-hash check: " + l.text);
+        assert.ok(!/;/.test(l.text.slice((SET + BODY_CHECK).length)), who + ":" + l.n + ": the comment command is joined to another command: " + l.text);
       }
     });
   });
@@ -506,7 +526,7 @@ test("post sequences: the Cloud request-changes call follows the comment and is 
 
 test("Bitbucket body-hash check: the draft is hashed once before the confirmation, a separate check command runs before bkt pr approve, a mismatch posts nothing, and the comment command keeps its own check", () => {
   // [A16 | Scenario: Approve succeeds, comment fails on Bitbucket; First prompt of a pair rejected | spec-skills-pr-review.md Verdict confirmation gate
-  //  (DECISIONS.md 2026-10-22 "PR file cleanup by name") | FR-143 | FR-205 | NFR-014]
+  //  (DECISIONS.md 2026-10-22 "PR file cleanup by name") | FR-143 | FR-205 | NFR-014 | FR-373 (approve and comment commands start with the set check)]
   has(SKILL, "On Bitbucket, hash the finished draft once, before the confirmation, and keep the value as `<hash>`: `sha256sum -- '<run folder>/body.txt'`, or `shasum -a 256 -- '<run folder>/body.txt'` where `sha256sum` is absent. A draft that is edited is written, hashed, and confirmed again.");
   has(SKILL, "On Bitbucket the body-hash check runs as its own command before `bkt pr approve`, and a non-zero exit stops the post with nothing posted. A hash the skill cannot recall counts as a mismatch.");
   has(SKILL, "The separate check stops the post when the body changed after the confirmation, so no approval is posted for a changed body.");
@@ -522,8 +542,8 @@ test("Bitbucket body-hash check: the draft is hashed once before the confirmatio
     const who = i === 0 ? "SKILL.md" : "review-workflow.md";
     const cmds = fencedLines(t).filter(isCommandLine).map((l) => l.text);
     const iCheck = cmds.indexOf(BODY_CHECK);
-    const iApprove = cmds.indexOf(APPROVE_CMD);
-    const iComment = cmds.indexOf(COMMENT_CMD);
+    const iApprove = cmds.indexOf(SET + APPROVE_CMD);
+    const iComment = cmds.indexOf(SET + COMMENT_CMD);
     assert.ok(iCheck >= 0, who + " lacks the separate body-hash check command: " + BODY_CHECK);
     assert.ok(iApprove > iCheck, who + ": the body-hash check must come before bkt pr approve");
     assert.ok(iComment > iApprove, who + ": the comment command with its own check must follow the approve command");
@@ -695,11 +715,12 @@ test("Workflow Integration names gh for github.com and bkt after the host pin fo
 });
 
 test("review-workflow.md Step 3, Step 4, and Agent-Assisted Review describe the same flow for both hosts and name both options for any other host", () => {
-  // [A17 | Scenario: Agent-Assisted Review and Step 3 describe both hosts | spec-skills-pr-review.md Skill text matches the /do PR review flow | FR-195]
+  // [A17 | Scenario: Agent-Assisted Review and Step 3 describe both hosts; Skill text names the reviewer set | spec-skills-pr-review.md Skill text matches the /do PR review flow; FR-372 | FR-195 | FR-372]
   const optionText = "For any other host, `/do` fails the step and names both options: run `/pr-review` directly where it supports the host, or set up a `bkt` context for a Data Center host.";
   const s3 = sectionText(WORKFLOW, "### Step 3: Analyze Code");
   has(s3, "with gh for a github.com remote and with bkt after the host pin for a Bitbucket remote");
-  has(s3, "The reviewer agent drafts a verdict + rationale (posts nothing)");
+  has(s3, "The read-only `reviewer`, `code-reviewer`, and the selected lane agents analyze for bugs, security, performance");
+  has(s3, "/do merges their findings and one `code-reviewer` dispatch drafts a verdict + rationale (nothing posts)");
   const s4 = sectionText(WORKFLOW, "### Step 4: Confirm, Then Submit Review");
   has(s4, "for a `github.com` remote, `/do` shows the draft once and posts it with `gh pr review --repo 'github.com/<owner>/<repo>'` after the user confirms; for a Bitbucket remote it does the same with `bkt` after the host pin.");
   has(s4, "`/do` runs none of these `/pr-review` commands.");
@@ -995,6 +1016,7 @@ test("executed link check: exit 0 for a matching, JSON-quoted, or case-only-diff
 test("executed body-hash check: a matching hash exits 0, a changed body, an empty hash, or a malformed hash exits non-zero, and a mismatch posts nothing (no approve, no comment)", { skip: SKIP_HASH }, (t) => {
   // [A16 | Scenario: First prompt of a pair rejected; Approve succeeds, comment fails on Bitbucket; Hostile PR body
   //  | spec-skills-pr-review.md Verdict confirmation gate (DECISIONS.md 2026-10-22 "PR file cleanup by name") | FR-143 | FR-144 | FR-205]
+  // The set check prefix of FR-373 is run in tests/skills/contracts-pr-review-set-check.test.js; this test runs the body-hash parts.
   const check = fencedLines(SKILL).map((l) => l.text).filter((x) => x === BODY_CHECK);
   assert.strictEqual(check.length, 1, "SKILL.md must hold the separate body-hash check once");
   assert.strictEqual(fencedLines(WORKFLOW).map((l) => l.text).filter((x) => x === BODY_CHECK).length, 1, "review-workflow.md must hold the separate body-hash check once");

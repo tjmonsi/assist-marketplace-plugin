@@ -6,7 +6,10 @@
 // docs/task-plans/task-plan-reviewer-machinery-20261125-0717.md, Steps 23 and 26 (the catalog-severity assertion is written in
 // its final form: the catalog rule, with no interim wording). Updated by task plan
 // docs/task-plans/task-plan-scoped-review-20261215-2256.md, Step 10: the protocol-error count, the per-round statuses row of
-// plan-format.md, and the FR-308 sentences follow the 2026-12-16 delta of spec-reviewer-machinery.md.
+// plan-format.md, and the FR-308 sentences follow the 2026-12-16 delta of spec-reviewer-machinery.md. Updated by task plan
+// docs/task-plans/task-plan-lane-reviewers-20261222-045239.md, Step 15 (part 3 rows P1, P3, P4, P12, P13, P14, P19): the four
+// escalation choices, the early-stop wording, the library call signatures, the dispatch caps, and the CR- items paragraph.
+// Code Review fix pass 1: the read-each-result.md rejection sentence names every reviewer agent and qa (read-each-result.md line 17).
 //
 // Sources: specs/spec-reviewer-machinery.md (Requirements 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 18, 19, 20, 21, 22,
 // 23, 24, and 25 and their Scenarios), specs/design-scoped-review.md section 1 (MODIFIED Requirement 19), section 6 (the round
@@ -277,8 +280,9 @@ test(tag(2, "FR-289") + " read-each-result.md: the rejection asks for one correc
   expectText("read-each-result.md", READ_RESULT, "pasting the \"Dispatch prompt text\" as for a missing block");
 });
 
-test(tag(2, "FR-289") + " read-each-result.md: the earlier rule stays, a finding that lacks severity, confidence, or routing is a protocol error", () => {
-  expectText("read-each-result.md", READ_RESULT, "a reviewer or code-reviewer report in which any finding lacks severity, confidence, or routing is a protocol error");
+test(tag(2, "FR-289") + " read-each-result.md: the earlier rule stays, a finding that lacks severity, confidence, or routing is a protocol error, for a report of every reviewer agent and qa", () => {
+  // Lane-reviewers (read-each-result.md:17): the sentence names every reviewer agent and qa.
+  expectText("read-each-result.md", READ_RESULT, "a report of reviewer, code-reviewer, review-defect-depth, review-test-integrity, review-architecture-safety, document-reviewer, or qa in which any finding lacks severity, confidence, or routing is a protocol error");
 });
 
 test(tag(2, "FR-303") + " read-each-result.md: an approved verdict with a named path unexamined is an error, and the report must be returned with the path in skipped", () => {
@@ -375,7 +379,7 @@ AGENTS.forEach((pair) => {
   });
 });
 
-test(tag(2, "FR-303") + " review-protocol.md: a reviewer that did not examine every named path reports returned with the path in skipped, never approved", () => {
+test(tag(2, "FR-303") + " review-protocol.md: a reviewer that did not examine every named path reports returned with the path in skipped:, never approved", () => {
   expectText("review-protocol.md", PROTOCOL, "A reviewer that did not examine every named path reports returned with the path in skipped:, never approved.");
 });
 
@@ -462,14 +466,14 @@ AGENTS.forEach((pair) => {
 // Requirements 12, 13, 14: the loop guards, the provisional count, and the history
 // ---------------------------------------------------------------------------
 
-test(tag(2, "FR-301") + " review-protocol.md Exhausting a gate: the three escalation choices are continue, waive, and abort", () => {
+test(tag(2, "FR-301") + " review-protocol.md Exhausting a gate: the four escalation choices are final-review, more-rounds, waive, and abort", () => {
   const gate = plain(section(PROTOCOL, "### Exhausting a gate"));
-  ["| continue |", "| waive |", "| abort |"].forEach((row) => assert.ok(gate.indexOf(row) !== -1, "the choice table lacks " + row));
+  ["| final-review |", "| more-rounds |", "| waive |", "| abort |"].forEach((row) => assert.ok(gate.indexOf(row) !== -1, "the choice table lacks " + row));
 });
 
 test(tag(1, "FR-301") + " review-protocol.md: a finding open across consecutive passes with no new evidence stops the loop early with continue, waive, or abort", () => {
   const gate = section(PROTOCOL, "### Exhausting a gate");
-  expectText("Exhausting a gate", gate, "When the same finding stays open across consecutive passes and the re-review cites no new evidence for it, /do stops the loop and escalates with the same three choices, continue, waive, or abort");
+  expectText("Exhausting a gate", gate, "When the same finding stays open across consecutive passes and the re-review cites no new evidence for it, /do stops the loop and escalates with the three early-stop choices, continue, waive, or abort");
 });
 
 test(tag(2, "FR-301") + " review-protocol.md and fix-phase-rules.md: a re-review that cites new evidence keeps the loop going", () => {
@@ -524,7 +528,7 @@ test(tag(1, "FR-301") + " dispatch.md: an early stop escalates with continue, wa
   expectText("dispatch.md", DISPATCH, "The escalation counts are PROVISIONAL configured defaults of two each, to be revised with data.");
   expectText("dispatch.md", DISPATCH, "passes fixInducedCount and openCount in config only when the user set them");
   expectText("dispatch.md", DISPATCH, "/do marks any count it shows the user as PROVISIONAL.");
-  expectText("dispatch.md", DISPATCH, "The cap of 10 and the three escalation choices do not change.");
+  expectText("dispatch.md", DISPATCH, "The cap of 10 does not change. The early stop keeps its three choices, and the cap offers the four choices of FR-359.");
 });
 
 test(tag(1, "FR-300") + " agents/code-reviewer.md: the whole-artifact design pass reviews the whole artifact, not only the changed paths, and states the design cause", () => {
@@ -553,14 +557,14 @@ test(tag(1, "FR-302") + " dispatch.md and plan-format.md: /do calls roundHistory
 // Requirements 4 and 5: the dispatch cap, the dispatch count, and the merge
 // ---------------------------------------------------------------------------
 
-test(tag(1, "NFR-041") + " dispatch.md: at most three reviewer dispatches run at once, and the gate outcome states the dispatch count", () => {
-  expectText("dispatch.md", DISPATCH, "At most three reviewer dispatches run at once, the number of lanes.");
+test(tag(1, "NFR-041") + " dispatch.md: at most four reviewer dispatches run at once at the Code Review Gate, five in a PR review run, three elsewhere, and the gate outcome states the dispatch count", () => {
+  expectText("dispatch.md", DISPATCH, "At most four reviewer dispatches run at once at the Code Review Gate, at most five in a PR review run, and at most three elsewhere.");
   expectText("dispatch.md", DISPATCH, "/do adds record to the gate's dispatch count and writes the dispatch count in the gate outcome");
   expectText("dispatch.md", DISPATCH, "for example \"3 reviewer dispatches\"");
 });
 
-test(tag(2, "FR-292") + " dispatch.md: /do calls dispatchLimit, starts the dispatches that fit, and holds the rest until one running dispatch ends", () => {
-  expectText("dispatch.md", DISPATCH, "Before starting dispatches, /do calls dispatchLimit(running, ready): it starts start of them now and holds the rest until one running dispatch ends.");
+test(tag(2, "FR-292") + " dispatch.md: /do calls dispatchLimit with the cap, starts the dispatches that fit, and holds the rest until one running dispatch ends", () => {
+  expectText("dispatch.md", DISPATCH, "Before starting dispatches, /do calls dispatchLimit(running, ready, cap) with the cap of the setting: it starts start of them now and holds the rest until one running dispatch ends.");
 });
 
 test(tag(1, "FR-293") + " dispatch.md: duplicate findings from concurrent lanes merge by file, line, and rule id at the highest severity, and different lines stay apart", () => {
@@ -571,14 +575,14 @@ test(tag(1, "FR-292") + " plan-format.md: the gate record holds merged findings,
   const rec = section(PLAN_FORMAT, "### Reviewer gate record");
   expectText("the Reviewer gate record", rec, "No reviewer writes any of them");
   ["merged findings", "per-round statuses", "dispatch count", "reviewed revision", "Writer: orchestrator"].forEach((field) => expectText("the Reviewer gate record", rec, field));
-  expectText("the Reviewer gate record", rec, "the number of reviewer dispatches the gate used (at most three run at once)");
+  expectText("the Reviewer gate record", rec, "the number of reviewer dispatches the gate used (at most four run at once at the Code Review Gate, five in a PR review run, three elsewhere)");
 });
 
 test(tag(1, "FR-292") + " dispatch.md: the library calls go through node -e in the form of the sarif command, and a failed call counts nothing and keeps the gate open", () => {
   const lane = section(DISPATCH, "### Lane dispatch, merge, and records");
   expectText("Lane dispatch", lane, "/do calls them through node -e, in the form of the lib/sarif.js command below");
   ["hooks/lib/review-report.js", "hooks/lib/review-gate.js", "hooks/lib/review-labels.js"].forEach((lib) => expectText("Lane dispatch", lane, lib));
-  ["validateReport(report, context)", "mergeFindings(reports)", "countApprovals(rounds, currentRevision)", "dispatchLimit(running, ready)", "roundHistory(rounds)", "loopGuard(rounds, config)", "falseLabelBlock(records, artifactPaths)"].forEach((fn) => expectText("Lane dispatch", lane, fn));
+  ["validateReport(report, context)", "mergeFindings(reports, pairs)", "countApprovals(rounds, currentRevision)", "dispatchLimit(running, ready, cap)", "roundHistory(rounds)", "loopGuard(rounds, config)", "falseLabelBlock(records, artifactPaths)"].forEach((fn) => expectText("Lane dispatch", lane, fn));
   expectText("Lane dispatch", lane, "A non-zero exit, or output that is not the expected JSON, means the check did not run: /do counts nothing, keeps the gate open, and tells the user.");
 });
 
@@ -686,11 +690,12 @@ test(tag(1, "FR-306") + " the advisory rule is unchanged: block-merge is display
 // The agents carry the same review-machinery text
 // ---------------------------------------------------------------------------
 
-test(tag(1, "FR-289") + " the two reviewers carry the same Checklist Accounting and Re-review text apart from the code-reviewer design pass paragraph", () => {
+test(tag(1, "FR-289") + " the two reviewers carry the same Checklist Accounting and Re-review text apart from the code-reviewer design pass and CR- items paragraphs", () => {
   const a = section(REVIEWER, "## Checklist Accounting and Re-review");
   const b = section(CODE_REVIEWER, "## Checklist Accounting and Re-review");
-  const stripDesign = (s) => s.split("\n").filter((l) => l.indexOf("**Whole-artifact design pass.**") !== 0).join("\n");
-  assert.strictEqual(plain(stripDesign(b)).trim(), plain(stripDesign(a)).trim());
+  // The CR- items paragraph is the code-reviewer's own (Step 4 of the lane-reviewers plan); the design pass paragraph was exempt before it.
+  const stripOwn = (s) => s.split("\n").filter((l) => l.indexOf("**Whole-artifact design pass.**") !== 0 && l.indexOf("**`CR-` items.**") !== 0).join("\n");
+  assert.strictEqual(plain(stripOwn(b)).trim(), plain(stripOwn(a)).trim());
 });
 
 test(tag(1, "FR-289") + " both reviewers state the review-machinery inputs the prompt carries: the lane, the register path, the changed-paths list, and the false-label block", () => {

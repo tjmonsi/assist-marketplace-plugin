@@ -22,6 +22,13 @@
 // exceptions, posting a PR review draft with gh or bkt and uploading a review's SARIF file with gh api. The one test that
 // read the one-exception wording asserts both.
 //
+// Lane reviewers design fix (FR-373; decision 20261223-04): the fixed PR file names are stated
+// once, in the Paths section of pr-review-flow.md (the five PR files, the three call files, and the twenty comment files).
+// The tests below parse that list and never keep a copy of the names. The Cleanup command names every file of the list by
+// exact name; the SKILL.md Cleanup sweep runs it; every post command starts with the set check (`<set check> && ...`).
+// The executed cleanup test takes the command from the document and runs it under bash (and zsh) with every listed file
+// present for PR 12, PR 123, and PR 1234.
+//
 // SKILL.md split (task plan Step 5): the Dispatch body, Read each result, Change check, Symlink guards, and Decision
 // records moved verbatim (apart from headings and links) into skills/do/references/dispatch.md, read-each-result.md,
 // change-check.md, symlink-guards.md, and decision-records.md. The tests below read each moved text from the file that
@@ -170,15 +177,26 @@ const PRR_SKILL = read("skills/pr-review/SKILL.md");
 
 const CONTEXTS_CMD =
   "bkt auth status --json --jq '[.contexts[]? as $c | .hosts[]? | select(.key == $c.host) | {name: $c.name, kind: .kind, base_url: .base_url}]'";
+// [FR-373] Every post command starts with the set check; the forms below are the commands without that prefix.
+const SET = "<set check> && ";
 const REQUEST_CHANGES = "bkt api '/repositories/<ws>/<slug>/pullrequests/<N>/request-changes' --context '<ctx>' --method POST";
 const APPROVE_CMD = "bkt pr approve '<N>' --context '<ctx>' <repo flags>";
 const BODY_CHECK = "printf '%s  %s\\n' '<hash>' '<root>/.agent/pr-review/pr-<N>-review.body' | sha256sum -c --strict -";
 const COMMENT_CMD = BODY_CHECK + " && bkt pr comment '<N>' --context '<ctx>' <repo flags> --text=\"$(cat -- '<root>/.agent/pr-review/pr-<N>-review.body')\"";
-const PR_FILES = ["pr-<N>.diff", "pr-<N>.view.full", "pr-<N>.diff.full", "pr-<N>.comments.full", "pr-<N>-review.body"];
-const CLEANUP_CMD =
-  "( test ! -L '<root>/.agent' && test ! -L '<root>/.agent/pr-review' || exit 3; rm -f -- " +
-  PR_FILES.map((f) => "'<root>/.agent/pr-review/" + f + "'").join(" ") +
-  " )";
+
+// The fixed PR file names, parsed from the Paths section of the flow file (FR-373: the list is stated once, there).
+// Each name keeps the `<N>` placeholder.
+function pathsList() {
+  const names = [];
+  linesOf(sectionText(FLOW, "## Paths")).forEach((l) => {
+    if (!/^- The (?:files|comment files|call files) of PR `<N>`/.test(l)) return;
+    (l.match(/`pr-<N>[^`]*`/g) || []).forEach((m) => names.push(m.slice(1, -1)));
+  });
+  return names;
+}
+
+const PR_FILES = pathsList();
+const GUARD_PREFIX = "( test ! -L '<root>/.agent' && test ! -L '<root>/.agent/pr-review' || exit 3; rm -f -- ";
 
 // ---------------------------------------------------------------------------
 // Command lines of the flow file, with their 1-based line numbers: lines inside fenced blocks,
@@ -314,12 +332,23 @@ test("Bitbucket host pin: identity, three presence tests, the contexts array cou
 // A14: Paths and Fetch
 // ---------------------------------------------------------------------------
 
-test("Paths: the Bitbucket temp file pr-<N>.comments.full joins the scratch files, and the file list names all five PR files", () => {
-  // [A14, A15 | Scenario: Bitbucket Cloud fetch; After a post | spec-orchestration-dispatch.md Requirement 14 Paths | FR-195 | FR-208]
+test("Paths: the Bitbucket temp file pr-<N>.comments.full joins the scratch files, and the one list names the PR files, the 20 comment files, and the 3 call files", () => {
+  // [A14, A15 | Scenario: Bitbucket Cloud fetch; After a post | spec-orchestration-dispatch.md Requirement 14 Paths | FR-195 | FR-208 | FR-373 (the list is stated once; decision 20261223-04)]
   const p = sectionText(FLOW, "## Paths");
   has(p, "plus `'<tmp>/pr-<N>.comments.full'` for Bitbucket");
   has(p, "The files of PR `<N>` under `<root>/.agent/pr-review/` are `pr-<N>.diff`, `pr-<N>.view.full`, `pr-<N>.diff.full`, `pr-<N>.comments.full`, and `pr-<N>-review.body`.");
   has(p, "After each `/do` write or removal under `<root>/.agent/pr-review/`, `/do` refreshes the change-check baseline for that path, as it does for the plan file, so no step is blamed for it.");
+  has(p, "This section is the only list of fixed file names; every other section links here and restates no name or count.");
+  has(p, "- `<set files>` is the body file `'<root>/.agent/pr-review/pr-<N>-review.body'`, then each existing comment file in `<k>` order, each single-quoted and separated by one space. A body-only review and a split draft have the body file alone.");
+  // The parsed list: five PR files, three call files, twenty comment files, each name once.
+  assert.strictEqual(new Set(PR_FILES).size, PR_FILES.length, "a file name is listed twice in Paths: " + PR_FILES.join(", "));
+  ["pr-<N>.diff", "pr-<N>.view.full", "pr-<N>.diff.full", "pr-<N>.comments.full", "pr-<N>-review.body"].forEach((f) => assert.ok(PR_FILES.indexOf(f) !== -1, "Paths lacks " + f));
+  const calls = PR_FILES.filter((f) => /^pr-<N>-call-[0-9]+\.json$/.test(f));
+  assert.deepStrictEqual(calls, ["pr-<N>-call-1.json", "pr-<N>-call-2.json", "pr-<N>-call-3.json"], "Paths must list the three call files");
+  const comments = PR_FILES.filter((f) => /^pr-<N>-comment-[0-9]{2}\.json$/.test(f));
+  assert.strictEqual(comments.length, 20, "Paths must list 20 comment files, found " + comments.length);
+  comments.forEach((f, i) => assert.strictEqual(f, "pr-<N>-comment-" + (i < 9 ? "0" : "") + (i + 1) + ".json", "the comment files are not 01 to 20 in order"));
+  assert.strictEqual(PR_FILES.length, 5 + 3 + 20, "Paths lists a name that is neither a PR file, a call file, nor a comment file: " + PR_FILES.join(", "));
 });
 
 test("Fetch: the Bitbucket chain starts with rm -f --, fetches the diff first, then the view and the comments, each into its own temp file, and every bkt pr call names the context and repository flags", () => {
@@ -382,23 +411,24 @@ test("Fetch: two GitHub scratch-file variants chosen by <D> and three Bitbucket 
 // A14: Tamper check, Confirm, Post, Hook prompt
 // ---------------------------------------------------------------------------
 
-test("Tamper check: a separate body check runs before bkt pr approve, the comment command keeps its own check, approve and the request-changes call carry no body, and a forgotten body hash fails before the body check", () => {
+test("Tamper check: a separate body check runs before bkt pr approve, the comment command keeps its own body check, every post command starts with the set check, approve and the request-changes call carry no body, and a forgotten body hash fails before the body check", () => {
   // [A14 | Scenario: Body hash forgotten before a Bitbucket approval; Bitbucket approved verdict; Approval stands when the comment fails
-  //  | spec-orchestration-dispatch.md Requirement 14 Tamper check (DECISIONS.md 2026-10-22 "PR file cleanup by name") | FR-195 | NFR-014]
+  //  | spec-orchestration-dispatch.md Requirement 14 Tamper check (DECISIONS.md 2026-10-22 "PR file cleanup by name") | FR-195 | NFR-014 | FR-373 (every post command starts with the set check)]
   const t = sectionText(FLOW, "## Tamper check");
+  has(t, "- Each comment file is hashed in the command that reads it back (Comment files), and the review hash `<set-hash>` is kept with the item hashes. Every post command starts with the set check and the item check of Post.");
   has(t, "- The body file is checked in the same command as the post: the `gh` post on GitHub, and the `bkt pr comment` command on Bitbucket (Post). On Bitbucket `bkt pr approve` and the request-changes call carry no body; for an `approved` verdict a separate body check runs as its own command before `bkt pr approve`, so a changed body stops the post before the approval.");
   has(t, "A body-file hash `/do` cannot recall before the post fails the step with `policy-rejection`, and no post command runs. On Bitbucket this holds before the body check that precedes `bkt pr approve`, so no approval is posted without its comment.");
   has(t, "A mismatch at any check fails the step with `policy-rejection`, and nothing more is posted.");
   const post = fencedLines(sectionText(FLOW, "## Post"));
   assert.ok(post.indexOf(BODY_CHECK) !== -1, "the separate Bitbucket body check is missing or differs");
-  assert.ok(post.indexOf(APPROVE_CMD) !== -1, "the Bitbucket approve command is missing or differs");
-  assert.ok(post.indexOf(COMMENT_CMD) !== -1, "the Bitbucket comment command is missing or differs");
-  assert.ok(post.indexOf(REQUEST_CHANGES) !== -1, "the Cloud request-changes call is missing or differs");
-  assert.ok(post.indexOf(BODY_CHECK) < post.indexOf(APPROVE_CMD), "the body check must come before bkt pr approve");
-  assert.ok(post.indexOf(APPROVE_CMD) < post.indexOf(COMMENT_CMD), "the approve command must come before the comment command");
+  assert.ok(post.indexOf(SET + APPROVE_CMD) !== -1, "the Bitbucket approve command is missing or differs");
+  assert.ok(post.indexOf(SET + COMMENT_CMD) !== -1, "the Bitbucket comment command is missing or differs");
+  assert.ok(post.indexOf(SET + REQUEST_CHANGES) !== -1, "the Cloud request-changes call is missing or differs");
+  assert.ok(post.indexOf(BODY_CHECK) < post.indexOf(SET + APPROVE_CMD), "the body check must come before bkt pr approve");
+  assert.ok(post.indexOf(SET + APPROVE_CMD) < post.indexOf(SET + COMMENT_CMD), "the approve command must come before the comment command");
   assert.strictEqual(post.filter((l) => l === BODY_CHECK).length, 1, "the separate body check must be its own command, once");
-  const comment = segments(COMMENT_CMD);
-  assert.ok(/^printf\b/.test(comment[0]) && /^sha256sum -c --strict -$/.test(comment[1]) && /^bkt pr comment\b/.test(comment[2]), "the comment command must keep its own hash check ahead of bkt pr comment");
+  const comment = segments(SET + COMMENT_CMD);
+  assert.ok(comment[0] === "<set check>" && /^printf\b/.test(comment[1]) && /^sha256sum -c --strict -$/.test(comment[2]) && /^bkt pr comment\b/.test(comment[3]), "the comment command must start with the set check and keep its own hash check ahead of bkt pr comment");
   [APPROVE_CMD, REQUEST_CHANGES].forEach((c) => {
     assert.ok(!/review\.body|--text|printf|sha256sum/.test(c), "a command that carries no body holds a body or a hash check: " + c);
   });
@@ -418,10 +448,10 @@ test("Confirm: the Bitbucket labels, the Data Center notice, and the line that a
   has(c, "One AskUserQuestion call, with no option marked Recommended");
 });
 
-test("Post: the Bitbucket post table starts an approved verdict with the body check, one Bash command per post, a mismatch posts nothing, no request-changes call before the comment, no absolute URL, and the two-command outcome table", () => {
+test("Post: the Bitbucket post table starts an approved verdict with the body check, one Bash command per post, every post command starts with the set check, a mismatch posts nothing, no request-changes call before the comment, no absolute URL, and the two-command outcome table", () => {
   // [A14 | Scenario: Bitbucket approved verdict; Bitbucket Cloud returned verdict; Bitbucket Data Center returned verdict; Cloud comment fails under /do;
   //  Request-changes call fails after the comment; Approval stands when the comment fails; Body hash forgotten before a Bitbucket approval
-  //  | spec-orchestration-dispatch.md Requirement 14 Post | FR-195 | FR-202]
+  //  | spec-orchestration-dispatch.md Requirement 14 Post | FR-195 | FR-202 | FR-373 (the <set check> definition and the prefix on each post command)]
   const p = sectionText(FLOW, "## Post");
   has(p, "On Bitbucket it runs the commands of the Bitbucket post table, each as its own Bash command, in order, and stops at the first failure or rejection.");
   has(p, "Bitbucket body check, its own command, run before `bkt pr approve` so a body file changed after the confirmation stops the post before any approval (a mismatch fails the step with `policy-rejection` and nothing is posted):");
@@ -436,6 +466,8 @@ test("Post: the Bitbucket post table starts an approved verdict with the body ch
   has(p, "The request-changes call never runs before the comment is posted. When the comment fails, is declined, or fails its body check, `/do` makes no request-changes call. `/do` passes `bkt api` no absolute URL.");
   has(p, "A failed `bkt` post is not retried. `/do` shows the draft and the error, and states which command stands.");
   has(p, "Bitbucket Cloud request-changes call, which names the repository through its relative path and carries no repository flags:");
+  has(p, "`<set check>` stands for that command in this file. Each command block of this section that posts starts with `<set check> &&`.");
+  has(p, "Every post command of a review with a review hash starts, in the same Bash command, with two checks: the set check, which recomputes `<set-hash>` from the same `sha256sum --` call over the same files and compares it with the kept value, and the item check");
   [
     "| Declined at the prompt | Not run | `completed` | Both declined |",
     "| Posted | Declined at the prompt | `completed` | First posted, second declined |",
@@ -449,9 +481,9 @@ test("Post: the Bitbucket post table starts an approved verdict with the body ch
     const posts = e.text.match(/\bbkt (?:pr approve|pr comment|api)\b/g) || [];
     assert.ok(posts.length <= 1, "line " + e.n + ": a command line joins " + posts.length + " bkt posting commands: " + e.text);
   });
-  const calls = CMDS.filter((e) => /^bkt api\b/.test(e.text));
-  assert.strictEqual(calls.length, 1, "expected exactly one bkt api command line");
-  assert.strictEqual(calls[0].text, REQUEST_CHANGES);
+  const calls = CMDS.filter((e) => /\bbkt api '\/repositories\//.test(e.text));
+  assert.strictEqual(calls.length, 1, "expected exactly one bkt api request-changes command line");
+  assert.strictEqual(calls[0].text, SET + REQUEST_CHANGES);
   assert.ok(!/--(?:workspace|project|repo)\b/.test(calls[0].text), "the request-changes call carries repository flags");
 });
 
@@ -523,26 +555,50 @@ test("Record: the Done field records posted, declined at the hook prompt, failed
 // A15: the Cleanup section, static
 // ---------------------------------------------------------------------------
 
-test("Cleanup section: one glob-free subshell with the symlink guard (exit 3) and rm -f -- of the five PR files by exact single-quoted path, plus the exit-code and baseline rules", () => {
+// The Cleanup command, extracted from the Cleanup section of the flow file: the one single-line subshell.
+function cleanupCommand() {
+  const blocks = fencedBlocks(sectionText(FLOW, "## Cleanup"));
+  const found = blocks.filter((b) => b.lines.length === 1 && b.lines[0].indexOf(GUARD_PREFIX) === 0 && / \)$/.test(b.lines[0]));
+  assert.strictEqual(found.length, 1, "expected one single-line cleanup subshell in the Cleanup section, found " + found.length);
+  return found[0].lines[0];
+}
+
+// The file names the command removes, in the order the command lists them (each as written, single-quoted, after `<root>/.agent/pr-review/`).
+function cleanupOperands(cmd) {
+  const rest = cmd.slice(GUARD_PREFIX.length, cmd.length - 2);
+  const names = [];
+  const re = /'<root>\/\.agent\/pr-review\/([^']+)'/g;
+  let m;
+  while ((m = re.exec(rest)) !== null) names.push(m[1]);
+  return { rest: rest, names: names };
+}
+
+test("Cleanup section: one glob-free subshell with the symlink guard (exit 3) and rm -f -- of every file the Paths list names by exact single-quoted path, plus the exit-code and baseline rules", () => {
   // [A15 | Scenario: After a post; PR 12 and PR 123; After a do-not-post answer; Post declined at the hook prompt; Symlinked folder; No step is blamed for the removal
-  //  | spec-orchestration-dispatch.md Requirement 15 (DECISIONS.md 2026-10-22 "PR file cleanup by name") | FR-208 | FR-207 | FR-195]
+  //  | spec-orchestration-dispatch.md Requirement 15 (DECISIONS.md 2026-10-22 "PR file cleanup by name") | FR-208 | FR-207 | FR-195 | FR-373 (the command names every file of the Paths list; decision 20261223-04)]
   const c = sectionText(FLOW, "## Cleanup");
   has(c, "`/do` removes the files of PR `<N>` under `<root>/.agent/pr-review/` right after a PR review step settles `completed`: its post commands ran, a post was declined at the hook prompt, or the user answered \"do not post\". It removes nothing through a symlinked folder. One Bash command holds the symlink guard and the removal by exact name, with no glob, so it behaves the same in bash and zsh:");
   const blocks = fencedBlocks(c);
   assert.strictEqual(blocks.length, 1, "expected one command block in the Cleanup section, found " + blocks.length);
   assert.strictEqual(blocks[0].lines.length, 1, "the Cleanup command must be one line");
   const cmd = blocks[0].lines[0];
-  assert.strictEqual(cmd, CLEANUP_CMD, "the Cleanup command differs from the decided form");
+  assert.strictEqual(cmd.indexOf(GUARD_PREFIX), 0, "the Cleanup command does not start with the symlink guard (exit 3) and rm -f --");
+  assert.ok(/ \)$/.test(cmd), "the Cleanup command is not closed on its line");
   assert.ok(cmd.indexOf("*") === -1 && cmd.indexOf("?") === -1 && !/\[[^\]]*\]\s*$/.test(cmd), "the Cleanup command holds a glob character");
-  PR_FILES.forEach((f) => assert.strictEqual(cmd.split("'<root>/.agent/pr-review/" + f + "'").length - 1, 1, "the file " + f + " must be named exactly once, single-quoted"));
-  assert.strictEqual((cmd.match(/pr-<N>/g) || []).length, 5, "the command must name exactly the five PR files");
   assert.ok(cmd.indexOf("|| exit 3;") < cmd.indexOf("rm -f --"), "the guard (exit 3) must come before the removal");
+  // Every operand is one single-quoted path, separated by exactly one space (a missing space would join two paths into one word).
+  const ops = cleanupOperands(cmd);
+  assert.strictEqual(ops.rest, ops.names.map((n) => "'<root>/.agent/pr-review/" + n + "'").join(" "), "the operands are not single-quoted paths separated by one space: " + ops.rest.slice(0, 300));
+  // The command names each file of the Paths list exactly once, and nothing else.
+  assert.deepStrictEqual(ops.names.slice().sort(), PR_FILES.slice().sort(), "the Cleanup command does not name exactly the files of the Paths list");
+  assert.strictEqual(new Set(ops.names).size, ops.names.length, "the Cleanup command names a file twice");
   has(c, "- Exit 0: the guard passed and `rm -f` ran. A file already gone is not an error, so the exit stays 0. The cleanup report line is `PR files removed: PR <N>`.");
   has(c, "- Exit 3: `<root>/.agent` or `<root>/.agent/pr-review` is a symlink. Nothing was removed. `/do` reports the symlink (`PR files kept: <root>/.agent/pr-review is a symlink`) and the step stays `completed`.");
   has(c, "- Any other non-zero exit: `rm` failed. `/do` reports the error and the step stays `completed`.");
-  has(c, "- `<root>` is quoted by the Quoting rule. `<N>` matches `^[0-9]+$` and each path is single-quoted, so the command names only the five files of that PR and never matches another PR number: PR 12 leaves `pr-123.diff` and `pr-123-review.body`, and PR 123 leaves `pr-1234.diff`.");
+  has(c, "- `<root>` is quoted by the Quoting rule. `<N>` matches `^[0-9]+$` and each path is single-quoted, so the command names only the files of that PR listed in Paths and never matches another PR number: PR 12 leaves `pr-123.diff` and `pr-123-review.body`, and PR 123 leaves `pr-1234.diff`.");
   has(c, "- For each path `/do` wrote for that step, it then refreshes the change-check status line and drops the path's hash from the baseline, as after a write, so no step is blamed for the removed paths.");
   has(c, "- Temp files in the session scratchpad sit outside `<root>/.agent` and are not removed here.");
+  has(c, "- The command names every fixed file listed in Paths, the call files and the comment files included, so one command removes them at the same times and in the Cleanup sweep of SKILL.md for every PR review step. The removal command of Comment files below runs at its item 0 and on a re-draft.");
   has(c, "- A failed step, and a step a stop returned to `pending`, keep their files until the Cleanup sweep of [SKILL.md](../SKILL.md#cleanup), which runs this command for every PR review step of the plan whose `<N>` is set, whatever its Status. A symlink found by the removal or the sweep changes no terminal.");
 });
 
@@ -711,9 +767,9 @@ test("SKILL.md Change check refresh covers each write or removal under <root>/.a
 });
 
 test("SKILL.md ## Cleanup sweeps the PR files of every PR review step with <N> set by the one glob-free command, reports one line per PR, never removes through a symlinked folder (exit 3), and changes no terminal choice", () => {
-  // [A15 | Scenario: Failed step; Stopped step; Symlinked folder at Cleanup | spec-orchestration-dispatch.md Requirement 12 (DECISIONS.md 2026-10-22 "PR file cleanup by name") | FR-208 | FR-063 | FR-207]
+  // [A15 | Scenario: Failed step; Stopped step; Symlinked folder at Cleanup | spec-orchestration-dispatch.md Requirement 12 (DECISIONS.md 2026-10-22 "PR file cleanup by name") | FR-208 | FR-063 | FR-207 | FR-373 (the sweep removes every fixed file the Paths list names)]
   const c = sectionText(DO, "## Cleanup");
-  has(c, "3. For every PR review step of the plan whose `<N>` is set, whatever its Status (`completed`, `failed`, or returned to `pending` by a stop), run the one command of the Cleanup section of [references/pr-review-flow.md](references/pr-review-flow.md#cleanup) for that `<N>`: its symlink guard, then `rm -f --` of the five PR files by exact name, with no glob. Never remove through a symlinked folder (exit 3). For a `completed` step the files are already gone and the command removes nothing and exits 0. Refresh the change-check baseline for each removed path (see Change check).");
+  has(c, "3. For every PR review step of the plan whose `<N>` is set, whatever its Status (`completed`, `failed`, or returned to `pending` by a stop), run the one command of the Cleanup section of [references/pr-review-flow.md](references/pr-review-flow.md#cleanup) for that `<N>`: its symlink guard, then `rm -f --` of every fixed file of that PR that Paths names, by exact name, with no glob. Never remove through a symlinked folder (exit 3). For a `completed` step the files are already gone and the command removes nothing and exits 0. Refresh the change-check baseline for each removed path (see Change check).");
   has(c, "with one line per PR: `PR files removed: PR <N>`, or `PR files kept: <root>/.agent/pr-review is a symlink`.");
   has(c, "The Display reply holds no cleanup report.");
   has(c, "skip step 3 if the plan has no PR review step with `<N>` set");
@@ -906,39 +962,34 @@ test("executed link check from pr-review-flow.md: exit 0 for a matching, JSON-qu
   }
 });
 
-// The Cleanup command, extracted from the Cleanup section: the one single-line subshell.
-function cleanupCommand() {
-  const blocks = fencedBlocks(sectionText(FLOW, "## Cleanup"));
-  const found = blocks.filter((b) => b.lines.length === 1 && /^\( test ! -L '<root>\/\.agent' && test ! -L '<root>\/\.agent\/pr-review' \|\| exit 3; rm -f -- .*pr-<N>.* \)$/.test(b.lines[0]));
-  assert.strictEqual(found.length, 1, "expected one single-line cleanup subshell in the Cleanup section, found " + found.length);
-  return found[0].lines[0];
-}
-
 // Fills <root> (quoted as the Quoting rule says: each ' becomes '\'') and <N>.
 function fillCleanup(cmd, root, n) {
   const quoted = root.replace(/'/g, "'\\''");
   return cmd.split("<root>").join(quoted).split("<N>").join(String(n));
 }
 
+// [FR-373] The files of PR n: every name of the Paths list (five PR files, three call files, twenty comment files).
 function prFiles(n) {
-  return ["pr-" + n + ".diff", "pr-" + n + ".view.full", "pr-" + n + ".diff.full", "pr-" + n + ".comments.full", "pr-" + n + "-review.body"];
+  return PR_FILES.map((f) => f.split("<N>").join(String(n)));
 }
 
 function populate(dir) {
   fs.mkdirSync(dir, { recursive: true });
-  const names = [].concat(prFiles(12), prFiles(123), prFiles(1234), ["pr-12x.diff", "notes.txt"]);
+  // Every listed file for PR 12, PR 123, and PR 1234, plus decoys that no PR's command may touch.
+  const decoys = ["pr-12x.diff", "pr-12-call-4.json", "pr-12-comment-21.json", "pr-12-comment-1.json", "notes.txt"];
+  const names = [].concat(prFiles(12), prFiles(123), prFiles(1234), decoys);
   names.forEach((n) => fs.writeFileSync(path.join(dir, n), n));
   return names;
 }
 
 function cleanupCases(shellName, shellPath, t) {
   const cmd = cleanupCommand();
-  assert.strictEqual(cmd, CLEANUP_CMD);
+  assert.strictEqual(PR_FILES.length, 28, "the Paths list must name 28 files (5 + 3 + 20)");
   const tag = (s) => shellName + ": " + s;
   const run = (root, n, cwd) => runShell(shellPath, fillCleanup(cmd, root, n), ORIGINAL_PATH_DIRS, cwd);
   const base = fs.mkdtempSync(path.join(os.tmpdir(), "do-cleanup-" + shellName + "-"));
   try {
-    // PR 12, PR 123, and PR 1234 each remove exactly their own five files, in roots with a space, a quote, and glob characters.
+    // PR 12, PR 123, and PR 1234 each remove exactly their own files (all of the Paths list), in roots with a space, a quote, and glob characters.
     ["root", "root with space", "o'hara root", "g*lob[1]"].forEach((rootName) => {
       [12, 123, 1234].forEach((n) => {
         const root = path.join(base, rootName + "-" + n);
@@ -956,7 +1007,7 @@ function cleanupCases(shellName, shellPath, t) {
       });
     });
 
-    // PR 12 explicitly: every PR 123 and PR 1234 file and the unrelated files remain.
+    // PR 12 explicitly: every PR 123 and PR 1234 file (call files and comment files included) and the decoys remain; every PR 12 file is gone.
     const root12 = path.join(base, "explicit");
     const dir12 = path.join(root12, ".agent", "pr-review");
     populate(dir12);
@@ -964,7 +1015,7 @@ function cleanupCases(shellName, shellPath, t) {
     const left = fs.readdirSync(dir12);
     prFiles(12).forEach((f) => assert.ok(left.indexOf(f) === -1, tag(f + " was not removed")));
     prFiles(123).concat(prFiles(1234)).forEach((f) => assert.ok(left.indexOf(f) !== -1, tag(f + " was removed")));
-    assert.ok(left.indexOf("pr-12x.diff") !== -1 && left.indexOf("notes.txt") !== -1, tag("an unrelated file was removed"));
+    ["pr-12x.diff", "pr-12-call-4.json", "pr-12-comment-21.json", "pr-12-comment-1.json", "notes.txt"].forEach((f) => assert.ok(left.indexOf(f) !== -1, tag("the decoy " + f + " was removed")));
 
     // A planted symlink at a file name is removed, not followed.
     const rootLink = path.join(base, "planted");
@@ -974,12 +1025,15 @@ function cleanupCases(shellName, shellPath, t) {
     fs.writeFileSync(target, "keep");
     try {
       fs.symlinkSync(target, path.join(dirLink, "pr-12.diff"));
+      fs.symlinkSync(target, path.join(dirLink, "pr-12-call-1.json"));
+      fs.symlinkSync(target, path.join(dirLink, "pr-12-comment-01.json"));
     } catch (e) {
       t.skip("symlinks cannot be created here: " + e.message);
       return;
     }
     assert.strictEqual(run(rootLink, 12, base).status, 0, tag("a planted file symlink: exit"));
-    assert.ok(!fs.existsSync(path.join(dirLink, "pr-12.diff")) && fs.lstatSync(target).isFile(), tag("the symlink target was touched or the link stayed"));
+    ["pr-12.diff", "pr-12-call-1.json", "pr-12-comment-01.json"].forEach((f) => assert.ok(!fs.existsSync(path.join(dirLink, f)) && !(() => { try { fs.lstatSync(path.join(dirLink, f)); return true; } catch (e) { return false; } })(), tag("a planted link " + f + " stayed")));
+    assert.ok(fs.lstatSync(target).isFile(), tag("the symlink target was touched"));
     assert.strictEqual(fs.readFileSync(target, "utf8"), "keep");
 
     // No files present: a missing .agent, and an empty pr-review folder, both exit 0 and change nothing.
@@ -1040,14 +1094,14 @@ function cleanupCases(shellName, shellPath, t) {
   }
 }
 
-test("executed cleanup under bash: the glob-free subshell removes exactly the five files of PR 12, PR 123, or PR 1234, a second run exits 0, no files present exits 0, and a symlinked .agent or pr-review folder exits 3 with nothing removed", { skip: SKIP_BASH }, (t) => {
+test("executed cleanup under bash: the command taken from the document removes exactly the files of the Paths list (five PR files, three call files, twenty comment files) of PR 12, PR 123, or PR 1234, decoys survive, a second run exits 0, no files present exits 0, and a symlinked .agent or pr-review folder exits 3 with nothing removed", { skip: SKIP_BASH }, (t) => {
   // [A15 | Scenario: PR 12 and PR 123; After a do-not-post answer; After a post; Post declined at the hook prompt; Symlinked folder; Symlinked folder at Cleanup
-  //  | spec-orchestration-dispatch.md Requirements 12 and 15 (DECISIONS.md 2026-10-22 "PR file cleanup by name") | FR-208 | FR-207]
+  //  | spec-orchestration-dispatch.md Requirements 12 and 15 (DECISIONS.md 2026-10-22 "PR file cleanup by name") | FR-208 | FR-207 | FR-373 (decision 20261223-04)]
   cleanupCases("bash", BASH, t);
 });
 
 test("executed cleanup under zsh: the same cases, including no files present, which must exit 0", { skip: SKIP_ZSH }, (t) => {
-  // [A15 | Scenario: PR 12 and PR 123; Symlinked folder | spec-orchestration-dispatch.md Requirement 15 (DECISIONS.md 2026-10-22: works in bash and zsh) | FR-208 | FR-207]
+  // [A15 | Scenario: PR 12 and PR 123; Symlinked folder | spec-orchestration-dispatch.md Requirement 15 (DECISIONS.md 2026-10-22: works in bash and zsh) | FR-208 | FR-207 | FR-373]
   cleanupCases("zsh", ZSH, t);
 });
 

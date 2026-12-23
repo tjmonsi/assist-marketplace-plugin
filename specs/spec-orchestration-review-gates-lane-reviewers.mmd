@@ -1,0 +1,43 @@
+flowchart TD
+  A(["Gate pass starts"]) --> G{"Which gate"}
+  G -->|"Code Review gate"| LQ{"Lane question asked in this plan?"}
+  LQ -->|"no"| ASK["Ask once: three lanes, all recommended, at least one; record the answer"]
+  LQ -->|"yes"| PRE
+  ASK --> PRE{"Checklist and catalog check"}
+  G -->|"Planning Document Review gate"| PDPRE{"Checklist and catalog check: type checklist from the path, signal items, lane file, catalog entries"}
+  PDPRE -->|"an item with no catalog entry"| FAILP
+  PDPRE -->|"a type, signal, or lane checklist file missing"| PDNOC["Dispatch as planned; the document-reviewer report counts toward no approval; tell the user"]
+  PDPRE -->|"present"| PD["Dispatch set: reviewer and document-reviewer"]
+  PDNOC --> PD
+  G -->|"Pre-Test, Security, Testing, OWASP for LLM"| OG["Current reviewer, no lane question, no lane agent"]
+  G -->|"Report Quality Gate"| RQ["review-md, cap of 3, own pass rule"]
+  PRE -->|"an item with no catalog entry"| FAILP["Step failed: precondition-failed; nothing dispatched"]
+  PRE -->|"code-review-checklist.md or the lane checklist file missing"| NOC["Dispatch as section 5 states; the pass counts toward no approval; tell the user"]
+  PRE -->|"present"| CR["Dispatch set: code-reviewer plus the selected lane agents, at most 4 at once"]
+  NOC --> CR
+  CR --> M["Merge: wait for every dispatched reviewer; FR-293 exact merge; cross-reviewer dedupe keeps the highest severity and every rule id"]
+  PD --> M
+  OG --> V
+  M --> C{"Contradicting findings?"}
+  C -->|"yes"| CQ["Ask the user which finding to follow; no fix before the answer"]
+  C -->|"no"| V{"Merged verdict"}
+  CQ --> V
+  V -->|"approved"| TWO{"Gate pass rule met?"}
+  TWO -->|"yes"| OK(["Gate cleared; dispatch count recorded"])
+  TWO -->|"no"| A
+  V -->|"returned, below the cap"| FX["Fix pass on Sonnet, then re-review"]
+  FX --> A
+  RQ --> RV{"No issues found?"}
+  RV -->|"yes"| OK
+  RV -->|"no, below 3 rounds"| RFX["Producer fixes flagged issues"]
+  RFX --> RQ
+  V -->|"returned at the cap"| CAP{"Four cap choices, shown with what still needs fixing"}
+  RV -->|"no, at 3 rounds"| CAP
+  CAP -->|"fix then one final review"| F1["One fix pass, one final review; at a two-approval gate one confirming review"]
+  CAP -->|"up to 2 more rounds"| F2["Up to two rounds, each a fix pass and a review"]
+  CAP -->|"waive"| W(["Existing waive outcome of the setting"])
+  CAP -->|"abort"| AB(["Step failed, findings in the Done field"])
+  F1 -->|"pass rule met"| OK
+  F1 -->|"a finding remains"| CAP
+  F2 -->|"pass rule met"| OK
+  F2 -->|"second round ends unmet"| CAP

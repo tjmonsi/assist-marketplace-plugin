@@ -7,9 +7,11 @@
 // Following lib/severity.js: CommonJS, ES2015 syntax, no dependencies beyond lib/severity.js.
 //
 // Report shape (the orchestrator builds it from the reviewer's text; a reviewer writes no record):
+//   reviewer   string                                            the agent name; /do sets it on every report it builds
 //   items      [{id, status: "evaluated"|"skipped", reason}]     one entry per checklist item the reviewer accounts for
 //   findings   [{id, item?, rule_id?, file, line, severity, confidence, status?, prior_id?, class, anchor, instances?,
 //                criterion?, scope?, ...}]
+//                `round` is the pass number; /do sets it on every finding it builds;
 //                `item` is the checklist item the finding was raised from; `status` is "new" or "fix-induced";
 //                `class` is a checklist id, a `CWE-<n>` id, or 1 to 6 lowercase hyphen-joined words; `anchor` is `<path>` or
 //                `<path> <identifier>`, and it must normalize to a non-empty anchor (see normalizeAnchor); `instances` is a list of `file:line` or `file:first-last` citations; a finding with
@@ -23,8 +25,11 @@
 //   verdict    string                                            "approved" or "returned"
 //   examined   [path]                                            the dispatch paths the reviewer read
 //   skipped    [path]                                            the `skipped:` field of the terminal block
-// Context shape: {applicableItems: [id], priorFindings: [id], namedPaths: [path], catalogRuleIds: [id], root, gate,
-// priorClasses: {id: class}, priorRuleIds: {id: rule id}}. `root` is
+// Context shape: {applicableItems: [id], priorFindings: [id], namedPaths: [path], catalogRuleIds: [id], root, gate, lanePrefix,
+// priorClasses: {id: class}, priorRuleIds: {id: rule id}}. [RM Req 33 -> FR-351] `lanePrefix` is the rule-identifier prefix of a
+// lane agent (`DD-`, `TI-`, or `AS-`): a new finding whose rule id does not start with it is an error, and a finding that is a
+// prior one (a status entry's subject) is exempt, because a merged finding can carry another lane's rule identifier. An absent
+// `lanePrefix` skips that check. `root` is
 // the absolute project root the gate prompt carries; an anchor under it is read relative to it. `gate` is the gate name token of
 // the plan-format.md round row (`Pre-Test`, `Security`, `OWASP for LLM`, `Testing`, `Code Review`, `Planning Document Review`); at `Security` and
 // `OWASP for LLM` every finding is a security finding and is never withheld, so a withheld count above 0 there is an error. An
@@ -32,8 +37,10 @@
 // `priorFindings` makes the report a re-review. `catalogRuleIds` lists the rule ids of the severity catalog, which this pure
 // function cannot read itself; an absent, empty, or non-list value means no rule id is in the catalog.
 //
-// Every caller is a covered gate (a gate whose prompt carries the `<known-limitations>` wrapper): /do calls validateReport at no
-// other step, so the scope checks (withheld count, class, anchor, out-of-scope fields) apply to every report it reads.
+// Every caller is a covered gate (a gate whose prompt carries the `<known-limitations>` wrapper) except a PR review run: /do calls
+// validateReport on each PR-run report with `context.prRun: true`, which skips only the class and anchor checks and keeps item
+// accounting, the lane prefix, and the CR- item checks. At every other call the scope checks (withheld count, class, anchor,
+// out-of-scope fields) apply to every report it reads.
 //
 // `priorClasses` and `priorRuleIds` map a prior finding id to its class and its rule identifier; a value that is not a plain map
 // reads as empty, and a prior finding with no entry has no class or rule identifier.
@@ -72,6 +79,7 @@ const ERRORS = {
   anchorMissing: "anchor-missing", // [FR-346]
   outOfScopeFieldMissing: "out-of-scope-field-missing", // [FR-335] [FR-336]
   securityWithdrawnOutsideScope: "security-withdrawn-outside-scope", // [FR-330] a prior security finding withdrawn as outside feature scope
+  findingRuleOtherLane: "finding-rule-other-lane", // [FR-351] a new finding of a lane agent whose rule id is not of its own lane
 };
 
 // [spec-reviewer-machinery Req 29 -> FR-346] The defined form of a finding's class: a `CWE-<n>` id, a checklist id (`DD-03`,
@@ -222,9 +230,15 @@ function findingErrors(report, context, reReview) {
       else if (finding.rule_id !== finding.item) errors.push(error(ERRORS.findingRuleIdMismatch, ref));
     }
     if (finding.status === "fix-induced" && !isFilled(finding.prior_id)) errors.push(error(ERRORS.fixInducedNoPrior, ref));
+    // [spec-reviewer-machinery Req 33 -> FR-351] A new finding of a lane agent carries a rule id of its own lane. A prior finding
+    // (a merged one can carry another lane's rule id) is exempt.
+    if (isFilled(context.lanePrefix) && hasId && priorIds.indexOf(finding.id) === -1 && !(isFilled(finding.rule_id) && finding.rule_id.indexOf(context.lanePrefix) === 0)) {
+      errors.push(error(ERRORS.findingRuleOtherLane, ref));
+    }
     // [spec-reviewer-machinery Req 29 -> FR-346] Each finding names its class in the defined form and carries an anchor.
-    if (!isClassForm(finding.class)) errors.push(error(ERRORS.classInvalid, ref));
-    if (normalizeAnchor(finding.anchor, context.root) === "") errors.push(error(ERRORS.anchorMissing, ref));
+    // A PR review run (`context.prRun === true`) carries no `<known-limitations>` wrapper, so it skips only these two checks.
+    if (context.prRun !== true && !isClassForm(finding.class)) errors.push(error(ERRORS.classInvalid, ref));
+    if (context.prRun !== true && normalizeAnchor(finding.anchor, context.root) === "") errors.push(error(ERRORS.anchorMissing, ref));
     // [spec-reviewer-machinery Req 28 -> FR-335] [FR-336]
     if (outOfScopeFieldMissing(finding, catalogIds)) errors.push(error(ERRORS.outOfScopeFieldMissing, ref));
     const isPrior = hasId && priorIds.indexOf(finding.id) !== -1;
@@ -340,38 +354,203 @@ function mergeKey(finding) {
   return JSON.stringify([finding.file, finding.line, finding.rule_id]);
 }
 
-// [spec-reviewer-machinery Req 5 -> FR-293] [RULE-004] The findings of concurrent lane `reports`, with findings that share a
-// file, a line, and a rule id merged into one. The merged finding is the first finding of the highest severity among them, a
-// copy with `merged_count` set to the number merged. A finding without a file, a line, or a rule id passes through unmerged.
+// [spec-reviewer-machinery MOD Req 5 -> FR-357] [specs/design-lane-reviewers.md section 2] The tie order of the six reviewers, used when two
+// parts of a merged finding first appeared in the same round: the part whose reviewer comes first keeps its id. The finding-id
+// prefix names the same reviewer when the finding carries no reviewer name.
+const REVIEWER_TIE = { reviewer: 1, "code-reviewer": 2, "review-defect-depth": 3, "review-test-integrity": 4, "review-architecture-safety": 5, "document-reviewer": 6 };
+const PREFIX_TIE = { "RV-F": 1, "CR-F": 2, "DD-F": 3, "TI-F": 4, "AS-F": 5, "DR-F": 6 };
+const NO_TIE = 7;
+const CLOSING_STATUSES = ["fixed", "open", "withdrawn"];
+
+function hasOwn(map, key) {
+  return Object.prototype.hasOwnProperty.call(map, key);
+}
+
+function reviewerOf(finding, report) {
+  if (isFilled(finding.reviewer)) return finding.reviewer;
+  return isRecord(report) && isFilled(report.reviewer) ? report.reviewer : null;
+}
+
+function tieOrderOf(finding, reviewer) {
+  if (typeof reviewer === "string" && hasOwn(REVIEWER_TIE, reviewer)) return REVIEWER_TIE[reviewer];
+  const match = typeof finding.id === "string" ? /^([A-Z]{2}-F)[0-9]+$/.exec(finding.id) : null;
+  return match !== null && hasOwn(PREFIX_TIE, match[1]) ? PREFIX_TIE[match[1]] : NO_TIE;
+}
+
+function uniqueStrings(values) {
+  return values.filter((value, index) => typeof value === "string" && value.length > 0 && values.indexOf(value) === index);
+}
+
+// The id of a merged finding: the id of the part from the earliest round; when two parts first appeared in the same round, the id
+// of the part whose reviewer comes first in the tie order. With no round on any part and no known reviewer (a call that gives
+// neither), the id of the winning part, as before the cross-reviewer merge.
+function mergedIdOf(parts, winner) {
+  const informed = parts.some((part) => Number.isInteger(part.finding.round) || part.tie !== NO_TIE);
+  if (!informed) return winner.finding.id;
+  const ranked = parts.slice().sort((x, y) => {
+    const rx = Number.isInteger(x.finding.round) ? x.finding.round : Infinity;
+    const ry = Number.isInteger(y.finding.round) ? y.finding.round : Infinity;
+    return rx !== ry ? (rx < ry ? -1 : 1) : x.tie !== y.tie ? x.tie - y.tie : x.index - y.index;
+  });
+  return ranked[0].finding.id;
+}
+
+// The line range of a merged finding: the union of its parts' ranges (`line`, and `end_line` when a part has one).
+function applyLineRange(result, parts) {
+  const starts = parts.map((part) => part.finding.line).filter(Number.isInteger);
+  if (starts.length === 0) return;
+  const ends = parts.map((part) => (Number.isInteger(part.finding.end_line) ? part.finding.end_line : part.finding.line)).filter(Number.isInteger);
+  const low = Math.min.apply(null, starts);
+  const high = Math.max.apply(null, ends);
+  result.line = low;
+  if (high > low) result.end_line = high;
+}
+
+function mergeGroup(parts) {
+  const winner = parts.reduce((best, part) => (rankOf(part.finding.severity) < rankOf(best.finding.severity) ? part : best), parts[0]);
+  const result = Object.assign({}, winner.finding, { merged_count: parts.length });
+  result.id = mergedIdOf(parts, winner);
+  result.aliases = uniqueStrings(parts.reduce((all, part) => all.concat([part.finding.id], listOf(part.finding.aliases)), [])).filter((id) => id !== result.id);
+  result.rules = uniqueStrings(parts.reduce((all, part) => all.concat(Array.isArray(part.finding.rules) ? part.finding.rules : [part.finding.rule_id]), []));
+  result.reviewers = uniqueStrings(parts.reduce((all, part) => all.concat(Array.isArray(part.finding.reviewers) ? part.finding.reviewers : [part.reviewer]), []));
+  applyLineRange(result, parts);
+  const rounds = parts.map((part) => part.finding.round).filter(Number.isInteger);
+  if (rounds.length > 0) result.round = Math.min.apply(null, rounds);
+  return result;
+}
+
+// [spec-reviewer-machinery Req 5 -> FR-293] [RULE-004] [spec-reviewer-machinery MOD Req 5 -> FR-294 -> FR-357] The findings of the
+// reviewer `reports`, with findings that share a file, a line, and a rule id merged into one, and the same-defect `pairs` that /do
+// judged merged too. `pairs` is a list of [idA, idB] (a finding id or one of its aliases); a pair that names an unknown id, and a
+// `pairs` that is not a list, is ignored, so this library judges no defect itself (KL-16). The merged finding is the first finding
+// of the highest severity among its parts, a copy with `merged_count` set to the number merged, and also holds
+//   id            the id of the part from the earliest round, then by the tie order of the reviewers
+//   aliases       the other ids of its parts, so a status given under an alias reaches it (resolveStatusAliases)
+//   rules         every rule identifier of its parts       reviewers   every reviewer name of its parts
+//   line, end_line  the union of the parts' line ranges
+// A report finding may carry `round`, `reviewer` (else the report's `reviewer`), `rules`, and `aliases`. A finding without a file, a
+// line, or a rule id passes through unmerged unless a pair names it.
 // [spec-reviewer-machinery Req 19 -> FR-308] [RULE-011] Only `severity` decides which finding wins: a critic or filtering
 // score field is never read, so a score never changes a severity and never drops a finding. The input is not changed.
-function mergeFindings(reports) {
+function mergeFindings(reports, pairs) {
   try {
-    const merged = [];
-    const byKey = Object.create(null);
+    const parts = [];
     listOf(reports).forEach((report) => {
       listOf(isRecord(report) ? report.findings : null).forEach((finding) => {
         if (!isRecord(finding)) return;
-        const key = mergeKey(finding);
-        if (key === null) {
-          merged.push(Object.assign({}, finding));
-          return;
-        }
-        const slot = byKey[key];
-        if (slot === undefined) {
-          byKey[key] = merged.length;
-          merged.push(Object.assign({}, finding, { merged_count: 1 }));
-          return;
-        }
-        const count = merged[slot].merged_count + 1;
-        if (rankOf(finding.severity) < rankOf(merged[slot].severity)) merged[slot] = Object.assign({}, finding, { merged_count: count });
-        else merged[slot].merged_count = count;
+        const reviewer = reviewerOf(finding, report);
+        parts.push({ finding, index: parts.length, reviewer, tie: tieOrderOf(finding, reviewer) });
       });
     });
-    return merged;
+    const parent = parts.map((part) => part.index);
+    const find = (i) => {
+      while (parent[i] !== i) {
+        parent[i] = parent[parent[i]];
+        i = parent[i];
+      }
+      return i;
+    };
+    const union = (i, j) => {
+      const ri = find(i);
+      const rj = find(j);
+      if (ri !== rj) parent[Math.max(ri, rj)] = Math.min(ri, rj);
+    };
+    const byKey = Object.create(null);
+    parts.forEach((part) => {
+      const key = mergeKey(part.finding);
+      if (key === null) return;
+      if (byKey[key] === undefined) byKey[key] = part.index;
+      else union(byKey[key], part.index);
+    });
+    const byId = Object.create(null);
+    parts.forEach((part) => {
+      [part.finding.id].concat(listOf(part.finding.aliases)).forEach((id) => {
+        if (typeof id === "string" && byId[id] === undefined) byId[id] = part.index;
+      });
+    });
+    listOf(pairs).forEach((pair) => {
+      if (!Array.isArray(pair) || pair.length !== 2) return;
+      const first = typeof pair[0] === "string" ? byId[pair[0]] : undefined;
+      const second = typeof pair[1] === "string" ? byId[pair[1]] : undefined;
+      if (first !== undefined && second !== undefined) union(first, second);
+    });
+    const groups = [];
+    const slotOf = Object.create(null);
+    parts.forEach((part) => {
+      const root = find(part.index);
+      if (slotOf[root] === undefined) {
+        slotOf[root] = groups.length;
+        groups.push([]);
+      }
+      groups[slotOf[root]].push(part);
+    });
+    // A pass-through finding (no rule id) keeps its reviewer as its owner, so a prior finding stays named by that reviewer.
+    return groups.map((group) => (group.length === 1 && mergeKey(group[0].finding) === null ? Object.assign({}, group[0].finding, { reviewers: uniqueStrings(Array.isArray(group[0].finding.reviewers) ? group[0].finding.reviewers : [group[0].reviewer]) }) : mergeGroup(group)));
   } catch (err) {
     return [];
   }
 }
 
-module.exports = { ERRORS, validateReport, mergeFindings, normalizeAnchor };
+// [spec-reviewer-machinery MOD Req 5 -> FR-357] Maps each status entry of a reviewer to the merged finding it names: an entry whose id
+// is a merged id stays as it is, and an entry whose id is an alias of a merged finding gets the merged id (and keeps the id it came
+// with in `alias`). /do runs this before validateReport, so a status under a reviewer's own id reaches the merged finding. An entry
+// that names no merged finding stays as it is. The inputs are not changed.
+function resolveStatusAliases(statuses, merged) {
+  try {
+    const aliasTo = Object.create(null);
+    const mergedIds = Object.create(null);
+    listOf(merged).forEach((finding) => {
+      if (!isRecord(finding) || typeof finding.id !== "string") return;
+      mergedIds[finding.id] = true;
+      listOf(finding.aliases).forEach((alias) => {
+        if (typeof alias === "string" && aliasTo[alias] === undefined) aliasTo[alias] = finding.id;
+      });
+    });
+    return listOf(statuses).map((entry) => {
+      if (!isRecord(entry) || typeof entry.id !== "string" || mergedIds[entry.id] || aliasTo[entry.id] === undefined) return entry;
+      return Object.assign({}, entry, { id: aliasTo[entry.id], alias: entry.id });
+    });
+  } catch (err) {
+    return [];
+  }
+}
+
+// [FR-357] The merged status of each merged finding that reviewers give a status for: open when any reviewer reports it open, fixed
+// only when every reporting reviewer reports it fixed, withdrawn only when every one withdraws it. Mixed fixed and withdrawn closes
+// nothing, so it reads open. `statusLists` is one status list per reviewer, already mapped to merged ids by resolveStatusAliases;
+// `merged` is the prior merged set the reviewers received (so a prior finding every reviewer fixed keeps its status); a gate with one
+// reviewer passes its own prior findings. Returns one entry per merged id that has a status, in the order of `merged`: a copy of the
+// first entry that carries the result (so its reason fields stay), with `new_evidence: true` kept on an open result when any open
+// entry for that id has it. An entry that names no merged finding is left out. The inputs are not changed.
+function mergeStatuses(statusLists, merged) {
+  try {
+    const byId = Object.create(null);
+    listOf(statusLists).forEach((list) => {
+      listOf(list).forEach((entry) => {
+        if (!isRecord(entry) || typeof entry.id !== "string" || CLOSING_STATUSES.indexOf(entry.status) === -1) return;
+        if (byId[entry.id] === undefined) byId[entry.id] = [];
+        byId[entry.id].push(entry);
+      });
+    });
+    const result = [];
+    listOf(merged).forEach((finding) => {
+      if (!isRecord(finding) || typeof finding.id !== "string" || byId[finding.id] === undefined) return;
+      const entries = byId[finding.id];
+      const values = entries.map((entry) => entry.status);
+      let status = "open";
+      if (values.indexOf("open") === -1) {
+        if (values.every((value) => value === "fixed")) status = "fixed";
+        else if (values.every((value) => value === "withdrawn")) status = "withdrawn";
+      }
+      const winner = entries.find((entry) => entry.status === status) || entries[0];
+      const mergedEntry = Object.assign({}, winner, { id: finding.id, status: status });
+      if (status === "open" && entries.some((entry) => entry.status === "open" && entry.new_evidence === true)) mergedEntry.new_evidence = true;
+      result.push(mergedEntry);
+    });
+    return result;
+  } catch (err) {
+    return [];
+  }
+}
+
+module.exports = { ERRORS, validateReport, mergeFindings, resolveStatusAliases, mergeStatuses, normalizeAnchor };

@@ -44,7 +44,7 @@
 // phi-outbound.timeout).
 //
 // [NFR-028] Security-critical guard: main() passes the classifier guardedClass to guard() in ../lib/health.js, so an evaluate
-// error, an uncaught exception, or a timeout after the input was parsed denies a WebFetch call or a PR-post command, and the
+// error, an uncaught exception, or a timeout after the input was parsed denies a WebFetch call, a PR-post command, or an inline-comment API call (gh or bkt api to a PR comments path), and the
 // failure is logged. Reads and other tool calls still pass. Not covered, by the shared runtime: an input that cannot be read or
 // parsed, a disabled guard (hooks-disabled.json), and a failure of the launcher before this module runs (an unsupported Node or
 // a module that does not load); each lets the call proceed with a systemMessage. The deny is the PreToolUse JSON with exit 0,
@@ -57,8 +57,12 @@
 //   - A paraphrase of PHI escapes a pattern: the guard matches text, not meaning.
 //   - The guard judges one call at a time and keeps no session state. It cannot tell that a payload carries content read earlier
 //     from a PHI-tagged path; session-level taint tracking is out of scope.
-//   - A payload built at run time (a variable, a pipe, a script that fetches or posts on its own), gh api, bkt api, a REST call, a
-//     shell alias, and any other program that sends data are not covered.
+//   - A payload built at run time (a variable, a pipe, a script that fetches or posts on its own), a gh api or bkt api call other than
+//     an inline-comment POST, a REST call, a shell alias, and any other program that sends data are not covered. An inline-comment
+//     post is judged only in the form /do writes (gh api or bkt api with an explicit POST method and an --input file that reads as a
+//     regular file; an oversized file denies). A hand-written variant (no or repeated method flag, -p value, # fragment, -F @file or
+//     bkt -F field, stdin or process-substitution input, a payload file the hook cannot resolve or read, JSON escapes) is not judged
+//     (known limitation, decisions/20261223-02-known-limitation-lane-reviewers-cwe-693.md).
 //   - The bkt option names are best effort: the CLI is not installed where this was written, so a short bkt option that is not
 //     listed above (for example a short title flag) is not read as payload text.
 //   - A pattern is user supplied: a pattern with catastrophic backtracking blocks the process until the hook timeout; profile.json
@@ -89,7 +93,7 @@ const TOKEN_PATTERN = /[^\s"'`<>()[\]{},;|&*?=!]+/g;
 // [FR-234] The host a PR-post command reaches by default, by CLI family.
 const FAMILY_HOSTS = { gh: "github.com", bkt: "bitbucket.org" };
 const BAA_RULE = `${RULE_PREFIX}.baa`;
-const POST_VERBS = ["create", "edit", "comment", "review", "merge", "close", "approve", "decline", "update", "reply"];
+const POST_VERBS = ["create", "edit", "comment", "review", "merge", "close", "approve", "decline", "update", "reply", "inline-comment"];
 // Words, in order, that mark a command as possibly posting to a PR: gh or bkt, then pr, then a post verb. The classifier reads
 // the words loosely (a superset of what the parser accepts) because it runs only after the parser or the runtime failed.
 const CLASS_STAGES = [["gh", "bkt"], ["pr"], POST_VERBS];
@@ -401,6 +405,12 @@ function guardedClass(input) {
     if (isObject(input) && input.tool_name === "WebFetch") return true;
     if (!isShellTool(input)) return false;
     const words = commandOf(input).toLowerCase().split(/[^a-z0-9]+/);
+    // An inline-comment post: gh or bkt, then api, then a comments endpoint of a pull request.
+    const at = (list, from) => words.findIndex((word, i) => i >= from && list.indexOf(word) !== -1);
+    const tool = at(["gh", "bkt"], 0);
+    const api = tool === -1 ? -1 : at(["api"], tool + 1);
+    const review = api === -1 ? -1 : at(["pulls", "pullrequests", "pull"], api + 1);
+    if (review !== -1 && at(["comments"], review + 1) !== -1) return true;
     let stage = 0;
     for (let i = 0; i < words.length && stage < CLASS_STAGES.length; i++) {
       if (CLASS_STAGES[stage].indexOf(words[i]) !== -1) stage += 1;

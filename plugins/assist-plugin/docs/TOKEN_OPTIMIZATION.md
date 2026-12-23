@@ -8,11 +8,11 @@ assist-plugin achieves a ~65% token footprint of the original software-developme
 
 ## Included ✓
 
-### Agents (16)
+### Agents (20)
 - **All core agents:** developer, developer-tester, reviewer, planner
 - **All testing agents:** qa, solutions-architect
 - **All planning agents:** requirements-gatherer, task-planner, devops
-- **All support agents:** ask, researcher, code-reviewer, intake-reviewer, explore, general-purpose, worker
+- **All support agents:** ask, researcher, code-reviewer, intake-reviewer, review-defect-depth, review-test-integrity, review-architecture-safety, document-reviewer, explore, general-purpose, worker
 
 **Why:** Full agent coverage ensures task routing flexibility without off-loading to external plugins.
 
@@ -137,7 +137,7 @@ It uses Sonnet model by default. Its tools are Read, Edit, Write, etc.
 
 | Aspect | assist-plugin | software-development | Ratio |
 |--------|---------------|----------------------|-------|
-| Agents | 16 | 12 | 133% |
+| Agents | 20 | 12 | 167% |
 | Skills | 22 | 20+ | ~110% |
 | Reference files | 10 | 20+ | 50% |
 | Documentation | 3 pages | 50+ pages | 6% |

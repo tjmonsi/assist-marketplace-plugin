@@ -20,6 +20,11 @@ const severity = require("./severity.js");
 const LANES = ["defect-depth", "test-integrity", "architecture-safety"];
 // [FR-288] The lane of a checklist item comes from the prefix of its id.
 const LANE_BY_PREFIX = { DD: "defect-depth", TI: "test-integrity", AS: "architecture-safety" };
+// [spec-reviewer-machinery Req 36 -> FR-371|FR-310] The items of the code-review checklist (CR-) and of the document checklists (DRQ-, DSP-,
+// DTP-, and the content-signal prefixes) join the feedback loop in two groups beside the three lanes. A group is not a lane: the
+// `lanes` list of precisionByLane stays the three lanes, and the groups are reported in `groups`.
+const GROUP_BY_PREFIX = { CR: "code-review", DRQ: "document", DSP: "document", DTP: "document", SGM: "document", SGS: "document", SGN: "document", SGC: "document", SGP: "document" };
+const GROUPS = ["code-review", "document"];
 const NOT_AVAILABLE = "not available";
 const UNLABELED = "unlabeled";
 const DEFERRED = "deferred";
@@ -95,7 +100,8 @@ function itemsOf(register) {
     if (typeof id !== "string" || seen[id]) return;
     const named = isRecord(entry) && LANES.indexOf(entry.lane) !== -1 ? entry.lane : null;
     const prefix = id.slice(0, id.indexOf("-"));
-    const lane = named || (Object.prototype.hasOwnProperty.call(LANE_BY_PREFIX, prefix) ? LANE_BY_PREFIX[prefix] : null);
+    const own = Object.prototype.hasOwnProperty;
+    const lane = named || (own.call(LANE_BY_PREFIX, prefix) ? LANE_BY_PREFIX[prefix] : own.call(GROUP_BY_PREFIX, prefix) ? GROUP_BY_PREFIX[prefix] : null);
     if (lane === null) return;
     seen[id] = true;
     items.push({ id, lane });
@@ -124,6 +130,7 @@ function withPrecision(row) {
 // [spec-reviewer-machinery Req 21 -> FR-310] The counts and precision of the finding `records` per lane and per checklist item of
 // `register`. Returns
 //   {lanes: [{lane, trueCount, falseCount, deferred, unlabeled, labeled, precision}],
+//    groups: [{lane, ...the same counts}] for the code-review and document checklist items (not lanes),
 //    items: [{id, lane, ...the same counts}],
 //    unmapped: [{class, count}],
 //    skipped}
@@ -135,7 +142,7 @@ function precisionByLane(records, register) {
   const byItem = Object.create(null);
   const rowOf = Object.create(null);
   const laneCounts = Object.create(null);
-  LANES.forEach((lane) => {
+  LANES.concat(GROUPS).forEach((lane) => {
     laneCounts[lane] = emptyCounts();
   });
   items.forEach((item) => {
@@ -168,6 +175,7 @@ function precisionByLane(records, register) {
   }
   return {
     lanes: LANES.map((lane) => withPrecision(Object.assign({ lane }, laneCounts[lane]))),
+    groups: GROUPS.map((lane) => withPrecision(Object.assign({ lane }, laneCounts[lane]))),
     items: items.map((item) => withPrecision(Object.assign({ id: item.id, lane: item.lane }, byItem[item.id]))),
     unmapped: unmappedOrder.map((id) => ({ class: id, count: unmapped[id] })),
     skipped,
@@ -249,4 +257,4 @@ function falseLabelBlock(records, artifactPaths) {
   }
 }
 
-module.exports = { LANES, NOT_AVAILABLE, PROVISIONAL_THRESHOLDS, dispositionOf, dispositionRecord, precisionByLane, candidates, falseLabelBlock };
+module.exports = { LANES, GROUPS, NOT_AVAILABLE, PROVISIONAL_THRESHOLDS, dispositionOf, dispositionRecord, precisionByLane, candidates, falseLabelBlock };

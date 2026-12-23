@@ -60,7 +60,7 @@ Spec: spec-orchestration-dispatch Req 20 (FR-320).
   The iteration for the rejection stands for the re-dispatched pass, so the re-dispatch adds no second count.
 - The re-dispatched pass is snapshotted and compared the same way.
   A second rejection restores again and counts again, and so on until the cap.
-- At the cap, a gate that stands at 10 after the restore runs no further developer or reviewer round and takes the escalation of "Exhausting a gate", as for any gate at the cap.
+- At the cap, a gate that stands at 10 after the restore runs no round beyond the passes the chosen option names and takes the four choices of FR-359 of "Exhausting a gate", as for any gate at the cap.
   A gate at iteration 9 with a rejected hunk stands at 10 and escalates after the restore.
 - A rejection adds no approval and clears none: the approval count follows `countApprovals` only.
 - A `cp` that fails, on the snapshot or on the restore, fails the step with `policy-rejection` and names the path in **Done**.

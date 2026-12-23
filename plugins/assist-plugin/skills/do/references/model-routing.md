@@ -38,6 +38,7 @@ Decision table for assigning Claude models to agents in the `do` orchestrator.
 | **devops** | Sonnet | Yes | Can upgrade to Opus for complex infrastructure |
 | **researcher** | Opus | No | Opus + web search for comprehensive research |
 | **code-reviewer** | Opus | No | Always use Opus for critical sign-off |
+| **review-defect-depth**, **review-test-integrity**, **review-architecture-safety**, **document-reviewer** | Opus | No | Read-only lane and document reviewers; Opus at high effort, no override |
 | **explore** | Haiku | No | Always Haiku (pure search, no reasoning) |
 | **commit** | Haiku | No | Always Haiku (mechanical formatting, no reasoning) |
 | **general-purpose** | Sonnet | Yes | Can upgrade based on task complexity |
@@ -61,7 +62,7 @@ Decision table for assigning Claude models to agents in the `do` orchestrator.
 ### High Cost (Opus): Decisions & Architecture
 - Design, quality gates, research, approval
 - Critical decisions that determine project direction
-- **Agents:** orchestrator, reviewer, code-reviewer, solutions-architect, researcher
+- **Agents:** orchestrator, reviewer, code-reviewer, review-defect-depth, review-test-integrity, review-architecture-safety, document-reviewer, solutions-architect, researcher
 - **Strategy:** Premium quality for foundational decisions
 - **Note:** planner no longer defaults here; see Planner Cost Savings below
 
@@ -86,6 +87,7 @@ Decision table for assigning Claude models to agents in the `do` orchestrator.
 | devops | medium | Infrastructure, deployment, monitoring |
 | researcher | medium | Research, documentation, best practices (Opus tier) |
 | code-reviewer | high | Formal review, sign-off authority |
+| review-defect-depth, review-test-integrity, review-architecture-safety, document-reviewer | high | Lane and document review against one checklist each (Opus tier) |
 | explore | low | Pure search, no complex reasoning |
 | general-purpose | medium | Ad-hoc, experimentation |
 | worker | medium | Multi-discipline, end-to-end delivery |
@@ -114,6 +116,7 @@ When should you override the default model?
 - **orchestrator:** Always Opus (non-negotiable)
 - **reviewer:** Always Opus (non-negotiable)
 - **code-reviewer:** Always Opus (non-negotiable)
+- **review-defect-depth, review-test-integrity, review-architecture-safety, document-reviewer:** Always Opus (non-negotiable)
 - **explore:** Always Haiku (non-negotiable)
 - **commit:** Always Haiku (non-negotiable; mechanical formatting only)
 - **researcher:** Always Opus (comprehensive research quality)

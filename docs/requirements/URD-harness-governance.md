@@ -1,9 +1,9 @@
 ## assist-plugin Harness Governance: User Requirements Document
 
-**Version:** 1.5
-**Date:** 2026-12-15
+**Version:** 1.6
+**Date:** 2026-12-21
 **Author:** [Author]
-**Status:** Approved (Themes 1 to 6; Theme 5 / Group A carries OQ-14 and OQ-15 as provisionally settled operational items, 2026-11-26). UR-087 to UR-090 (Group B extension, 1.5) are Draft until the document chain is signed off
+**Status:** Approved (Themes 1 to 6; Theme 5 / Group A carries OQ-14 and OQ-15 as provisionally settled operational items, 2026-11-26). UR-087 to UR-090 (Group B extension, 1.5) and UR-091 to UR-095 (Group B extension 2, 1.6) are Draft until the document chain is signed off
 
 ---
 
@@ -11,7 +11,7 @@
 
 **Purpose:** This document captures what plugin maintainers, security leads, compliance officers, and auditors need from the harness-governance roadmap.
 
-**Relationship to BRD:** This document derives from `BRD-harness-governance.md`. Every user requirement traces to at least one business requirement (BR-018 to BR-024). IDs continue `URD-assist-plugin.md` (UR-001 to UR-058; UR-059 to UR-090 are used here). Version 1.5 adds UR-087 to UR-090 (Group B extension, Draft, 2026-12-15), feature-scoped review gates. Version 1.4 added two groups: Group A (UR-077 to UR-080, Approved 2026-11-26), an evaluation benchmark harness, and Group B (UR-081 to UR-086, Approved 2026-11-26), reviewer and review-machinery capabilities.
+**Relationship to BRD:** This document derives from `BRD-harness-governance.md`. Every user requirement traces to at least one business requirement (BR-018 to BR-025). IDs continue `URD-assist-plugin.md` (UR-001 to UR-058; UR-059 to UR-095 are used here). Version 1.6 adds UR-091 to UR-095 (Group B extension 2, Draft, 2026-12-21), lane reviewers, a document reviewer, and a PR size limit. Version 1.5 adds UR-087 to UR-090 (Group B extension, Draft, 2026-12-15), feature-scoped review gates. Version 1.4 added two groups: Group A (UR-077 to UR-080, Approved 2026-11-26), an evaluation benchmark harness, and Group B (UR-081 to UR-086, Approved 2026-11-26), reviewer and review-machinery capabilities.
 
 ### 2. Stakeholder map
 
@@ -59,6 +59,11 @@
 | UR-088 | Group B extension. The plugin user shall be able to decide, for each security finding outside the feature's scope, whether to fix it or accept it as a known limitation, with the reasons, the severity, and the pros and cons of fixing it shown. | Plugin user | BR-022, BR-024 | Should |
 | UR-089 | Group B extension. The maintainer shall be able to rely on a feature that touches a guard, a filter, a hook, or the LLM surface listing its accepted bypass routes as known limitations before it is built. | Plugin maintainer | BR-024 | Should |
 | UR-090 | Group B extension. The maintainer shall be able to rely on each finding naming its class, on a fix covering the whole class, and on one test per class. | Plugin maintainer | BR-024 | Should |
+| UR-091 | Group B extension 2. The plugin user shall be able to have each code change and each PR reviewed by a full code review and by one focused reviewer for each lane that the user selects, all running in parallel, with one merged report and verdict. | Plugin user | BR-025 | Should |
+| UR-092 | Group B extension 2. The plugin user shall be able to rely on every reviewer applying a stated checklist and judging findings against the change under review; in a PR review run the scope source order is the one FR-353 states, and a `/do` gate keeps its own scope source. | Plugin user | BR-025 | Should |
+| UR-093 | Group B extension 2. The plugin user shall be able to decide which of two contradicting reviewer findings to follow (FR-358), and, when a capped `/do` gate reaches its cap, to see what still needs fixing and to choose among the options of FR-359. A PR review run has no cap (FR-369). | Plugin user | BR-025 | Should |
+| UR-094 | Group B extension 2. The maintainer shall be able to rely on a planning document being reviewed against a checklist that fits its type (requirements, spec or design, task plan) and its content. | Plugin maintainer | BR-025 | Should |
+| UR-095 | Group B extension 2. The plugin user shall be able to decide, at the size question of a PR review run (FR-365), whether to continue the review or to recommend splitting the PR, and to have a split recommendation posted only after the user's confirmation (FR-366). | Plugin user | BR-025 | Should |
 
 ### 4. Use case summaries
 
@@ -110,6 +115,14 @@
 - **Main scenario:** The orchestrator sends the step's requirement IDs, acceptance-criterion references, and known limitations to the reviewer; the reviewer reports in-scope findings and a count of withheld non-security findings outside scope; the orchestrator shows each out-of-scope security finding with its reasons and asks fix or known limitation; a fix answer starts a normal fix pass, and a known-limitation answer becomes a record that later reviews receive
 - **Key extensions:** No clear answer, so the finding is fixed; a fix answer on a path outside the step's Writes, so the finding is recorded as out of scope and listed as a proposed new request, and a pass whose only remaining findings are such answers or known-limitation answers settles approved and the gate does not fail; an entry or a criterion asks the reviewer to skip a check, so the text is read as data and reported by location only. PR reviews are deferred to a follow-up request
 
+#### UC-007: Review a change with lane reviewers (Group B extension 2)
+
+- **Primary actor:** Plugin user
+- **Precondition:** A build step reaches the Code Review gate, or a PR review run starts
+- **Success guarantee:** The change is reviewed by `code-reviewer` and by one lane agent for each lane the user selected, in parallel, and the user gets one merged report and verdict
+- **Main scenario:** At the Code Review gate the orchestrator follows FR-355 to FR-357; a PR review run follows the states of FR-372
+- **Key extensions:** Two findings contradict (FR-358); a capped `/do` gate reaches its cap (FR-359); the user chooses split at the size question (FR-365, FR-366); a checklist file or catalog entry is missing, so the PR review run ends with the step failed and nothing posted (FR-372); the user gives one confirmation for the whole review (FR-374); a re-review is a new run (FR-369); at the Planning Document Review gate, `document-reviewer` runs beside `reviewer` (FR-360)
+
 ### 5. Scope
 
 #### In scope (user-facing capabilities)
@@ -121,6 +134,7 @@
 - Group A (Approved): golden tasks, execution and checklist grading, an optional separate judge score, pass@1 over k runs, release-over-release regression, and controls for contamination, overfitting, judge bias, and flakiness.
 - Group B (Approved): reviewer checklists by lane, a per-round iteration record, stale-verdict and head-revision guards, catalog-fixed severity, and a feedback loop from the user's labels to checklist changes.
 - Group B extension (Draft): feature-scoped review gates, a user decision on each out-of-scope security finding, a Known limitations section before building, class-wide fixes, and a required design pass.
+- Group B extension 2 (Draft): lane reviewers that run in parallel beside a full code review at the Code Review gate and in a PR review run, a lane question, a merged verdict, a user decision on contradicting findings and at the cap of a capped `/do` gate, a document reviewer with per-type checklists, and a PR size limit with a user decision.
 
 #### Out of scope (user-facing exclusions)
 
@@ -132,7 +146,8 @@
 | A public leaderboard or a score comparison with outside models (Group A) | Only in-house runs on one harness version compare | Never |
 | A dashboard for benchmark or reviewer-precision data (Groups A and B) | The scoreboard and the checklist-change report are files in the repository | Never (by this roadmap) |
 | A merge gate that blocks on a judge score or a critic score (Groups A and B) | Both are advisory signals | Future roadmap |
-| Feature-scoped review for `/pr-review` and the `/do` PR review step (Group B extension) | Settled by the user on 2026-12-16: this group covers `/do` review gates only | A follow-up request |
+| Feature-scoped review for `/pr-review` and the `/do` PR review step (Group B extension), except the scope source of a PR review and the reporting of every security finding there (version 1.6, FR-353, FR-368) | Settled by the user on 2026-12-16: this group covers `/do` review gates only | A follow-up request |
+| Lane agents and the lane question at the Pre-Test, Security, and Testing gates (Group B extension 2) | Settled by the user on 2026-12-21: those gates keep their current lane reviewer | Not planned |
 
 ### 6. Assumptions
 
@@ -177,6 +192,8 @@
 | Structural score | The fraction of a spec case's deterministic checklist items that pass; a floor, not a measure of quality (Group A) |
 | Judge score | The mean score an LLM-as-judge gives the subjective rubric items of a spec case; advisory (Group A) |
 | Review lane | A review focus with its own checklist: defect-depth, test-integrity, or architecture-safety (Group B) |
+| Lane agent | A read-only agent that applies one review lane's checklist (Group B extension 2) |
+| Document reviewer | The read-only agent that reviews a planning document against a per-type checklist, beside `reviewer` (Group B extension 2) |
 | Fix-induced finding | A finding that a change made since the previous review pass causes (Group B) |
 | Disposition | The user's label of a reviewer finding as true, false, or deferred (Group B) |
 | Outside feature scope | Defined in `FR-NFR-harness-governance.md`, "Definitions and applicability" before section 2.100 (Group B extension). Distinct from the "Out of scope" write-list rule |

@@ -7,7 +7,7 @@
 | **Feature** | Pull request review skill: `/pr-review` |
 | **Parent feature** | spec-skills.md |
 | **Sub-features** | None |
-| **Requirement refs** | BR-005, BR-006, BR-010, BR-012, BR-016, UR-019, UR-031, UR-054, UR-055, UR-057, UR-059, FR-142, FR-143, FR-144, FR-195, FR-202, FR-203, FR-204, FR-205, FR-206, FR-210, FR-214, FR-242, NFR-011, NFR-012, NFR-014 |
+| **Requirement refs** | BR-005, BR-006, BR-010, BR-012, BR-016, UR-019, UR-031, UR-054, UR-055, UR-057, UR-059, FR-142, FR-143, FR-144, FR-195, FR-202, FR-203, FR-204, FR-205, FR-206, FR-210, FR-214, FR-242, NFR-011, NFR-012, NFR-014, BR-025, UR-091, UR-092, UR-093, UR-095, FR-353, FR-355, FR-356, FR-357, FR-358, FR-364, FR-365, FR-366, FR-368, FR-369, FR-370, FR-371, FR-372, FR-373, FR-374, NFR-041, NFR-051, SC-031, SC-032 |
 | **Feature type** | Integration |
 | **Status** | Review |
 
@@ -1724,3 +1724,233 @@ None.
 |---|---|---|
 | FR-214 | Change Log 2026-11-05: Requirement: Verdict confirmation gate | `gh pr review` and `bkt pr approve` denied with no recorded confirmation; allowed after a token-matched confirmation |
 | FR-242 | Change Log 2026-11-05: Requirement: Verdict confirmation gate | Pending-action record with a token; a token-bearing yes records a confirmation; an affirmative without the token records none |
+
+## Change Log: 2026-12-21
+
+**Source:** `docs/requirements/FR-NFR-harness-governance.md` version 1.6 (Group B extension 2, Draft): FR-353 (section 2.123), FR-355 to FR-358 (2.125 to 2.128), FR-364 to FR-366 (2.134 to 2.136), FR-368 to FR-374 (2.138 to 2.144), NFR-041 (3.7, restated), NFR-051 (3.9), KL-12, KL-15, KL-18, KL-19, KL-20, "Settings and applicability (FR-351 to FR-374)" (the two PR review run rows) and the interaction-table row for `skills/pr-review/SKILL.md:276`; SC-031 and SC-032 in `BRD-harness-governance.md`.
+User decisions: `decisions/20261221-01-lane-reviewers-parallel-lane-agents-document-reviewer-and-pr-size-limit.md`, `decisions/20261221-02-known-limitation-lane-reviewers-cwe-862.md`, `decisions/20261221-03-lane-reviewers-requirements-gate-waived-and-pr-post-rules.md`, and `decisions/20261221-04-known-limitation-lane-reviewers-cwe-1427.md`, with the user's answers relayed for this step (one confirmation binds a hash over the whole review; the withheld count stays out of the posted review; a PR review's spec is the spec file as the PR has it, so a spec the PR adds or edits counts, decision 04, KL-21).
+A direct `/pr-review` run is a PR review run, so every rule of the two settings rows applies to it; the `/do` side is spec-orchestration-dispatch.md (Change Log 2026-12-21, Requirements 22 to 29), and this entry holds the direct run and the skill text.
+This spec received a delta, so its Status stays `Review` (delta rule 6, no same-turn approval).
+The states, the direct-run substitutes, the size check, the scope step, the file route, the review hash, and the post order are in [design-lane-reviewers.md](design-lane-reviewers.md), sections 6 to 10.
+
+### Direct edits in this pass (no behavior change)
+
+- Requirement refs gain BR-025, UR-091, UR-092, UR-093, UR-095, FR-353, FR-355 to FR-358, FR-364 to FR-366, FR-368 to FR-374, NFR-041, NFR-051, SC-031, and SC-032.
+
+### Body text this entry supersedes (applied at the next fold)
+
+- Description: "drafts a verdict that holds only findings on the diff" reads "runs the PR review run states, in which the read-only reviewer set reviews, `code-reviewer` drafts the body and the inline comments, and the user confirms the whole review once".
+- Required data: rows for the size count, the scope source, the lane answer, the inline-comment files, and the review hash; the Run folder row names `comment-<k>.json`.
+- Algorithmic steps 6 to 10 and the sequence diagram follow the state list; the run flow is drawn in spec-orchestration-dispatch.md (Change Log 2026-12-21), source [spec-skills-pr-review-run.mmd](spec-skills-pr-review-run.mmd), image [spec-skills-pr-review-run.png](spec-skills-pr-review-run.png).
+- Requirement: Review text posted through a file: the cleanup `case` command also removes `comment-01.json` to `comment-20.json`, each by exact name with no glob; on "Change the draft" the skill removes all twenty before it writes the new set (design-lane-reviewers.md, section 9.2, steps 9 and 10).
+- Output / Outcome, the Posted review row: the body and verdict, then each confirmed inline comment.
+- Error handling: rows for the size question, a missing checklist or catalog entry, an inline comment over a cap, and a failed review-hash check.
+
+### ADDED Requirements
+
+#### Requirement: Direct run follows the PR review run states
+
+A direct `/pr-review` run SHALL pass through the fifteen PR review run states P1 to P15 of FR-372 in order, with the direct-run substitutes of design-lane-reviewers.md section 6.2 and no other difference, and SHALL record its outcome, the dispatch counts, the withheld count, and each post result in its final report.
+
+**Requirement refs:** FR-372, FR-370, FR-371, NFR-041, SC-031, UR-093 | **Status:** PLANNED (lane-reviewers) | **Changes:** `skills/pr-review/SKILL.md` (sections 1 to 4, the run folder, Workflow Integration); `skills/pr-review/references/review-workflow.md`
+
+A direct run has no plan step, so a state that ends the run `failed` or `completed` under `/do` ends the direct run with the same outcome and error class written in its final report, and the run folder is removed at the end as today.
+The skill dispatches the reviewer set and the drafter with the Agent tool of the main session; whether that call raises a permission prompt in a direct run is not verified (Open questions below).
+On a GitHub remote, a GitHub Enterprise host included, the skill takes `<host>`, `<owner>`, and `<repo>` from the `origin` URL at P1 and pins every `gh` call of the size check (P4), the fetch and head read (P6), and the post (P14) to them: `--repo '<host>/<owner>/<repo>'` on `gh pr` calls and `--hostname '<host>'` on the inline-comment `gh api` call.
+
+##### Scenario: GitHub Enterprise host pinned [FR-372]
+
+- **GIVEN** a direct `/pr-review 7` on a remote `https://github.example.com/team/app.git`
+- **WHEN** the skill runs the size check, the fetch, and the post
+- **THEN** each `gh pr` call SHALL carry `--repo 'github.example.com/team/app'` and each inline-comment `gh api` call SHALL carry `--hostname 'github.example.com'`
+
+##### Scenario: Host that fails the name check [FR-372]
+
+- **GIVEN** a GitHub remote whose host holds a character outside `A-Z`, `a-z`, `0-9`, `.`, and `-`
+- **WHEN** the run is at P1
+- **THEN** the skill SHALL stop before any `gh` call and report the remote
+
+##### Scenario: Missing checklist in a direct run [FR-370]
+
+- **GIVEN** a direct `/pr-review 123` and no `rules/code-review-checklist.md`
+- **WHEN** the run reaches the checklist and catalog check
+- **THEN** the skill SHALL dispatch no reviewer, post nothing, report "ended: code-review checklist missing, precondition-failed" in its final report, and remove the run folder
+
+##### Scenario: Missing catalog entry in a direct run [FR-371]
+
+- **GIVEN** a direct run with the defect-depth lane selected and a `DD-` item with no catalog entry
+- **WHEN** the run reaches the checklist and catalog check
+- **THEN** the final report SHALL name the item identifier, with no item text, and nothing SHALL be posted
+
+##### Scenario: Direct run counts [NFR-041]
+
+- **GIVEN** a direct run that ran `reviewer`, `code-reviewer`, and one lane agent, no scope step, and the drafting dispatch
+- **WHEN** the final report is read
+- **THEN** it SHALL state 3 reviewer dispatches, 0 scope dispatches, 1 drafting dispatch, and 4 in all
+
+#### Requirement: Size check and split in a direct run
+
+A direct run SHALL count the PR's changed lines from its file stats before any reviewer runs, SHALL ask to continue or to recommend a split when the count exceeds 6,000 or cannot be read, and on split SHALL run no fetch of diff text and no reviewer, SHALL read the GitHub head revision at the confirm state, and SHALL post the fixed split text only after the token confirmation bound to its review hash, as a request-changes review on GitHub and a plain comment on Bitbucket, offering only the "No record" and "Do not post" outcomes and making no dispatch.
+
+**Requirement refs:** FR-364, FR-365, FR-366, FR-369, SC-032, UR-095 | **Status:** PLANNED (lane-reviewers) | **Changes:** `skills/pr-review/SKILL.md` (a Size check section before section 3)
+
+The command forms are design-lane-reviewers.md, section 7, and the split path section 6.1.
+
+##### Scenario: Direct run over the limit [FR-365]
+
+- **GIVEN** `/pr-review 123` on a PR with 7,000 changed lines
+- **WHEN** the size check runs
+- **THEN** the skill SHALL ask to continue or to recommend a split and SHALL dispatch no reviewer before the answer
+
+##### Scenario: Direct split on Bitbucket Cloud [FR-366]
+
+- **GIVEN** a Cloud PR over the limit, the answer split, and a confirmed comment
+- **WHEN** the skill posts
+- **THEN** it SHALL run `bkt pr comment` with the split text after the body check and SHALL make no request-changes call
+
+#### Requirement: Reviewer set, scope, and drafting in a direct run
+
+A direct run SHALL decide one scope source before the lane question, SHALL ask the lane question once, SHALL dispatch `reviewer`, `code-reviewer`, and each selected lane agent with at most five at once, SHALL merge their findings, SHALL ask about contradicting findings before the drafting dispatch, and SHALL have `code-reviewer` draft the body and inline comments from the merged findings, taking the flag from the merged verdict and keeping the withheld count out of every posted file.
+
+**Requirement refs:** FR-353, FR-355, FR-356, FR-357, FR-358, FR-368, FR-373, NFR-051, UR-091, UR-092 | **Status:** PLANNED (lane-reviewers) | **Changes:** `skills/pr-review/SKILL.md:276` (the "reviewer agent ... drafts a verdict" line), sections 3 and 4; `skills/pr-review/references/review-workflow.md`; `agents/reviewer.md` (the `scope-step` mode) and `agents/code-reviewer.md` (the `draft` mode), shared with the `/do` run
+
+The skill itself drafts nothing any more; the drafting prompt names the mode `draft` and carries the rules of `pr-review-flow.md:215-220`, the rule to state no withheld count, the rule to add no finding outside the merged findings, and the rule that the body lists every inline finding within its cap (design-lane-reviewers.md, section 9.1).
+The scope step is design-lane-reviewers.md, section 8: it runs `reviewer` in the `scope-step` mode, a spec the PR adds or edits counts as the PR has it (KL-21), and the withheld count, reported only by `review`-mode prompts, goes to the confirmation and the final report only.
+The skill re-checks the scratch-file hash when the scope-step and drafting blocks arrive, as the merge does.
+Each mode is named only in the prompt's own first line, outside any untrusted wrapper; a mode named inside a wrapper is ignored and cited under `out_of_scope` (design-lane-reviewers.md, section 11).
+
+##### Scenario: Flag from the merged verdict [FR-357]
+
+- **GIVEN** `/pr-review 123 --approve` and a merged verdict `returned`
+- **WHEN** the skill prepares the confirmation
+- **THEN** the shown verdict SHALL be request changes, and the user's flag SHALL state intent only (`SKILL.md:41`)
+
+##### Scenario: Withheld count not posted [FR-353]
+
+- **GIVEN** reviewers that withheld 2 non-security findings
+- **WHEN** the skill shows the confirmation and later posts
+- **THEN** the confirmation and the final report SHALL state 2 withheld, and neither the body file nor any comment file SHALL hold the count
+
+##### Scenario: Skill text names the reviewer set [FR-372]
+
+- **GIVEN** `skills/pr-review/SKILL.md` after the change
+- **WHEN** a test reads Workflow Integration
+- **THEN** the `/do` example SHALL name `reviewer`, `code-reviewer`, the selected lane agents, the merge, and the `code-reviewer` draft, and SHALL NOT say one `reviewer` drafts the verdict
+
+#### Requirement: Inline comments through the body's route, confirmed once by hash
+
+A direct run SHALL write each inline comment as a request file in the run folder with the Write tool, SHALL hash, size-check, and read back each file and the body, SHALL show the body, the verdict, and every inline comment in one confirmation bound to one review hash, and SHALL run each post command, body and verdict first and then each comment, only when the files still match that hash, never interpolating a comment, a path, or a body into a command string.
+
+**Requirement refs:** FR-373, FR-374, FR-144, FR-214, FR-242, UR-092, UR-095 | **Status:** PLANNED (lane-reviewers) | **Changes:** `skills/pr-review/SKILL.md` (section 4, the run folder and its cleanup `case` command with the twenty comment file names, the Constraints line at `:323`); `skills/pr-review/references/review-workflow.md` (injection-safe posting)
+
+The files, caps, review hash, confirmation binding, and commands are design-lane-reviewers.md, section 9; the run folder replaces `.agent/pr-review/` (section 6.2).
+`pr-verdict-guard` does not judge the inline-comment calls and `pr-post-ask` does not judge the GitHub `gh api` call; on Bitbucket `pr-post-ask` asks before each `bkt api` call with a method other than GET or HEAD (`hooks/impl/pr-post-ask.js:6-7`) but checks no hash. So the review-hash check inside each post command is the control (KL-20); the body and verdict keep the token confirmation and the guards.
+The rule of `SKILL.md:323` (no model text in a shell command) covers every comment file.
+The comment files are `comment-01.json` to `comment-20.json` in the run folder; the cleanup sweep of `SKILL.md` (section Run folder) removes all twenty by exact name with no glob, and "Change the draft" removes all twenty before the new set is written.
+The review hash binds every direct run, a body-only review and a split included, and the confirm state has the four outcomes of design-lane-reviewers.md section 9.3: leave out a comment, change the draft (one re-draft dispatch, counted), no record (new tokens, ask again), and "Do not post"; a split offers only no record and "Do not post", with no dispatch (section 6.1).
+
+##### Scenario: One confirmation for the whole review [FR-374]
+
+- **GIVEN** a direct run with a body and two inline comments read back
+- **WHEN** the skill asks for confirmation
+- **THEN** one question SHALL show the body, the verdict, and both comments with their paths and lines, and one token SHALL confirm all three
+
+##### Scenario: Comment edited after the read-back [FR-374]
+
+- **GIVEN** a confirmed review and its second comment request file changed after the read-back
+- **WHEN** the skill runs any post command
+- **THEN** the set check SHALL fail and nothing more SHALL post
+
+##### Scenario: Body-only direct run [FR-374]
+
+- **GIVEN** a direct run whose draft holds a body and no inline comment
+- **WHEN** the skill writes the pending record
+- **THEN** the record SHALL carry the review hash over the body file, and a confirmation record without that hash SHALL confirm nothing
+
+##### Scenario: Change the draft in a direct run [FR-374]
+
+- **GIVEN** a direct run at the confirm state and a user message, with no token, that asks for a shorter body
+- **WHEN** the skill continues
+- **THEN** the skill SHALL run one re-draft dispatch, counted in the final report, and SHALL ask again with new tokens
+
+##### Scenario: Hostile comment text [FR-373]
+
+- **GIVEN** an inline comment whose text repeats a `$(...)` sequence from the PR description
+- **WHEN** the skill posts it
+- **THEN** the command SHALL name only the request file and the sequence SHALL NOT run
+
+#### Requirement: A direct run ends at the post
+
+A direct run SHALL end after its post, a declined post, or a "do not post" answer, with no loop and no cap, and a re-review SHALL be a new run with its own size check and lane question.
+
+**Requirement refs:** FR-369, UR-093 | **Status:** PLANNED (lane-reviewers) | **Changes:** `skills/pr-review/SKILL.md` (section 4)
+
+##### Scenario: Run ends at the post [FR-369]
+
+- **GIVEN** a direct run whose review posted
+- **WHEN** the post commands finish
+- **THEN** the skill SHALL write its final report, remove the run folder, and start no further round
+
+### MODIFIED Requirements
+
+#### Requirement: Verdict confirmation gate
+
+**Was:** (Change Log 2026-11-05, Now, the confirmation clause) "where the confirmation is a per-action token: the skill writes a pending-action record (PR, verdict, a short random token, `session_id`, and a creation timestamp) to the confirmation store's `pending.jsonl`, shows the token, and the user confirms by answering yes with that token in their own message, so that the `UserPromptSubmit` confirmation-recording hook of FR-242 writes a record to `confirmations.jsonl`"
+**Now:** "where the confirmation is a per-action token bound to the review: the skill writes a pending-action record (PR, verdict, a short random token, `session_id`, a creation timestamp, and the review hash over the body and every inline comment) to the confirmation store's `pending.jsonl`, shows the body, the verdict, every inline comment, and the token in one question, and the user confirms by answering yes with that token in their own message, so that the `UserPromptSubmit` confirmation-recording hook of FR-242 writes a record to `confirmations.jsonl` that carries the same review hash; the skill posts only when that record exists and its review hash equals the hash of the files it posts". Every other clause of the 2026-11-05 Now is unchanged.
+**Reason:** FR-374 and the user's answer to the open finding on confirming each inline comment: one confirmation covers the whole review and binds a hash over the body and every inline comment, because no hook checks the inline-comment calls against the confirmed set: `pr-verdict-guard` does not judge them, and `pr-post-ask` asks only before a Bitbucket `bkt api` write and checks no hash (KL-20).
+
+**Requirement refs:** FR-143, FR-214, FR-242, FR-374, UR-055, UR-095 | **Status:** PLANNED (lane-reviewers)
+
+##### Scenario: Confirmation with another review hash [FR-374]
+
+- **GIVEN** a confirmation record for PR 42 request-changes whose review hash differs from the hash of the files in the run folder
+- **WHEN** the skill prepares to post
+- **THEN** the skill SHALL post nothing and SHALL say no confirmation was recorded for this review
+
+The 2026-11-05 Scenarios stay.
+
+#### Requirement: Skill text matches the /do PR review flow
+
+**Was:** (main body) The `pr-review` skill files SHALL describe a `/do` PR review as FR-195 runs it, for a `github.com` remote with `gh` and for a `bitbucket.org` remote or a Bitbucket Data Center remote whose host matches exactly one `bkt` context with `bkt` after the host pin of FR-203, with `/do` fetching the PR and posting the user-confirmed draft itself and the read-only `reviewer` only drafting; SHALL say that on any other host `/do` fails the step and names both options (run `/pr-review` directly where it supports the host, or set up a `bkt` context for a Data Center host); and SHALL NOT say that the `reviewer` calls `/pr-review` or submits a review.
+**Now:** The `pr-review` skill files SHALL describe a `/do` PR review as FR-195 and FR-372 run it, for the same hosts, with `/do` fetching the PR, the read-only `reviewer`, `code-reviewer`, and the selected lane agents reviewing, `/do` merging their findings, `code-reviewer` drafting the body and inline comments, and `/do` posting the user-confirmed review itself; SHALL say what it says today for any other host; and SHALL NOT say that any reviewer calls `/pr-review` or submits a review.
+**Reason:** The interaction-table row for `skills/pr-review/SKILL.md:276` (FR-372 amends it).
+
+**Requirement refs:** FR-195, FR-372, FR-373, UR-031, UR-054 | **Status:** PLANNED (lane-reviewers)
+
+The Scenario "Workflow Integration describes both hosts" also checks that the `/do` example names the reviewer set and the merge; the other Scenarios stay.
+
+### REMOVED Requirements
+
+None.
+
+### Traceability added
+
+| Requirement | Spec section | Verified by |
+|---|---|---|
+| FR-372, FR-370, FR-371, NFR-041, SC-031 | Change Log 2026-12-21: Requirement: Direct run follows the PR review run states | Direct-run fixtures for a missing checklist, a missing catalog entry, and the dispatch counts in the final report |
+| FR-364, FR-365, FR-366, SC-032 | Change Log 2026-12-21: Requirement: Size check and split in a direct run | Direct run over the limit asks first; split on Cloud posts one comment |
+| FR-353, FR-357, FR-358, FR-368, FR-373 | Change Log 2026-12-21: Requirement: Reviewer set, scope, and drafting in a direct run | Flag from the merged verdict; withheld count only in the confirmation and final report; Workflow Integration text |
+| FR-373, FR-374 | Change Log 2026-12-21: Requirement: Inline comments through the body's route, confirmed once by hash | One question for the whole review; a changed comment fails the set check; hostile comment text never in a command |
+| FR-369 | Change Log 2026-12-21: Requirement: A direct run ends at the post | No further round after the post |
+| FR-374, FR-214, FR-242 | Change Log 2026-12-21: MODIFIED Requirement: Verdict confirmation gate | Confirmation with another review hash posts nothing |
+| FR-195, FR-372 | Change Log 2026-12-21: MODIFIED Requirement: Skill text matches the /do PR review flow | Read of Workflow Integration |
+
+### Open questions
+
+10. Whether an Agent tool call from a direct `/pr-review` run raises a permission prompt is not verified; the skill's `allowed-tools` list is not widened by this entry.
+11. The size-check and inline-comment command forms are not verified against a live host (spec-orchestration-dispatch.md, Change Log 2026-12-21, Open questions 1 and 2).
+
+### Known limitations
+
+This change edits `skills/pr-review/` and names `pr-verdict-guard`, `pr-post-ask`, and the confirmation store, so FR-343 requires the section.
+Each KL row repeats an entry of `docs/requirements/FR-NFR-harness-governance.md`, "Known limitations of the lane reviewers, document reviewer, and PR size limit (FR-343)", by its ID and restates no route, with an empty Anchor cell except KL-21, whose requirements entry names the anchor `specs/design-lane-reviewers.md`; SKL-14 repeats the spec-only row of spec-orchestration-dispatch.md (Change Log 2026-12-21) by its ID.
+
+| ID | Class | Anchor | Known limitation | Why accepted |
+|---|---|---|---|---|
+| KL-12 | file-stats-trusted | | As KL-12 (the direct-run count trusts the host's file stats) | As KL-12 |
+| KL-15 | pr-description-scope-text | | As KL-15 (the PR description as scope source in a direct run) | As KL-15 |
+| KL-18 | bitbucket-split-comment-unguarded | | As KL-18 (the Bitbucket split comment) | As KL-18 |
+| KL-19 | no-subagent-post-by-routing | | As KL-19 (no subagent posting rests on routing) | As KL-19 |
+| KL-20 | inline-comment-calls-unguarded | | As KL-20 (no hook checks the inline-comment calls against the confirmed hash; `pr-post-ask` asks before a Bitbucket `bkt api` write but checks no hash; the review-hash check is the control) | As KL-20 |
+| SKL-14 | inline-comment-overflow-body-only | | As SKL-14 of spec-orchestration-dispatch.md (a finding beyond the inline caps posts in the body only, and the confirmation names each one the body cap also left out) | As SKL-14 |
+| KL-21 | CWE-1427 | `specs/design-lane-reviewers.md` | As KL-21 (a spec the PR adds or edits is the scope source of a direct run as the PR has it) | As KL-21 |

@@ -98,7 +98,10 @@ function confirm(pending, input, opts) {
   const nowMs = typeof opts.now === "function" ? opts.now() : Date.now();
   const ref = `${input.session_id}#${nowMs}`;
   try {
-    store.recordConfirmation({ pr: pending.pr, verdict: pending.verdict, userMessageRef: ref }, opts);
+    // [DI Req 27 -> FR-374] Copy the review hash of the matched pending record when it holds a valid one; an old record has none.
+    const fields = { pr: pending.pr, verdict: pending.verdict, userMessageRef: ref };
+    if (typeof pending.review_hash === "string" && store.REVIEW_HASH_PATTERN.test(pending.review_hash)) fields.reviewHash = pending.review_hash;
+    store.recordConfirmation(fields, opts);
   } catch (err) {
     return notice("your confirmation was not recorded (the confirmation store could not be written), so the post stays blocked.", "write-failed");
   }

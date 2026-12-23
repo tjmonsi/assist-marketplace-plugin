@@ -7,7 +7,7 @@
 | **Feature** | `/do` review gates, fix phase, and merge signatures |
 | **Parent feature** | spec-orchestration.md |
 | **Sub-features** | None |
-| **Requirement refs** | BR-005, BR-006, UR-013, UR-014, UR-061, UR-063, UR-064, FR-054, FR-055, FR-056, FR-057, FR-058, FR-059, FR-060, FR-061, FR-193, FR-195, FR-199, FR-218, FR-221, FR-222, NFR-010, NFR-011, NFR-012, NFR-024, NFR-026, NFR-036, UR-087, UR-088, UR-090, UC-006, FR-330, FR-331, FR-332, FR-333, FR-335, FR-337, FR-338, FR-339, FR-340, FR-347, FR-348, NFR-049, SC-030 |
+| **Requirement refs** | BR-005, BR-006, UR-013, UR-014, UR-061, UR-063, UR-064, FR-054, FR-055, FR-056, FR-057, FR-058, FR-059, FR-060, FR-061, FR-193, FR-195, FR-199, FR-218, FR-221, FR-222, NFR-010, NFR-011, NFR-012, NFR-024, NFR-026, NFR-036, UR-087, UR-088, UR-090, UC-006, FR-330, FR-331, FR-332, FR-333, FR-335, FR-337, FR-338, FR-339, FR-340, FR-347, FR-348, NFR-049, SC-030, BR-025, UR-091, UR-093, UR-094, FR-148, FR-351, FR-352, FR-354, FR-355, FR-356, FR-357, FR-358, FR-359, FR-360, FR-370, FR-371, NFR-041, SC-031, SC-033 |
 | **Feature type** | Functionality |
 | **Status** | Review |
 
@@ -984,3 +984,351 @@ Requirement numbers in the table are those of this entry (design-scoped-review.m
 | KL-10 | feature-slug-reach | | As KL-10 (a record reaches only plans with the same feature slug; Requirement 20, Records row) | As KL-10 |
 | SKL-6 | class-test-skip-by-class | | When the class-test skip fires for a class, every other finding of that class loses its class test, so a finding fixed in full still gets no `developer-tester` dispatch (Requirement 24, the skip rule) | Rare case: two findings of one class must meet the skip rule; a class-test list item holds the class name and a scenario citation only, so the skip keys on the class as FR-348 does, and a skip by finding would need a finding id beside each item; the skip is recorded in the step's Done field, so the user sees the missing test (Requirement 24) |
 | SKL-7 | example-outside-writes-unfixed | | When a finding's example lies on a path outside the step's Writes, a listed instance of its class that lies in the Writes stays unfixed, and the class gets no class test (MODIFIED Requirement 7, status mapping, the row for an example outside the Writes; Requirement 24, the skip rule) | Rare case: the Writes check routes a whole finding by its path, a rule FR-331 keeps unchanged (MODIFIED Requirement 6); routing a finding by instance would change that rule, and the finding stays recorded under Out of scope, so it is not lost |
+
+## Change Log: 2026-12-21
+
+**Source:** `docs/requirements/FR-NFR-harness-governance.md` version 1.6 (Group B extension 2, Draft): FR-218 (section 2.5, superseded in part), FR-352, FR-354 to FR-360 (sections 2.122, 2.124 to 2.130), FR-370 (2.140), FR-371 (2.141), NFR-041 (3.7, restated), KL-13, KL-14, KL-16, "Settings and applicability (FR-351 to FR-374)" and its interaction table; the FR-148 note in `docs/requirements/FR-NFR-assist-plugin.md:3455`; SC-031 and SC-033 in `BRD-harness-governance.md`.
+User decisions: `decisions/20261221-01-lane-reviewers-parallel-lane-agents-document-reviewer-and-pr-size-limit.md` and `decisions/20261221-03-lane-reviewers-requirements-gate-waived-and-pr-post-rules.md`.
+This spec received a delta, so its Status stays `Review` (delta rule 6, no same-turn approval).
+Setting names mean what the settings table defines; this entry restates no setting.
+The algorithms (dispatch set and cap, merge, contradiction question, cap choices, prechecks) are in [design-lane-reviewers.md](design-lane-reviewers.md), sections 1 to 5.
+The reviewer side is in spec-reviewer-machinery.md and the PR review run in spec-orchestration-dispatch.md (each Change Log 2026-12-21); no PR review run has a cap or a fix pass, so nothing in this entry applies to one.
+
+### Direct edits in this pass (no behavior change)
+
+- Requirement refs gain BR-025, UR-091, UR-093, UR-094, FR-148, FR-351, FR-352, FR-354, FR-355, FR-356, FR-357, FR-358, FR-359, FR-360, FR-370, FR-371, NFR-041, SC-031, and SC-033.
+
+### Body text this entry supersedes (applied at the next fold)
+
+- Description: "a binding code-reviewer pass ends a gate that reaches its bound", as the Change Log 2026-11-05 restated it, reads "at the cap of a capped `/do` gate the orchestrator offers the four choices of FR-359".
+- Algorithmic steps diagram: the `B` and `RQV` cap edges end in the four choices; node CG names the Code Review gate dispatch set and node PG the Planning Document Review set. The flow is drawn below.
+- Requirement 1, the Reviewer column: Code Review Gate reads `code-reviewer` and the selected lane agents (Requirement 27); Planning Document Review Gate reads `reviewer` and `document-reviewer` (Requirement 31); the Pre-Test, Security, Testing, and OWASP for LLM gates keep their reviewer.
+- Requirement 9 and Requirement 10, as the Change Log 2026-11-05 restated them, and RULE-003: "continue, waive, or abort" at the cap reads "the four choices of FR-359".
+- Performance considerations, the "Iterations per gate" row, and Error handling, the "Bound reached" row: the cap ends in the four choices.
+
+### Data flow of a gate pass under this entry
+
+Start-to-end flow of one gate pass, by setting.
+Source: [spec-orchestration-review-gates-lane-reviewers.mmd](spec-orchestration-review-gates-lane-reviewers.mmd), rendered with `mmdc -i specs/spec-orchestration-review-gates-lane-reviewers.mmd -o specs/spec-orchestration-review-gates-lane-reviewers.png` (mermaid-cli 12.0.0).
+
+![Lane-reviewer gate data flow](spec-orchestration-review-gates-lane-reviewers.png)
+
+### ADDED Requirements
+
+#### Requirement 26: Ask the lane question once per plan at the Code Review gate
+
+Before the first Code Review gate dispatch of a plan, the `/do` skill SHALL ask one multi-select question that lists the defect-depth, test-integrity, and architecture-safety lanes, marks all three Recommended, requires at least one, and does not list `code-reviewer`, and every later Code Review gate of the plan SHALL use that answer.
+
+**Requirement refs:** FR-355, FR-354, UR-091 | **Status:** PLANNED (lane-reviewers) | **Changes:** `skills/do/references/review-protocol.md` ("Lanes and gates"); `skills/do/references/dispatch.md` ("Review gates")
+
+`/do` records the answer as one `## User Decisions` bullet (design-lane-reviewers.md, section 1); a lane left out gets no lane agent (KL-14).
+The other capped `/do` gates ask no lane question and dispatch no lane agent (FR-354).
+
+##### Scenario: Default pick [FR-355]
+
+- **GIVEN** a Code Review gate that is about to dispatch for the first time in the plan
+- **WHEN** `/do` asks the lane question
+- **THEN** the question SHALL list defect-depth, test-integrity, and architecture-safety, each marked Recommended
+- **AND** the question SHALL NOT list `code-reviewer`
+
+##### Scenario: No lane selected [FR-355]
+
+- **GIVEN** an answer that selects no lane
+- **WHEN** `/do` reads the answer
+- **THEN** `/do` SHALL NOT dispatch and SHALL ask the question again
+
+##### Scenario: Second Code Review gate of one plan [FR-355]
+
+- **GIVEN** a plan whose first Code Review gate already recorded the lane answer
+- **WHEN** a later Code Review gate of the same plan starts
+- **THEN** `/do` SHALL NOT ask the question again and SHALL use the recorded answer
+
+##### Scenario: Security gate asks nothing [FR-354]
+
+- **GIVEN** a build step that reaches the Security Gate
+- **WHEN** the gate starts
+- **THEN** `/do` SHALL NOT ask the lane question and SHALL NOT dispatch a lane agent
+
+#### Requirement 27: Dispatch code-reviewer and the selected lane agents at the Code Review gate
+
+At each Code Review gate pass the `/do` skill SHALL dispatch `code-reviewer` and each selected lane agent concurrently, with at most four reviewer dispatches running at once, and SHALL add `code-reviewer` to a dispatch plan that omits it.
+
+**Requirement refs:** FR-352, FR-356, NFR-041, SC-031, UR-091 | **Status:** PLANNED (lane-reviewers) | **Changes:** `skills/do/references/dispatch.md:102` (the `dispatchLimit` signature) and `:105` (the cap); `skills/do/references/plan-format.md:222` (the dispatch-count field); `hooks/lib/review-gate.js:28` (`dispatchLimit` takes the cap)
+
+The cap and its call are in design-lane-reviewers.md, section 1; the dispatch count goes in the Review field (spec-reviewer-machinery.md, Change Log 2026-12-21, MODIFIED Requirement 4).
+A design pass (FR-300) stays one `code-reviewer` dispatch over the whole artifact.
+
+##### Scenario: All lanes selected [FR-356]
+
+- **GIVEN** all three lanes selected
+- **WHEN** `/do` dispatches the Code Review gate
+- **THEN** `/do` SHALL run `code-reviewer` and the three lane agents at once, which is four dispatches
+
+##### Scenario: code-reviewer missing from a dispatch [FR-352]
+
+- **GIVEN** a dispatch plan for a Code Review gate that lists lane agents and omits `code-reviewer`
+- **WHEN** `/do` checks the plan
+- **THEN** `/do` SHALL add `code-reviewer` before it dispatches
+
+#### Requirement 28: Settle a multi-reviewer pass on the merged verdict
+
+At the Code Review gate and the Planning Document Review gate, the `/do` skill SHALL wait for every reviewer it dispatched in the pass, SHALL merge their findings (spec-reviewer-machinery.md, Change Log 2026-12-21, MODIFIED Requirement 5), and SHALL count the pass as `approved` only when every reviewer that ran returned `approved`.
+
+**Requirement refs:** FR-357, FR-218, UR-091 | **Status:** PLANNED (lane-reviewers) | **Changes:** `skills/do/references/review-protocol.md` ("Reading the verdict", the re-review prompt); `skills/do/references/dispatch.md` ("Review gates", the finding-id prefix in each reviewer prompt)
+
+The gate keeps its own pass rule: two consecutive `approved` passes (Requirement 4).
+Each reviewer prompt names that reviewer's finding-id prefix, the same in every round, and a merged finding takes the earliest round's id, then the first reviewer's id in the fixed tie order (design-lane-reviewers.md, section 2).
+On a re-review pass each reviewer gets in `<review-findings>` only the merged prior findings whose reviewer list names it and owes a status entry only for those; a status entry for a prior finding is exempt from the own-lane rule identifier rule (spec-reviewer-machinery.md, Requirement 33).
+Each reviewer also gets the full merged prior set as read-only context (id, location, rule identifier), a fix-induced finding may cite any id in it, and the design pass gets the full set.
+A merged finding named by several reviewers is open when any named reviewer reports it open, fixed only when every named reviewer reports it fixed, and withdrawn only when every named reviewer withdraws it; `loopGuard` reads this merged status under the merged id.
+A reviewer that ends `NeedsInput` has its questions relayed with no document text and is re-dispatched once, counted; a second `NeedsInput` counts as `Error` (design-lane-reviewers.md, section 2, step 9).
+The merged report is the findings artifact of FR-317.
+
+##### Scenario: One reviewer requests changes [FR-357]
+
+- **GIVEN** `code-reviewer` returns `approved` and `review-defect-depth` returns a finding
+- **WHEN** `/do` settles the pass
+- **THEN** the pass SHALL NOT count as `approved` and the fix pass SHALL receive the finding
+
+##### Scenario: All reviewers approve [FR-357]
+
+- **GIVEN** every reviewer of the pass returned `approved`
+- **WHEN** `/do` settles the pass
+- **THEN** the pass SHALL count as one `approved` toward the gate
+
+##### Scenario: First return does not settle the pass [FR-357]
+
+- **GIVEN** `code-reviewer` returned and two lane agents are still running
+- **WHEN** `/do` reads the first block
+- **THEN** `/do` SHALL settle nothing until the two lane agents return
+
+#### Requirement 29: Ask about contradicting findings before the fix pass
+
+WHEN the merged findings of a capped `/do` gate pass hold two findings that contradict each other, the `/do` skill SHALL ask the user which to follow before the fix pass and SHALL dispatch no fix before the answer.
+
+**Requirement refs:** FR-358, UR-093 | **Status:** PLANNED (lane-reviewers) | **Changes:** `skills/do/references/review-protocol.md`; `skills/do/references/fix-phase-rules.md`
+
+The question names each finding by stable id, location, reviewer, and rule identifier, quotes nothing, and marks no option Recommended; the set-aside finding reads `withdrawn` with the reason "user chose <id>" (design-lane-reviewers.md, section 3).
+A missed contradiction reaches the fix pass with no question (KL-16).
+
+##### Scenario: Contradiction [FR-358]
+
+- **GIVEN** one reviewer says to add a bound at `src/parse.js:12` and another says to remove the bound at `src/parse.js:12`
+- **WHEN** `/do` merges the reports
+- **THEN** `/do` SHALL ask the user which finding to follow
+- **AND** `/do` SHALL NOT dispatch a fix for either finding before the answer
+
+##### Scenario: No contradiction [FR-358]
+
+- **GIVEN** two findings at different locations that do not conflict
+- **WHEN** `/do` merges the reports
+- **THEN** `/do` SHALL NOT ask a contradiction question
+
+##### Scenario: Set-aside finding not fixed [FR-358]
+
+- **GIVEN** the user chose the finding that adds the bound
+- **WHEN** `/do` dispatches the fix pass
+- **THEN** the fix prompt SHALL hold the chosen finding and SHALL NOT hold the set-aside finding
+
+#### Requirement 30: Offer four choices at the cap of every capped /do gate
+
+At the cap of each capped `/do` gate (10 iterations, or 3 rounds at the Report Quality Gate), the `/do` skill SHALL show what still needs fixing and SHALL offer only fix then one final review, up to 2 more rounds, waive, and abort, SHALL NOT run the FR-301 early stop after the cap, and SHALL apply the gate's own pass rule to each choice; this is the only cap rule at a capped `/do` gate.
+
+**Requirement refs:** FR-359, FR-218, FR-148, FR-301, FR-302, SC-033, UR-093 | **Status:** PLANNED (lane-reviewers) | **Changes:** `skills/do/references/review-protocol.md:184-196` ("Exhausting a gate"), `:318`, `:333`, `:383-390` (Report Quality Gate exit), `:425`, `:484`, `:571`; `skills/do/SKILL.md:71`; `skills/do/references/dispatch.md:92`; `skills/do/references/fix-phase-rules.md:161`; `skills/do/references/planning-review-agents.md:72`; `skills/do/references/reviewer-adversarial-reflection.md:100`; `skills/do/references/agent-registry.md:29`; `agents/code-reviewer.md:129`; `rules/assist-plugin-rule.md:121`, `:172`, `:187`, `:212`, `:327`; `rules/llm-security-checklist.md:330`, `:339`, `:373`; `hooks/lib/review-gate.js` (`loopGuard` returns no early stop after the cap); spec-orchestration.md (Change Log 2026-12-21: the loops-table review gate row, the loops-table Report Quality Gate row at `:452`, and the Failure modes and Error handling rows at `:1040` and `:1041`)
+
+The four choices, their passes, and their outcomes are in design-lane-reviewers.md, section 4; waive and abort keep the existing outcomes (`review-protocol.md:193`, `:194`, `:390`) and add no status.
+The choices `continue`, `waive`, and `abort` of FR-218 and its "Cap reached" scenario apply at the cap of no gate any more (MODIFIED Requirements 4, 5, and 13).
+Before the cap, the FR-301 early stop is unchanged (interaction table, FR-218 row) and keeps its own choices continue, waive, or abort (spec-reviewer-machinery.md, Requirement 13); it never runs at or after the cap, and a file line that describes only that early stop does not change.
+Each file line in the Changes field states the old cap choices and was read on 2026-12-21 (design-lane-reviewers.md, section 4, lists them).
+
+##### Scenario: Cap reached at a capped /do gate [FR-359]
+
+- **GIVEN** a Code Review gate that reaches 10 iterations with open findings
+- **WHEN** `/do` escalates
+- **THEN** `/do` SHALL list the per-round counts and the open findings
+- **AND** `/do` SHALL offer fix then one final review, up to 2 more rounds, waive, and abort, and nothing else
+
+##### Scenario: Cap reached at the Report Quality Gate [FR-359]
+
+- **GIVEN** a Report Quality Gate that ends its third round with open findings
+- **WHEN** `/do` escalates
+- **THEN** `/do` SHALL offer the same four choices
+
+##### Scenario: Report Quality Gate keeps its pass rule [FR-359]
+
+- **GIVEN** the user chose fix then one final review at the Report Quality Gate and the fix pass ran
+- **WHEN** `review-md` returns "No issues found" on the final review
+- **THEN** the gate SHALL clear on that one result and `/do` SHALL NOT run a confirming review
+
+##### Scenario: Fix then one final review, approved [FR-359]
+
+- **GIVEN** the user chose fix then one final review at a gate that needs two approvals and the fix pass ran
+- **WHEN** the final review returns `approved`
+- **THEN** `/do` SHALL run one confirming review with no fix pass
+- **AND** the gate SHALL clear only when the confirming review also returns `approved`
+
+##### Scenario: Fix then one final review, finding remains [FR-359]
+
+- **GIVEN** the user chose fix then one final review and the final review returns a finding
+- **WHEN** `/do` reads the review
+- **THEN** `/do` SHALL NOT dispatch a further fix pass and SHALL offer the four choices again with the open findings
+
+##### Scenario: Up to 2 more rounds [FR-359]
+
+- **GIVEN** the user chose up to 2 more rounds and the second round ends without the gate's pass rule met
+- **WHEN** `/do` reads the second review
+- **THEN** `/do` SHALL run no third round and SHALL offer the four choices again
+
+##### Scenario: Waive at a cap of 10 [FR-359]
+
+- **GIVEN** the user chose waive at a Code Review gate
+- **WHEN** `/do` continues
+- **THEN** the step SHALL be `completed` with the findings in the Review field and a User Decisions bullet, and no approval SHALL be counted
+
+##### Scenario: Waive at the Report Quality Gate [FR-359]
+
+- **GIVEN** the user chose waive at the Report Quality Gate and a listed finding names a path that does not exist
+- **WHEN** `/do` continues
+- **THEN** the step SHALL be `failed`
+
+##### Scenario: Abort [FR-359]
+
+- **GIVEN** the user chose abort at the cap
+- **WHEN** `/do` continues
+- **THEN** `/do` SHALL run no further round and the step SHALL be `failed` with the findings in the Done field and no new status
+
+##### Scenario: No early stop after the cap [FR-301]
+
+- **GIVEN** a gate past its cap whose same finding stays open after two fix passes with no new evidence
+- **WHEN** `/do` reads the review
+- **THEN** `/do` SHALL NOT run the FR-301 early stop and SHALL offer only the four choices
+
+#### Requirement 31: Run document-reviewer beside reviewer at the Planning Document Review gate
+
+At the Planning Document Review gate the `/do` skill SHALL dispatch `reviewer` and `document-reviewer` for each document, SHALL name the document type and its checklist path in the `document-reviewer` prompt, and SHALL merge their findings into one report; no other gate SHALL dispatch `document-reviewer`.
+
+**Requirement refs:** FR-360, FR-362, FR-370, NFR-041, UR-094 | **Status:** PLANNED (lane-reviewers) | **Changes:** `skills/do/references/review-protocol.md` ("Planning Document Review Gate" and the document-type table); `skills/do/references/dispatch.md`
+
+The type is chosen from the path (design-lane-reviewers.md, section 5); `reviewer` keeps its planning-document rules and `document-reviewer` the type checklist (spec-reviewer-machinery.md, Change Log 2026-12-21, Requirements 34 and 35).
+The pass settles on the merged verdict (Requirement 28), and the cap ends in the four choices (Requirement 30).
+
+##### Scenario: Requirements document [FR-360]
+
+- **GIVEN** a requirements document at the Planning Document Review gate
+- **WHEN** the gate dispatches its reviewers
+- **THEN** `/do` SHALL dispatch `reviewer` and `document-reviewer` and SHALL name the type requirements and `rules/document-checklist-requirements.md` in the `document-reviewer` prompt
+- **AND** `/do` SHALL merge their findings into one report
+
+##### Scenario: Other gate [FR-360]
+
+- **GIVEN** a build step at the Security Gate
+- **WHEN** the gate dispatches its reviewers
+- **THEN** `/do` SHALL NOT dispatch `document-reviewer`
+
+#### Requirement 32: Check checklists and catalog entries before a gate dispatch
+
+Before the first dispatch of a Code Review gate pass or a Planning Document Review gate pass, the `/do` skill SHALL check that every checklist file of the dispatch set that has an exit row exists and that every item identifier in them has a severity-catalog entry, and SHALL take the exit of the setting when a check fails.
+
+**Requirement refs:** FR-370, FR-371, UR-092 | **Status:** PLANNED (lane-reviewers) | **Changes:** `skills/do/references/dispatch.md` ("Review gates")
+
+The checks read files with the Read tool and judge nothing; the exits are in design-lane-reviewers.md, section 5.
+Files with an exit row: `rules/code-review-checklist.md`, `rules/reviewer-checklists.md`, the requirements, spec, and task-plan checklists, and `rules/document-checklist-signals.md`; a checklist for an unknown or new type has no row, and `document-reviewer` reports that no checklist exists for it.
+
+##### Scenario: Lane checklist file missing [FR-370]
+
+- **GIVEN** a Code Review gate with two lanes selected and no `rules/reviewer-checklists.md`
+- **WHEN** `/do` checks the dispatch
+- **THEN** `/do` SHALL dispatch `code-reviewer` only, SHALL count the pass toward no approval, and SHALL record "lane checklists missing" in the Review field
+
+##### Scenario: Type checklist file missing [FR-362]
+
+- **GIVEN** a Planning Document Review gate on a spec and no `rules/document-checklist-spec.md`
+- **WHEN** `/do` checks the dispatch
+- **THEN** `/do` SHALL dispatch as planned, SHALL count the `document-reviewer` report toward no approval, and SHALL tell the user the file is missing
+
+##### Scenario: Checklist file missing [FR-370]
+
+- **GIVEN** a Code Review gate where `rules/code-review-checklist.md` does not exist
+- **WHEN** `/do` checks the dispatch
+- **THEN** `/do` SHALL NOT count the `code-reviewer` report toward the gate and SHALL tell the user the checklist is missing
+- **AND** the Review field SHALL record "code-review checklist missing"
+
+##### Scenario: Item without a catalog entry [FR-371]
+
+- **GIVEN** a `CR-` item with no entry in `rules/severity-catalog.yaml`
+- **WHEN** `/do` checks the dispatch
+- **THEN** `/do` SHALL dispatch no reviewer for the pass, SHALL fail the step with `precondition-failed`, and SHALL name the item identifier with no item text
+
+### MODIFIED Requirements
+
+#### Requirement 4: End a code or planning gate at two approvals or ten iterations
+
+**Was:** (Change Log 2026-11-05, Now) The `/do` skill SHALL end a code or planning gate after 2 consecutive `approved` verdicts as the normal pass, or at a single cap of 10 iterations, and at the cap without approval SHALL run no further developer or reviewer round and SHALL escalate to the user, presenting the unresolved findings with the choices continue, waive, or abort; a waive is recorded in the plan file by the orchestrator.
+**Now:** The `/do` skill SHALL end a code or planning gate after 2 consecutive `approved` verdicts as the normal pass, or at a single cap of 10 iterations, and at the cap without approval SHALL offer the four choices of Requirement 30, running only the passes the chosen option names; a waive is recorded in the plan file by the orchestrator.
+**Reason:** FR-359 supersedes in part the escalation choices of FR-218; the cap of 10 and the normal pass are unchanged (FR-218). The 2026-11-05 Scenario "Cap reached" no longer applies to any gate, and FR-359 is the only cap rule at a capped `/do` gate.
+
+**Requirement refs:** FR-055, FR-218, FR-359, NFR-010 | **Status:** PLANNED (lane-reviewers)
+
+##### Scenario: Cap reached [FR-359]
+
+- **GIVEN** a gate reaches 10 iterations without approval
+- **WHEN** `/do` evaluates the gate
+- **THEN** `/do` SHALL NOT rewrite the artifact itself and SHALL offer fix then one final review, up to 2 more rounds, waive, and abort
+- **AND** `/do` SHALL NOT offer continue
+
+The Scenarios Two approvals and Approval not consecutive stay; the 2026-11-05 Scenario Cap reached is replaced by the one above.
+
+#### Requirement 5: End the Report Quality Gate after three rounds
+
+**Was:** The `/do` skill SHALL end the Report Quality Gate when `review-md` reports no issues or after 3 rounds, marking the step `completed` with the outstanding findings attached, or `failed` when an outstanding finding names a wrong claim or a path or ID that does not exist.
+**Now:** The `/do` skill SHALL end the Report Quality Gate when `review-md` reports no issues, and after 3 rounds with open findings SHALL offer the four choices of Requirement 30, whose waive outcome marks the step `completed` with the outstanding findings attached, or `failed` when an outstanding finding names a wrong claim or a path or ID that does not exist.
+**Reason:** FR-359 adds the Report Quality Gate to the capped `/do` gates and supersedes in part the "Three rounds" scenario of FR-148 (`FR-NFR-assist-plugin.md:3451-3455`, with its note); the pass rule and the cap of 3 are unchanged, and the gate stays outside feature-scoped review.
+
+**Requirement refs:** FR-054, FR-148, FR-359, NFR-010 | **Status:** PLANNED (lane-reviewers)
+
+##### Scenario: Missing ID after three rounds and waive [FR-359]
+
+- **GIVEN** a findings document that still cites `FR-999`, which no requirements document defines, after 3 rounds, and the user chose waive
+- **WHEN** the gate ends
+- **THEN** the step SHALL read `failed`
+
+The Scenario Clean report stays; the Scenario Missing ID after three rounds is replaced by the one above.
+
+#### Requirement 13: Run the OWASP for LLM Gate as a named gate
+
+**Was:** (Change Log 2026-11-05, Now) The Bound row reads: "2 consecutive `approved` or 10 iterations, then escalation to the user: continue, waive, or abort, with no eleventh round (Requirement 4, FR-218)". The Scenario Gate exhausted escalates ends: "the user SHALL receive the unresolved findings with the choices continue, waive, or abort".
+**Now:** The Bound row reads: "2 consecutive `approved` or 10 iterations, then the four choices of Requirement 30, with no round beyond the passes the chosen option names (Requirement 4, FR-359)". The Scenario Gate exhausted escalates ends: "the user SHALL receive what still needs fixing with fix then one final review, up to 2 more rounds, waive, and abort". The OWASP for LLM Gate keeps its reviewer and runs no lane question and no lane agent (FR-354).
+**Reason:** FR-359 applies to the OWASP for LLM Gate as a capped `/do` gate; every other row, clause, and Scenario of Requirement 13 is unchanged.
+
+**Requirement refs:** FR-199, FR-055, FR-218, FR-354, FR-359 | **Status:** PLANNED (lane-reviewers)
+
+### REMOVED Requirements
+
+None.
+
+### Traceability added
+
+| Requirement | Spec section | Verified by |
+|---|---|---|
+| FR-355, FR-354 | Change Log 2026-12-21: Requirement 26 | Lane question text and options; empty answer asks again; second Code Review gate reuses the User Decisions bullet; Security Gate asks nothing |
+| FR-352, FR-356, SC-031 | Change Log 2026-12-21: Requirement 27 | Four dispatches at once with all lanes; `code-reviewer` added to a plan that omits it; dispatch count in the Review field |
+| FR-357 | Change Log 2026-12-21: Requirement 28 | Mixed verdicts settle `returned`; all approved settle one approval; no settle on the first return |
+| FR-358 | Change Log 2026-12-21: Requirement 29 | Contradicting pair asked before any fix; no question for disjoint findings; set-aside finding absent from the fix prompt |
+| FR-359, FR-148, FR-301, SC-033 | Change Log 2026-12-21: Requirement 30 | Cap fixtures at a cap-10 gate and at the Report Quality Gate for each of the four choices; no early stop after the cap; per-round counts shown; no file line listed in the Changes field still offers continue at the cap |
+| FR-360, FR-362 | Change Log 2026-12-21: Requirement 31 | Planning gate dispatches both agents with the type and checklist path; Security Gate dispatches no `document-reviewer` |
+| FR-370, FR-371, FR-362 | Change Log 2026-12-21: Requirement 32 | Missing code-review, lane, and type checklists each recorded and not counted; missing catalog entry fails the step and names the identifier |
+| FR-218, FR-359 | Change Log 2026-12-21: MODIFIED Requirements 4 and 13 | No `continue` option at the cap of any gate |
+| FR-148, FR-359 | Change Log 2026-12-21: MODIFIED Requirement 5 | Report Quality Gate waive with a missing ID fails the step |
+| UR-091, UR-093, UR-094, BR-025 | Change Log 2026-12-21 | Parent traceability (spec-orchestration.md) |
+
+### Known limitations
+
+This change edits `skills/` and names `hooks/lib/review-gate.js`, so FR-343 requires the section.
+Each row repeats an entry of `docs/requirements/FR-NFR-harness-governance.md`, "Known limitations of the lane reviewers, document reviewer, and PR size limit (FR-343)", by its ID and restates no route; every Anchor cell is empty.
+Requirement numbers in the table are those of this entry.
+
+| ID | Class | Anchor | Known limitation | Why accepted |
+|---|---|---|---|---|
+| KL-14 | deselected-lane-unreviewed | | As KL-14 (a lane left out of the lane question gets no lane agent; Requirement 26) | As KL-14 |
+| KL-16 | contradiction-judged-by-model | | As KL-16 (a missed contradiction reaches the fix pass with no question; Requirements 28, 29) | As KL-16 |
+| KL-17 | document-signal-misjudgment | | As KL-17 (the content signals are judged by a model; Requirement 31) | As KL-17 |

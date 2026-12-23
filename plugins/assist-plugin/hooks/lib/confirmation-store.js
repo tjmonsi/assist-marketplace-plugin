@@ -4,10 +4,10 @@
 //   confirmations.jsonl  the user's PR-verdict confirmations. Written only by the UserPromptSubmit confirmation hook
 //                        (recordConfirmation), with fs, so the tool-level deny of fsa-write-bar does not stop it. The
 //                        FR-214 PR-verdict guard reads this file and no other (readConfirmations, findConfirmation).
-//                        Record: {pr, verdict, timestamp, user_message_ref, writer: "hook"}. It holds a reference to
+//                        Record: {pr, verdict, timestamp, user_message_ref, writer: "hook", review_hash?}. It holds a reference to
 //                        the user's message, never the message text [NFR-031].
 //   pending.jsonl        the pending PR-verdict actions that the main-session /do orchestrator creates (createPending).
-//                        Record: {pr, verdict, token, session_id, created_at}, plus {used: true, used_at} once the token
+//                        Record: {pr, verdict, token, session_id, created_at, review_hash?}, plus {used: true, used_at} once the token
 //                        is consumed. A pending record carries no authority: only a confirmation record does.
 // A confirmation is bound to one pending action by its token. findPending(token, sessionId) returns the pending record
 // only while it is unused and younger than the expiry window; an expired, used, unknown, or other-session token is no
@@ -41,6 +41,8 @@ const TOKEN_PATTERN = /^[A-HJ-NP-Z2-9]{6}$/;
 
 // [NFR-031] A reference is a short identifier with no whitespace, so message text does not fit in one.
 const REFERENCE_PATTERN = /^[A-Za-z0-9._:#/-]{1,128}$/;
+// [DI Req 27 -> FR-374] The review hash that binds a confirmation to the exact review set: a SHA-256 in lower-case hex.
+const REVIEW_HASH_PATTERN = /^[0-9a-f]{64}$/;
 const VERDICT_PATTERN = /^[a-z][a-z-]{0,31}$/;
 const MAX_PR_CHARS = 200;
 const TOKEN_ATTEMPTS = 5;
@@ -207,7 +209,7 @@ function appendLine(options, name, record) {
 }
 
 // [FR-242] Write API for the UserPromptSubmit hook, the only writer of confirmations.jsonl. fields:
-// {pr, verdict, userMessageRef}. The record holds a reference to the user's message, never its text [NFR-031].
+// {pr, verdict, userMessageRef, reviewHash?}. The record holds a reference to the user's message, never its text [NFR-031].
 function recordConfirmation(fields, options) {
   const input = isRecord(fields) ? fields : {};
   const pr = prText(input.pr);
@@ -215,6 +217,11 @@ function recordConfirmation(fields, options) {
   requireField(typeof input.verdict === "string" && VERDICT_PATTERN.test(input.verdict), "verdict");
   requireField(typeof input.userMessageRef === "string" && REFERENCE_PATTERN.test(input.userMessageRef), "userMessageRef");
   const record = { pr, verdict: input.verdict, timestamp: new Date(nowMs(options)).toISOString(), user_message_ref: input.userMessageRef, writer: WRITER };
+  // [DI Req 27 -> FR-374] Additive: the review hash of the matched pending record, when it has one. A record without it still reads.
+  if (input.reviewHash !== undefined) {
+    requireField(typeof input.reviewHash === "string" && REVIEW_HASH_PATTERN.test(input.reviewHash), "reviewHash");
+    record.review_hash = input.reviewHash;
+  }
   appendLine(options, CONFIRMATIONS_FILE, record);
   return record;
 }
@@ -235,7 +242,7 @@ function usable(record, options) {
   return age >= 0 && age < expiryMs(options);
 }
 
-// [FR-242] Write API for the main-session /do orchestrator. fields: {pr, verdict, sessionId}. Returns the pending
+// [FR-242] Write API for the main-session /do orchestrator. fields: {pr, verdict, sessionId, reviewHash?}. Returns the pending
 // record, whose token /do shows to the user next to the draft. A token that an unused, unexpired record of the same
 // session already holds is not reused.
 function createPending(fields, options) {
@@ -251,6 +258,11 @@ function createPending(fields, options) {
     token = newToken();
   }
   const record = { pr, verdict: input.verdict, token, session_id: input.sessionId, created_at: new Date(nowMs(options)).toISOString() };
+  // [DI Req 27 -> FR-374] Additive: the review hash of the review set this pending action covers. It holds a digest, never message text.
+  if (input.reviewHash !== undefined) {
+    requireField(typeof input.reviewHash === "string" && REVIEW_HASH_PATTERN.test(input.reviewHash), "reviewHash");
+    record.review_hash = input.reviewHash;
+  }
   appendLine(options, PENDING_FILE, record);
   return record;
 }
@@ -330,6 +342,6 @@ function markPendingUsed(record, options) {
 }
 
 module.exports = {
-  STORE_DIR, CONFIRMATIONS_FILE, PENDING_FILE, PENDING_EXPIRY_MS, TOKEN_PATTERN, StoreError,
+  STORE_DIR, CONFIRMATIONS_FILE, PENDING_FILE, PENDING_EXPIRY_MS, TOKEN_PATTERN, REVIEW_HASH_PATTERN, StoreError,
   readConfirmations, findConfirmation, recordConfirmation, createPending, findPending, markPendingUsed, newToken,
 };

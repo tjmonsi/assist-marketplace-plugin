@@ -18,6 +18,9 @@
 // self-test is reported only (FR-219, NFR-035); the test for that line reads the current rule text.
 // Harness-governance Tranche 4: the MARKETPLACE.md scripts line also names baseline-report.js, promote-rule.js, and
 // label-findings.js, the three severity-routing scripts (FR-238, FR-237, NFR-034; spec-hooks-code-scan.md).
+// Lane reviewers (task plan lane-reviewers-20261222-045239, Step 15): the checklist names the six read-only reviewer
+// agents (reviewer, code-reviewer, review-defect-depth, review-test-integrity, review-architecture-safety,
+// document-reviewer) as holding Read, Grep, Glob, LSP.
 //
 // Traceability format: [Scenario title | spec section | FR/NFR ids]. The specs use named
 // requirement blocks and carry no SPEC-NNN id, so none is cited.
@@ -305,10 +308,12 @@ test("llm-security-checklist.md states the current agent tools facts and they ma
   });
   const n = files.length;
   assert.ok(new RegExp("All " + n + " (?:agent )?files(?: in `agents/`)? declare").test(CHECKLIST), "the checklist does not state that all " + n + " agent files declare tools:");
-  assert.deepStrictEqual(tools.reviewer, ["Read", "Grep", "Glob", "LSP"]);
-  assert.deepStrictEqual(tools["code-reviewer"], ["Read", "Grep", "Glob", "LSP"]);
+  const readOnly = ["reviewer", "code-reviewer", "review-defect-depth", "review-test-integrity", "review-architecture-safety", "document-reviewer"];
+  readOnly.forEach((name) => assert.deepStrictEqual(tools[name], ["Read", "Grep", "Glob", "LSP"], name + " tools"));
   assert.deepStrictEqual(tools.explore, ["Read", "Grep", "Glob"]);
-  assert.ok(/`reviewer` and `code-reviewer` hold `Read, Grep, Glob, LSP`/.test(CHECKLIST));
+  assert.ok(
+    /the six read-only reviewer agents \(`reviewer`, `code-reviewer`, `review-defect-depth`, `review-test-integrity`, `review-architecture-safety`, and `document-reviewer`\) hold `Read, Grep, Glob, LSP`/.test(CHECKLIST)
+  );
   assert.ok(/`explore` holds `Read, Grep, Glob`/.test(CHECKLIST));
 });
 

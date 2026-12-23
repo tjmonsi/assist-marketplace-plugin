@@ -4,7 +4,7 @@
 
 assist-plugin follows these core principles:
 
-1. **Orchestration over monolith**: One skill (`do`) routes to 16 specialized agents
+1. **Orchestration over monolith**: One skill (`do`) routes to 20 specialized agents
 2. **Agent specialization**: Each agent handles one domain; no overlapping responsibilities
 3. **Model routing**: Task complexity determines model tier (Haiku/Sonnet/Opus)
 4. **Review gates**: Security + testing + code review checkpoints before merge
@@ -62,6 +62,8 @@ assist-plugin follows these core principles:
 - **developer**: Implement, fix, refactor code
 - **reviewer**: Quality, security, performance checks
 - **code-reviewer**: Formal line-by-line review (specialized)
+- **review-defect-depth**, **review-test-integrity**, **review-architecture-safety**: Read-only lane reviewers (one checklist each) dispatched by `/do` at the Code Review Gate and in a PR review run
+- **document-reviewer**: Read-only reviewer for requirements, spec, and task-plan documents at the planning gate
 
 #### Architecture Tier
 - **planner**: System design, roadmap, risk assessment
@@ -90,7 +92,7 @@ assist-plugin follows these core principles:
 |------|-------|--------|-----------|
 | **Haiku** (low) | Haiku 4.5 | explore | Code search, fast lookup |
 | **Sonnet** (medium) | Sonnet 5 | developer, developer-tester, planner (Opus available as override), ask, qa, requirements-gatherer, intake-reviewer, task-planner, devops, general-purpose, worker | Implementation, testing, planning, DevOps |
-| **Opus** (high) | Opus 5 | orchestrator (`do`), reviewer, code-reviewer, solutions-architect, researcher | Architecture, design, research, security, decisions |
+| **Opus** (high) | Opus 5 | orchestrator (`do`), reviewer, code-reviewer, review-defect-depth, review-test-integrity, review-architecture-safety, document-reviewer, solutions-architect, researcher | Architecture, design, research, security, decisions |
 
 ---
 
@@ -290,7 +292,7 @@ Guards around the chain:
 **Updated distribution (Opus-prioritized for decisions):**
 - **Haiku:** 1 agent (search only)
 - **Sonnet:** 11 agents (developer, developer-tester, planner, ask, qa, requirements-gatherer, intake-reviewer, task-planner, devops, general-purpose, worker)
-- **Opus:** 4 agents (reviewer, code-reviewer, solutions-architect, researcher), plus the orchestrator (`do`) counted separately
+- **Opus:** 8 agents (reviewer, code-reviewer, review-defect-depth, review-test-integrity, review-architecture-safety, document-reviewer, solutions-architect, researcher), plus the orchestrator (`do`) counted separately
 
 **Rationale:** Premium models for architectural decisions (solutions-architect, researcher) because these determine project quality and downstream costs. The planner runs on Sonnet by default; Opus is available as an override for complex planning.
 

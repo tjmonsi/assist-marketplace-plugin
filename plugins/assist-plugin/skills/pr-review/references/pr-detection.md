@@ -175,7 +175,7 @@ bkt context create <name> --host <host> --project <KEY> --set-active
 /pr-review
 → Gets current branch: git rev-parse --abbrev-ref HEAD
 → Finds PR associated with that branch
-→ GitHub: gh pr list --head '<branch>' --state open --json number (only after the branch pattern check below)
+→ GitHub: gh pr list --repo '<host>/<owner>/<repo>' --head '<branch>' --state open --json number (only after the branch pattern check below)
 → Bitbucket Cloud: bkt pr list --context '<ctx>' --workspace '<ws>' --repo '<slug>' --state OPEN --limit 0 --json --jq '[.pull_requests[]? | select(.source.branch.name == "<branch>") | .id]'
 → Bitbucket Data Center: the same with --project '<KEY>' and select(.fromRef.displayId == "<branch>")
 → The branch name is used only when it matches ^[A-Za-z0-9._/-]+$; [] means no open PR has that branch

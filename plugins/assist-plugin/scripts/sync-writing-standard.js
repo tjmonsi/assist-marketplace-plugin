@@ -3,8 +3,8 @@
 // Copyright (C) 2026 Toni-Jan Keith Monserrat
 // Rewrites each synced block from its one source file, so the plugin carries one copy of the text:
 //   - every "## Report Writing Standard" block in agents/*.md and skills/**/*.md, from rules/writing-standard-compact.md
-//   - "## Finding Format" in the three reviewer agents, from rules/reviewer-finding-format.md
-//   - "### Feature-scoped review" in the three reviewer agents, from rules/feature-scoped-review.md
+//   - "## Finding Format" in the three reviewer agents and the four lane and document review agents, from rules/reviewer-finding-format.md
+//   - "### Feature-scoped review" in the same seven agents, from rules/feature-scoped-review.md
 //   - "## Known limitations" in the six spec templates, from rules/known-limitations-section.md
 //   - "#### Known limitations" in the FR-NFR template, from rules/known-limitations-requirements.md
 // A source or a target that is a symlink is reported as missing (exit 1) and is never read or written.
@@ -29,6 +29,9 @@ const COMPACT_FILE = path.join(PLUGIN_ROOT, "rules", "writing-standard-compact.m
 const HEADING = /^## Report Writing Standard\b/;
 const BLOCK_END = /^#{1,2} /;
 const REVIEWERS = ["agents/reviewer.md", "agents/code-reviewer.md", "agents/qa.md"];
+// [spec-reviewer-machinery Req 33 -> FR-351] The three lane agents and the document reviewer carry the same two synced blocks.
+const LANE_REVIEWERS = ["agents/review-defect-depth.md", "agents/review-test-integrity.md", "agents/review-architecture-safety.md", "agents/document-reviewer.md"];
+const BLOCK_REVIEWERS = REVIEWERS.concat(LANE_REVIEWERS);
 const SPEC_TEMPLATES = ["architecture", "api-endpoint", "frontend-action", "functionality", "general", "ui-ux-design"]
   .map((name) => "skills/spec-from-requirements/references/templates/" + name + ".md");
 const FENCE = /^[ \t]{0,3}(`{3,40}|~{3,40})/;
@@ -114,8 +117,8 @@ function listed(files) {
 // A spec template holds its whole body inside one outer code fence, so that entry reads headings with fences ignored.
 const ENTRIES = [
   { name: "writing standard", heading: HEADING, end: BLOCK_END, source: COMPACT_FILE, load: loadCompact, targets: everyAgentAndSkill, mustHave: false },
-  { name: "finding format", heading: /^## Finding Format\s*$/, end: /^#{1,2} /, source: path.join(PLUGIN_ROOT, "rules", "reviewer-finding-format.md"), load: loadBody, targets: listed(REVIEWERS), mustHave: true },
-  { name: "feature-scoped review", heading: /^### Feature-scoped review\s*$/, end: /^#{1,3} /, source: path.join(PLUGIN_ROOT, "rules", "feature-scoped-review.md"), load: loadBody, targets: listed(REVIEWERS), mustHave: true },
+  { name: "finding format", heading: /^## Finding Format\s*$/, end: /^#{1,2} /, source: path.join(PLUGIN_ROOT, "rules", "reviewer-finding-format.md"), load: loadBody, targets: listed(BLOCK_REVIEWERS), mustHave: true },
+  { name: "feature-scoped review", heading: /^### Feature-scoped review\s*$/, end: /^#{1,3} /, source: path.join(PLUGIN_ROOT, "rules", "feature-scoped-review.md"), load: loadBody, targets: listed(BLOCK_REVIEWERS), mustHave: true },
   { name: "known limitations (spec)", heading: /^## Known limitations\s*$/, end: /^#{1,2} /, source: path.join(PLUGIN_ROOT, "rules", "known-limitations-section.md"), load: loadBody, targets: listed(SPEC_TEMPLATES), mustHave: true, ignoreFences: true },
   { name: "known limitations (requirements)", heading: /^#### Known limitations\s*$/, end: /^#{1,4} /, source: path.join(PLUGIN_ROOT, "rules", "known-limitations-requirements.md"), load: loadBody, targets: listed(["skills/gather-requirements/references/fr-nfr-template.md"]), mustHave: true },
 ];

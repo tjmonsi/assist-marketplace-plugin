@@ -68,7 +68,7 @@ Loops and their bounds:
 | PlanApproval -> Dispatch (rerun) -> PlanApproval | none | the user's Approve, Edit steps, or Cancel | not applicable: only the user exits |
 | DocSignOff -> Dispatch -> DocSignOff | document edits | 3 | the Edit option is withdrawn; the user picks Approve documents or Cancel |
 | DocSignOff -> Dispatch -> DocSignOff (Documents-approved mismatch, or an approved document changed) | none | the user's Approve documents or Cancel | not applicable: only the user exits; each pass asks again and Approve rewrites the value and the hashes |
-| Review gate (code, planning, OWASP for LLM) | review and fix iterations | 2 consecutive approvals, or the cap of 10 per gate in [references/review-protocol.md](references/review-protocol.md) | escalate to the user at the cap of 10 (continue, waive, or abort; no further developer or reviewer round): `waive` completes the step with the waiver recorded, `abort` marks it `failed` (the Report Quality Gate ends as that file says) |
+| Review gate (code, planning, OWASP for LLM) | review and fix iterations | 2 consecutive approvals, or the cap of 10 per gate in [references/review-protocol.md](references/review-protocol.md) | escalate to the user at the cap of 10 (fix then one final review, up to 2 more rounds, waive, or abort; no round beyond the passes the chosen option names): `waive` completes the step with the waiver recorded, `abort` marks it `failed` (the Report Quality Gate ends as that file says) |
 | Dispatch NeedsInput relay, per phase | relay count, reset when `resume_at` moves to a later state of that agent's `## States` table or, for requirements-gatherer, a later phase in the phase order of the gather-requirements elicitation process (Establish context, Elicit business requirements, Elicit user requirements, Elicit functional requirements, Elicit non-functional requirements, Summarize and confirm) | 3 | the step is `failed` |
 | Dispatch NeedsInput relay, total | relay count per step, never reset | 10 | the step is `failed` |
 | Dispatch missing block | SendMessage retries | 1 | the step is `failed` |
@@ -233,7 +233,7 @@ Debug and technical-writing steps go to **developer**. The Send prompt names the
 ### Model routing
 
 Read [references/model-routing.md](references/model-routing.md). Apply the priority chain:
-1. **Opus:** orchestrator, reviewer, code-reviewer, solutions-architect, researcher
+1. **Opus:** orchestrator, reviewer, code-reviewer, review-defect-depth, review-test-integrity, review-architecture-safety, document-reviewer, solutions-architect, researcher
 2. **Sonnet:** ask, developer, developer-tester, planner, qa, requirements-gatherer, intake-reviewer, task-planner, devops, general-purpose, worker
 3. **Haiku:** explore, (commit, branch)
 
@@ -442,7 +442,7 @@ Track the exact worktree paths this plan's steps created (from the Agent `isolat
 
 Then, whether or not a worktree was removed, sweep the PR review files:
 
-3. For every PR review step of the plan whose `<N>` is set, whatever its Status (`completed`, `failed`, or returned to `pending` by a stop), run the one command of the Cleanup section of [references/pr-review-flow.md](references/pr-review-flow.md#cleanup) for that `<N>`: its symlink guard, then `rm -f --` of the five PR files by exact name, with no glob. Never remove through a symlinked folder (exit 3). For a `completed` step the files are already gone and the command removes nothing and exits 0. Refresh the change-check baseline for each removed path (see Change check).
+3. For every PR review step of the plan whose `<N>` is set, whatever its Status (`completed`, `failed`, or returned to `pending` by a stop), run the one command of the Cleanup section of [references/pr-review-flow.md](references/pr-review-flow.md#cleanup) for that `<N>`: its symlink guard, then `rm -f --` of every fixed file of that PR that Paths names, by exact name, with no glob. Never remove through a symlinked folder (exit 3). For a `completed` step the files are already gone and the command removes nothing and exits 0. Refresh the change-check baseline for each removed path (see Change check).
 4. Print the cleanup report (removed worktrees, deleted branches, caches cleared, ignored files removed, space freed, skipped items with reasons) after the Display reply, with one line per PR: `PR files removed: PR <N>`, or `PR files kept: <root>/.agent/pr-review is a symlink`. The Display reply holds no cleanup report.
 5. Run the plan-file guard (see Symlink guards), then add the cleanup outcome to the plan file.
 6. Remove the findings artifacts of every step that settled `completed` or `failed` and still has one (see [Findings artifact](references/dispatch.md#findings-artifact)). A step a stop returned to `pending` keeps its file for the resume.

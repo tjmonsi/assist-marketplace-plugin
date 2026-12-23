@@ -7,7 +7,7 @@
 | **Feature** | Agent catalog: the 16 agent files, their models and tools, and per-agent behavior under `/do` |
 | **Parent feature** | spec-orchestration.md |
 | **Sub-features** | None |
-| **Requirement refs** | BR-002, BR-003, BR-005, BR-006, BR-010, BR-012, BR-013, BR-016, UR-001, UR-002, UR-004, UR-007, UR-011, UR-012, UR-013, UR-014, UR-019, UR-021, UR-025, UR-031, UR-035, UR-036, UR-037, UR-038, UR-042, UR-049, FR-061, FR-065, FR-066, FR-067, FR-071, FR-072, FR-073, FR-074, FR-075, FR-076, FR-077, FR-078, FR-079, FR-080, FR-081, FR-082, FR-083, FR-084, FR-085, FR-093, FR-189, FR-190, FR-195, FR-199, FR-319, FR-326, FR-329, NFR-003, NFR-014, NFR-015, NFR-020 |
+| **Requirement refs** | BR-002, BR-003, BR-005, BR-006, BR-010, BR-012, BR-013, BR-016, UR-001, UR-002, UR-004, UR-007, UR-011, UR-012, UR-013, UR-014, UR-019, UR-021, UR-025, UR-031, UR-035, UR-036, UR-037, UR-038, UR-042, UR-049, FR-061, FR-065, FR-066, FR-067, FR-071, FR-072, FR-073, FR-074, FR-075, FR-076, FR-077, FR-078, FR-079, FR-080, FR-081, FR-082, FR-083, FR-084, FR-085, FR-093, FR-189, FR-190, FR-195, FR-199, FR-319, FR-326, FR-329, NFR-003, NFR-014, NFR-015, NFR-020, BR-025, UR-091, UR-094, FR-351, FR-360, FR-367, NFR-040, NFR-050 |
 | **Feature type** | Configuration |
 | **Status** | Review |
 
@@ -905,3 +905,125 @@ The rule lives in each named agent file, not in `rules/writing-standard-compact.
 | Requirement | Spec section | Verified by |
 |---|---|---|
 | FR-329, FR-319 (PLANNED) | Change Log 2026-12-14 (edit over rewrite and minimal output): ADDED Requirement: Edit-holding agents change a file with a targeted Edit and keep output minimal | Reviewer fixtures: a targeted Edit on an existing file leaves untouched lines byte-identical and echoes no full file; a carve-out write (new file, `create` mode, named rewrite) is not flagged; an unprompted overwrite is flagged with no hook deny; `developer-tester` is not held to the rule |
+
+## Change Log: 2026-12-21
+
+**Source:** `docs/requirements/FR-NFR-harness-governance.md` version 1.6 (Group B extension 2, Draft): FR-351 (section 2.121), FR-360 (2.130), FR-367 (2.137), NFR-050 (3.9), and the constraint on the agent count and the four agents (section 5); `decisions/20261221-01-lane-reviewers-parallel-lane-agents-document-reviewer-and-pr-size-limit.md` (Opus at high effort, agent count 20, release 1.18.0).
+This spec received a delta, so its Status stays `Review` (delta rule 6, no same-turn approval).
+The change adds files under `agents/`, on the LLM surface, so the OWASP for LLM Gate applies and the change needs `✓ LLM Security Clear` (FR-061, FR-199, NFR-036).
+What each new agent reviews is in spec-reviewer-machinery.md (Change Log 2026-12-21, Requirements 33 and 35); the catalog row values are in [design-lane-reviewers.md](design-lane-reviewers.md), section 11.
+
+### Direct edits in this pass (no behavior change)
+
+- Requirement refs gain BR-025, UR-091, UR-094, FR-351, FR-360, FR-367, NFR-040, and NFR-050.
+
+### Body text this entry supersedes (applied at the next fold)
+
+- Metadata Feature and Description: "the 16 agent files" and "The plugin ships 16 agent files" read 20; the Description names the lane agents and `document-reviewer` among the reviewers that cannot write or run commands.
+- Required data, the Count documents row: "Must say 16 agents" reads "Must say 20 agents".
+- Requirement: Keep agent descriptions short: "the 16 agent files" reads "the 20 agent files".
+- Change Log 2026-12-13, Requirement: Each agent runs terminal-block validation before hand-back: "each of the 16 agent files" reads 20, and "The ten agents with no `## States` table" reads fourteen, the four new agents carrying none.
+
+### ADDED Requirements
+
+#### Requirement: Four read-only review agents on Opus at high effort
+
+The plugin SHALL ship `review-defect-depth`, `review-test-integrity`, `review-architecture-safety`, and `document-reviewer`, each declaring `model: opus`, `effort: high`, and `tools` drawn only from `Read, Grep, Glob, LSP`, with no `skills` entry, a `description` of at most 400 characters, a registry row, and a terminal-block validation step.
+
+**Requirement refs:** FR-367, FR-351, FR-360, NFR-050, NFR-040, NFR-003, FR-326, UR-091, UR-094 | **Status:** PLANNED (lane-reviewers, 1.18.0) | **Changes:** `agents/review-defect-depth.md`, `agents/review-test-integrity.md`, `agents/review-architecture-safety.md`, `agents/document-reviewer.md` (new); `skills/do/references/agent-registry.md`; `skills/do/references/model-routing.md`
+
+Each new agent has no `## States` table, so its terminal-block validation checks the closed fence, the ten fields, and a state of `Done`, `NeedsInput`, or `Error`, and `hooks/lib/fsa-tables.js` does not change.
+None holds a write or shell tool, so the Write guard lists and `hooks/lib/fsa-paths.js` do not change.
+Each verdict is `approved` or `returned`, as for `reviewer`.
+
+##### Scenario: Frontmatter [FR-367]
+
+- **GIVEN** the four new agent files
+- **WHEN** the frontmatter of each is read
+- **THEN** each SHALL declare `model: opus` and `effort: high`
+
+##### Scenario: Tools [NFR-050]
+
+- **GIVEN** the four new agent files
+- **WHEN** the `tools` of each is read
+- **THEN** each SHALL list only tools from `Read, Grep, Glob, LSP` and none of Write, Edit, Bash, or PowerShell
+
+##### Scenario: Registry rows [FR-367]
+
+- **GIVEN** `skills/do/references/agent-registry.md` after the change
+- **WHEN** a test compares its rows with the `agents/` directory
+- **THEN** each of the four new agents SHALL have a row whose Tools column matches its frontmatter
+
+### MODIFIED Requirements
+
+#### Requirement: Ship 16 agent files with model, effort, and tools
+
+**Was:** The plugin SHALL ship 16 agent files (ask, code-reviewer, developer, developer-tester, devops, explore, general-purpose, intake-reviewer, planner, qa, requirements-gatherer, researcher, reviewer, solutions-architect, task-planner, worker) that each declare name, model, effort, and tools in frontmatter.
+**Now:** The plugin SHALL ship 20 agent files (ask, code-reviewer, developer, developer-tester, devops, document-reviewer, explore, general-purpose, intake-reviewer, planner, qa, requirements-gatherer, researcher, review-architecture-safety, review-defect-depth, review-test-integrity, reviewer, solutions-architect, task-planner, worker) that each declare name, model, effort, and tools in frontmatter, and the agent count SHALL read 20 in every place that the repository `CLAUDE.md` lists under "Keeping counts in sync".
+**Reason:** FR-367 raises the agent count from 16 to 20.
+
+**Requirement refs:** FR-065, FR-367 | **Status:** PLANNED (lane-reviewers, 1.18.0)
+
+The Frontmatter table gains the four rows of design-lane-reviewers.md, section 11.
+
+##### Scenario: Catalog complete [FR-367]
+
+- **GIVEN** the `agents/` directory
+- **WHEN** a test counts the `.md` files
+- **THEN** the count SHALL be 20 and each file SHALL declare `model`, `effort`, and `tools`
+
+##### Scenario: Count out of sync [FR-367]
+
+- **GIVEN** one place listed under "Keeping counts in sync" that reads 16
+- **WHEN** the counts are checked
+- **THEN** the check SHALL report that place
+
+The Scenarios Registry agrees and Agent missing from the registry stay, with "a 21st agent file" in place of "a 17th agent file".
+
+#### Requirement: Declare the default models
+
+**Was:** The agent files SHALL declare the default model `haiku` for `explore`, `opus` for `reviewer`, `code-reviewer`, `solutions-architect`, and `researcher`, and `sonnet` for the other eleven agents.
+**Now:** The agent files SHALL declare the default model `haiku` for `explore`, `opus` for `reviewer`, `code-reviewer`, `solutions-architect`, `researcher`, `review-defect-depth`, `review-test-integrity`, `review-architecture-safety`, and `document-reviewer`, and `sonnet` for the other eleven agents.
+**Reason:** FR-367 sets Opus for the four new agents.
+
+**Requirement refs:** FR-066, FR-367 | **Status:** PLANNED (lane-reviewers, 1.18.0)
+
+##### Scenario: Opus agents [FR-367]
+
+- **GIVEN** the eight Opus agent files
+- **WHEN** a test reads their `model`
+- **THEN** each SHALL read `opus`
+
+The Scenario Sonnet agents reads "the twelve non-Opus agent files" unchanged, and Model changed in a file stays.
+
+#### Requirement: Keep reviewers and search agents read-only
+
+**Was:** The `reviewer`, `code-reviewer`, `intake-reviewer`, `explore`, and `ask` agents SHALL declare no Write, Edit, Bash, or PowerShell tool.
+**Now:** The `reviewer`, `code-reviewer`, `review-defect-depth`, `review-test-integrity`, `review-architecture-safety`, `document-reviewer`, `intake-reviewer`, `explore`, and `ask` agents SHALL declare no Write, Edit, Bash, or PowerShell tool.
+**Reason:** NFR-050 keeps the four new agents read-only.
+
+**Requirement refs:** FR-067, NFR-050 | **Status:** PLANNED (lane-reviewers, 1.18.0)
+
+The Scenarios Tool lists (now nine files), Review authority, and Write tool added to a read-only agent stay.
+
+### REMOVED Requirements
+
+None.
+
+### Traceability for this change
+
+| Requirement | Spec section | Verified by |
+|---|---|---|
+| FR-367, FR-351, FR-360, NFR-050 | Change Log 2026-12-21: ADDED Requirement: Four read-only review agents on Opus at high effort | Frontmatter of the four files reads opus, high, and only read tools; registry rows match |
+| FR-065, FR-367 | Change Log 2026-12-21: MODIFIED Requirement: Ship 16 agent files with model, effort, and tools | Directory count 20; every "Keeping counts in sync" place reads 20 |
+| FR-066, FR-367 | Change Log 2026-12-21: MODIFIED Requirement: Declare the default models | Eight agents read `opus` |
+| FR-067, NFR-050 | Change Log 2026-12-21: MODIFIED Requirement: Keep reviewers and search agents read-only | Nine `tools` lists hold no Write, Edit, Bash, or PowerShell |
+
+### Known limitations
+
+This change adds files under `agents/`, a trigger path of the OWASP for LLM gate, so FR-343 requires the section.
+The row repeats an entry of `docs/requirements/FR-NFR-harness-governance.md`, "Known limitations of the lane reviewers, document reviewer, and PR size limit (FR-343)", by its ID; its Anchor cell is empty.
+
+| ID | Class | Anchor | Known limitation | Why accepted |
+|---|---|---|---|---|
+| KL-13 | lane-sees-own-checklist | | As KL-13 (each lane agent file names only its own lane; ADDED Requirement: Four read-only review agents on Opus at high effort) | As KL-13 |

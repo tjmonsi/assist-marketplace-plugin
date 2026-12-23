@@ -20,6 +20,11 @@
 // that fixes every listed error. The test that checked the earlier wording ("all three fields on every finding") now checks the
 // extended wording and still checks that the three finding fields are among the rejected errors.
 //
+// Lane-reviewers update (Code Review fix pass 1): the incomplete-report rejection names every reviewer agent and qa
+// (reviewer, code-reviewer, review-defect-depth, review-test-integrity, review-architecture-safety, document-reviewer, qa), as
+// read-each-result.md line 17 and review-protocol.md line 270 state. The two pins that named only reviewer and code-reviewer
+// (the review-protocol.md rejection bullet and the read-each-result.md protocol-error sentence) check the new text.
+//
 // Traceability format: [AC-N | spec Requirement | FR/NFR ids]. AC-N is the position of the Scenario inside its Requirement.
 //
 // The files are prompt text, so the tests read them as text and assert the binding strings: the field names, the routing
@@ -173,7 +178,8 @@ test("[AC-1 | " + GATES + " | FR-240 | FR-239] review-protocol.md Review Output 
 test("[AC-2 | " + DISPATCH + " | FR-240] review-protocol.md Review Output Rules: an incomplete report is rejected and a corrected one is requested, as for a missing terminal block", () => {
   const reject = linesOf(RULES).find((l) => l.indexOf("- **Reject an incomplete report.**") === 0);
   assert.ok(reject, "no rejection bullet");
-  assert.ok(/`\/do` rejects a `reviewer` or `code-reviewer` report in which any finding lacks `severity`, `confidence`, or `routing`, and asks for a corrected one/.test(reject));
+  // Lane-reviewers (review-protocol.md:270): the rejection names every reviewer agent and qa.
+  assert.ok(/`\/do` rejects a report of `reviewer`, `code-reviewer`, `review-defect-depth`, `review-test-integrity`, `review-architecture-safety`, `document-reviewer`, or `qa` in which any finding lacks `severity`, `confidence`, or `routing`, and asks for a corrected one/.test(reject));
   assert.ok(/as it does for a reply with no terminal block \(`no-terminal-block`\)/.test(reject));
   assert.ok(/It dispatches no fix and records no gate outcome from the incomplete report/.test(reject));
 });
@@ -198,8 +204,9 @@ test("[AC-1 | " + DISPATCH + " | FR-240] do/SKILL.md has an Incomplete reviewer 
   assert.ok(noBlock >= 0 && incomplete > noBlock && incomplete - noBlock <= 2, "the rejection rule follows the no-valid-block rule");
 });
 
-test("[AC-1 | " + DISPATCH + " | FR-240] do/SKILL.md rejects a reviewer or code-reviewer report whose finding lacks severity, confidence, or routing", () => {
-  assert.ok(/a `reviewer` or `code-reviewer` report in which any finding lacks `severity`, `confidence`, or `routing` is a protocol error/.test(REJECT));
+test("[AC-1 | " + DISPATCH + " | FR-240] do/SKILL.md rejects a report of every reviewer agent and qa whose finding lacks severity, confidence, or routing", () => {
+  // Lane-reviewers (read-each-result.md:17): the sentence names every reviewer agent and qa.
+  assert.ok(/a report of `reviewer`, `code-reviewer`, `review-defect-depth`, `review-test-integrity`, `review-architecture-safety`, `document-reviewer`, or `qa` in which any finding lacks `severity`, `confidence`, or `routing` is a protocol error/.test(REJECT));
   ["`severity`", "`confidence`", "`routing`"].forEach((field) => assert.ok(REJECT.indexOf(field) !== -1, "the rule names " + field));
 });
 

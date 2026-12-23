@@ -24,7 +24,9 @@
 // postPayloads() is a second, wider walk for the PHI outbound guard (FR-233) and the FERPA disclosure guard: it returns, for
 // every gh pr and bkt pr command, the verb and the text it sends (--body, -b, --body-file, -F, and the bkt text options),
 // not only a verdict. It reads no file; the caller reads a file source. The sh -c string and eval argument of a part are
-// walked too (two levels). A source the parser cannot read (a word expanded at run time, stdin from a pipe) sets
+// walked too (two levels). It also returns the payload of an inline-comment post, verb `inline-comment`: `gh api` with an endpoint
+// that ends `pulls/<N>/comments` and `--method POST`, whose --input file (or -f/-F/--field/--raw-field value) is the payload, and
+// `bkt api` with a path that ends `/comments` and `--method POST`, whose request file or body is the payload. A source the parser cannot read (a word expanded at run time, stdin from a pipe) sets
 // `expanded`, and the caller then judges the whole command text.
 "use strict";
 
@@ -204,6 +206,15 @@ const GH_TEXT_OPTIONS = new Set(["-b", "--body", "-t", "--title", "--subject", "
 const GH_FILE_OPTIONS = new Set(["-F", "--body-file"]);
 const BKT_TEXT_OPTIONS = new Set(["-b", "--body", "--text", "--description", "--title"]);
 const BKT_FILE_OPTIONS = new Set(["-F", "--body-file", "--text-file", "--file"]);
+// Inline-comment posts: `gh api` and `bkt api` with a comments endpoint and the POST method (verb `inline-comment`).
+const GH_API_VALUE_OPTIONS = new Set(["--hostname", "--method", "-X", "--input", "-H", "--header", "-f", "--raw-field", "-F", "--field", "--jq", "-q", "--template", "-t", "--cache"]);
+const GH_API_TEXT_OPTIONS = new Set(["-f", "--raw-field", "-F", "--field"]);
+const GH_API_FILE_OPTIONS = new Set(["--input"]);
+const BKT_API_VALUE_OPTIONS = new Set(["-c", "--context", "--format", "--jq", "--template", "--workspace", "--project", "--repo", "--method", "-X", "--input", "-H", "--header", "-b", "--body", "-F", "--body-file", "--data", "-d", "--file", "-f", "--field"]);
+const BKT_API_TEXT_OPTIONS = new Set(["-b", "--body", "-d", "--data", "-f", "--field"]);
+const BKT_API_FILE_OPTIONS = new Set(["--input", "-F", "--body-file", "--file"]);
+const GH_COMMENTS_ENDPOINT = /(^|\/)pulls\/[^/]+\/comments\/?$/;
+const BKT_COMMENTS_ENDPOINT = /\/comments\/?$/;
 const BKT_PAYLOAD_VALUE_OPTIONS = new Set(Array.from(BKT_VALUE_OPTIONS).concat(Array.from(BKT_TEXT_OPTIONS), Array.from(BKT_FILE_OPTIONS)));
 
 // The parts of a command as {words, heredocs}; PowerShell parts are lexed again after the leading assignment is removed.
@@ -270,6 +281,26 @@ function bktPayload(args, heredocs) {
   return Object.assign({ family: "bkt", verb }, readSources(read, BKT_TEXT_OPTIONS, BKT_FILE_OPTIONS, heredocs));
 }
 
+// The method of an api call as written (upper-cased), or null when none is named or it is expanded at run time.
+function apiMethod(read) {
+  const value = read.values["--method"] !== undefined ? read.values["--method"] : read.values["-X"];
+  return typeof value === "string" ? value.toUpperCase() : null;
+}
+
+// The inline-comment payload of one `gh api` or `bkt api` command, or null when it is no inline-comment POST. A method or endpoint
+// that is expanded at run time is read as covered (expanded: true), so the guard judges the whole command text.
+function apiPayload(family, args, heredocs) {
+  const gh = family === "gh";
+  const read = readWords(args, gh ? GH_API_VALUE_OPTIONS : BKT_API_VALUE_OPTIONS);
+  if (read.positionals[0] !== "api") return null;
+  const endpoint = typeof read.positionals[1] === "string" ? read.positionals[1] : "";
+  const unreadable = isExpanded(endpoint) || (read.values["--method"] === null || read.values["-X"] === null);
+  const method = apiMethod(read);
+  if (!unreadable && (method !== "POST" || !(gh ? GH_COMMENTS_ENDPOINT : BKT_COMMENTS_ENDPOINT).test(endpoint.split("?")[0]))) return null;
+  const sources = readSources(read, gh ? GH_API_TEXT_OPTIONS : BKT_API_TEXT_OPTIONS, gh ? GH_API_FILE_OPTIONS : BKT_API_FILE_OPTIONS, heredocs);
+  return Object.assign({ family, verb: "inline-comment" }, sources, { expanded: sources.expanded || unreadable });
+}
+
 function collectPayloads(command, powershell, depth, found) {
   const options = { runners: true, powershell, keywords: shellProgram.KEYWORDS, wrappers: shellProgram.EXTRA_WRAPPERS };
   segmentsOf(command, powershell).forEach((segment) => {
@@ -278,8 +309,8 @@ function collectPayloads(command, powershell, depth, found) {
     const program = shellProgram.programName(segment.words[at], { powershell });
     const args = segment.words.slice(at + 1);
     let payload = null;
-    if (program === "gh") payload = ghPayload(args, segment.heredocs);
-    else if (program === "bkt") payload = bktPayload(args, segment.heredocs);
+    if (program === "gh") payload = ghPayload(args, segment.heredocs) || apiPayload("gh", args, segment.heredocs);
+    else if (program === "bkt") payload = bktPayload(args, segment.heredocs) || apiPayload("bkt", args, segment.heredocs);
     if (payload !== null) {
       found.push(payload);
       return;

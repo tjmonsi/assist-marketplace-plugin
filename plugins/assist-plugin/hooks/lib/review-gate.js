@@ -12,6 +12,7 @@
 //   revision   the revision the report named
 //   settled    true when /do settled the pass with the verdict "approved" (every finding user-settled); counted as any approval
 //   kind       "design-pass" for the whole-artifact design-pass round; it ends the run of fix-induced rounds and counts in none
+//   after_cap  true for a round run after the round cap (FR-359); loopGuard raises no early stop and no design pass for it
 //   withheld   the withheld count of the round, summed by /do over the lane reports of the pass
 //   findings   [{id, status}]            status "new" or "fix-induced" for a defect found in that round
 //   statuses   [{id, status, new_evidence?}]   status "fixed", "open", or "withdrawn" for a prior finding;
@@ -24,8 +25,11 @@
 // Requirement 4). This value is fixed by the existing gate and is not provisional.
 const APPROVALS_REQUIRED = 2;
 
-// [spec-reviewer-machinery Req 4 -> FR-292] At most three reviewer dispatches run at once: one for each lane. Fixed by the spec.
+// [spec-reviewer-machinery Req 4 -> FR-292] At most three reviewer dispatches run at once. This stays the default for a call with no
+// cap. [DI Req 22 -> FR-356] /do passes 4 at the Code Review gate and 5 in a PR review run, within the range below.
 const MAX_CONCURRENT_DISPATCHES = 3;
+const MIN_DISPATCH_CAP = 1;
+const MAX_DISPATCH_CAP = 5;
 
 // PROVISIONAL (OQ-17, U-1): configured defaults for the two loop signals, to be revised with data. Each is the count of
 // consecutive passes that raises the signal. A count in the `config` of loopGuard overrides its default.
@@ -73,14 +77,20 @@ function countApprovals(rounds, currentRevision) {
   }
 }
 
-// [spec-reviewer-machinery Req 4 -> FR-292] [NFR-041] [RULE-003] How many of `ready` reviewer dispatches may start while
-// `running` are running, under the cap of three. Returns {start, hold, record}: `start` dispatches now, `hold` wait for one
-// running dispatch to end, and `record` is the count to add to the dispatch count of the gate outcome. A count that is not a
-// whole number of zero or more is treated as the safe value: running at the cap, nothing ready.
-function dispatchLimit(running, ready) {
-  const busy = isCount(running) ? running : MAX_CONCURRENT_DISPATCHES;
+// [spec-reviewer-machinery Req 4 -> FR-292] [NFR-041] [RULE-003] [DI Req 22 -> FR-356] How many of `ready` reviewer dispatches may
+// start while `running` are running, under `cap` (the default is the cap of three when no cap is given). Returns
+// {start, hold, record}: `start` dispatches now, `hold` wait for one running dispatch to end, and `record` is the count to add to
+// the dispatch count of the gate outcome. A count that is not a whole number of zero or more is treated as the safe value:
+// running at the cap, nothing ready. A cap that is given and is not a whole number from 1 to 5 returns
+// {start: 0, hold: ready, record: 0, error}: nothing starts, nothing is counted, and the gate stays open.
+function dispatchLimit(running, ready, cap) {
   const waiting = isCount(ready) ? ready : 0;
-  const start = Math.min(waiting, Math.max(0, MAX_CONCURRENT_DISPATCHES - busy));
+  const limit = cap === undefined || cap === null ? MAX_CONCURRENT_DISPATCHES : cap;
+  if (!Number.isInteger(limit) || limit < MIN_DISPATCH_CAP || limit > MAX_DISPATCH_CAP) {
+    return { start: 0, hold: waiting, record: 0, error: "cap must be a whole number from " + MIN_DISPATCH_CAP + " to " + MAX_DISPATCH_CAP };
+  }
+  const busy = isCount(running) ? running : limit;
+  const start = Math.min(waiting, Math.max(0, limit - busy));
   return { start, hold: waiting - start, record: start };
 }
 
@@ -158,6 +168,9 @@ function openRun(rounds, id) {
 // with no new evidence, in the last `openCount` rounds: the orchestrator should stop the loop and offer continue, waive, or
 // abort. `openFindings` lists the ids behind `earlyStop`. `defaultsApplied` names each count that took its provisional default,
 // so a caller can label it provisional.
+// [RG Req 30 -> FR-359 -> FR-301] A round marked `after_cap: true` ran after the round cap: when the last round carries the mark,
+// `designPass` and `earlyStop` are false, because the early stop and the design pass run no more once the cap is reached and only
+// the passes the chosen option names run. The runs and `openFindings` of earlier rounds still count and are returned as before.
 function loopGuard(rounds, config) {
   const { thresholds, defaultsApplied } = guardThresholds(config);
   const quiet = { designPass: false, earlyStop: false, fixInducedRun: 0, openRun: 0, openFindings: [], thresholds, defaultsApplied };
@@ -171,9 +184,10 @@ function loopGuard(rounds, config) {
     const runs = openIds.map((id) => ({ id, run: openRun(rounds, id) }));
     const longestOpen = runs.reduce((most, entry) => Math.max(most, entry.run), 0);
     const fixRun = fixInducedRun(rounds);
+    const afterCap = last.after_cap === true;
     return {
-      designPass: fixRun >= thresholds.fixInducedCount,
-      earlyStop: longestOpen >= thresholds.openCount,
+      designPass: !afterCap && fixRun >= thresholds.fixInducedCount,
+      earlyStop: !afterCap && longestOpen >= thresholds.openCount,
       fixInducedRun: fixRun,
       openRun: longestOpen,
       openFindings: runs.filter((entry) => entry.run >= thresholds.openCount).map((entry) => entry.id),

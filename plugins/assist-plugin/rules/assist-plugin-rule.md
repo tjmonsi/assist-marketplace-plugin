@@ -118,7 +118,7 @@ Code MUST pass ALL checks before approval:
 3. **Iteration Loop:**
    - If issues found: Developer fixes then Reviewer re-checks
    - Count iterations against the one cap of 10
-   - Exit when: 2 consecutive LGTMs from reviewer OR the cap of 10 iterations (no further round; escalate to the user: continue, waive, or abort)
+   - Exit when: 2 consecutive LGTMs from reviewer OR the cap of 10 iterations (no round beyond the passes the chosen option names; offer the user the four choices of FR-359)
 
 **Approval:** `/do` records `✓ OWASP Clear` as `Writer: orchestrator`, only after the iteration loop completes and on the evidence basis in [Evidence for Gate Approvals](#evidence-for-gate-approvals-fr-221): the FR-217 pattern and secret scanner's exit plus a non-producer reviewer verdict with `file:line` findings
 
@@ -156,7 +156,7 @@ folders, the instruction files, and `.claude/settings*.json`) are this plugin's 
 ### Reviewer checklists and reviewer tools
 
 - [FR-315, NFR-036] A diff to [reviewer-checklists.md](reviewer-checklists.md) is reported as unapproved unless the user approved it and `DECISIONS.md` holds the entry. No agent applies a checklist-change report on its own: the report only informs the user, who decides. The `DECISIONS.md` entry is written only by the user.
-- [NFR-040] A change that gives `reviewer` or `code-reviewer` a write or shell tool is rejected on this review, a Group B change included, and does not merge. The `tools:` of each stays `Read, Grep, Glob, LSP`.
+- [NFR-040] A change that gives `reviewer` or `code-reviewer` a write or shell tool is rejected on this review, a Group B change included, and does not merge. The `tools:` of each stays `Read, Grep, Glob, LSP`. The same rule covers `review-defect-depth`, `review-test-integrity`, `review-architecture-safety`, and `document-reviewer`: all six reviewer agents are read-only and hold `Read, Grep, Glob, LSP`.
 
 ---
 
@@ -167,9 +167,9 @@ folders, the instruction files, and `.claude/settings*.json`) are this plugin's 
 - `solutions-architect` agent: API specifications, data flows, schema designs, implementation contracts
 - `requirements-gatherer` agent: Business Requirements Document (BRD), User Requirements Document (URD), Feature/Non-functional requirements lists
 
-**Who reviews:** `reviewer` or `code-reviewer` agent
+**Who reviews:** `reviewer` and `document-reviewer`, dispatched together; `reviewer` keeps its planning-document rules and `document-reviewer` applies the checklist of the document type
 
-**Authority:** Blocks next step if review incomplete; creator must fix feedback; at the cap of 10 iterations the user decides (continue, waive, or abort)
+**Authority:** Blocks next step if review incomplete; creator must fix feedback; at the cap of 10 iterations the user decides (the four choices of FR-359)
 
 ### Review and Iteration Process
 
@@ -184,7 +184,7 @@ folders, the instruction files, and `.claude/settings*.json`) are this plugin's 
    - If changes requested: Creator fixes then Reviewer re-checks
    - Track iterations (1, 2, 3, ... up to 10)
    - Exit condition #1: **2 consecutive LGTMs** from reviewer, then approved (document ready for next step)
-   - Exit condition #2: **10 iterations reached** (the one cap), then run no further round and escalate to the user: continue, waive, or abort
+   - Exit condition #2: **10 iterations reached** (the one cap), then run no round beyond the passes the chosen option names and offer the user the four choices of FR-359
 4. **Approval:** Document is approved when reviewer signs: `✓ LGTM #2` (second consecutive approval)
 
 ### Iteration Tracking in Plan Files
@@ -208,8 +208,8 @@ Mark each iteration in the plan:
 ### Escalation
 
 If creator and reviewer cannot reach consensus by the cap of 10 iterations:
-1. Run no further creator or reviewer round, and dispatch no `code-reviewer` pass
-2. Escalate to the user with the unresolved findings and three choices: continue, waive, or abort
+1. Run no round beyond the passes the chosen option names
+2. Offer the user the four choices with what still needs fixing: fix then one final review, up to 2 more rounds, waive, or abort
 3. The orchestrator records a waive in the plan file (`.agent/main-plan/**`, orchestrator-written); abort fails the step
 4. Only the user's answer picks a choice
 
@@ -270,7 +270,7 @@ All review gates include a dedicated adversarial self-reflection phase for the r
 3. **Iteration Loop**
    - Creator addresses feedback
    - Reviewer repeats: adversarial self-reflection + formal audit
-   - Exit: 2 consecutive LGTMs or the cap of 10 iterations (escalate to the user, no further round)
+   - Exit: 2 consecutive LGTMs or the cap of 10 iterations (escalate to the user, no round beyond the passes the chosen option names)
 
 **Note:** Adversarial self-reflection is not a separate gate. It is a pre-audit step to improve the quality of the formal review.
 
@@ -304,7 +304,7 @@ npm run test:coverage  # or equivalent
 ## Code Review Gate (Sign-Off)
 
 **When triggered:** High-risk or security-sensitive changes  
-**Who reviews:** `code-reviewer` agent  
+**Who reviews:** `code-reviewer` agent and the selected lane agents (`review-defect-depth`, `review-test-integrity`, `review-architecture-safety`)  
 **Authority:** Formal sign-off required
 
 ### Review Dimensions
@@ -324,7 +324,7 @@ npm run test:coverage  # or equivalent
 3. **Iteration Loop:**
    - If changes requested: Developer fixes then Code reviewer re-audits
    - Count iterations against the one cap of 10
-   - Exit when: 2 consecutive LGTMs from code-reviewer OR the cap of 10 iterations (no further round; escalate to the user: continue, waive, or abort)
+   - Exit when: 2 consecutive LGTMs from code-reviewer OR the cap of 10 iterations (no round beyond the passes the chosen option names; offer the user the four choices of FR-359); a pass counts as an LGTM only when every reviewer of the gate approves
 
 **Approval:** `/do` records `✓ Approved for merge` as `Writer: orchestrator`, only after the iteration loop completes and on the evidence basis in [Evidence for Gate Approvals](#evidence-for-gate-approvals-fr-221): the recorded exits of the other gates plus a `code-reviewer` verdict, from a `code-reviewer` that did not produce the artifact, with `file:line` findings
 
@@ -451,7 +451,7 @@ Procedure: [worktree-cleanup.md](../skills/branch/references/worktree-cleanup.md
 - A guard whose self-test denies a known-safe command, and a filter (`injection-filter`, `prose-advisor`, `fsa-log`) whose self-test fails in any way, is auto-disabled (with a warning) and stays listed until a later self-test passes every case; a guard that only misses a known-prohibited command keeps its state; a failed `writing-context` or `goal-guard` self-test is reported only; a guard whose self-test asks on a known-safe command (the PR posting ask hook) is treated like one that denies it. `/assist-plugin:health` shows the state
 - The `fsa-write-bar` shell route (FR-223) is on the security-critical list above and passes `failClosedFor` to `guard()`: an error or timeout after the input was parsed denies a subagent `Bash` command that names a protected path, and every other call fails open as before. Its self-test denies a known-safe command only if the bar has a bug, so such a result disables the whole bar like any guard ([Shell Write Path](#shell-write-path))
 - The `pr-verdict-guard` (FR-214) denies `gh pr review` with any verdict flag (`--approve`, `--request-changes`, `--comment`) and `bkt pr approve` or `decline` for a PR unless `.agent/governance/confirmations/confirmations.jsonl` holds a confirmation for that PR and verdict. It reads that file by file reads alone and never `pending.jsonl`, so a pending-action record never satisfies it. The denial names the missing confirmation and repeats no command text beyond the PR number and the verdict; on an allow it logs the confirmation reference to `pr-verdict-log.jsonl`. It is on the security-critical list above and passes `failClosedFor` to `guard()`, so an error or timeout after the input was parsed denies a command that looks like a PR verdict post. It is additive (PN-5): `pr-post-ask` stays unchanged and is not suppressed, a deny from the guard wins over the `pr-post-ask` ask, and after a recorded confirmation the user may still see the `pr-post-ask` prompt (two prompts, accepted as defense in depth). It does not cover `bkt pr comment`, a `bkt api` call, `gh pr merge`, `close`, or `comment`, or a SARIF upload; those keep the `pr-post-ask` ask and the flow's confirmation. Like `pr-post-ask`, it is best-effort: it does not read a verdict post inside a command substitution or a command string run by another program
-- The `phi-outbound-guard` (FR-233) and the `ferpa-disclosure-guard` (FR-246) are on the security-critical list above and pass `failClosedFor` to `guard()` (the same classifier, built on the same outbound surface): an error or timeout after the input was parsed denies a `WebFetch` call or a `gh pr` or `bkt pr` post command, and every other call fails open as before. Their self-tests deny a known-safe call only if a guard has a bug, so such a result disables that guard like any guard. Rules, keys, and limits: [Outbound data guards](#outbound-data-guards)
+- The `phi-outbound-guard` (FR-233) and the `ferpa-disclosure-guard` (FR-246) are on the security-critical list above and pass `failClosedFor` to `guard()` (the same classifier, built on the same outbound surface): an error or timeout after the input was parsed denies a `WebFetch` call, a `gh pr` or `bkt pr` post command, or an inline-comment API call (`gh` or `bkt api` to a pull request's comments path), and every other call fails open as before. Their self-tests deny a known-safe call only if a guard has a bug, so such a result disables that guard like any guard. Rules, keys, and limits: [Outbound data guards](#outbound-data-guards)
 - The `prose-gate` denies a write to a prose file only when the text the write adds holds a block-tier tell (em dash, chatbot residue, curly quote, summary label); text already in the file is never judged. The `prose-advisor` and `writing-context` never block. Like every guard, all three fail open
 - The `commit-attribution-guard` denies a git or gh command only when the message or body it can read holds an AI attribution line; a message it cannot see passes ([No AI Attribution Rule](#no-ai-attribution-rule))
 - The `injection-filter` is defensive and fail-open: it rewrites a tool result or subagent prompt only on a positive rule match (and asks the user to confirm a rewritten subagent prompt), never blocks, only warns about the user's own typed prompt, and is auto-disabled if its benign/injection self-test corpus fails
@@ -551,7 +551,7 @@ The SOC 2, HIPAA, and FERPA control profiles are all **enforced by default**. A 
 
 ## Outbound data guards
 
-Two `PreToolUse` guards judge the same outbound surface and share one payload reader (`postPayloads` in `hooks/lib/pr-verdict.js`): a `WebFetch` call (its `url` and `prompt`) and a `gh pr` or `bkt pr` command that posts (`create`, `edit`, `comment`, `review`, `merge`, `close`, `approve`, `decline`, `update`, `reply`). The payload is the body, title, and text options, a `--body-file` or `-F` file (a file read, at most 1,000,000 characters), a heredoc fed to `-F -`, and the `sh -c` string of a part. Both register on `WebFetch|Bash|PowerShell` with `timeout` 5, read their profile flag through `hooks/lib/data-class.js` (never `process.env`), and are on the security-critical list of the [Hook Fail-Open Rule](#hook-fail-open-rule). Both share these profile states:
+Two `PreToolUse` guards judge the same outbound surface and share one payload reader (`postPayloads` in `hooks/lib/pr-verdict.js`): a `WebFetch` call (its `url` and `prompt`) and a `gh pr` or `bkt pr` command that posts (`create`, `edit`, `comment`, `review`, `merge`, `close`, `approve`, `decline`, `update`, `reply`), and a `gh api` or `bkt api` call to a pull request's comments path (the inline-comment post, judged in the form `/do` writes). The payload is the body, title, and text options, a `--body-file` or `-F` file (a file read, at most 1,000,000 characters), a heredoc fed to `-F -`, and the `sh -c` string of a part. Both register on `WebFetch|Bash|PowerShell` with `timeout` 5, read their profile flag through `hooks/lib/data-class.js` (never `process.env`), and are on the security-critical list of the [Hook Fail-Open Rule](#hook-fail-open-rule). Both share these profile states:
 
 - **No `profile.json`:** log-only. Nothing is tagged and no pattern exists, so the guard records nothing and never denies.
 - **Malformed `profile.json`, or a bad value under one of the guard's keys, while its profile is enforced:** the guard denies every covered call until the file is fixed (NFR-028). A project root that cannot be found counts as an unreadable configuration.
@@ -607,7 +607,7 @@ The payload declares the party and the interest, one line each, in any case: `Re
 
 A missing field is a deny, never a logged-and-flagged entry, and the log never holds `unstated` for the party or the interest. The `ferpa-disclosure` event is an attributed record: the operation `disclose`, the `student-record` class tag, the path when the call named a tagged path, the agent identity, the human authorizer, and the timestamp, plus the tool, `receiving_party` (the allowlist's own identifier), and `legitimate_interest` (the label). It never holds education-record content or payload text (NFR-031). A denial names the rule and the field, never the payload.
 
-**Known limits** (recorded, not closed). Detection is imperfect: a paraphrase of PHI or education-record data escapes a pattern, because the guards match text, not meaning. Each guard judges one call at a time and keeps no session state, so a payload built from content read earlier from a tagged path goes unseen; session-level taint tracking is out of scope. The FERPA guard cannot tell whether the declared party is the real destination. A path tagged both classes is `PHI`, so only the PHI guard judges it. A payload built at run time (a variable, a pipe, a script), `gh api`, `bkt api`, a REST call, and a shell alias are not covered. The `bkt` option names are best effort. A recorded disclosure is written before the call runs, so a call that another hook denies still leaves its event. A pattern with catastrophic backtracking stalls the hook until its timeout; the author of `profile.json` owns the pattern cost.
+**Known limits** (recorded, not closed). Detection is imperfect: a paraphrase of PHI or education-record data escapes a pattern, because the guards match text, not meaning. Each guard judges one call at a time and keeps no session state, so a payload built from content read earlier from a tagged path goes unseen; session-level taint tracking is out of scope. The FERPA guard cannot tell whether the declared party is the real destination. A path tagged both classes is `PHI`, so only the PHI guard judges it. A payload built at run time (a variable, a pipe, a script), a `gh api` or `bkt api` call other than an inline-comment post, a REST call, and a shell alias are not covered. Both guards judge an inline-comment post in the form `/do` writes (`gh api` or `bkt api` with an explicit POST method and an `--input` file that reads as a regular file; an oversized file denies). A hand-written variant (no or repeated method flag, a `-p` value, a `#` fragment, `-F @file` or a bkt `-F` field, stdin or process-substitution input, a payload file the hook cannot resolve or read, JSON escapes) is not judged (known limitation, decisions/20261223-02-known-limitation-lane-reviewers-cwe-693.md). The `bkt` option names are best effort. A recorded disclosure is written before the call runs, so a call that another hook denies still leaves its event. A pattern with catastrophic backtracking stalls the hook until its timeout; the author of `profile.json` owns the pattern cost.
 
 ---
 

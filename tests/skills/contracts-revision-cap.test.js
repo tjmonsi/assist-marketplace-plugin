@@ -9,11 +9,12 @@
 // agent-registry.md).
 //
 // Sources: docs/requirements/FR-NFR-harness-governance.md, section 2.5 (FR-218: Approval inside the cap, Cap
-// reached): one cap of 10 iterations with two consecutive LGTMs as the normal pass; at the cap no further
-// developer or reviewer round, the unresolved findings go to the user with the choices continue, waive, or
-// abort; a waive is recorded in the plan file by the orchestrator. At the cap FR-218 wins over the older "one
-// binding code-reviewer pass at the bound" of "Exhausting a gate". Task plan:
-// docs/task-plans/task-plan-harness-governance-20261028-0759.md, Steps 8 and 9.
+// reached): one cap of 10 iterations with two consecutive LGTMs as the normal pass; at the cap no round beyond
+// the passes the chosen option names, and the user gets four choices (FR-359): fix then one final review, up to
+// 2 more rounds, waive, or abort; a waive is recorded in the plan file by the orchestrator. At the cap FR-218
+// wins over the older "one binding code-reviewer pass at the bound" of "Exhausting a gate". Task plan:
+// docs/task-plans/task-plan-harness-governance-20261028-0759.md, Steps 8 and 9; the four choices come from
+// docs/task-plans/task-plan-lane-reviewers-20261222-045239-part3.md (rows P2 to P18).
 //
 // Traceability format: [FR-ids | AC section | Scenario title]. The requirement document uses numbered
 // acceptance sections and carries no SPEC-NNN id for this feature, so none is cited.
@@ -135,33 +136,32 @@ test("[FR-218 | 2.5 | Approval inside the cap] no revision-loop document names a
 });
 
 // ---------------------------------------------------------------------------
-// FR-218: at the cap, escalate to the user
+// FR-218 and FR-359: at the cap, offer the user the four choices
 // ---------------------------------------------------------------------------
 
-test("[FR-218 | 2.5 | Cap reached] at the cap /do runs no further developer or reviewer round, dispatches no code-reviewer pass, and never rewrites the artifact", () => {
+test("[FR-218 | FR-359 | 2.5 | Cap reached] at the cap /do runs no round beyond the passes the chosen option names and never rewrites the artifact", () => {
   assert.ok(/A gate that reaches the cap without approval ends the loop/.test(EXHAUSTING), EXHAUSTING);
-  assert.ok(/`\/do` runs no further developer or reviewer round/.test(EXHAUSTING), EXHAUSTING);
-  assert.ok(/dispatches no `code-reviewer` pass/.test(EXHAUSTING), EXHAUSTING);
+  assert.ok(/`\/do` runs no round beyond the passes the chosen option names/.test(EXHAUSTING), EXHAUSTING);
   assert.ok(/never rewrites the artifact itself/.test(EXHAUSTING), EXHAUSTING);
 });
 
-test("[FR-218 | 2.5 | Cap reached] the user receives the unresolved findings with three choices: continue, waive, or abort", () => {
-  assert.ok(/escalates to the user, presenting the unresolved findings with three choices/.test(EXHAUSTING), EXHAUSTING);
-  const rows = linesOf(EXHAUSTING).filter((l) => /^\| `(continue|waive|abort)` \|/.test(l));
+test("[FR-218 | FR-359 | 2.5 | Cap reached] the user is offered four choices: final-review, more-rounds, waive, or abort", () => {
+  assert.ok(/It offers the user four choices, presenting what still needs fixing/.test(EXHAUSTING), EXHAUSTING);
+  const rows = linesOf(EXHAUSTING).filter((l) => /^\| `(final-review|more-rounds|waive|abort)` \|/.test(l));
   assert.deepStrictEqual(
-    rows.map((r) => /^\| `(\w+)` \|/.exec(r)[1]),
-    ["continue", "waive", "abort"]
+    rows.map((r) => /^\| `([\w-]+)` \|/.exec(r)[1]),
+    ["final-review", "more-rounds", "waive", "abort"]
   );
 });
 
-test("[FR-218 | 2.5 | Cap reached] continue resumes with more rounds, waive completes the step with the waiver recorded, abort fails the step", () => {
+test("[FR-218 | FR-359 | 2.5 | Cap reached] final-review and more-rounds are bounded, waive completes the step with the waiver recorded, abort fails the step", () => {
   const byChoice = {};
   linesOf(EXHAUSTING).forEach((l) => {
-    const m = /^\| `(continue|waive|abort)` \|/.exec(l);
+    const m = /^\| `(final-review|more-rounds|waive|abort)` \|/.exec(l);
     if (m) byChoice[m[1]] = l;
   });
-  assert.ok(/The user authorizes more rounds/.test(byChoice["continue"]), byChoice["continue"]);
-  assert.ok(/escalates again each time it reaches the cap/.test(byChoice["continue"]), byChoice["continue"]);
+  assert.ok(/One fix pass for the listed findings, then one final review/.test(byChoice["final-review"]), byChoice["final-review"]);
+  assert.ok(/At most two more rounds/.test(byChoice["more-rounds"]), byChoice["more-rounds"]);
   assert.ok(/The step is `completed`/.test(byChoice.waive), byChoice.waive);
   assert.ok(/The step is `failed`/.test(byChoice.abort), byChoice.abort);
 });
@@ -227,58 +227,58 @@ test("[FR-218 | 2.5 | Cap reached] the Security, Testing, OWASP for LLM, and Pla
 
 test("[FR-218 | 2.5 | Cap reached] the OWASP for LLM Gate exits on two consecutive approved verdicts or escalates at 10 iterations, with no binding pass", () => {
   const gate = section(TEXT.protocol, /^### OWASP for LLM Gate$/);
-  assert.ok(/Exit on 2 consecutive `approved` verdicts, or at the cap of 10 iterations run no further round and escalate to the user with continue, waive, or abort/.test(gate), gate);
+  assert.ok(/Exit on 2 consecutive `approved` verdicts, or at the cap of 10 iterations run no round beyond the passes the chosen option names and escalate to the user with the four choices/.test(gate), gate);
   assert.ok(!/binding/.test(gate), "no binding pass in the OWASP for LLM Gate: " + gate);
 });
 
-test("[FR-218 | 2.5 | Cap reached] the /do Loops row escalates to the user at the cap of 10 and names the three choices", () => {
+test("[FR-218 | 2.5 | Cap reached] the /do Loops row escalates to the user at the cap of 10 and names the four choices", () => {
   const row = linesOf(TEXT.doSkill).find((l) => /^\| Review gate \(code, planning, OWASP for LLM\)/.test(l));
   assert.ok(row, "Review gate loop row");
   assert.ok(/2 consecutive approvals, or the cap of 10 per gate/.test(row), row);
-  assert.ok(/escalate to the user at the cap of 10 \(continue, waive, or abort; no further developer or reviewer round\)/.test(row), row);
+  assert.ok(/escalate to the user at the cap of 10 \(fix then one final review, up to 2 more rounds, waive, or abort; no round beyond the passes the chosen option names\)/.test(row), row);
   assert.ok(/`waive` completes the step with the waiver recorded/.test(row), row);
   assert.ok(/`abort` marks it `failed`/.test(row), row);
 });
 
-test("[FR-218 | 2.5 | Cap reached] /do Review gates: a gate at its cap runs no further round, dispatches no code-reviewer pass, and escalates with the unresolved findings", () => {
+test("[FR-218 | 2.5 | Cap reached] /do Review gates: a gate at its cap runs no round beyond the passes the chosen option names and offers the four choices", () => {
   const gates = section(TEXT.dispatch, /^### Review gates$/);
-  assert.ok(/A gate that reaches its cap of 10 iterations without approval \(the OWASP for LLM Gate included\) runs no further developer or reviewer round and dispatches no code-reviewer pass/.test(gates), gates);
-  assert.ok(/escalates to the user with the unresolved findings and the choices continue, waive, or abort/.test(gates), gates);
+  assert.ok(/A gate that reaches its cap of 10 iterations without approval \(the OWASP for LLM Gate included\) runs no round beyond the passes the chosen option names/.test(gates), gates);
+  assert.ok(/`\/do` offers the four choices with what still needs fixing: fix then one final review, up to 2 more rounds, waive, or abort/.test(gates), gates);
   assert.ok(/Only the user's answer picks a choice/.test(gates), gates);
   assert.ok(/The main agent never rewrites the artifact itself/.test(gates), gates);
 });
 
-test("[FR-218 | 2.5 | Cap reached] the rule file's escalation section lists no further round, no code-reviewer pass, the three choices, the plan-file waive, and the user's answer", () => {
+test("[FR-218 | 2.5 | Cap reached] the rule file's escalation section lists no round beyond the named passes, the four choices, the plan-file waive, and the user's answer", () => {
   const esc = section(TEXT.rule, /^### Escalation$/);
-  assert.ok(/Run no further creator or reviewer round, and dispatch no `code-reviewer` pass/.test(esc), esc);
-  assert.ok(/continue, waive, or abort/.test(esc), esc);
+  assert.ok(/Run no round beyond the passes the chosen option names/.test(esc), esc);
+  assert.ok(/fix then one final review, up to 2 more rounds, waive, or abort/.test(esc), esc);
   assert.ok(/records a waive in the plan file/.test(esc), esc);
   assert.ok(/Only the user's answer picks a choice/.test(esc), esc);
 });
 
-test("[FR-218 | 2.5 | Cap reached] code-reviewer.md: at the cap /do dispatches no further pass to this agent and escalates; it is no binding final pass", () => {
-  assert.ok(/At the cap of 10 iterations `\/do` dispatches no further pass to this agent; it escalates to the user with continue, waive, or abort/.test(TEXT.codeReviewer));
-  assert.ok(/`\/do` owns the one cap of 10 iterations and, at the cap, escalates to the user instead of dispatching another pass/.test(TEXT.codeReviewer));
+test("[FR-218 | 2.5 | Cap reached] code-reviewer.md: at the cap /do offers the four choices and dispatches this agent only for the named passes; it is no binding final pass", () => {
+  assert.ok(/At the cap of 10 iterations `\/do` offers the user the four choices of FR-359 and dispatches this agent only for the passes the chosen option names/.test(TEXT.codeReviewer));
+  assert.ok(/`\/do` owns the one cap of 10 iterations and, at the cap, offers the user the four choices of FR-359 instead of dispatching another pass on its own/.test(TEXT.codeReviewer));
 });
 
-test("[FR-218 | 2.5 | Cap reached] the agent registry row for code-reviewer says no further round and no binding final pass at the cap", () => {
+test("[FR-218 | 2.5 | Cap reached] the agent registry row for code-reviewer names the four choices and no binding final pass at the cap", () => {
   const row = linesOf(TEXT.registry).find((l) => /^\| \*\*code-reviewer\*\*/.test(l));
   assert.ok(row, "code-reviewer registry row");
-  assert.ok(/at the cap of 10 iterations `\/do` escalates to the user: continue, waive, or abort; no further round and no binding final pass/.test(row), row);
+  assert.ok(/at the cap of 10 iterations `\/do` offers the user the four choices: fix then one final review, up to 2 more rounds, waive, or abort; no round beyond the passes the chosen option names and no binding final pass/.test(row), row);
 });
 
-test("[FR-218 | 2.5 | Cap reached] fix-phase-rules.md: a failed attempt counts toward the one cap, and a gate at the cap escalates with no further round", () => {
+test("[FR-218 | 2.5 | Cap reached] fix-phase-rules.md: a failed attempt counts toward the one cap, and a gate at the cap offers the four choices", () => {
   assert.ok(/counts toward the gate's one cap of 10 iterations/.test(TEXT.fixPhase), "failed attempt counts toward the cap");
-  assert.ok(/A gate that reaches the cap of 10 ends as review-protocol\.md describes: no further developer or reviewer round, and escalation to the user with continue, waive, or abort/.test(TEXT.fixPhase));
+  assert.ok(/A gate that reaches the cap of 10 ends as review-protocol\.md describes: no developer or reviewer round beyond the passes the chosen option names, and the four choices of FR-359 offered to the user/.test(TEXT.fixPhase));
 });
 
-test("[FR-218 | 2.5 | Cap reached] planning-review-agents.md: at the cap no further round and no code-reviewer pass; escalate with the three choices; the orchestrator records a waive", () => {
+test("[FR-218 | 2.5 | Cap reached] planning-review-agents.md: at the cap no round beyond the named passes; offer the four choices; the orchestrator records a waive", () => {
   assert.ok(/If the one cap of 10 iterations is reached without consensus/.test(TEXT.planning));
-  assert.ok(/Run no further creator or reviewer round, and dispatch no `code-reviewer` pass/.test(TEXT.planning));
-  assert.ok(/choices continue, waive, or abort \(see "Exhausting a gate" in review-protocol\.md\)/.test(TEXT.planning));
+  assert.ok(/Run no round beyond the passes the chosen option names/.test(TEXT.planning));
+  assert.ok(/Offer the user the four choices fix then one final review, up to 2 more rounds, waive, or abort \(see "Exhausting a gate" in review-protocol\.md\)/.test(TEXT.planning));
   assert.ok(/The orchestrator records a waive in the plan file/.test(TEXT.planning));
 });
 
-test("[FR-218 | 2.5 | Cap reached] reviewer-adversarial-reflection.md: the loop exits on two consecutive LGTMs or the one cap of 10, with escalation and no further round", () => {
-  assert.ok(/Exit when: 2 consecutive LGTMs OR the one cap of 10 iterations \(no further round; escalate to the user: continue, waive, or abort\)/.test(TEXT.reflection));
+test("[FR-218 | 2.5 | Cap reached] reviewer-adversarial-reflection.md: the loop exits on two consecutive LGTMs or the one cap of 10, with the four choices and no round beyond the named passes", () => {
+  assert.ok(/Exit when: 2 consecutive LGTMs OR the one cap of 10 iterations \(no round beyond the passes the chosen option names; offer the user the four choices: fix then one final review, up to 2 more rounds, waive, or abort\)/.test(TEXT.reflection));
 });

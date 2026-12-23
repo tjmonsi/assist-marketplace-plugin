@@ -19,6 +19,9 @@
 // The pr-review assertions below follow that text. The new Bitbucket forms are tested in
 // tests/skills/contracts-pr-review-followup.test.js.
 //
+// Lane reviewers (task plan docs/task-plans/task-plan-lane-reviewers-20261222-045239-part3.md, row P20): the agents
+// folder holds 20 files (the four lane agents added to the sixteen).
+//
 // Traceability format: [Scenario title | spec section | FR/NFR ids]. The specs use named
 // requirement blocks and carry no SPEC-NNN id, so none is cited.
 //
@@ -865,14 +868,14 @@ test("NFR-013 classifier: bash grant shapes from the spec", () => {
   assert.strictEqual(unscopedGrant("Read"), null);
 });
 
-test("the plugin holds 22 skills and 16 agents (this release adds none)", () => {
-  // [Scenario: Within the budget (no new skill adds text) | spec-skills.md "Token budget for a new skill" | NFR-004 | NFR-020]
+test("the plugin holds 22 skills and 20 agents (the lane-reviewers release adds four agents)", () => {
+  // [Scenario: Within the budget (no new skill adds text) | spec-skills.md "Token budget for a new skill" | NFR-004 | NFR-020; AG 2026-12-21 | FR-367]
   // The release adds no skill, so no new description or argument-hint is measured here. Any later
   // skill is measured by qa as the character count of its description plus argument-hint divided by 4,
   // labeled an estimate (step 39 of the task plan).
   assert.strictEqual(skillNames().length, 22);
   const agents = fs.readdirSync(path.join(PLUGIN, "agents")).filter((n) => /\.md$/.test(n));
-  assert.strictEqual(agents.length, 16);
+  assert.strictEqual(agents.length, 20);
 });
 
 test("every grant in the frontmatter of all 22 skills is scoped or one of the twelve listed exceptions", () => {

@@ -3,7 +3,8 @@
 // Text contract tests for the feature-scoped /do review gates: the gate prompt, the wrapper and mark block, the question round,
 // the status mapping, the class-test list, the round row, the known-limitation record, the known-limitations section of the
 // requirements and spec templates, and the reviewer agents that apply them. Task plan
-// docs/task-plans/task-plan-scoped-review-20261215-2256.md, Step 10.
+// docs/task-plans/task-plan-scoped-review-20261215-2256.md, Step 10. Updated by task plan
+// docs/task-plans/task-plan-lane-reviewers-20261222-045239-part3.md, row P14: the round record gains after_cap?.
 //
 // Sources: specs/design-scoped-review.md, sections 1 to 6, the 2026-12-16 Change Log delta of each spec:
 //   section 1 spec-reviewer-machinery.md (Requirements 26 to 32, MODIFIED 7, 12, 19),
@@ -365,8 +366,8 @@ test(tagReq(29, RM, "FR-346") + " the anchor path rule appears in the reviewer F
   expectText("reviewer-finding-format.md", FORMAT_RULE, "1 to 100 characters");
 });
 
-test(tagReq(29, RM, "FR-346") + " read-each-result.md: a qa Testing Gate report is checked beside reviewer and code-reviewer, and the covered-gate errors are protocol errors", () => {
-  expectText("read-each-result.md", READ_RESULT, "a qa Testing Gate report is checked beside a reviewer or code-reviewer report");
+test(tagReq(29, RM, "FR-346") + " read-each-result.md: a qa Testing Gate report is checked beside a report of every reviewer agent, and the covered-gate errors are protocol errors", () => {
+  expectText("read-each-result.md", READ_RESULT, "a qa Testing Gate report is checked beside a report of reviewer, code-reviewer, review-defect-depth, review-test-integrity, review-architecture-safety, or document-reviewer");
   expectText("read-each-result.md", READ_RESULT, "The covered-gate errors (the withheld count, the out-of-scope fields, the class form, and the anchor) are protocol errors too");
   expectText("read-each-result.md", READ_RESULT, "This is a call-site rule of /do.");
 });
@@ -486,8 +487,8 @@ test(tagAc(4, RM, "FR-300") + " dispatch.md: /do marks the design-pass round kin
   expectText("dispatch.md", DISPATCH, "The run of fix-induced passes ends at the last such round and that round counts in no run, so the count restarts at zero after each design pass.");
 });
 
-test(tagReq(32, RM, "FR-349") + " dispatch.md: the round record has the form with settled, kind, and withheld, and a settled pass is approved with settled true", () => {
-  expectText("dispatch.md", DISPATCH, "{round, revision, verdict, settled?, kind?, withheld, findings, statuses}");
+test(tagReq(32, RM, "FR-349") + " dispatch.md: the round record has the form with settled, kind, after_cap, and withheld, and a settled pass is approved with settled true", () => {
+  expectText("dispatch.md", DISPATCH, "{round, revision, verdict, settled?, kind?, after_cap?, withheld, findings, statuses}");
   expectText("dispatch.md", DISPATCH, "is recorded with verdict: \"approved\" and settled: true, and countApprovals counts it unchanged");
 });
 

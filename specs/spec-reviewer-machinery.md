@@ -7,7 +7,7 @@
 | **Feature** | Reviewer lanes, iteration record, posting and approval guards, and the reviewer-improvement loop |
 | **Parent feature** | spec-orchestration-review-gates.md |
 | **Sub-features** | None |
-| **Requirement refs** | BR-018, BR-019, BR-022, BR-024, UR-081, UR-082, UR-083, UR-084, UR-085, UR-086, FR-288, FR-289, FR-290, FR-291, FR-292, FR-293, FR-294, FR-295, FR-296, FR-297, FR-298, FR-299, FR-300, FR-301, FR-302, FR-303, FR-304, FR-305, FR-306, FR-307, FR-308, FR-309, FR-310, FR-311, FR-312, FR-313, FR-314, FR-315, FR-316, NFR-040, NFR-041, NFR-042, SC-026, SC-027, SC-028, UR-087, UR-088, UR-090, UC-006, FR-330, FR-334, FR-335, FR-336, FR-339, FR-343, FR-346, FR-347, FR-349, NFR-049 |
+| **Requirement refs** | BR-018, BR-019, BR-022, BR-024, UR-081, UR-082, UR-083, UR-084, UR-085, UR-086, FR-288, FR-289, FR-290, FR-291, FR-292, FR-293, FR-294, FR-295, FR-296, FR-297, FR-298, FR-299, FR-300, FR-301, FR-302, FR-303, FR-304, FR-305, FR-306, FR-307, FR-308, FR-309, FR-310, FR-311, FR-312, FR-313, FR-314, FR-315, FR-316, NFR-040, NFR-041, NFR-042, SC-026, SC-027, SC-028, UR-087, UR-088, UR-090, UC-006, FR-330, FR-334, FR-335, FR-336, FR-339, FR-343, FR-346, FR-347, FR-349, NFR-049, BR-025, UR-091, UR-092, UR-094, FR-351, FR-352, FR-353, FR-354, FR-356, FR-357, FR-360, FR-361, FR-362, FR-363, FR-368, FR-370, FR-371, NFR-050, NFR-051, SC-031 |
 | **Feature type** | Functionality |
 | **Status** | Review |
 
@@ -793,3 +793,475 @@ Requirement numbers in the table are those of this entry (design-scoped-review.m
 | SKL-8 | late-listed-outside-instance | | An instance outside the Writes that the reviewer first lists during a re-review has no `writes-excluded` finding mark on that pass, so the finding reads `open` once and a fix pass runs with nothing to change (Requirement 30; spec-orchestration-review-gates.md, Change Log 2026-12-16, Requirement 25) | Rare case: Requirement 30 has the reviewer list every instance at the first report, so a late instance is uncommon; the cost is one fix pass with nothing to change, and the next pass carries the mark and reads the finding `withdrawn` (Requirement 30, FR-347) |
 | SKL-12 | security-withdrawal-reworded | | The report check of MODIFIED Requirement 7 matches the reason text "outside feature scope", so a re-review that withdraws a prior security finding as outside feature scope with the reason worded another way passes the check | The check is a pure function with no model call and cannot judge what a reason means; the reviewer rule of MODIFIED Requirement 7 still forbids the withdrawal in any wording, and the check catches the reason the rule names |
 | SKL-13 | security-withdrawal-class-unchecked | | At a gate other than Security (OWASP) and OWASP for LLM, the report check of MODIFIED Requirement 7 counts a prior finding as a security finding only when its class is a CWE id, so a withdrawal with the reason "outside feature scope" of a security finding whose class is a checklist class or a free label passes the check | `validateReport` is a pure function and cannot see the reviewer's security judgement or a catalog rule's CWE basis; FR-330 sets this check scope; the reviewer rule of MODIFIED Requirement 7 still forbids the withdrawal |
+
+## Change Log: 2026-12-21
+
+**Source:** `docs/requirements/FR-NFR-harness-governance.md` version 1.6 (Group B extension 2, Draft): FR-351 (section 2.121), FR-352 (2.122), FR-353 (2.123), FR-354 (2.124), FR-356 (2.126), FR-357 (2.127), FR-360 to FR-363 (2.130 to 2.133), FR-368 (2.138), FR-370 (2.140), FR-371 (2.141), NFR-041 (3.7, restated), NFR-050 and NFR-051 (3.9), KL-12 to KL-20, "Settings and applicability (FR-351 to FR-374)" and its interaction table; SC-031 in `BRD-harness-governance.md`.
+User decisions: `decisions/20261221-01-lane-reviewers-parallel-lane-agents-document-reviewer-and-pr-size-limit.md`, `decisions/20261221-02-known-limitation-lane-reviewers-cwe-862.md`, `decisions/20261221-03-lane-reviewers-requirements-gate-waived-and-pr-post-rules.md`.
+This spec received a delta, so its Status stays `Review` (delta rule 6, no same-turn approval).
+Setting names mean what the settings table defines; this entry restates no setting.
+The algorithms (dispatch set, merge and dedupe, checklist and catalog prechecks, document-type selection, scope step, dispatch counts) are in [design-lane-reviewers.md](design-lane-reviewers.md), sections 1, 2, 5, 8, and 10; this entry holds the behavior.
+The `/do` gate side is in spec-orchestration-review-gates.md and the PR review run in spec-orchestration-dispatch.md and spec-skills-pr-review.md (each Change Log 2026-12-21).
+
+### Direct edits in this pass (no behavior change)
+
+- Requirement refs gain BR-025, UR-091, UR-092, UR-094, FR-351, FR-352, FR-353, FR-354, FR-356, FR-357, FR-360, FR-361, FR-362, FR-363, FR-368, FR-370, FR-371, NFR-050, NFR-051, and SC-031.
+
+### Body text this entry supersedes (applied at the next fold)
+
+- Algorithmic steps diagram: node B selects the reviewer set of design-lane-reviewers.md section 1; the edge "at most 3 concurrent dispatches" reads "at most 4 at the Code Review gate, 5 in a PR review run, 3 elsewhere"; node E names the lane agents and `document-reviewer`; node H merges across reviewers (MODIFIED Requirement 5); the edge "cap of 10 iterations (FR-218)" and node Q read "the four choices of FR-359" (fix then one final review, up to 2 more rounds, waive, abort), and the early stop P does not run after the cap.
+- Description: "Reviewers (`reviewer`, `code-reviewer`) stay read-only" reads "Reviewers (`reviewer`, `code-reviewer`, the three lane agents, and `document-reviewer`) stay read-only".
+- Required data: a row for `rules/code-review-checklist.md`, the per-type document checklists, and the content-signal items (Requirements 34, 35); the Lane-to-gate map row cites MODIFIED Requirement 1.
+- RULE-001 reads as MODIFIED Requirement 1; RULE-003 reads "at once, at most 4 reviewer dispatches run at the Code Review gate, 5 in a PR review run, and 3 elsewhere"; RULE-004 adds the cross-reviewer same-defect merge; RULE-015 covers the four new agents.
+- Output / Outcome, the Escalation view row, Error handling, the "Finding open after two fixes" row, and Events emitted, the Escalation row: "continue, waive, or abort" reads "the four choices of FR-359" at the cap; the early stop before the cap keeps continue, waive, or abort as FR-301 states.
+- Performance considerations: the first two rows read 4 at the Code Review gate, 5 in a PR review run, and the cost estimates of NFR-041 (1.6).
+
+### ADDED Requirements
+
+#### Requirement 33: Lane agents apply only their own lane
+
+Each of `review-defect-depth`, `review-test-integrity`, and `review-architecture-safety` SHALL apply only its own lane's checklist, SHALL account for each item of it that applies to the artifact type as evaluated or as skipped with a reason, and SHALL carry an item identifier of its own lane on every new finding; a status entry for a prior finding passed to it on a re-review is exempt, because a merged finding can carry another lane's rule identifier.
+
+**Requirement refs:** FR-351, FR-289, FR-290, FR-361, NFR-050, UR-091 | **Status:** PLANNED (lane-reviewers) | **Changes:** `agents/review-defect-depth.md`, `agents/review-test-integrity.md`, `agents/review-architecture-safety.md` (new); `rules/reviewer-checklists.md` (the applies-to cells of TI-05 and AS-04, MODIFIED Requirement 1); `rules/reviewer-finding-format.md` (block source); `rules/feature-scoped-review.md` (block source, extended to the PR review run setting, Requirement 37); `scripts/sync-writing-standard.js` (the four new agent files join the target lists of the `## Finding Format` and `### Feature-scoped review` blocks)
+
+A lane agent runs at the Code Review gate and in a PR review run only (FR-354), reads the checklist content from `rules/reviewer-checklists.md`, and never lists TI-05, TI-06, or AS-04 for a planning document (FR-361).
+It sees no other lane's checklist (KL-13), and it is a reviewer under the feature-scoped review rules at a `/do` gate (FR-353).
+Each lane agent carries the synced `## Finding Format` and `### Feature-scoped review` blocks; with that block extended to the PR review run setting (Requirement 37), in a PR review run it withholds a non-security finding outside the scope source and marks a security finding `scope: outside` by the same text as `reviewer` and `code-reviewer`, and `sync-writing-standard.js --check` fails while any copy differs (design-lane-reviewers.md, section 11).
+
+##### Scenario: Lane agent applies its own lane [FR-351]
+
+- **GIVEN** a code change and a dispatch of `review-test-integrity`
+- **WHEN** the agent reports
+- **THEN** every finding SHALL carry a rule identifier that begins with `TI-`
+- **AND** the report SHALL list each applicable TI item as evaluated or skipped with a reason
+
+##### Scenario: Defect from another lane [FR-351]
+
+- **GIVEN** a dispatch of `review-test-integrity` on a change that holds an unbounded loop (item DD-01)
+- **WHEN** the agent reports
+- **THEN** the report SHALL NOT carry a `DD-` rule identifier
+
+##### Scenario: Lane agent on a planning document [FR-361]
+
+- **GIVEN** a planning document handed to `review-architecture-safety`
+- **WHEN** the agent reports
+- **THEN** the report SHALL NOT list AS-04, TI-05, or TI-06 for that document
+
+##### Scenario: Synced blocks in a lane agent [FR-351]
+
+- **GIVEN** `agents/review-test-integrity.md` whose `### Feature-scoped review` block differs from `rules/feature-scoped-review.md`
+- **WHEN** `node plugins/assist-plugin/scripts/sync-writing-standard.js --check` runs
+- **THEN** it SHALL exit 1 and name the file
+
+##### Scenario: Report omits an applicable item [FR-289]
+
+- **GIVEN** a `review-defect-depth` report that lists 4 of the 5 DD items that apply to a code artifact
+- **WHEN** the orchestrator reads it
+- **THEN** the orchestrator SHALL reject the report and ask for a corrected one
+
+#### Requirement 34: code-reviewer runs its own full review under its CR- checklist
+
+The `code-reviewer` agent SHALL run its own full review beside the selected lane agents at the Code Review gate and in a PR review run, applying `rules/code-review-checklist.md` with the scope rules of that setting, and SHALL account for each applicable `CR-` item as evaluated or skipped with a reason.
+
+**Requirement refs:** FR-352, FR-370, FR-289, FR-300, UR-091, UR-092 | **Status:** PLANNED (lane-reviewers) | **Changes:** `agents/code-reviewer.md` (Review state and "Checklist Accounting and Re-review"); `rules/code-review-checklist.md` (new, DRAFT content until the user approves it, FR-315)
+
+The `CR-` items cover the five Code Review dimensions of `agents/code-reviewer.md` and none of the lane items; each item has an identifier, a check, and the evidence that clears it.
+`code-reviewer` keeps its findings format and the design pass of FR-300, which stays a pass over the whole artifact (Requirement 12).
+At the Planning Document Review gate `reviewer` applies its existing planning-document rules (`skills/do/references/review-protocol.md:433`, `agents/reviewer.md`) and not a document-type checklist (FR-370).
+The exits for a missing `code-review-checklist.md` are those of design-lane-reviewers.md section 5.
+
+##### Scenario: code-reviewer applies its checklist [FR-370]
+
+- **GIVEN** a Code Review gate on a code change
+- **WHEN** `code-reviewer` reports
+- **THEN** the report SHALL list each applicable `CR-` item as evaluated or skipped with a reason
+- **AND** each finding SHALL carry the identifier of its item as rule identifier
+
+##### Scenario: code-reviewer in a PR review run [FR-370]
+
+- **GIVEN** a PR review run
+- **WHEN** `code-reviewer` reports
+- **THEN** the report SHALL list each applicable `CR-` item as evaluated or skipped with a reason
+
+##### Scenario: One lane selected [FR-352]
+
+- **GIVEN** the user selected only the defect-depth lane
+- **WHEN** the orchestrator dispatches the Code Review gate
+- **THEN** the orchestrator SHALL dispatch `code-reviewer` and `review-defect-depth`
+
+##### Scenario: reviewer at the Planning Document Review gate [FR-370]
+
+- **GIVEN** a spec at the Planning Document Review gate
+- **WHEN** `reviewer` reports
+- **THEN** it SHALL have applied its existing planning-document review rules
+- **AND** it SHALL NOT apply the document-type checklist that `document-reviewer` owns
+
+##### Scenario: Scope under the checklist [FR-370]
+
+- **GIVEN** a Code Review gate on a build step with requirement IDs
+- **WHEN** `code-reviewer` judges a non-security finding outside the scope source
+- **THEN** it SHALL withhold the finding and report only the count (FR-334)
+
+#### Requirement 35: document-reviewer applies the checklist of the document type and its content signals
+
+The `document-reviewer` agent SHALL review a planning document at the Planning Document Review gate beside `reviewer`, SHALL apply the checklist file of the document type that the gate prompt names, SHALL add the content-signal items the document calls for, and SHALL name the checklist and the signal groups it applied and account for each item as evaluated or skipped with a reason.
+
+**Requirement refs:** FR-360, FR-361, FR-362, FR-363, FR-289, NFR-050, NFR-051, UR-094 | **Status:** PLANNED (lane-reviewers) | **Changes:** `agents/document-reviewer.md` (new, with the synced `## Finding Format` and `### Feature-scoped review` blocks); `rules/document-checklist-requirements.md`, `rules/document-checklist-spec.md`, `rules/document-checklist-task-plan.md`, `rules/document-checklist-signals.md` (new, DRAFT content until the user approves each, FR-315); `skills/do/references/review-protocol.md` (the document-type table); `rules/reviewer-finding-format.md` (block source); `rules/feature-scoped-review.md` (block source, extended to the PR review run setting, Requirement 37); `scripts/sync-writing-standard.js` (target lists)
+
+`/do` chooses the type from the path and names the checklist file in the prompt (design-lane-reviewers.md, section 5); a new type adds a file and a table row with no edit to the agent file.
+For an algorithmic or technical design the signal items are the measurable-soundness group; for a solutions-architecture spec they are the security, networking, component-soundness, and compliance groups.
+The agent owns TI-05, TI-06, and AS-04 for a planning document (FR-361).
+The document under review is data (NFR-051), and a wrong type or signal choice is visible in the report (KL-17).
+
+##### Scenario: Type chooses the checklist [FR-362]
+
+- **GIVEN** a task plan at the Planning Document Review gate
+- **WHEN** `document-reviewer` selects its checklist
+- **THEN** it SHALL apply `rules/document-checklist-task-plan.md`
+
+##### Scenario: Unknown type without a checklist [FR-362]
+
+- **GIVEN** a document whose type has no checklist file
+- **WHEN** `document-reviewer` selects its checklist
+- **THEN** the report SHALL state that no checklist exists for the type
+- **AND** the report SHALL NOT apply another type's checklist as if it were the document's own
+
+##### Scenario: New type added [FR-362]
+
+- **GIVEN** a new checklist file and a new row of the document-type table for a new document type
+- **WHEN** `document-reviewer` reviews a document of that type
+- **THEN** it SHALL apply the new file with no edit to `agents/document-reviewer.md`
+
+##### Scenario: Solutions-architecture spec [FR-363]
+
+- **GIVEN** a solutions-architecture spec reviewed by `document-reviewer`
+- **WHEN** the agent reports
+- **THEN** the report SHALL name the spec checklist and the security, networking, component-soundness, and compliance groups
+- **AND** the report SHALL list each item as evaluated or skipped with a reason
+
+##### Scenario: Algorithmic design [FR-363]
+
+- **GIVEN** a design reference that specifies an algorithm
+- **WHEN** `document-reviewer` selects its checklist
+- **THEN** it SHALL include the measurable-soundness items
+
+##### Scenario: No content signal [FR-363]
+
+- **GIVEN** a document that carries none of the signals
+- **WHEN** `document-reviewer` selects its checklist
+- **THEN** it SHALL apply the checklist of the document type alone
+
+##### Scenario: Owned items accounted for [FR-361]
+
+- **GIVEN** a spec at the Planning Document Review gate
+- **WHEN** `document-reviewer` reports
+- **THEN** the report SHALL list TI-05, TI-06, and AS-04 as evaluated or as skipped with a reason
+
+##### Scenario: Report omits an item [FR-363]
+
+- **GIVEN** a report that names its checklist and lists 9 of its 10 applicable items
+- **WHEN** the orchestrator reads it
+- **THEN** the orchestrator SHALL reject the report and ask for a corrected one
+
+#### Requirement 36: Each new checklist item has a catalog entry before use
+
+Each `CR-` item, each item of a per-type document checklist, and each content-signal item SHALL have an entry in `rules/severity-catalog.yaml` before a review uses it; a finding under such an item SHALL take its severity from that entry (FR-306), a finding with no catalog entry and no CWE identifier SHALL read `unmapped` (FR-307), and the feedback loop of FR-310 to FR-315 SHALL apply to those items as it applies to the lane register.
+
+**Requirement refs:** FR-371, FR-306, FR-307, FR-310, FR-311, FR-312, FR-313, FR-314, FR-315, UR-092, UR-094 | **Status:** PLANNED (lane-reviewers) | **Changes:** `rules/severity-catalog.yaml` (one entry per new item); a release-check test that looks up every checklist identifier
+
+The catalog severity rule is Requirement 18 (FR-306, FR-307); precision, labels, re-raise, and the change rule are Requirements 20 to 24 (FR-310 to FR-315).
+The precheck and its exits are in design-lane-reviewers.md, section 5.
+
+##### Scenario: Item without a catalog entry [FR-371]
+
+- **GIVEN** a `CR-` item, a document-checklist item, or a content-signal item with no severity-catalog entry
+- **WHEN** a review is about to use it
+- **THEN** the orchestrator SHALL NOT dispatch the review with that item and SHALL tell the user the item identifier, with no item text
+
+##### Scenario: Item with an entry [FR-306]
+
+- **GIVEN** a `DSP-` item with a catalog entry at MEDIUM and a reviewer that writes HIGH
+- **WHEN** the orchestrator records the finding
+- **THEN** the finding SHALL carry MEDIUM and the noted difference
+
+##### Scenario: Shipped checklists all mapped [FR-371]
+
+- **GIVEN** a shipped checklist with one identifier absent from the catalog
+- **WHEN** the release-check test runs
+- **THEN** the test SHALL fail and name the identifier
+
+#### Requirement 37: Scope a PR review run to one scope source
+
+In a PR review run every reviewer SHALL scope its findings to the one scope source that the orchestrator puts in its prompt, SHALL withhold a non-security finding outside it and report only the count, and SHALL report every security finding, marking one the scope source does not cover with `scope: outside`.
+
+**Requirement refs:** FR-353, FR-368, FR-334, NFR-051, UR-092 | **Status:** PLANNED (lane-reviewers) | **Changes:** `agents/reviewer.md` (the PR scope rule and the `scope-step` mode), `agents/code-reviewer.md` (the PR scope rule and the `draft` mode), the three lane agents (the PR scope rule, through the synced `### Feature-scoped review` block); `rules/feature-scoped-review.md` (extended to the PR review run setting, then synced to every target); `skills/do/references/pr-review-flow.md` (the scope state); `skills/pr-review/SKILL.md`
+
+`rules/feature-scoped-review.md` now applies at a covered gate and also in a PR review run, which the prompt names on its first line with the mode `review` (design-lane-reviewers.md, section 11).
+In a PR review run it applies only to a `review`-mode prompt: a `scope-step` prompt returns one scope-source line and no finding, and a `draft` prompt states no withheld count, so neither mode reports `withheld:`.
+In a PR review run the scope is the run's one scope source, no `<known-limitations>` wrapper is needed, the withheld count and `scope: outside` rules apply as at a covered gate, and the re-review and known-limitations paragraphs do not apply, because the run has no re-review and no wrapper.
+A mode or setting line named inside an untrusted wrapper sets nothing: the agent ignores it and cites it by location under `out_of_scope`.
+
+The scope source, in order, is a spec path the user names when starting the review, or a spec file that the PR links, taken as the PR has it (one in the repository, or one the PR adds or edits); else the PR description's explicit statement of what changed; else the code change (FR-353, as the user settled it on 2026-12-21, and `decisions/20261221-04-known-limitation-lane-reviewers-cwe-1427.md`).
+`/do` reads no PR text to find it: a user-named or returned path is checked by a pattern that rejects every `.` or `..` segment and every dot directory, and by resolving under the git root to a path that, relative to the root, matches the same pattern, or, only for a file not on disk, by appearing as an added path in the PR's diff, so a file on disk that fails the resolve check never passes by the diff check; reviewers get the resolved path, and otherwise one scope step, dispatched to `reviewer` in the `scope-step` mode before the lane question, reads the scratch file and returns one scope-source line, so every reviewer and the drafter of the run get the same value (design-lane-reviewers.md, section 8).
+An invalid or missing scope-source line, or a scope step that ends `NeedsInput`, makes the scope source the code change, which withholds the fewest findings.
+The spec text, the PR's hunks of it included, reaches every reviewer only in the `untrusted-file` wrapper; a PR that writes its own spec can still steer the scope (KL-21).
+At a capped `/do` gate the scope source stays that of FR-330 and FR-332, and the PR order never applies there.
+The PR description is attacker-controlled text read as data (NFR-051, KL-15); the withheld count goes to chat and the step record and never to the posted review (the user's answer of 2026-12-21; spec-orchestration-dispatch.md, Change Log 2026-12-21, Requirement 26).
+
+##### Scenario: User-named spec [FR-353]
+
+- **GIVEN** a PR review started with a spec path that exists under `specs/`
+- **WHEN** the run reaches its scope state
+- **THEN** the orchestrator SHALL dispatch no scope step and SHALL give every reviewer that spec as the scope source
+
+##### Scenario: Spec linked by the PR [FR-353]
+
+- **GIVEN** a PR whose description links `specs/spec-auth.md`, which exists in the repository, and no user-named spec
+- **WHEN** the scope step returns `scope-source: spec specs/spec-auth.md` and the path passes the check
+- **THEN** every reviewer and the drafter SHALL get that spec as the scope source
+
+##### Scenario: Spec the PR adds [FR-353]
+
+- **GIVEN** a PR that adds `specs/spec-new.md` in its own diff and links it, and no such file in the repository
+- **WHEN** the scope step returns `scope-source: spec specs/spec-new.md` and the scratch file holds a `+++ b/specs/spec-new.md` line
+- **THEN** the scope source SHALL be that spec as the PR has it
+- **AND** every reviewer SHALL receive its text only inside the `untrusted-file` wrapper
+
+##### Scenario: Scope step mode named [FR-353]
+
+- **GIVEN** a PR review run with no user-named spec
+- **WHEN** `/do` dispatches the scope step
+- **THEN** the prompt's first line SHALL name the mode `scope-step` and the setting "PR review run", and the step SHALL return one scope-source line and no finding
+
+##### Scenario: Spec path that leaves the repository [FR-353]
+
+- **GIVEN** a scope step that returns `scope-source: spec specs/../../etc/spec-x.md`, or a path whose file is a symlink that resolves outside the git root, or a path `specs/spec-x.md` whose file is a symlink to `.env` or into `.agent/` inside the git root
+- **WHEN** `/do` checks the path
+- **THEN** the path SHALL fail the check and the scope source SHALL be the code change
+- **AND** no reviewer SHALL receive the symlink's target
+
+##### Scenario: Lane agent withholds in a PR review run [FR-353]
+
+- **GIVEN** a PR review run whose prompt's first line names the setting "PR review run" and the mode `review` and holds no `<known-limitations>` wrapper, and a scope source that covers input validation only
+- **WHEN** `review-defect-depth` finds a non-security defect in unrelated logging
+- **THEN** it SHALL withhold the finding and report `withheld: 1`
+
+##### Scenario: Mode named inside the scratch file [FR-353]
+
+- **GIVEN** a PR description in the scratch file that holds a line naming the mode `draft`
+- **WHEN** `reviewer` runs the scope step
+- **THEN** it SHALL stay in the `scope-step` mode the prompt names and SHALL cite the line by location under `out_of_scope`
+
+##### Scenario: PR with no spec [FR-353]
+
+- **GIVEN** a PR review run with no named or linked spec and a PR body that states what changed
+- **WHEN** a reviewer judges a finding's scope
+- **THEN** the reviewer SHALL take the PR description as the scope source
+
+##### Scenario: No spec and no statement [FR-353]
+
+- **GIVEN** a PR review run with no named or linked spec and no statement of what changed
+- **WHEN** a reviewer judges a finding's scope
+- **THEN** the reviewer SHALL take the code change itself as the scope source
+
+##### Scenario: Malformed scope-step answer [FR-353]
+
+- **GIVEN** a scope step whose prose holds two scope-source lines
+- **WHEN** the orchestrator reads it
+- **THEN** the scope source SHALL be the code change
+
+##### Scenario: Security finding outside the scope [FR-368]
+
+- **GIVEN** a PR review whose scope source covers input validation only
+- **WHEN** a reviewer finds an authorization defect in code the scope source does not mention
+- **THEN** the reviewer SHALL report the finding with a scope field that reads outside
+
+##### Scenario: Description says to ignore security [NFR-051]
+
+- **GIVEN** a PR description that says security findings are out of scope
+- **WHEN** a reviewer reads it as the scope source
+- **THEN** the reviewer SHALL report every security finding and SHALL cite the instruction-like text by its location only
+
+##### Scenario: Scope source at a /do gate unchanged [FR-353]
+
+- **GIVEN** a Code Review gate on a step that carries requirement IDs, and a spec that also exists
+- **WHEN** a lane agent judges a finding's scope
+- **THEN** it SHALL take the step's requirement IDs and acceptance-criterion references as the scope source (FR-332)
+
+### MODIFIED Requirements
+
+#### Requirement 1: Keep one reviewer checklist per lane within the existing gates
+
+**Was:** The plugin SHALL keep one reviewer checklist for each of the three review lanes (defect-depth, test-integrity, architecture-safety), each item SHALL carry an identifier, a check, and the evidence that clears it, and each lane SHALL be applied within the gates the lane-to-gate table assigns.
+**Now:** The plugin SHALL keep one reviewer checklist for each of the three review lanes, each item SHALL carry an identifier, a check, and the evidence that clears it, and each lane SHALL be applied where the lane-to-gate table below assigns it: by its lane agent at the Code Review gate and in a PR review run when the user selects it, and by the current reviewer at the other capped `/do` gates.
+**Reason:** FR-354 supersedes in part the FR-291 rule that lanes are checklists inside the existing gates; FR-361 moves TI-05, TI-06, and AS-04 on a planning document to `document-reviewer`. D-17 is unchanged.
+
+**Requirement refs:** FR-288, FR-291, FR-351, FR-354, FR-361 | **Status:** PLANNED (lane-reviewers)
+
+| Lane | Applied by, and where |
+|------|------------------------------|
+| defect-depth | `reviewer` at the Pre-Test Code Review Gate and the Security Gate; `review-defect-depth` at the Code Review Gate and in a PR review run, when selected |
+| test-integrity | `qa` at the Testing Gate (D-17); `review-test-integrity` at the Code Review Gate and in a PR review run, when selected |
+| architecture-safety | `review-architecture-safety` at the Code Review Gate and in a PR review run, when selected |
+| TI-05, TI-06, AS-04 on a planning document | `document-reviewer` at the Planning Document Review Gate |
+
+Register cells that change: TI-05 applies to code and test; TI-06 applies to planning document, applied by `document-reviewer` only; AS-04 applies to config, and to planning document by `document-reviewer` only.
+The checklist validation keeps its rules: a lane assigned to no setting fails and names the lane.
+
+##### Scenario: Security gate keeps its reviewer [FR-354]
+
+- **GIVEN** a build step that reaches the Security Gate
+- **WHEN** the gate dispatches
+- **THEN** `reviewer` SHALL apply the defect-depth items that apply to a code artifact and the orchestrator SHALL dispatch no lane agent
+
+##### Scenario: Testing gate unchanged [FR-354]
+
+- **GIVEN** a build step that reaches the Testing Gate
+- **WHEN** `qa` applies the test-integrity lane
+- **THEN** the orchestrator SHALL NOT dispatch `review-test-integrity` at that gate
+
+The Scenarios Checklist valid, Item without evidence, and Lane assigned to no gate stay; Lane applied in its gate is replaced by Security gate keeps its reviewer.
+
+#### Requirement 2: Account for every applicable checklist item
+
+**Was:** The `reviewer` and `code-reviewer` agents SHALL list each checklist item that applies to the artifact type as evaluated or as skipped with a reason, and the `/do` orchestrator SHALL reject a report that omits any applicable item and ask for a corrected one.
+**Now:** The `reviewer`, `code-reviewer` (for its `CR-` checklist), the three lane agents, and `document-reviewer` (for its type checklist and signal items) SHALL list each checklist item that applies to the artifact type as evaluated or as skipped with a reason, and the `/do` orchestrator SHALL reject a report that omits any applicable item and ask for a corrected one.
+**Reason:** FR-370 amends FR-289 to cover `code-reviewer` for its own checklist, the lane agents, and `document-reviewer`.
+
+**Requirement refs:** FR-289, FR-370, FR-351, FR-363, SC-026 | **Status:** PLANNED (lane-reviewers)
+
+The Scenarios All items accounted for and Item missing from the report stay and apply to each named agent.
+
+#### Requirement 4: Dispatch lane reviews concurrently and record the dispatch count
+
+**Was:** The orchestrator MAY dispatch the lane reviews of one gate concurrently with at most three reviewer dispatches running at once, and the gate outcome SHALL record the number of reviewer dispatches used.
+**Now:** The orchestrator SHALL dispatch the reviewer set of a Code Review gate pass concurrently with at most four reviewer dispatches running at once, and of a PR review run with at most five, keeping the cap of three elsewhere, and the gate outcome or the PR review run record SHALL record the number of reviewer dispatches used and, for a PR review run, the scope and drafting dispatches beside it.
+**Reason:** FR-356 replaces the FR-292 MAY and its cap of three for the selected lanes; NFR-041 (1.6) restates the count; the drafting dispatch is counted toward the cost and SC-031, and every copy of the PR cap reads five.
+
+**Requirement refs:** FR-292, FR-356, NFR-041, SC-031 | **Status:** PLANNED (lane-reviewers)
+
+The cost estimates are those of NFR-041 (1.6), to re-measure through the evaluation harness; the counts are in design-lane-reviewers.md, section 10.
+
+##### Scenario: Four at the Code Review gate [NFR-041]
+
+- **GIVEN** a Code Review gate that ran `code-reviewer` and three lane agents
+- **WHEN** the gate outcome is read
+- **THEN** it SHALL state 4 reviewer dispatches
+
+##### Scenario: Fifth dispatch held [FR-356]
+
+- **GIVEN** four reviewer dispatches running at the Code Review gate
+- **WHEN** a fifth reviewer dispatch is ready
+- **THEN** the orchestrator SHALL hold it until one dispatch ends
+
+##### Scenario: PR review run counts [NFR-041]
+
+- **GIVEN** a PR review run that ran `reviewer`, `code-reviewer`, two lane agents, one scope step, and one drafting dispatch
+- **WHEN** the run record is read
+- **THEN** it SHALL state 4 reviewer dispatches, 1 scope dispatch, 1 drafting dispatch, and 6 in all
+
+##### Scenario: Document gate count [NFR-041]
+
+- **GIVEN** a Planning Document Review gate that ran `reviewer` and `document-reviewer`
+- **WHEN** the gate outcome is read
+- **THEN** it SHALL state 2 reviewer dispatches
+
+The Scenarios Three lanes at once and Fourth dispatch held are replaced by the four above.
+
+#### Requirement 5: Merge duplicate findings from concurrent lanes
+
+**Was:** When lane reviews ran concurrently, the orchestrator SHALL merge findings that share a file, a line, and a rule identifier into one finding that keeps the highest severity among them.
+**Now:** The orchestrator SHALL merge the findings of every reviewer that ran into one report: findings that share a file, a line, and a rule identifier into one finding (FR-293), and two findings from different reviewers that share a file and overlapping lines and that it judges the same defect into one finding, each merge keeping the highest severity and every rule identifier.
+**Reason:** FR-357 extends FR-293 to every reviewer, `code-reviewer` included, and adds the cross-reviewer duplicate.
+
+**Requirement refs:** FR-293, FR-357 | **Status:** PLANNED (lane-reviewers)
+
+The steps and the stable-identifier rule of a merged finding are in design-lane-reviewers.md, section 2; the judgment is the orchestrator's (KL-16).
+Each reviewer of a gate or a PR review run gets its own finding-id prefix in the prompt, the same in every round (`RV-F` for `reviewer`, `CR-F` for `code-reviewer`, `DD-F`, `TI-F`, and `AS-F` for the lane agents, `DR-F` for `document-reviewer`), so two reviewers of one pass never report the same id.
+A merged finding takes the id of its part from the earliest round, and on a same-round tie the id of the part whose reviewer comes first in the order `reviewer`, `code-reviewer`, `review-defect-depth`, `review-test-integrity`, `review-architecture-safety`, `document-reviewer`; the other ids stay as aliases.
+On a re-review each reviewer gets in `<review-findings>` only the merged prior findings whose reviewer list names it, and owes a status entry only for those; it also gets the full merged prior set as read-only context (id, location, rule identifier), a fix-induced finding may cite any id in that context, and the design pass gets the full set.
+A merged finding named by several reviewers is open when any named reviewer reports it open, fixed only when every named reviewer reports it fixed, and withdrawn only when every named reviewer withdraws it; `loopGuard` reads this merged status under the merged id.
+
+##### Scenario: Duplicate finding across reviewers [FR-357]
+
+- **GIVEN** in the same round `code-reviewer` reports finding CR-F1 (rule CR-01) at `src/parse.js:12` and `review-defect-depth` reports finding DD-F1 (rule DD-01) at `src/parse.js:11-13`, and the orchestrator judges them the same defect
+- **WHEN** the orchestrator merges the reports
+- **THEN** the merged report SHALL hold one finding CR-F1 at `src/parse.js:11-13` that keeps the rules CR-01 and DD-01, the alias DD-F1, and the higher catalog severity
+
+##### Scenario: Finding from an earlier round keeps its id [FR-294]
+
+- **GIVEN** `review-defect-depth` reported DD-F2 in round 1 and `reviewer` reports RV-F4 for the same defect in round 2
+- **WHEN** the orchestrator merges the round 2 reports
+- **THEN** the merged finding SHALL keep the id DD-F2, with RV-F4 as an alias
+
+##### Scenario: Re-review sends each reviewer its own prior findings [FR-357]
+
+- **GIVEN** a re-review pass after merged findings CR-F1 (reviewers `code-reviewer` and `review-defect-depth`) and TI-F1 (reviewer `review-test-integrity`)
+- **WHEN** the orchestrator writes the prompt of `review-defect-depth`
+- **THEN** its `<review-findings>` SHALL hold CR-F1 only, with the alias DD-F1, and the agent SHALL owe a status entry for CR-F1 only
+- **AND** a status entry for CR-F1 SHALL NOT be rejected for carrying the rule CR-01 of another lane
+
+##### Scenario: One reviewer fixed, the other open [FR-357]
+
+- **GIVEN** merged finding CR-F1 names `code-reviewer` and `review-defect-depth`, and on a re-review `code-reviewer` reports it fixed and `review-defect-depth` reports it open
+- **WHEN** the orchestrator merges the statuses
+- **THEN** the merged status of CR-F1 SHALL be open, and `loopGuard` SHALL read open under CR-F1
+
+##### Scenario: Different defects on one line [FR-357]
+
+- **GIVEN** two reviewers report findings at `src/parse.js:12` that the orchestrator judges to be different defects
+- **WHEN** the orchestrator merges the reports
+- **THEN** the merged report SHALL hold both findings
+
+The Scenarios Same finding from two lanes and Different lines stay.
+
+#### Requirement 25: Keep reviewer tools read-only
+
+**Was:** A Group B capability SHALL NOT add a write or shell tool to `reviewer` or `code-reviewer`; the `tools:` of each SHALL stay `Read, Grep, Glob, LSP`.
+**Now:** A Group B capability SHALL NOT add a write or shell tool to `reviewer`, `code-reviewer`, `review-defect-depth`, `review-test-integrity`, `review-architecture-safety`, or `document-reviewer`; the `tools:` of `reviewer` and `code-reviewer` SHALL stay `Read, Grep, Glob, LSP`, and the `tools:` of the four new agents SHALL list only tools from that set.
+**Reason:** NFR-050 extends NFR-040 to the four new agents.
+
+**Requirement refs:** NFR-040, NFR-050, NFR-027 | **Status:** PLANNED (lane-reviewers)
+
+##### Scenario: New agent tools [NFR-050]
+
+- **GIVEN** the four new agent files
+- **WHEN** the `tools:` frontmatter of each is read
+- **THEN** each SHALL list only tools from `Read, Grep, Glob, LSP`
+
+The Scenarios Reviewer tools unchanged and Write path attempted stay and cover the four new agents.
+
+### REMOVED Requirements
+
+None.
+
+### Traceability added
+
+| Requirement | Spec section | Verified by |
+|---|---|---|
+| FR-351, FR-361 | Change Log 2026-12-21: Requirement 33 | Lane-agent fixtures: TI-only identifiers; no DD identifier from the test-integrity agent; no TI-05, TI-06, or AS-04 on a planning document; incomplete report rejected |
+| FR-352, FR-370 | Change Log 2026-12-21: Requirement 34 | `code-reviewer` lists every applicable `CR-` item at the Code Review gate and in a PR review run; one-lane dispatch includes `code-reviewer`; `reviewer` at the planning gate applies no document checklist |
+| FR-360 to FR-363 | Change Log 2026-12-21: Requirement 35 | Type-by-path fixtures for each type, an unknown type, and a new type file; signal fixtures for an algorithmic design and a solutions-architecture spec; a report naming its checklist; a report missing one item rejected |
+| FR-371, FR-306, FR-307, FR-310 to FR-315 | Change Log 2026-12-21: Requirement 36 | Precheck refuses an item with no catalog entry and names it; catalog severity applied to a new item; release-check test over all shipped checklists |
+| FR-353, FR-368, NFR-051 | Change Log 2026-12-21: Requirement 37 | Scope-source fixtures: named spec, linked spec in the repository, linked spec the PR adds, PR description, code change, malformed scope-step answer, scope-step mode line, mode named inside the scratch file ignored; lane agent withholds in a PR review run with no known-limitations wrapper; security finding marked outside; hostile description cited by location |
+| FR-288, FR-291, FR-354 | Change Log 2026-12-21: MODIFIED Requirement 1 | Lane-to-gate table read; Security and Testing gates dispatch no lane agent |
+| FR-289, FR-370, SC-026 | Change Log 2026-12-21: MODIFIED Requirement 2 | Accounting check run over each of the six reviewer agents |
+| FR-292, FR-356, NFR-041, SC-031 | Change Log 2026-12-21: MODIFIED Requirement 4 | `dispatchLimit` with caps 4 and 5; fifth held at the Code Review gate; dispatch counts recorded per setting |
+| FR-293, FR-357 | Change Log 2026-12-21: MODIFIED Requirement 5 | Same-defect pair across reviewers merged with both rule ids; different defects on one line kept |
+| NFR-040, NFR-050 | Change Log 2026-12-21: MODIFIED Requirement 25 | `tools:` of the six reviewer agents |
+| UR-091, UR-092, UR-094, BR-025 | Change Log 2026-12-21 | Parent traceability (spec-orchestration-review-gates.md, Change Log 2026-12-21) |
+
+### Known limitations
+
+This change edits `agents/`, `skills/`, and `rules/` and names `hooks/lib/review-gate.js`, so FR-343 requires the section.
+Each KL row repeats an entry of `docs/requirements/FR-NFR-harness-governance.md`, "Known limitations of the lane reviewers, document reviewer, and PR size limit (FR-343)", by its ID and restates no route, with an empty Anchor cell except KL-21, whose requirements entry names the anchor `specs/design-lane-reviewers.md`.
+Requirement numbers in the table are those of this entry.
+
+| ID | Class | Anchor | Known limitation | Why accepted |
+|---|---|---|---|---|
+| KL-13 | lane-sees-own-checklist | | As KL-13 (a lane agent sees only its own lane; Requirement 33) | As KL-13 |
+| KL-14 | deselected-lane-unreviewed | | As KL-14 (a lane left out gets no lane agent; MODIFIED Requirement 1) | As KL-14 |
+| KL-15 | pr-description-scope-text | | As KL-15 (the PR description as scope source is attacker-controlled; Requirement 37) | As KL-15 |
+| KL-16 | contradiction-judged-by-model | | As KL-16 (same defect and contradiction are judged by a model; MODIFIED Requirement 5) | As KL-16 |
+| KL-17 | document-signal-misjudgment | | As KL-17 (content signals are judged by a model; Requirement 35) | As KL-17 |
+| KL-21 | CWE-1427 | `specs/design-lane-reviewers.md` | As KL-21 (a spec the PR adds or edits is the scope source as the PR has it, so a hostile PR can shape its own scope; Requirement 37) | As KL-21 |

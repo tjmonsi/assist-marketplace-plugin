@@ -204,7 +204,7 @@ without escaping. This is the bridge that turns prompt injection into command ex
 - `skills/pr-review/SKILL.md` and `references/review-workflow.md` write the draft review text to a
   temp file and pass it with `gh pr review ... --body-file` or `bkt pr comment ... --text="$(cat -- '<run folder>/body.txt')"`;
   no documented command interpolates model-composed text into a quoted shell string. The `/do` PR
-  review does the same with files under `.agent/pr-review/`. A new command form that quotes draft
+  review does the same with files under `.agent/pr-review/`, and `/do` passes each argument of a review-library or SARIF call as a JSON file it wrote with the Write tool, so no model-built JSON sits in a command string. A new command form that quotes draft
   text inline reopens the risk: if the text derives from an attacker-controlled PR body and holds a
   backtick or `$(...)`, it executes.
 - `skills/commit/SKILL.md` composes a commit message from model output and passes it to `git commit`.
@@ -233,9 +233,10 @@ successful injection has a large blast radius.
 
 **assist-plugin attack surface:**
 
-- **All 16 files in `agents/` declare a `tools:` frontmatter key**. For `reviewer`, `code-reviewer`, and `explore` the lists
+- **All 20 files in `agents/` declare a `tools:` frontmatter key**. For `reviewer`, `code-reviewer`, `review-defect-depth`,
+  `review-test-integrity`, `review-architecture-safety`, `document-reviewer`, and `explore` the lists
   match `skills/do/references/agent-registry.md` and `skills/do/references/review-protocol.md`.
-  `reviewer` and `code-reviewer` hold `Read, Grep, Glob, LSP` (no write, no shell), and
+  `reviewer`, `code-reviewer`, and the four new review agents hold `Read, Grep, Glob, LSP` (no write, no shell), and
   `agents/explore.md` holds `Read, Grep, Glob`, so the reviewer/implementer separation of duties
   holds at runtime. Re-check the lists on every change to an agent file.
 - `skills/do/SKILL.md` (section "Dispatch invariants") launches sub-agents with `run_in_background: true`, so delegated work
@@ -246,7 +247,7 @@ successful injection has a large blast radius.
 **Verification:**
 
 - [ ] Every file in `agents/` declares an explicit `tools:` list matching the agent-registry table.
-- [ ] `reviewer`, `code-reviewer`, and `explore` are restricted to read-only tools: no `Write`,
+- [ ] `reviewer`, `code-reviewer`, `review-defect-depth`, `review-test-integrity`, `review-architecture-safety`, `document-reviewer`, and `explore` are restricted to read-only tools: no `Write`,
       no `Edit`, so review authority cannot modify the artifact under review.
 - [ ] `agent-registry.md` and `review-protocol.md` tool columns are verified against actual
       frontmatter; any mismatch blocks merge.
@@ -326,8 +327,8 @@ terminates.
 **assist-plugin attack surface:**
 
 - `skills/do/references/review-protocol.md` caps each code, planning, and OWASP for LLM gate at 10
-  iterations (two consecutive LGTMs are the normal pass). At the cap `/do` runs no further developer
-  or reviewer round and escalates to the user with continue, waive, or abort (FR-218).
+  iterations (two consecutive LGTMs are the normal pass). At the cap `/do` runs no round beyond the
+  passes the chosen option names and offers the user the four choices of FR-359 (FR-218).
 - `effort: xhigh` is set on `do` and `reviewer`. Two of the
   most-invoked paths run at the highest reasoning budget.
 - `skills/do/references/dispatch.md` (section "Send") supports parallel background agents with no concurrency cap.
@@ -336,7 +337,7 @@ terminates.
 **Verification:**
 
 - [ ] The revision loop declares a maximum iteration count (10, per FR-218 and `review-protocol.md`)
-      and an escalation-to-human path (continue, waive, or abort) when exhausted.
+      and an escalation-to-human path (the four choices of FR-359) when exhausted.
 - [ ] Model tier and `effort` per agent are justified against the routing table in
       `skills/do/references/model-routing.md`; no silent upgrade to Opus/xhigh.
 - [ ] Parallel background agent count is bounded.
@@ -365,12 +366,12 @@ Pre-existing issues in the current tree, ordered by severity. Each should become
 
 | # | Severity | Category | Gap |
 |---|----------|----------|-----|
-| 1 | Closed (was High) | LLM06 | All 16 agent files declare `tools:`; `reviewer` and `code-reviewer` hold `Read, Grep, Glob, LSP` and `explore` holds `Read, Grep, Glob`, matching the documented restrictions. The LLM06 verification items stay as the check |
+| 1 | Closed (was High) | LLM06 | All 20 agent files declare `tools:`; the six read-only reviewer agents (`reviewer`, `code-reviewer`, `review-defect-depth`, `review-test-integrity`, `review-architecture-safety`, and `document-reviewer`) hold `Read, Grep, Glob, LSP` and `explore` holds `Read, Grep, Glob`, matching the documented restrictions. The LLM06 verification items stay as the check |
 | 2 | Closed (was High) | LLM01 | In a direct `/pr-review` run, attacker-controlled PR text reaches a session that can run the posting commands, and the skill holds unscoped Bash (an NFR-013 exception) that runs with no prompt. Closed for the verdict posts by a hook-enforced confirmation: `pr-verdict-guard` denies `gh pr review` with a verdict flag and `bkt pr approve` or `decline` unless `confirmations.jsonl` holds a recorded confirmation for that PR and verdict (FR-214); only the `UserPromptSubmit` confirmation hook writes that record, from the per-action token in the user's own message (FR-242); and `fsa-write-bar` denies a write of it by a write tool from every caller and by a subagent standard shell write (redirection, `tee`, `cp`, `mv`, `sed -i`, `rm`; FR-223, FR-245), so PR text cannot supply the record through those routes. `pr-post-ask` still asks before `gh pr merge`, `close`, `comment`, and the other posting commands, as a best-effort, fail-open control with the known gaps that FR-206 lists. Remaining limits, not part of the closure: the guard does not read a verdict post built from a variable or run by another program, the shell bar does not cover a command built from a variable, a command string run by another program, a script piped to a shell, symlinks, PowerShell write verbs, or the main session (the same limits as gap 4), and `gh pr merge`, `close`, and `comment` keep the ask only. Under `/do` the PR text goes to a file only the read-only `reviewer` reads, and `/do` posts only after the user confirms. The LLM01 verification items stay as the check |
 | 3 | High | LLM02 | Open, pending one user action. Shipped: `commit` stages only named paths and scans staged changes for secrets before committing, and `/assist-plugin:health` reports a wildcard or unscoped push grant. Remaining: the pre-approved `Bash(git push *)` wildcard allows an unprompted push to an arbitrary remote. The user must apply named-remote push grants in their own settings (`Bash(git push origin *)`, plus `Bash(git push <mirror-name> *)` for a mirror); the plugin never edits settings. Gap 3 closes only after the settings hold named-remote grants and no wildcard |
 | 4 | Closed (was Medium) | LLM09 | Closed by the Tranche 2 evidence work (SC-017, SC-018). A deterministic gate clears on a hook-written record: the `gate-evidence` hook records the exit code, and the coverage value when there is one, of an allowlisted test, coverage, or in-plugin scanner command (FR-221). `fsa-write-bar` denies subagents `Write` and `Edit` calls to `.agent/main-plan/**` and `DECISIONS.md`, and a subagent `Bash` write to them (redirection, `tee`, `sed -i`, `cp`, `mv`, `rm`), so an implementing agent cannot record its own approval (FR-222, FR-223). The hash-chained audit log and its `--verify-audit` check detect an edit, delete, or reorder of a line (FR-224, FR-225). Remaining limits, not part of the closure: the shell bar does not cover a command built from a variable, a command string run by another program, a script piped to a shell, symlinks, PowerShell write verbs, or the main session, and the chain alone cannot confirm the final line or detect trailing-line truncation. The LLM09 verification items stay as the check |
 | 5 | Medium | LLM09 | Fast-track rule can be read to exempt `agents/`/`skills/` markdown from security review |
-| 6 | Closed (was Medium) | LLM10 | The revision loop now caps each gate at 10 iterations (FR-218) and escalates to the user with continue, waive, or abort at the cap. The LLM10 verification item stays as the check |
+| 6 | Closed (was Medium) | LLM10 | The revision loop now caps each gate at 10 iterations (FR-218) and offers the user the four choices of FR-359 at the cap. The LLM10 verification item stays as the check |
 | 7 | Medium | LLM04 | No confirmation gate on writes to auto-loaded `CLAUDE.md` / `rules/` files |
 | 8 | Low | LLM03 | `Bash(claude plugin *)` pre-approved; `gh`/`bkt`/`git` invoked without presence checks |
 | 9 | Low | LLM05 | All skills grant bare `Bash` rather than scoped command families |

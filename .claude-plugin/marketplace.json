@@ -10,8 +10,8 @@
     {
       "name": "assist-plugin",
       "source": "./plugins/assist-plugin",
-      "description": "Token-optimized software development plugin with 22 skills, 16 agents, and governance gates for full lifecycle development from requirements to shipping",
-      "version": "1.17.0",
+      "description": "Token-optimized software development plugin with 22 skills, 20 agents, and governance gates for full lifecycle development from requirements to shipping",
+      "version": "1.18.0",
       "author": {
         "name": "Toni-Jan Keith Monserrat",
         "email": "tjmonsi@gmail.com"

@@ -25,7 +25,7 @@ Then use the `/do` orchestrator:
 
 ## What's Inside
 
-### assist-plugin v1.17.0
+### assist-plugin v1.18.0
 
 **18 user-invocable skills:**
 - `do`: Task orchestration and routing; a build request gets requirements, a spec, and a task plan approved first
@@ -53,8 +53,8 @@ Then use the `/do` orchestrator:
 - `integrated-test`: Integration and E2E testing patterns (qa)
 - `run-test`: Test execution and coverage reports (qa)
 
-**16 expert agents:**
-- ask, code-reviewer, developer, developer-tester, devops, explore, general-purpose, intake-reviewer, planner, qa, requirements-gatherer, researcher, reviewer, solutions-architect, task-planner, worker
+**20 expert agents:**
+- ask, code-reviewer, developer, developer-tester, devops, document-reviewer, explore, general-purpose, intake-reviewer, planner, qa, requirements-gatherer, researcher, review-architecture-safety, review-defect-depth, review-test-integrity, reviewer, solutions-architect, task-planner, worker
 
 **Spec-first builds in `/do`:**
 - SpecGate classifies a request as `build` (it writes code, config, pipelines, infrastructure, or tests) or not
@@ -361,7 +361,7 @@ assist-marketplace-plugin/
 ├── plugins/
 │   └── assist-plugin/
 │       ├── .claude-plugin/plugin.json (plugin metadata)
-│       ├── agents/ (16 agent definitions)
+│       ├── agents/ (20 agent definitions)
 │       ├── skills/ (22 skills: 18 user-invocable, 4 internal)
 │       ├── hooks/ (fail-open guards, injection filter, prose hooks, and health check)
 │       │   ├── hooks.json (hook registration)

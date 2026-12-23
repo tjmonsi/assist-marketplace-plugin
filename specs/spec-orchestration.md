@@ -7,7 +7,7 @@
 | **Feature** | `/do` orchestration: the Communicator state machine, its agents, and its review gates |
 | **Parent feature** | None |
 | **Sub-features** | spec-orchestration-planning.md, spec-orchestration-plan-approval.md, spec-orchestration-spec-first.md, spec-orchestration-dispatch.md, spec-orchestration-review-gates.md, spec-orchestration-terminal-block.md, spec-orchestration-agents.md |
-| **Requirement refs** | BR-001, BR-002, BR-004, BR-005, BR-006, BR-007, BR-012, BR-013, UR-001, UR-002, UR-003, UR-004, UR-005, UR-006, UR-008, UR-009, UR-012, UR-014, UR-019, UR-022, UR-031, UR-054, UR-055, UR-064, FR-001, FR-002, FR-003, FR-004, FR-009, FR-011, FR-012, FR-013, FR-016, FR-019, FR-020, FR-024, FR-025, FR-028, FR-030, FR-032, FR-037, FR-041, FR-042, FR-047, FR-052, FR-062, FR-063, FR-064, FR-192, FR-195, FR-199, FR-203, FR-206, FR-207, FR-208, FR-216, FR-218, FR-222, NFR-003, NFR-010, NFR-011, NFR-012, NFR-014, NFR-015, NFR-020, NFR-021, NFR-024, NFR-026, NFR-036 |
+| **Requirement refs** | BR-001, BR-002, BR-004, BR-005, BR-006, BR-007, BR-012, BR-013, UR-001, UR-002, UR-003, UR-004, UR-005, UR-006, UR-008, UR-009, UR-012, UR-014, UR-019, UR-022, UR-031, UR-054, UR-055, UR-064, FR-001, FR-002, FR-003, FR-004, FR-009, FR-011, FR-012, FR-013, FR-016, FR-019, FR-020, FR-024, FR-025, FR-028, FR-030, FR-032, FR-037, FR-041, FR-042, FR-047, FR-052, FR-062, FR-063, FR-064, FR-192, FR-195, FR-199, FR-203, FR-206, FR-207, FR-208, FR-216, FR-218, FR-222, FR-359, NFR-003, NFR-010, NFR-011, NFR-012, NFR-014, NFR-015, NFR-020, NFR-021, NFR-024, NFR-026, NFR-036 |
 | **Feature type** | Architecture |
 | **Status** | Review |
 
@@ -1179,3 +1179,62 @@ None.
 ### Direct edits in this pass (no behavior change)
 
 Status stays `Review`; Requirement refs gain NFR-026 and FR-216.
+
+## Change Log: 2026-12-21
+
+**Source:** `docs/requirements/FR-NFR-harness-governance.md` version 1.6 (Group B extension 2, Draft): FR-359 (section 2.129) and the interaction-table row for FR-218; `decisions/20261221-01-lane-reviewers-parallel-lane-agents-document-reviewer-and-pr-size-limit.md`.
+FR-359 replaces the continue, waive, or abort choices at the cap of every capped `/do` gate with four choices; the full behavior is spec-orchestration-review-gates.md (Change Log 2026-12-21, Requirement 30) and its algorithm design-lane-reviewers.md, section 4.
+This entry changes the loops-table review gate row of this spec, the two body rows that still state the old cap choices, and the exhausted target of the Report Quality Gate row.
+This spec received a delta, so its Status stays `Review` (delta rule 6, no same-turn approval).
+
+### Direct edits in this pass (no behavior change)
+
+- Requirement refs gain FR-359.
+
+### Body text this entry supersedes (applied at the next fold)
+
+- Failure modes, the "Reviewer never approves" row (as Change Log 2026-11-05 set it, `:1040`): "at the cap the orchestrator escalates to the user: continue, waive, or abort (FR-218)" reads "at the cap the orchestrator offers the four choices of FR-359: fix then one final review, up to 2 more rounds, waive, or abort".
+- Error handling, the "Gate bound reached without approval" row (as Change Log 2026-11-05 set it, `:1041`): "escalate to the user | continue, waive, or abort; no further developer or reviewer round" reads "offer the four choices of FR-359 | fix then one final review, up to 2 more rounds, waive, or abort; no round beyond the passes the chosen option names".
+- Loops table, the "Report Quality Gate" row (`:452`): the exhausted target "Completed with findings attached, or failed for a wrong claim or a missing path or ID" reads "The four choices of FR-359: fix then one final review, up to 2 more rounds, waive, or abort; waive keeps the current outcome (completed with findings attached, or failed for a wrong claim or a missing path or ID)".
+
+### ADDED Requirements
+
+None.
+
+### MODIFIED Requirements
+
+#### Requirement: Every loop is bounded
+
+**Was:** (Change Log 2026-11-05, Now) Loops table row: "Review gate (code, planning, OWASP for LLM) | review and fix iterations | 2 consecutive `approved` or 10 iterations | Escalate to the user: continue, waive, or abort (no further developer or reviewer round)".
+**Now:** The statement is unchanged. Loops table row: "Review gate (code, planning, OWASP for LLM) | review and fix iterations | 2 consecutive `approved` or 10 iterations | The four choices of FR-359: fix then one final review, up to 2 more rounds, waive, or abort (no round beyond the passes the chosen option names)".
+**Reason:** FR-359 supersedes in part the escalation choices of FR-218 at the cap; the cap of 10 and the normal pass stay. The FR-301 early stop before the cap keeps its own choices continue, waive, or abort, and this row does not describe it. Per the multiple-deltas rule, this Was quotes the Now of the unfolded Change Log 2026-11-05.
+
+**Requirement refs:** NFR-010, FR-218, FR-359 | **Status:** PLANNED (lane-reviewers)
+
+##### Scenario: Cap reached offers the four choices [FR-359]
+
+- **GIVEN** a review gate (code, planning, or OWASP for LLM) that reaches 10 iterations without 2 consecutive `approved` verdicts
+- **WHEN** `/do` ends the gate
+- **THEN** `/do` SHALL present what still needs fixing with fix then one final review, up to 2 more rounds, waive, and abort
+- **AND** `/do` SHALL NOT offer continue
+
+The 2026-11-05 Scenario "Cap reached escalates" is replaced by the one above.
+
+### REMOVED Requirements
+
+None.
+
+### Traceability added
+
+| Requirement | Spec section | Verified by |
+|---|---|---|
+| FR-359 | Change Log 2026-12-21: Requirement: Every loop is bounded | The `skills/do/SKILL.md:71` loops-table row names the four choices; spec-orchestration-review-gates.md, Change Log 2026-12-21, Requirement 30 |
+
+### Known limitations
+
+This change edits `skills/do/SKILL.md`, a trigger path of the OWASP for LLM gate, so FR-343 requires the section.
+No known limitation of the feature applies to the loops-table row; the feature's rows for the review gates are in spec-orchestration-review-gates.md, Change Log 2026-12-21, subsection "Known limitations".
+
+| ID | Class | Anchor | Known limitation | Why accepted |
+|---|---|---|---|---|
+| none | | | No entry applies to this row | Not applicable |

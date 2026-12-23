@@ -22,11 +22,22 @@
 //
 // Harness governance Tranche 1, Step 8 (docs/requirements/FR-NFR-harness-governance.md, FR-218;
 // docs/task-plans/task-plan-harness-governance-20261028-0759.md): the cap of 10 iterations ends in an
-// escalation to the user (continue, waive, or abort) with no further developer or reviewer round and no
+// escalation to the user with no round beyond the passes the chosen option names and no
 // binding code-reviewer pass. The three assertions that held the old "one binding code-reviewer pass" rule
 // (the OWASP for LLM Gate section of review-protocol.md, the /do Review gates clause, and the
 // code-reviewer.md sentence) now assert the escalation wording. The cap itself is tested in
 // tests/skills/contracts-revision-cap.test.js.
+//
+// Lane reviewers (docs/task-plans/task-plan-lane-reviewers-20261222-045239-part3.md, rows P6, P8, P9, P20 and the
+// dispatch.md PR review prompt line): the cap now offers the four choices of FR-359 (fix then one final review, up to 2
+// more rounds, waive, or abort), the agents folder holds 20 files, and the PR review Send bullet names the gate name
+// Security for the reviewer pass only.
+//
+// Lane reviewers design fix (FR-373; decision 20261223-04): the PR review file list is stated
+// once in pr-review-flow.md (Paths) and every other section points to it; every post command starts with the set check
+// (`<set check> && ...`), and the read-back prints the set over `<set files>`. The two tests that pinned the old command
+// text (the combined Post command and the read-back) assert the new forms. The design pins are in
+// tests/skills/contracts-pr-review-set-check.test.js.
 //
 // Harness governance Tranche 4 (docs/requirements/FR-NFR-harness-governance.md, FR-241, FR-214;
 // specs/spec-orchestration-dispatch.md, Change Log 2026-11-13 (Tranche 4), Requirement 16 and the as-built
@@ -437,7 +448,7 @@ test("review-protocol.md: '### OWASP for LLM Gate' sits after the Security Gate 
 
 test("review-protocol.md OWASP for LLM Gate: path set, reviewers, bound, signature, and position", () => {
   // [Scenario: LLM-surface change; Clean LLM-surface change; Checklist finding; OWASP for LLM Gate exhausted
-  //  | spec-orchestration-review-gates.md Requirement 13 | FR-199 | FR-054 | NFR-011; FR-218: the cap ends in an escalation to the user, not a binding code-reviewer pass]
+  //  | spec-orchestration-review-gates.md Requirement 13 | FR-199 | FR-054 | NFR-011; FR-218 and FR-359: the cap ends in the four choices for the user, not a binding code-reviewer pass]
   const g = joined(section(PROTOCOL, "### OWASP for LLM Gate"));
   ["`agents/`", "`skills/` at any depth", "`metadata.json` included", "`rules/`", "`hooks/`", "`plugins/<name>/`", "`.claude/`", "`CLAUDE.md`", "`CLAUDE.local.md`", "`AGENTS.md`", "`.claude/settings*.json`"].forEach((s) => {
     assert.ok(g.indexOf(s) !== -1, "path set lacks " + s);
@@ -445,7 +456,7 @@ test("review-protocol.md OWASP for LLM Gate: path set, reviewers, bound, signatu
   assert.ok(/`src\/hooks\/` is not on the surface/.test(g));
   assert.ok(/reviewer or code-reviewer, auditing against `rules\/llm-security-checklist\.md`/.test(g));
   assert.ok(/2 consecutive `approved` verdicts/.test(g) && /10 iterations/.test(g));
-  assert.ok(/at the cap of 10 iterations run no further round and escalate to the user with continue, waive, or abort \(see "Exhausting a gate"\)/.test(g), "the cap ends in an escalation to the user");
+  assert.ok(/at the cap of 10 iterations run no round beyond the passes the chosen option names and escalate to the user with the four choices \(see "Exhausting a gate"\)/.test(g), "the cap ends in an escalation to the user");
   assert.ok(!/binding/.test(g), "the replaced 'one binding `code-reviewer` pass' rule is gone");
   assert.ok(g.indexOf("`✓ LLM Security Clear`") !== -1, "signature missing");
   assert.ok(/`✓ OWASP Clear` never stands in for it/.test(g));
@@ -477,7 +488,7 @@ test("review-protocol.md Fast-Track exclusion holds the NFR-011 path set with sr
 });
 
 test("/do Review gates: the OWASP for LLM Gate clause, signature, path set, and checklist path", () => {
-  // [Scenario: Gate dispatch; LLM gate prompt; Plugin path anchor; Skill metadata file | spec-orchestration-review-gates.md Requirement 13 | FR-199 | FR-061 | NFR-011; FR-218: a gate at its cap escalates to the user]
+  // [Scenario: Gate dispatch; LLM gate prompt; Plugin path anchor; Skill metadata file | spec-orchestration-review-gates.md Requirement 13 | FR-199 | FR-061 | NFR-011; FR-218 and FR-359: a gate at its cap offers the four choices to the user]
   const g = joined(section(DISPATCH_REF, "### Review gates"));
   assert.ok(/also run the OWASP for LLM Gate, in addition to the type['’]s gate/.test(g));
   ["`agents/`", "`skills/` at any depth (`metadata.json` included)", "`rules/`", "`hooks/`", "`plugins/<name>/`", "`.claude/`", "`CLAUDE.md`, `CLAUDE.local.md`, or `AGENTS.md` at any depth", "`.claude/settings*.json`"].forEach((s) => {
@@ -489,10 +500,10 @@ test("/do Review gates: the OWASP for LLM Gate clause, signature, path set, and 
   assert.ok(/names `code` for every LLM-surface file/.test(g));
   assert.ok(g.indexOf('"OWASP for LLM Gate"') !== -1, "the gate name is not quoted in the prompt list");
   assert.ok(
-    /A gate that reaches its cap of 10 iterations without approval \(the OWASP for LLM Gate included\) runs no further developer or reviewer round and dispatches no code-reviewer pass/.test(g),
+    /A gate that reaches its cap of 10 iterations without approval \(the OWASP for LLM Gate included\) runs no round beyond the passes the chosen option names/.test(g),
     "the exhausted-gate rule does not name the LLM gate"
   );
-  assert.ok(/`\/do` escalates to the user with the unresolved findings and the choices continue, waive, or abort/.test(g), "the exhausted-gate rule does not escalate");
+  assert.ok(/`\/do` offers the four choices with what still needs fixing: fix then one final review, up to 2 more rounds, waive, or abort/.test(g), "the exhausted-gate rule does not offer the four choices");
   assert.ok(!/ends with one code-reviewer pass/.test(g), "the replaced 'ends with one code-reviewer pass' rule is gone");
 });
 
@@ -513,22 +524,22 @@ test("fix-phase-rules.md and the registry rows name the OWASP for LLM gate", () 
 });
 
 test("reviewer.md and code-reviewer.md name the OWASP for LLM Gate with artifact type code and the checklist path", () => {
-  // [Scenario: LLM gate prompt; OWASP for LLM Gate exhausted | spec-orchestration-agents.md (AGNT:644-661) | FR-199 | FR-054; FR-218: code-reviewer is not dispatched again at the cap]
+  // [Scenario: LLM gate prompt; OWASP for LLM Gate exhausted | spec-orchestration-agents.md (AGNT:644-661) | FR-199 | FR-054; FR-218 and FR-359: code-reviewer is dispatched at the cap only for the passes the chosen option names]
   ["agents/reviewer.md", "agents/code-reviewer.md"].forEach((rel) => {
     const t = read(rel);
     assert.ok(/OWASP for LLM Gate \(artifact type `code`; audit against `rules\/llm-security-checklist\.md` at the absolute path the gate prompt gives\)/.test(t), rel + ": gate clause");
   });
   const reviewer = read("agents/code-reviewer.md");
-  assert.ok(/The OWASP for LLM Gate also reaches this agent as a gate reviewer\. At the cap of 10 iterations `\/do` dispatches no further pass to this agent; it escalates to the user with continue, waive, or abort/.test(reviewer));
+  assert.ok(/The OWASP for LLM Gate also reaches this agent as a gate reviewer\. At the cap of 10 iterations `\/do` offers the user the four choices of FR-359 and dispatches this agent only for the passes the chosen option names/.test(reviewer));
   assert.ok(!/as the binding final pass/.test(reviewer), "the replaced 'binding final pass' rule is gone");
   assert.ok(/`reviewer` covers the Pre-Test, Security, Planning Document, and OWASP for LLM gates/.test(read("agents/reviewer.md")));
 });
 
 test("every agent file declares tools: and the reviewers hold no Bash or PowerShell", () => {
-  // [Scenario: LLM-surface change (reviewer stays read-only) | spec-orchestration-agents.md | FR-199 | NFR-011]
+  // [Scenario: LLM-surface change (reviewer stays read-only) | spec-orchestration-agents.md | FR-199 | NFR-011; AG 2026-12-21: the agents folder holds 20 files]
   const dir = path.join(PLUGIN, "agents");
   const files = fs.readdirSync(dir).filter((n) => /\.md$/.test(n));
-  assert.strictEqual(files.length, 16);
+  assert.strictEqual(files.length, 20);
   files.forEach((n) => {
     const fm = frontMatter(fs.readFileSync(path.join(dir, n), "utf8"));
     const tools = fm.find((l) => /^tools:/.test(l));
@@ -622,7 +633,7 @@ test("SKILL.md Dispatch and Send point to pr-review-flow.md for a PR review step
   const send = joined(section(DISPATCH_REF, "### Send"));
   const line = linesOf(send).find((l) => l.indexOf("- For a PR review step:") === 0);
   assert.ok(line, "Send has no PR review bullet");
-  assert.ok(/the gate name Security, the artifact type `code`/.test(line));
+  assert.ok(/the gate name Security for the `reviewer` Security pass only \(`code-reviewer` and the lane agents take their mode and setting line instead\), the artifact type `code`/.test(line));
   assert.ok(line.indexOf("`<root>/.agent/pr-review/pr-<N>.diff`") !== -1);
   assert.ok(line.indexOf("Send in pr-review-flow.md") !== -1);
 });
@@ -779,14 +790,15 @@ test("every bkt pr and bkt api command line in the flow file carries --context '
   assert.deepStrictEqual(other, [], "an unexpected bkt command:\n" + other.join("\n"));
 });
 
-test("each combined Post command holds the hash check in front of every posting command it joins with &&", () => {
+test("each combined Post command starts with the set check and holds the hash check in front of every posting command it joins with &&", () => {
   // [Scenario: Body file changed after the read-back; Posted text equals the confirmed draft; Approved draft on a cut diff
-  //  | spec-orchestration-dispatch.md Requirement 14 Tamper check and Post | FR-195 | NFR-014]
-  const posts = CMDS.filter((e) => /^printf\b/.test(e.text) && /gh pr review/.test(e.text));
+  //  | spec-orchestration-dispatch.md Requirement 14 Tamper check and Post | FR-195 | NFR-014; FR-373 (every post command starts with the set check; decision 20261223-04)]
+  const posts = CMDS.filter((e) => e.kind === "fence" && /\bprintf\b/.test(e.text) && /gh pr review/.test(e.text));
   // Existence: the rule cannot pass when the combined command is absent.
-  assert.ok(posts.length >= 1, "no combined Post command (a printf ... | hash check && gh pr review line)");
+  assert.ok(posts.length >= 1, "no combined Post command (a <set check> && printf ... | hash check && gh pr review line)");
   posts.forEach((e) => {
     const segs = segments(e.text);
+    assert.strictEqual(segs[0], "<set check>", "line " + e.n + ": the post command does not start with the set check: " + e.text);
     segs.forEach((seg, j) => {
       if (/^gh pr review\b/.test(seg)) {
         const before = segs.slice(0, j);
@@ -1110,13 +1122,17 @@ test("Tamper check section: the hash tool, the strict check, and a policy-reject
   assert.ok(/A mismatch at any check fails the step with `policy-rejection`, and nothing more is posted/.test(t));
 });
 
-test("Read the result: the read-back hashes the body file, prints its byte count, and a draft over 16,000 bytes or a truncated read fails with tool-failed", () => {
-  // [Scenario: Draft body over the cap; Truncated read-back; Confirmed text is the hashed text | spec-orchestration-dispatch.md Requirement 14 Read the result | FR-195 | NFR-014]
+test("Read the result: the read-back hashes the set files, prints their byte counts and text, ends with the set hash, and a draft over 16,000 bytes or a truncated read fails with tool-failed", () => {
+  // [Scenario: Draft body over the cap; Truncated read-back; Confirmed text is the hashed text | spec-orchestration-dispatch.md Requirement 14 Read the result | FR-195 | NFR-014;
+  //  FR-373 (the read-back runs over <set files>, defined once in Paths; decision 20261223-04)]
   const r = sectionText("## Read the result");
-  const readBack = CMDS.find((e) => /^sha256sum -- '<root>\/\.agent\/pr-review\/pr-<N>-review\.body'/.test(e.text));
-  assert.ok(readBack, "no read-back command that hashes the body file");
+  const readBack = CMDS.find((e) => e.kind === "fence" && /^sha256sum -- <set files>( |$)/.test(e.text));
+  assert.ok(readBack, "no read-back command that hashes <set files>");
   const segs = segments(readBack.text);
-  assert.ok(segs.some((s) => /^wc -c -- /.test(s)) && segs.some((s) => /^cat -- /.test(s)), "the read-back lacks wc -c or cat");
+  assert.ok(segs.some((s) => /^wc -c -- <set files>$/.test(s)) && segs.some((s) => /^cat -- <set files>$/.test(s)), "the read-back lacks wc -c or cat over <set files>");
+  assert.ok(/\| sha256sum \| cut -d ' ' -f 1$/.test(readBack.text), "the read-back does not end with the set hash: " + readBack.text);
+  assert.ok(/Its last output line is `<set-hash>`; the earlier `sha256sum` lines are the item hashes `<hash>` \(the body file\) and `<hash-k>` \(each comment file\)/.test(r));
+  assert.ok(/`<set files>` is defined in Paths/.test(r));
   assert.ok(/The confirmation shows that read-back text, so the text the user confirms is the hashed text/.test(r));
   assert.ok(/printed `wc -c` exceeds 16,000, or the Bash result shows a truncation or saved-output notice, the step fails with `tool-failed` and nothing is posted/.test(r));
   assert.ok(/No gate runs on the draft, and `\/do` treats it as data/.test(r));

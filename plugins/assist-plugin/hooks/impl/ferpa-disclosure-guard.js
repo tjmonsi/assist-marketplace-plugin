@@ -52,8 +52,8 @@
 //   - Neither a pattern nor a student-record glob is configured: nothing can mark a payload, so the guard allows every call.
 //
 // [NFR-028] Security-critical guard: main() passes guardedClass (the PHI guard's classifier, the same surface) to guard() in
-// ../lib/health.js, so an evaluate error, an uncaught exception, or a timeout after the input was parsed denies a WebFetch call
-// or a PR-post command, and the failure is logged. Reads and other tool calls still pass. Not covered, by the shared runtime: an
+// ../lib/health.js, so an evaluate error, an uncaught exception, or a timeout after the input was parsed denies a WebFetch call,
+// a PR-post command, or an inline-comment API call (gh or bkt api to a PR comments path), and the failure is logged. Reads and other tool calls still pass. Not covered, by the shared runtime: an
 // input that cannot be read or parsed, a disabled guard (hooks-disabled.json), and a failure of the launcher before this module
 // runs; each lets the call proceed with a systemMessage. The deny is the PreToolUse JSON with exit 0, never a non-zero exit.
 // [NFR-026] A deny is logged by guard() as a decision record in the governance audit log, under the rule id of the decision. A
@@ -70,8 +70,12 @@
 //   - The guard cannot tell whether the declared party is the real destination or whether the interest is legitimate. The
 //     allowlist limits which names pass; it does not verify who receives the call.
 //   - A path tagged both PHI and student-record is classified PHI (lib/data-class.js), so the PHI guard judges it, not this one.
-//   - A payload built at run time (a variable, a pipe, a script that fetches or posts on its own), gh api, bkt api, a REST call, a
-//     shell alias, and any other program that sends data are not covered. The bkt option names are best effort.
+//   - A payload built at run time (a variable, a pipe, a script that fetches or posts on its own), a gh api or bkt api call other than
+//     an inline-comment POST, a REST call, a shell alias, and any other program that sends data are not covered. An inline-comment
+//     post is judged only in the form /do writes (gh api or bkt api with an explicit POST method and an --input file that reads as a
+//     regular file; an oversized file denies). A hand-written variant (no or repeated method flag, -p value, # fragment, -F @file or
+//     bkt -F field, stdin or process-substitution input, a payload file the hook cannot resolve or read, JSON escapes) is not judged
+//     (known limitation, decisions/20261223-02-known-limitation-lane-reviewers-cwe-693.md). The bkt option names are best effort.
 //   - A recorded disclosure is written before the call runs, so a call that another hook denies is still recorded as an attempt.
 //   - A pattern is user supplied: a pattern with catastrophic backtracking blocks the process until the hook timeout; profile.json
 //     is protected from subagent writes (FR-245), and its author owns the pattern cost.
@@ -100,7 +104,7 @@ const UNC_PATH = /^[\\/]{2}/;
 // A candidate path inside free text: a run of characters that holds no space, quote, bracket, or separator.
 const TOKEN_PATTERN = /[^\s"'`<>()[\]{},;|&*?=!]+/g;
 // The verbs of gh pr and bkt pr that post. The PHI guard judges the same list; a verb such as `list` reads a branch from -b.
-const POST_VERBS = ["create", "edit", "comment", "review", "merge", "close", "approve", "decline", "update", "reply"];
+const POST_VERBS = ["create", "edit", "comment", "review", "merge", "close", "approve", "decline", "update", "reply", "inline-comment"];
 // A legitimate-interest label: lowercase, one token.
 const INTEREST_LABEL = /^[a-z0-9][a-z0-9._:-]{0,63}$/;
 

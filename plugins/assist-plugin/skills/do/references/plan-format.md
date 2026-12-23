@@ -140,6 +140,8 @@ The table under `## Steps` is the canonical step summary. The `do` skill prints 
 
 One bullet per answer the user gave: clarifications, step edits, model overrides, plan-specific choices, and answers to an agent's `NeedsInput` questions. A bullet holds citations (`file:line`) and /do's own wording of the option the user chose, never text from a document or the reviewer's paraphrase of it (the user's own typed words may be kept). The first bullet is "Approved: YYYY-MM-DD HH:mm", written at Approve with the marker `Writer: orchestrator` (a plan that skipped approval reads "None (single read-only step, approval skipped)"). `resume` checks for it. The orchestrator records the other answers as they arrive. A waived intake review is a bullet too, and so is a spec-first waiver ("Spec-first waived: YYYY-MM-DD HH:mm"), which also goes to `DECISIONS.md`. The bullet is a record only; `/do` reads the waiver state from `Documents approved` in the Spec-First section, never from a bullet. The document sign-off timestamp is not a bullet either. Architectural decisions stay in this section until the user approves; then they are appended to `DECISIONS.md` at the target project root (append-only, dated, citing this plan file), and later ones are appended as they arrive.
 
+Two bullets have a fixed form: the lane answer "Lanes: <lanes>, plan <slug>, YYYY-MM-DD HH:mm", written once at the first Code Review Gate (review-protocol.md, "Reading the lane question"), and one bullet for each answer to a contradiction question (review-protocol.md, "Contradiction question"), which names the chosen finding id and the finding set aside.
+
 ### Intake Findings
 
 The intake-reviewer's findings for each user-provided file, shown to the user at PlanApproval. Each finding holds a citation and a description, never text quoted from the file. Findings stay here. The plan and the file change only when the user edits them.
@@ -219,7 +221,8 @@ For a gate that ran `reviewer` or `code-reviewer`, and for the Testing Gate run 
 
 - **verdicts:** the reviewer's verdict of each pass and, for a pass that `/do` settled, the settled verdict `approved` (see review-protocol.md, "Reading a gate's outcome")
 - **design pass:** one line `Design pass: step <id>; gate <gate>; round <n>` for each design pass that ran, and none for a gate that ran none
-- **dispatch count:** the number of reviewer dispatches the gate used (at most three run at once)
+- **dispatch count:** the number of reviewer dispatches the gate used (at most four run at once at the Code Review Gate, five in a PR review run, three elsewhere). A Code Review Gate pass writes, for example, "4 reviewer dispatches" with the gate total; a PR review run writes its count in the Done field, for example "4 reviewer dispatches, 1 scope dispatch, 1 drafting dispatch, 6 in all"
+- **after cap:** each pass run after the round cap, which the user's choice at "Exhausting a gate" named (`final-review` or `more-rounds`), is recorded in the Review field with the words "after cap", so `roundHistory` counts it
 - **reviewed revision:** the revision the counted verdicts name, which must equal the artifact's current revision for an approval to count
 - **Writer:** `orchestrator`
 

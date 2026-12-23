@@ -50,7 +50,17 @@ const EXIT_CANNOT = 2;
 const PLUGIN_ROOT = path.resolve(__dirname, "..");
 const REGISTER_FILE = path.join("rules", "reviewer-checklists.md");
 const REGISTER_HEADING = "## Register";
-const ITEM_ID = /^[A-Z]{2}-\d{2}$/;
+// [spec-reviewer-machinery Req 36 -> FR-371] Two or three capital letters: DD-01 and also CR-01, DRQ-01, SGM-01.
+const ITEM_ID = /^[A-Z]{2,3}-\d{2}$/;
+// [spec-reviewer-machinery Req 36 -> FR-310] The code-review and document checklists read beside the lane register. A file that
+// does not exist adds no item, so a plugin copy with the lane register alone still reports as before.
+const EXTRA_CHECKLIST_FILES = [
+  "code-review-checklist.md",
+  "document-checklist-requirements.md",
+  "document-checklist-spec.md",
+  "document-checklist-task-plan.md",
+  "document-checklist-signals.md"
+];
 const MAX_STORE_BYTES = 64 * 1024 * 1024;
 const MAX_SAMPLE_BYTES = 1024 * 1024;
 // PROVISIONAL (U-3): the size of the seeded-defect sample of FR-316, to be revised with data. A sample of another size is accepted.
@@ -121,6 +131,16 @@ function readRegister(file) {
     if (ITEM_ID.test(cells[1] || "")) items.push({ id: cells[1], lane: cells[2] });
   });
   return items;
+}
+
+// [spec-reviewer-machinery Req 36 -> FR-310] Adds the items of each shipped code-review and document checklist to `items`. A missing
+// file adds nothing; any other read error propagates to check(), as for the lane register.
+function readExtraRegisters(items) {
+  EXTRA_CHECKLIST_FILES.forEach((name) => {
+    const file = path.join(PLUGIN_ROOT, "rules", name);
+    if (!fs.existsSync(file)) return;
+    readRegister(file).forEach((item) => items.push(item));
+  });
 }
 
 // A seeded-sample result from the JSON file at `file`: {tp, fp, fn, size, precision, recall}, or {problem} with the reason it
@@ -229,6 +249,7 @@ function check(options, register) {
       if (before.problem || after.problem) return cannotReport(before.problem || after.problem);
     }
     const items = readRegister(typeof register === "string" ? register : path.join(PLUGIN_ROOT, REGISTER_FILE));
+    if (typeof register !== "string") readExtraRegisters(items);
     if (items.length === 0) return cannotReport("the checklist register holds no item.");
     const store = readRecords(root);
     const report = labels.precisionByLane(store.records, items);
@@ -237,6 +258,8 @@ function check(options, register) {
     lines.push("Findings read: " + store.records.length + " valid, " + store.skipped + " skipped (not a valid finding).");
     lines.push("Per lane:");
     report.lanes.forEach((row) => lines.push("  " + row.lane + ": " + countsText(row)));
+    lines.push("Per checklist group (code-review and document checklists):");
+    report.groups.forEach((row) => lines.push("  " + row.lane + ": " + countsText(row)));
     lines.push("Per item:");
     report.items.forEach((row) => lines.push("  " + row.id + " (" + row.lane + "): " + countsText(row)));
     lines.push("Unmapped reviewer finding classes: " + (report.unmapped.length === 0 ? "none" : report.unmapped.map((entry) => entry.class + " " + entry.count).join(", ")));

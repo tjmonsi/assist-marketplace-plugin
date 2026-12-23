@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Toni-Jan Keith Monserrat
-// [FR-239|FR-237|FR-238] Severity routing: the policy of rules/severity-policy.md (version draft-3) as pure functions.
+// [FR-239|FR-237|FR-238] Severity routing: the policy of rules/severity-policy.md (version draft-4) as pure functions.
 // Spec: specs/spec-hooks-code-scan.md. No I/O, no state, no model, no network; every function here is safe to call from
 // a hook, a script, or the /do orchestrator.
 //
