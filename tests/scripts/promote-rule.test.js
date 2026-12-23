@@ -16,8 +16,8 @@
 //
 // Contract used (documented behavior; the script body is never read):
 //   node scripts/promote-rule.js <rule-id> [--root DIR]
-//   Refusal order: store-unreadable (an existing rule-mode store that is not a JSON object), missing-policy (no DECISIONS.md
-//   entry whose heading matches ^## [0-9]{4}-[0-9]{2}-[0-9]{2}: Severity policy approved$ and whose body names
+//   Refusal order: store-unreadable (an existing rule-mode store that is not a JSON object), missing-policy (no approval
+//   record in decisions/ or DECISIONS.md whose heading matches ^## [0-9]{4}-[0-9]{2}-[0-9]{2}: Severity policy approved$ and whose body names
 //   rules/severity-policy.md and the policy file's current version), missing-baseline (no finding for the rule, a window
 //   still open, or no user label), precision (user-label precision under 90%, the value printed). The window is complete at
 //   14 days AND 20 distinct review ids. The 90% bar is an integer comparison, so exactly 90% passes.

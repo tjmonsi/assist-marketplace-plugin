@@ -131,7 +131,7 @@
 // .claude/settings.json turns off (read through lib/data-class.js, never the merged environment), a profile flag found only
 // in .claude/settings.local.json (ignored, since a personal file cannot disable enforcement), a malformed or unreadable
 // .agent/governance/profile.json (the tagged-path controls deny until it is fixed), and a profile that is off with no
-// DECISIONS.md heading that records the opt-out. It only reads files and never writes a settings file.
+// decision heading, in a decisions/ file or in DECISIONS.md, that records the opt-out. It only reads files and never writes a settings file.
 // [FR-234] While HIPAA is enforced it adds a BAA readiness line: READY when each external system that profile.json lists has a
 // BAA reference (identifier, counterparty, date), NOT READY with a finding that names each system without one. It checks that a
 // reference exists and never assesses the agreement text.
@@ -2739,6 +2739,14 @@ const PROFILE_DISABLED_EVENT = "profile-disabled";
 const PROFILE_AUDITED_KEY = "profileAudited";
 const MAX_PROFILE_ROOTS = 100;
 const DECISIONS_FILE = "DECISIONS.md";
+const DECISIONS_DIR = "decisions";
+const MAX_DECISION_BYTES = 1024 * 1024;
+const MAX_DECISIONS_MD_BYTES = 16 * 1024 * 1024;
+// [CWE-770] Bounds on the decisions/ records one report reads (the same values as scripts/promote-rule.js).
+const MAX_DECISION_FILES = 10000;
+const MAX_DECISION_TOTAL_BYTES = 16 * 1024 * 1024;
+// The file name of a per-decision record (the same pattern as scripts/migrate-decisions.js); index.md never matches.
+const DECISION_FILE = /^\d{8}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*\.md$/;
 // A heading records an opt-out of a profile when it names the profile and says opt-out, disable, or off.
 const PROFILE_NAME_PATTERNS = { soc2: /soc[ -]?2/i, hipaa: /hipaa/i, ferpa: /ferpa/i };
 const OPT_OUT_PATTERN = /opt[- ]?out|disabl|\boff\b/i;
@@ -2751,17 +2759,65 @@ function profileList(names) {
   return names.length > 0 ? names.map(profileLabel).join(", ") : "none";
 }
 
-// [FR-244] The profiles of `names` that no DECISIONS.md heading records as opted out. An unreadable DECISIONS.md records
-// none. Only the heading lines are read; entry bodies are never looked at. readFile(file) returns text or throws.
-function undecidedProfiles(root, names, readFile) {
-  if (names.length === 0) return [];
-  let headings = [];
+// [CWE-400|CWE-59] The default reader of a decisions/ record: lstat (a symlink counts as unreadable), open with O_NOFOLLOW
+// and O_NONBLOCK where available, fstat (regular file under `cap`, default MAX_DECISION_BYTES), then read from that fd.
+// Throws otherwise.
+function readRecordText(file, cap) {
+  const limit = typeof cap === "number" ? cap : MAX_DECISION_BYTES;
+  const link = fs.lstatSync(file);
+  if (link.isSymbolicLink() || !link.isFile() || link.size > limit) throw new Error("not a regular file under the size limit");
+  const fd = fs.openSync(file, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0));
   try {
-    headings = readFile(path.join(root, DECISIONS_FILE)).split(/\r?\n/).filter((line) => /^#{1,6}\s/.test(line));
-  } catch (err) {
-    headings = [];
+    const stat = fs.fstatSync(fd);
+    if (!stat.isFile() || stat.size > limit) throw new Error("not a regular file under the size limit");
+    return fs.readFileSync(fd, "utf8");
+  } finally {
+    fs.closeSync(fd);
   }
-  return names.filter((name) => !headings.some((line) => PROFILE_NAME_PATTERNS[name].test(line) && OPT_OUT_PATTERN.test(line)));
+}
+
+// The default lister of decisions/: a symlinked folder is unlistable.
+function listDecisionDir(dir) {
+  if (fs.lstatSync(dir).isSymbolicLink()) throw new Error("the decisions path is a symbolic link");
+  return fs.readdirSync(dir);
+}
+
+// [FR-244] The heading lines of one file, or none when it cannot be read. Entry bodies are never looked at. `size`
+// is the byte length of the text read (0 when none).
+function headingLines(file, readFile) {
+  try {
+    const text = readFile(file);
+    return { size: Buffer.byteLength(text, "utf8"), lines: text.split(/\r?\n/).filter((line) => /^#{1,6}\s/.test(line)) };
+  } catch (err) {
+    return { size: 0, lines: [] };
+  }
+}
+
+// [FR-244] The profiles of `names` that no heading in DECISIONS.md or in a decisions/ file records as opted out. Each file
+// is read on its own; an unreadable file or an unlistable decisions/ records none. A misnamed file is ignored.
+// Past MAX_DECISION_FILES files or MAX_DECISION_TOTAL_BYTES bytes the rest hold no record (the profile stays listed).
+// readFile(file) returns text or throws; readDir(dir) returns names or throws.
+function undecidedProfiles(root, names, readFile, readDir, readRecord) {
+  if (names.length === 0) return [];
+  let pending = names.slice();
+  const clear = (found) => {
+    pending = pending.filter((name) => !found.lines.some((line) => PROFILE_NAME_PATTERNS[name].test(line) && OPT_OUT_PATTERN.test(line)));
+  };
+  clear(headingLines(path.join(root, DECISIONS_FILE), readFile));
+  let files = [];
+  try {
+    files = readDir(path.join(root, DECISIONS_DIR)).filter((name) => DECISION_FILE.test(name));
+  } catch (err) {
+    files = [];
+  }
+  let total = 0;
+  for (let i = 0; i < files.length && i < MAX_DECISION_FILES && pending.length > 0; i += 1) {
+    const found = headingLines(path.join(root, DECISIONS_DIR, files[i]), readRecord);
+    total += found.size;
+    if (total > MAX_DECISION_TOTAL_BYTES) break;
+    clear(found);
+  }
+  return pending;
 }
 
 // The profile.json line of the report and whether it is a finding. Under an enforced HIPAA or FERPA profile a malformed
@@ -2818,11 +2874,13 @@ function baaReadiness(root, state) {
   };
 }
 
-// Returns the report lines. options: {root, readFile}; readFile(file) returns text or throws.
+// Returns the report lines. options: {root, readFile, readDir}; readFile(file) returns text or throws; readDir(dir) returns names or throws.
 function governanceReport(options) {
   const opts = options || {};
   const root = opts.root || health.projectRoot();
-  const readFile = opts.readFile || ((file) => fs.readFileSync(file, "utf8"));
+  const readFile = opts.readFile || ((file) => readRecordText(file, MAX_DECISIONS_MD_BYTES));
+  const readDir = opts.readDir || listDecisionDir;
+  const readRecord = opts.readFile || readRecordText;
   const settings = dataClass.SETTINGS_FILE.split(path.sep).join("/");
   const local = dataClass.LOCAL_SETTINGS_FILE.split(path.sep).join("/");
   const lines = ["Governance profiles (read-only; this check never edits settings):"];
@@ -2838,10 +2896,10 @@ function governanceReport(options) {
   if (state.unknown.length > 0) findings.push(`${settings}: the flag names no known profile (${state.unknown.join(", ")}), so it turns nothing off; use soc2, hipaa, or ferpa`);
   const override = dataClass.localOverride({ root });
   if (override.ignored.length > 0) {
-    findings.push(`${local} turns off ${profileList(override.ignored)}; that flag is ignored, because only the committed ${settings} can disable a profile. Remove it there, or ask the user to apply the opt-out to ${settings} and record the decision in ${DECISIONS_FILE}`);
+    findings.push(`${local} turns off ${profileList(override.ignored)}; that flag is ignored, because only the committed ${settings} can disable a profile. Remove it there, or ask the user to apply the opt-out to ${settings} and record the decision in a ${DECISIONS_DIR}/ record`);
   }
-  undecidedProfiles(root, state.optedOut, readFile).forEach((name) => {
-    findings.push(`${profileLabel(name)} is off with no ${DECISIONS_FILE} entry; record the decision in an entry whose heading names ${profileLabel(name)} and says opt-out, disable, or off`);
+  undecidedProfiles(root, state.optedOut, readFile, readDir, readRecord).forEach((name) => {
+    findings.push(`${profileLabel(name)} is off with no decision record; record the decision in a ${DECISIONS_DIR}/ record whose heading names ${profileLabel(name)} and says opt-out, disable, or off`);
   });
   lines.push(profileFileLine(root, state));
   // [FR-249] A rule-modes.json the strict parser rejects reads as all-advisory; name it so the rejection is not silent.

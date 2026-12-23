@@ -53,7 +53,7 @@
 | FR-241 | The reviewer output MUST include SARIF so findings reach the GitHub Security tab. | UR-074 | Should | 2.28 |
 | FR-242 | A confirmation-recording step MUST write the user's PR-verdict confirmation to a store that only a hook or the orchestrator can write and that the PR-posting guard can read. | UR-059 | Must | 2.29 |
 | FR-243 | A compliance profile MUST be turned off only by a change to the committed `.claude/settings.json` that the user applies; the plugin MUST NOT edit a settings file, and the hooks MUST read the flag directly from the committed project file, never the merged process environment, so a personal `.claude/settings.local.json` cannot disable enforcement. | UR-075 | Must | 2.30 |
-| FR-244 | Each profile disablement MUST write a logged event naming the profile and the time, and MUST have its own `DECISIONS.md` entry. | UR-075 | Must | 2.31 |
+| FR-244 | Each profile disablement MUST write a logged event naming the profile and the time, and MUST have its own decision record (a `decisions/` file or a `DECISIONS.md` entry). | UR-075 | Must | 2.31 |
 | FR-245 | The files `.claude/settings.json` and `.agent/governance/profile.json`, the confirmation store (FR-242), `.agent/logs/governance/**`, the session purpose record (FR-247), and the rule-mode store MUST be protected from writes by every subagent. | UR-075 | Must | 2.32 |
 | FR-246 | While the FERPA profile is enforced (the default unless the project opts out), the plugin MUST log each disclosure of education-record data to an outside party with the receiving party and the legitimate interest, MUST NOT accept `unstated` for either, MUST deny the outbound disclosure when the receiving party or the legitimate interest is missing or the receiving party is not on the `profile.json` allowlist, and MUST apply the exceptions of 34 CFR 99.32(d). The receiving party and the legitimate interest are declared in the outbound call payload and parsed by the guard. | UR-076 | Should | 2.33 |
 | FR-247 | A hook MUST write the session purpose record from a purpose the user declares, and the access-logging hooks MUST read that record; model output and text from a PR, web page, or file MUST NOT create or alter it. | UR-068, UR-069 | Should | 2.34 |
@@ -120,7 +120,7 @@
 | FR-312 | The reviewer MUST NOT re-raise a finding that the user labeled false for the same checklist item and location unless the reviewer cites new evidence. | UR-084 | Should | 2.95 |
 | FR-313 | The plugin MUST list each checklist item whose precision is below a configured floor as a retirement candidate in a checklist-change report for the user. | UR-084 | Should | 2.96 |
 | FR-314 | The plugin MUST list each finding class that was raised with no checklist item at least a configured number of times as an addition candidate in the checklist-change report. | UR-084 | Should | 2.97 |
-| FR-315 | A reviewer checklist MUST change only through an edit that the user approves and that has a `DECISIONS.md` entry. | UR-084 | Must | 2.98 |
+| FR-315 | A reviewer checklist MUST change only through an edit that the user approves and that has a decision record (a `decisions/` file once the per-decision layout is in effect). | UR-084 | Must | 2.98 |
 | FR-316 | Before a change to a lane checklist, the severity catalog, or a screening rule ships, the plugin SHOULD report finding precision and recall on a seeded-defect sample, before and after the change. | UR-084 | Should | 2.99 |
 | FR-330 | Each covered gate MUST judge each finding against the feature's scope source. A finding is outside feature scope when it concerns behavior that the scope source does not cover or when it matches an accepted known limitation, and a step with no scope source MUST withhold nothing. A fix-induced finding (FR-299) MUST always be in scope: it MUST be reported, MUST NOT be withheld or put to the question round of FR-337, MUST count toward FR-300, and MUST be reported even when it matches an accepted known limitation. A defect in the step's own first writes that is not fix-induced MUST follow the scope source and the known limitations. A prior finding that later falls outside feature scope MUST read `withdrawn` under FR-295, with the reason "outside feature scope", "known limitation <id>", or "proposed new request", and from that pass on MUST NOT be an open finding of the gate (it blocks no approval and does not feed the FR-301 early stop), MUST NOT be in the FR-334 withheld count, and MUST be counted once as withdrawn in the per-round statuses. A reviewer MUST NOT withdraw a prior security finding with the reason "outside feature scope": the finding MUST stay open, MUST carry a scope field that reads outside and the five fields of FR-335, and MUST go to the question round of FR-337, and the report check MUST reject a report that withdraws a prior security finding with that reason. For the report check, every finding at the Security (OWASP) and OWASP for LLM gates counts as a security finding, and at any other covered gate a prior finding whose class is a CWE identifier counts. The withdrawal of a prior non-security finding is unchanged. | UR-087 | Must | 2.100 |
 | FR-331 | The existing "Out of scope" rule, under which a finding on a path outside the gated step's Writes is recorded and not dispatched, MUST stay unchanged and keep its name, and its Writes check MUST see only reported findings and MUST run before the question round and any dispatch. A fix answer on a path outside the step's Writes MUST be recorded under Out of scope and listed at Display as a proposed new request, and MUST NOT be dispatched in the gate. | UR-087 | Must | 2.101 |
@@ -682,16 +682,58 @@ Acceptance criteria are the scenarios below, in GIVEN/WHEN/THEN form. FR-254 to 
 
 #### 2.24 FR-237: Severity policy first
 
-**Statement:** A severity policy MUST define CRITICAL, HIGH, MEDIUM, and LOW for this repo, with examples and confidence levels, and MUST be approved by the user (recorded in `DECISIONS.md`) before any rule blocks on severity.
+**Statement:** A severity policy MUST define CRITICAL, HIGH, MEDIUM, and LOW for this repo, with examples and confidence levels, and MUST be approved by the user (recorded as a decision record, a `decisions/` file or a `DECISIONS.md` entry) before any rule blocks on severity.
 **Traces to:** UR-071
 **Priority:** Must
-**Origin:** Roadmap theme 4. Reference: https://helpmetest.com/blog/devsecops-testing-pipeline/ (vendor blog, directional). The policy basis is settled by `DECISIONS.md`, 2026-10-30, "Severity-policy basis and SARIF writer settled" (D-4 basis): four levels aligned to a recognized rubric (OWASP risk rating or CVSS bands) with repo-specific examples drawn from this plugin's hook and LLM-surface risks, a per-finding confidence of High, Medium, or Low, and a SARIF mapping of CRITICAL and HIGH to error, MEDIUM to warning, and LOW to note. The user approved the concrete policy text, `severity-policy.md` version `draft-2`, in `DECISIONS.md` (first approved at `draft-1`, "2026-10-30: Severity policy approved"; re-approved at `draft-2` after the Status-line reconciliation, "2026-10-31: Severity policy approved"). A rule may now block on severity, but only after the advisory-baseline-first promotion gate of FR-238. The user re-approved this policy with the severity catalog added (D-14; `DECISIONS.md`, 2026-11-25, "Resolve evaluation-harness and reviewer-machinery follow-ups"), which activates FR-306 and FR-307.
+**Origin:** Roadmap theme 4. Reference: https://helpmetest.com/blog/devsecops-testing-pipeline/ (vendor blog, directional). The policy basis is settled by `DECISIONS.md`, 2026-10-30, "Severity-policy basis and SARIF writer settled" (D-4 basis): four levels aligned to a recognized rubric (OWASP risk rating or CVSS bands) with repo-specific examples drawn from this plugin's hook and LLM-surface risks, a per-finding confidence of High, Medium, or Low, and a SARIF mapping of CRITICAL and HIGH to error, MEDIUM to warning, and LOW to note. The user approved the concrete policy text, `severity-policy.md` version `draft-2`, in `DECISIONS.md` (first approved at `draft-1`, "2026-10-30: Severity policy approved"; re-approved at `draft-2` after the Status-line reconciliation, "2026-10-31: Severity policy approved"). A rule may now block on severity, but only after the advisory-baseline-first promotion gate of FR-238. The user re-approved this policy with the severity catalog added (D-14; `DECISIONS.md`, 2026-11-25, "Resolve evaluation-harness and reviewer-machinery follow-ups"), which activates FR-306 and FR-307. Where the approval is read (settled by the user, `decisions/20261223-07-approval-records-read-from-decisions-and-decisions-md.md`): the approval check of FR-237 and FR-238 reads approval records from both the per-decision files under `decisions/` (named `YYYYMMDD-NN-slug.md`, `index.md` excluded) and the frozen `DECISIONS.md`, and the latest approval that names the current policy version wins; a migrated copy that duplicates a `DECISIONS.md` approval is harmless. A new approval is `decisions/YYYYMMDD-NN-severity-policy-approved.md` with the dated "Severity policy approved" heading line, a Policy version line, the policy file path, and `Approved by: user`, written only by the user or the orchestrator (a subagent is denied `decisions/**`). With no `decisions/` folder the check reads `DECISIONS.md` alone, with a `decisions/` folder and no `DECISIONS.md` it reads `decisions/` alone, with neither source the switch is refused with the missing-policy reason, an unreadable record stops the check as cannot-run (exit 2), and a file in `decisions/` whose name does not match the id format is ignored. `DECISIONS.md` stays frozen byte-identical (NFR-047).
 
 ##### Scenario: Policy approved
 
-- **GIVEN** the policy exists and a `DECISIONS.md` entry approves it
+- **GIVEN** the policy exists and an approval record approves it
 - **WHEN** a rule is switched to blocking
 - **THEN** the switch MUST succeed
+
+##### Scenario: Policy approved in a decisions file
+
+- **GIVEN** the policy exists and a `decisions/` record names the current policy version as approved
+- **WHEN** a rule is switched to blocking
+- **THEN** the switch MUST succeed
+
+##### Scenario: Decisions folder without DECISIONS.md
+
+- **GIVEN** the project holds a `decisions/` folder with an approval record naming the current policy version and holds no `DECISIONS.md`
+- **WHEN** a rule is switched to blocking
+- **THEN** the check MUST read `decisions/` alone and the switch MUST succeed
+
+##### Scenario: No decisions folder
+
+- **GIVEN** the project holds no `decisions/` folder and `DECISIONS.md` alone holds the approval of the current policy version
+- **WHEN** a rule is switched to blocking
+- **THEN** the switch MUST succeed
+
+##### Scenario: Unreadable approval record
+
+- **GIVEN** a `decisions/` file whose name matches `YYYYMMDD-NN-slug.md` cannot be read
+- **WHEN** a rule is switched to blocking
+- **THEN** the check MUST stop as cannot-run with exit 2 and MUST write nothing
+
+##### Scenario: Misnamed decisions file
+
+- **GIVEN** the only approval of the current policy version is in a `decisions/` file whose name does not match `YYYYMMDD-NN-slug.md`
+- **WHEN** a rule is switched to blocking
+- **THEN** the check MUST ignore the file and the switch MUST be refused with the missing-policy reason
+
+##### Scenario: Approval for an older version only
+
+- **GIVEN** every approval record names a policy version other than the current one
+- **WHEN** a rule is switched to blocking
+- **THEN** the switch MUST be refused with the missing-policy reason
+
+##### Scenario: Migrated duplicate
+
+- **GIVEN** a `decisions/` record duplicates a `DECISIONS.md` approval of the current policy version
+- **WHEN** a rule is switched to blocking
+- **THEN** the outcome MUST be the same as with one approval
 
 ##### Scenario: Policy missing
 
@@ -850,10 +892,10 @@ Acceptance criteria are the scenarios below, in GIVEN/WHEN/THEN form. FR-254 to 
 
 #### 2.31 FR-244: Disablement is logged and recorded
 
-**Statement:** Each profile disablement MUST write a logged event that names the profile and the time, and MUST have its own `DECISIONS.md` entry. This extends the guard-disablement logging of FR-228 to profile opt-outs.
+**Statement:** Each profile disablement MUST write a logged event that names the profile and the time, and MUST have its own decision record (a `decisions/` file or a `DECISIONS.md` entry). This extends the guard-disablement logging of FR-228 to profile opt-outs.
 **Traces to:** UR-075
 **Priority:** Must
-**Origin:** `DECISIONS.md`, 2026-10-28, "Compliance profile flags, enforced by default"; FR-228.
+**Origin:** `DECISIONS.md`, 2026-10-28, "Compliance profile flags, enforced by default"; FR-228. The health check reads the same `decisions/` files as FR-237 (named `YYYYMMDD-NN-slug.md`, `index.md` excluded) and `DECISIONS.md`.
 
 ##### Scenario: Disablement logged
 
@@ -863,9 +905,15 @@ Acceptance criteria are the scenarios below, in GIVEN/WHEN/THEN form. FR-254 to 
 
 ##### Scenario: No decision entry
 
-- **GIVEN** a profile is off and `DECISIONS.md` holds no entry for that disablement
+- **GIVEN** a profile is off and neither `decisions/` nor `DECISIONS.md` holds a record for that disablement
 - **WHEN** the health check runs
-- **THEN** the report MUST list the disablement as lacking a decision entry
+- **THEN** the health check MUST look in both and the report MUST list the disablement as lacking a decision record
+
+##### Scenario: Decision recorded in a decisions file
+
+- **GIVEN** the HIPAA profile is off and a `decisions/` file named `YYYYMMDD-NN-slug.md` has a heading that names HIPAA and the opt-out
+- **WHEN** the health check runs
+- **THEN** the report MUST NOT list the disablement as lacking a decision record
 
 #### 2.32 FR-245: Governance files and stores protected from subagents
 
@@ -2332,20 +2380,20 @@ After a design pass runs, the count of consecutive fix-induced re-reviews MUST r
 
 #### 2.98 FR-315: Checklist changes only by user-approved edit
 
-**Statement:** A reviewer checklist MUST change only through an edit that the user approves and that has a `DECISIONS.md` entry.
+**Statement:** A reviewer checklist MUST change only through an edit that the user approves and that has a decision record (a `decisions/` file once the per-decision layout is in effect).
 **Traces to:** UR-084
 **Priority:** Must
 **Origin:** Extends NFR-036 and FR-237. A checklist change alters the review surface, which is the LLM surface (`rules/` and `agents/`), so it needs `✓ LLM Security Clear` (NFR-036) and a recorded user decision, and no agent applies a change from the checklist-change report on its own.
 
 ##### Scenario: Approved edit
 
-- **GIVEN** the user approved retiring item TI-06 and `DECISIONS.md` holds the entry
+- **GIVEN** the user approved retiring item TI-06 and a decision record holds the approval
 - **WHEN** the merge policy review runs
 - **THEN** the checklist edit MUST be accepted
 
 ##### Scenario: Edit without approval
 
-- **GIVEN** a diff that retires item TI-06 and no `DECISIONS.md` entry
+- **GIVEN** a diff that retires item TI-06 and no decision record of the approval
 - **WHEN** the merge policy review runs
 - **THEN** the review MUST report the checklist edit as unapproved
 
@@ -4120,7 +4168,7 @@ A missing `code-review-checklist.md` (FR-370) or a missing severity-catalog entr
 | NFR-027 | Each new hook, agent, or skill MUST hold the fewest tools it needs; the guardrail MUST NOT hold write tools and no new unscoped `Bash` grant MUST appear. | BR-018 | OWASP LLM06; `agents/` `tools:` frontmatter |
 | NFR-028 | A control marked security-critical (FR-214, FR-217, FR-219 in blocking mode only, FR-220, FR-223, FR-231, FR-233, FR-246) MUST deny its own guarded operation class when it cannot evaluate because of an error or timeout, or when `.agent/governance/profile.json` is malformed while a profile is enforced; the denial MUST last until the file is fixed. When `profile.json` is absent the controls MUST run in log-only mode and MUST NOT hard-deny, because nothing is tagged to match. | BR-018, BR-020 | Settled exception to the Hook Fail-Open Rule, `rules/assist-plugin-rule.md:404-416`, by `DECISIONS.md`, 2026-10-28, "Compliance profile flags, enforced by default" (D-1 settled); FR-246's membership in the set by `DECISIONS.md`, 2026-10-30, "FERPA disclosure control denies on missing attribution and is fail-closed"; FR-219's membership in blocking mode only (advisory mode still fails open per NFR-026) by `DECISIONS.md`, 2026-11-13, "FR-219 (goal-guard) joins the NFR-028 fail-closed set in blocking mode" |
 | NFR-031 | Logs MUST NOT hold prompt text, file contents, or secret values; the data-accessed field MUST hold a path and a data-class tag only. | BR-020 | Data minimization; `skills/health/SKILL.md:97` |
-| NFR-036 | Every change to the LLM surface made for this roadmap MUST carry `✓ LLM Security Clear` before merge, and any write-guard narrowing MUST follow a DECISIONS.md entry. | BR-018, BR-019 | `rules/assist-plugin-rule.md:335`, `:422` |
+| NFR-036 | Every change to the LLM surface made for this roadmap MUST carry `✓ LLM Security Clear` before merge, and any write-guard narrowing MUST follow a decision record (a `decisions/` file or a `DECISIONS.md` entry). | BR-018, BR-019 | `rules/assist-plugin-rule.md:335`, `:422` |
 
 ##### Scenario: Fail-closed on error (NFR-028)
 
@@ -4379,14 +4427,14 @@ A missing `code-review-checklist.md` (FR-370) or a missing severity-catalog entr
 - The Group B extension (1.5) edits `skills/`, `agents/`, and `rules/` files, so each change needs `✓ LLM Security Clear` (NFR-036). It adds no tool to a reviewer (NFR-040) and no subagent write path: the orchestrator writes each known-limitation record (FR-339).
 - Group B extension 2 (1.6) adds four agents, so each change needs `✓ LLM Security Clear` (NFR-036), the agent count moves from 16 to 20 in every place that "Keeping counts in sync" lists (FR-367), and the cap of three parallel dispatches (`skills/do/references/dispatch.md:105`, `hooks/lib/review-gate.js:28`) moves to four at the Code Review gate and to five in a PR review run (FR-356). The four agents hold no write or shell tool (NFR-050), and no subagent posts any part of a PR review (FR-374).
 
-#### Dependencies that need a user decision in DECISIONS.md
+#### Dependencies that need a user decision in a decision record
 
 | ID | Decision needed | Affects |
 |----|-----------------|---------|
 | D-1 | Settled (`DECISIONS.md`, 2026-10-28, "Compliance profile flags, enforced by default"): fail-closed on a malformed configuration while a profile is enforced; log-only when the configuration is absent. Exception to the Hook Fail-Open Rule (`rules/assist-plugin-rule.md:404-416`) | NFR-028, FR-214, FR-217, FR-220, FR-223, FR-231, FR-233, FR-246 |
-| D-2 | Settled (`DECISIONS.md`, 2026-10-28, "FERPA/HIPAA purpose capture, missing-purpose handling, and governance path protection"): the confirmation store, `.agent/logs/governance/**`, the session purpose record, and the rule-mode store are added to the Write guard lists (`rules/assist-plugin-rule.md:420-434`) and protected from every subagent write; any later narrowing of an entry needs the same record first | FR-245, FR-223, FR-224 |
+| D-2 | Settled (`DECISIONS.md`, 2026-10-28, "FERPA/HIPAA purpose capture, missing-purpose handling, and governance path protection"): the confirmation store, `.agent/logs/governance/**`, the session purpose record, and the rule-mode store are added to the Write guard lists (`rules/assist-plugin-rule.md:420-434`) and protected from every subagent write; any later narrowing of an entry needs a decision record first (a `decisions/` file or a `DECISIONS.md` entry; `decisions/20261223-08-approval-records-profile-opt-out-records-in-decisions.md`) | FR-245, FR-223, FR-224 |
 | D-3 | Settled and refined (`DECISIONS.md`, 2026-10-30, "Gap-3 push grant and gap-6 revision-loop cap settled", then "Push grant scoped per named remote, not origin-only (D-3 refined)"): replace `Bash(git push *)` with one grant per named remote (today `Bash(git push origin *)`; a mirror adds `Bash(git push <mirror-name> *)`) in `.claude/settings.local.json` or `.claude/settings.json`; the health check flags only a wildcard or unscoped grant; the user applies it because the plugin never edits settings, and gap 3 closes once the settings hold named-remote grants and no wildcard | FR-216 |
-| D-4 | Settled (`DECISIONS.md`, 2026-10-30, "Severity-policy basis and SARIF writer settled", then "2026-10-30: Severity policy approved" at `draft-1`, re-approved by "2026-10-31: Severity policy approved"): the basis is settled and the user approved `severity-policy.md` version `draft-2` (the `draft-1` approval is superseded); a blocking rule still needs the FR-238 advisory baseline first | FR-237 |
+| D-4 | Settled (`DECISIONS.md`, 2026-10-30, "Severity-policy basis and SARIF writer settled", then "2026-10-30: Severity policy approved" at `draft-1`, re-approved by "2026-10-31: Severity policy approved"): the basis is settled and the user approved `severity-policy.md` version `draft-2` (the `draft-1` approval is superseded); a blocking rule still needs the FR-238 advisory baseline first. Where an approval is recorded: the approval check reads the per-decision files under `decisions/` (named `YYYYMMDD-NN-slug.md`, `index.md` excluded) and the frozen `DECISIONS.md`, and the latest approval that names the current policy version wins (`decisions/20261223-07-approval-records-read-from-decisions-and-decisions-md.md`); with `decisions/` and no `DECISIONS.md` the check reads `decisions/` alone, and with neither source the switch is refused with the missing-policy reason; a new approval is `decisions/YYYYMMDD-NN-severity-policy-approved.md`, written only by the user or the orchestrator | FR-237, FR-238 |
 | D-5 | Settled (`DECISIONS.md`, 2026-10-30, "Audit-logging stores settled (per-access split, rotation and retention, confirmation-store writer)"): identity and authorizer fields in `fsa-log.jsonl` rows, and `audit.jsonl` as the per-access store holding operation and data-accessed (path and class tag) | FR-226, FR-227, NFR-031 |
 | D-6 | Settled (same 2026-10-30 entry): size-based rotation replaces the 500-line cap on `fsa-log.jsonl`, with the prior segment's final chain hash carried into each new segment and at least 12 months of retention | NFR-032, FR-228 |
 | D-7 | Settled (`DECISIONS.md`, 2026-10-30, "Gap-3 push grant and gap-6 revision-loop cap settled"): cap of 10 with two consecutive LGTMs as the normal pass; escalation at the cap | FR-218 |
@@ -4428,7 +4476,7 @@ A missing `code-review-checklist.md` (FR-370) or a missing severity-catalog entr
 | Judge runs, FR-285 | 3 | Provisional, to be revised with data. The spec's recommended estimate, and the count used in the FR-285 scenario |
 | New golden tasks per release, FR-281 | 1 | Provisional, to be revised with data. The count of one in the FR-281 statement, which stays an estimate to confirm |
 
-Each later profile disablement (FR-244) needs its own `DECISIONS.md` entry when it happens; it is not a standing dependency.
+Each later profile disablement (FR-244) needs its own decision record (a `decisions/` file or a `DECISIONS.md` entry) when it happens; it is not a standing dependency.
 
 #### Known limitations of the feature-scoped review gates (FR-343)
 

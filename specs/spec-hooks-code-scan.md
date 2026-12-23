@@ -7,7 +7,7 @@
 | **Feature** | Insecure generated-code scan, and the shift-left severity-routing mechanism (routing policy, rule-mode store, advisory baseline, and promotion gate) it runs on |
 | **Parent feature** | spec-hooks-platform.md |
 | **Sub-features** | None |
-| **Requirement refs** | BR-018, BR-022, UR-062, UR-071, UR-072, FR-220, FR-237, FR-238, FR-239, FR-219, NFR-028, NFR-029, NFR-034, NFR-027, NFR-035, FR-245 |
+| **Requirement refs** | BR-018, BR-022, UR-062, UR-071, UR-072, FR-220, FR-237, FR-238, FR-239, FR-219, NFR-028, NFR-029, NFR-034, NFR-027, NFR-035, FR-245, NFR-047, FR-327 |
 | **Feature type** | Functionality |
 | **Status** | Review |
 
@@ -494,3 +494,162 @@ None.
 |---|---|---|
 | FR-220, NFR-028 | Change Log 2026-11-13 (Tranche 5): Requirement: Fail-closed activation when the rule is promoted to blocking | A promoted (blocking) rule denies a `block-merge` finding and denies a code-file write on an evaluation error (`health.guard`); a non-promoting store keeps the hook advisory on `health.transform` and fails open (`tests/hooks/code-scan.test.js`, task plan Step 41) |
 | FR-238 | Change Log 2026-11-13 (Tranche 5): Requirement: Fail-closed activation when the rule is promoted to blocking | The activation path is wired but dormant; no promotion is performed, so the default stays advisory until a user runs `scripts/promote-rule.js` (`tests/scripts/promote-rule.test.js`) |
+
+## Change Log: 2026-12-23 (approval records)
+
+**Source:** `docs/requirements/FR-NFR-harness-governance.md` version 1.6 as amended on 2026-12-23: FR-237 (section 2.24, statement, Origin, and the scenarios Policy approved to Policy missing), D-4 (section 4, dependencies table); NFR-047 and FR-327 in `docs/requirements/FR-NFR-assist-plugin.md` (the frozen log and the per-decision layout).
+User decisions: `decisions/20261223-07-approval-records-read-from-decisions-and-decisions-md.md`, and `decisions/20261223-09-approval-records-parse-each-record-separately.md`, which supersedes the single-text part of decision 07.
+Release 1.18.1.
+This spec received a delta, so its Status stays `Review` (delta rule 6, no same-turn approval).
+The record kind and the id format are in spec-decisions-layout.md (Change Log 2026-12-23).
+The draft-4 approval is out of scope, and `DECISIONS.md` stays frozen byte-identical (NFR-047).
+
+### Direct edits in this pass (no behavior change)
+
+- Requirement refs gain NFR-047 and FR-327.
+
+### Body text this entry supersedes (applied at the next fold)
+
+- Description, third paragraph, and Requirement: Severity routing policy function, context paragraph: "approved in `DECISIONS.md`" reads "approved in a decision record (a `decisions/` file or a `DECISIONS.md` entry)".
+- Requirement: Promotion gate, the context paragraph: "The approval is matched by the heading pattern and the policy file's current version in the entry body" reads "The approval is matched by the heading pattern and the policy file's current version in the record body, in the `decisions/` files and the frozen `DECISIONS.md`".
+- Requirement: Promotion gate, Scenario: Policy missing refuses the switch: "no `DECISIONS.md` entry matches" reads "no approval record in `decisions/` or `DECISIONS.md` matches".
+- RULE-006 reads "A switch to blocking is refused without an approval record (a `decisions/` file or a `DECISIONS.md` entry) of the policy's current version, a baseline, and precision at or above 90%".
+- Traceability, the FR-237, FR-238, NFR-034 row for Requirement: Promotion gate gains "the approval is read from both `decisions/` and `DECISIONS.md`".
+
+### ADDED Requirements
+
+None.
+
+### MODIFIED Requirements
+
+#### Requirement: Promotion gate
+
+**Was:** (Change Log 2026-11-13, Tranche 4 as-built reconciliation) The `scripts/promote-rule.js` script SHALL refuse a switch of a rule to blocking, in order, with the missing-policy reason when no `DECISIONS.md` approval names the policy file's current version (`draft-2`), the missing-baseline reason when ... and the precision reason when the baseline precision is under 90%; and SHALL refuse with the store-unreadable reason, ahead of those three, when the existing rule-mode store is not a JSON object ...
+
+**Now:** The `scripts/promote-rule.js` script SHALL refuse a switch of a rule to blocking with the missing-policy reason when no approval record in the per-decision files under `decisions/` or in the frozen `DECISIONS.md` names the policy file's current version; the store-unreadable, missing-baseline, and precision refusals, their order, the 90% integer bar, the atomic write, and the exit codes 0, 1, and 2 are unchanged.
+
+**Reason:** FR-237 now reads the approval from a decision record in either layout, because a new approval cannot go in the frozen `DECISIONS.md` (NFR-047) and the script read only that file.
+
+**Requirement refs:** FR-237, FR-238, NFR-047, FR-327 | **Status:** PLANNED (approval-records, 1.18.1)
+
+The sources are each file directly in `decisions/` whose name matches the decision-id format `YYYYMMDD-NN-slug.md` (spec-decisions-layout.md, Decision-id format), `decisions/index.md` excluded, and the frozen `DECISIONS.md`.
+A file in `decisions/` whose name does not match the format is ignored and never read.
+An approval record is a `## YYYY-MM-DD: Severity policy approved` heading line outside a fenced block, with a body that ends at the next `## ` heading or at the end of its own text and that names `severity-policy.md` and the policy file's current version token; a heading inside a fenced block stays ignored.
+Each source is parsed on its own: no approval body runs into another file, and the fence state resets at the start of each text.
+The latest approval that names the current version wins (the later heading date, then the later text in the list, then the later position in its text); an approval that names only an older version refuses with the missing-policy reason.
+A migrated `decisions/` copy that duplicates a `DECISIONS.md` approval gives the same outcome as one approval.
+With no `decisions/` folder the script reads `DECISIONS.md` alone; with a `decisions/` folder and no `DECISIONS.md` it reads `decisions/` alone; with neither it refuses with the missing-policy reason.
+A matching file that cannot be read stops the script as cannot-run with exit 2, and the script writes nothing.
+A `decisions/` path that exists but cannot be listed, or is not a directory, also stops the script with exit 2, and the script writes nothing.
+The reader passes `judge()` a list of texts, `DECISIONS.md` first and then each matching file in file-name order, as `inputs.decisionsText`; `judge()` still accepts one text, which it treats as a list of one, and stays pure.
+The missing-policy refusal message names both places looked in, `decisions/` and `DECISIONS.md`.
+The header comments of `promote-rule.js` name a `decisions/` record as the place a new approval goes.
+A new approval is `decisions/YYYYMMDD-NN-severity-policy-approved.md`, written only by the user or the orchestrator (spec-decisions-layout.md, Change Log 2026-12-23).
+
+In every scenario below the rule has a complete baseline with a precision at or above 90%, so only the policy check decides the outcome.
+
+##### Scenario: Policy approved
+
+- **GIVEN** the policy file states version `draft-3` and an approval record names `severity-policy.md` and `draft-3`
+- **WHEN** a rule is switched to blocking through `promote-rule.js`
+- **THEN** the switch SHALL succeed and the script SHALL exit 0
+
+##### Scenario: Policy approved in a decisions file
+
+- **GIVEN** the policy file states version `draft-3`, `DECISIONS.md` approves only `draft-2`, and `decisions/20261223-09-severity-policy-approved.md` holds the heading `## 2026-12-23: Severity policy approved`, the line `Policy version: draft-3`, the policy path, and `Approved by: user`
+- **WHEN** a rule is switched to blocking
+- **THEN** the switch SHALL succeed and the script SHALL exit 0
+
+##### Scenario: Decisions folder without DECISIONS.md
+
+- **GIVEN** the project holds a `decisions/` folder with an approval record naming the current policy version and holds no `DECISIONS.md`
+- **WHEN** a rule is switched to blocking
+- **THEN** the script SHALL read `decisions/` alone and the switch SHALL succeed
+
+##### Scenario: No decisions folder
+
+- **GIVEN** the project holds no `decisions/` folder and `DECISIONS.md` alone holds the approval of the current policy version
+- **WHEN** a rule is switched to blocking
+- **THEN** the switch SHALL succeed
+
+##### Scenario: Unreadable approval record
+
+- **GIVEN** `decisions/20261223-09-severity-policy-approved.md` exists and cannot be read
+- **WHEN** a rule is switched to blocking
+- **THEN** the script SHALL exit 2 and SHALL leave `.agent/governance/rule-modes.json` unchanged
+
+##### Scenario: Decisions path that cannot be listed
+
+- **GIVEN** `decisions` exists in the project root as a regular file, or as a directory that cannot be listed
+- **WHEN** a rule is switched to blocking
+- **THEN** the script SHALL exit 2 and SHALL leave `.agent/governance/rule-modes.json` unchanged
+
+##### Scenario: Approval body ends at its own file
+
+- **GIVEN** the policy file states version `draft-4`, `decisions/20261223-01-severity-policy-approved.md` approves `draft-3`, and a later file `decisions/20261223-02-policy-note.md` holds no `## ` line and names `severity-policy.md` and `draft-4`
+- **WHEN** a rule is switched to blocking
+- **THEN** the switch SHALL be refused with the missing-policy reason, because the `draft-3` approval body ends at the end of its own file
+
+##### Scenario: Misnamed decisions file
+
+- **GIVEN** the only approval of the current policy version is in `decisions/severity-policy-approved.md`, whose name does not match `YYYYMMDD-NN-slug.md`
+- **WHEN** a rule is switched to blocking
+- **THEN** the script SHALL ignore the file and SHALL refuse the switch with the missing-policy reason
+
+##### Scenario: Approval for an older version only
+
+- **GIVEN** the policy file states version `draft-3` and every approval record in `decisions/` and `DECISIONS.md` names `draft-2`
+- **WHEN** a rule is switched to blocking
+- **THEN** the switch SHALL be refused with the missing-policy reason
+
+##### Scenario: Migrated duplicate
+
+- **GIVEN** a migrated `decisions/` record duplicates the `DECISIONS.md` approval of the current policy version
+- **WHEN** a rule is switched to blocking
+- **THEN** the outcome SHALL be the same as with the `DECISIONS.md` approval alone: the switch succeeds with exit 0
+
+##### Scenario: Heading inside a fenced block
+
+- **GIVEN** the only approval heading for the current version sits inside a fenced block of a `decisions/` file
+- **WHEN** a rule is switched to blocking
+- **THEN** the switch SHALL be refused with the missing-policy reason
+
+##### Scenario: Policy missing
+
+- **GIVEN** neither `decisions/` nor `DECISIONS.md` exists in the project
+- **WHEN** a rule is switched to blocking
+- **THEN** the switch SHALL be refused with the missing-policy reason
+- **AND** the refusal message SHALL name both `decisions/` and `DECISIONS.md` as the places looked in
+
+The Scenarios No baseline refuses the switch, Low precision refuses the switch, Unreadable store refuses the switch, and Exactly 90% passes stay.
+
+### REMOVED Requirements
+
+None.
+
+### Traceability added
+
+| Requirement | Spec section | Verified by |
+|---|---|---|
+| FR-237, D-4 | Change Log 2026-12-23 (approval records): MODIFIED Requirement: Promotion gate | `tests/scripts/promote-rule.test.js` cases for each scenario of this entry: approval in `decisions/`, in `DECISIONS.md`, in `decisions/` with no `DECISIONS.md`, neither source, unreadable record (exit 2, store unchanged), unlistable or non-directory `decisions` path (exit 2, store unchanged), approval body ending at its own file, misnamed file, older version only, migrated duplicate, fenced heading, and the refusal text naming both places; a `judge()` unit case with a single text and one with a list of texts |
+| NFR-047 | Change Log 2026-12-23 (approval records): MODIFIED Requirement: Promotion gate | `git diff <freeze-commit> -- DECISIONS.md` prints nothing after the change |
+
+### Files that change with this entry
+
+| File and lines | Change | Verified by |
+|---|---|---|
+| `plugins/assist-plugin/scripts/promote-rule.js`, header comments `:12-20` | Name both sources and a `decisions/` record as the place a new approval goes | Read of the header: it names `decisions/` and `DECISIONS.md` |
+| `plugins/assist-plugin/docs/PROMOTION_RUNBOOK.md:15` | The missing-policy condition reads the approval from a `decisions/` record or a `DECISIONS.md` entry | Read of `:15`: it names both sources |
+| `plugins/assist-plugin/docs/PROMOTION_RUNBOOK.md:19` | "Record a fresh approval entry in `DECISIONS.md` first" reads "record a fresh approval as a `decisions/` record first" | Read of `:19`: it names a `decisions/` record and no `DECISIONS.md` entry |
+| `plugins/assist-plugin/rules/assist-plugin-rule.md:629` | "approved in `DECISIONS.md`" reads "approved in a decision record" | Read of `:629`: no claim that the approval lives only in `DECISIONS.md` |
+| `plugins/assist-plugin/rules/assist-plugin-rule.md:634` | The promotion bullet reads the latest approval from `decisions/` records and `DECISIONS.md` | Read of `:634`: it names both sources; `✓ LLM Security Clear` on the `rules/` change (NFR-036) |
+
+### Known limitations
+
+This change edits `scripts/promote-rule.js`, the gate that switches the `code-scan` and `goal-guard` hooks to blocking, so FR-343 requires the section.
+The rows are spec-only: the requirements hold no such entries.
+
+| ID | Class | Anchor | Known limitation | Why accepted |
+|---|---|---|---|---|
+| SKL-1 | CWE-345 | plugins/assist-plugin/scripts/promote-rule.js | The check matches record text and verifies no author, so a main-session write of a `decisions/` file with the approval heading, the current version, and `Approved by: user` passes the policy check without a user approval | Every subagent is denied `decisions/**` (FR-328), the orchestrator writes a record only on the user's approval, `DECISIONS.md` carried the same trust before, and the baseline and precision checks still gate the switch |
+| SKL-3 | approval-revocation-not-read | plugins/assist-plugin/scripts/promote-rule.js | A later record that withdraws an approval is not read, so an approval of the current version stays in force until the version changes | The user withdraws an approval by editing the policy, which raises its version (FR-237 Origin), and promotion is a user-run step |

@@ -25,7 +25,7 @@ Then use the `/do` orchestrator:
 
 ## What's Inside
 
-### assist-plugin v1.18.0
+### assist-plugin v1.18.1
 
 **18 user-invocable skills:**
 - `do`: Task orchestration and routing; a build request gets requirements, a spec, and a task plan approved first
@@ -341,7 +341,7 @@ The agents `developer-tester`, `reviewer`, `code-reviewer`, `intake-reviewer`, `
 
 `fsa-log` runs in warn mode. When a final report has no block or an illegal one, you see one line, `assist-plugin fsa: <agent> final report <problem summary>; see /assist-plugin:health`, and the run continues unchanged: the hook never blocks a subagent, never sends it back, and never adds context, because either would make the subagent keep running. The session-start check counts new problem reports since the last notice, and `/assist-plugin:health` lists them with the problem codes.
 
-Both hooks fail open like the rest: any crash, bad input, timeout, or disabled hook lets the write or the report through with a one-line warning. The tables in `hooks/lib/fsa-tables.js` mirror the markdown tables. After you edit a `## States` table, a Write scope table (`agents/developer-tester.md` or `agents/task-planner.md`), or the `## Write guard lists` in `rules/assist-plugin-rule.md`, run `node plugins/assist-plugin/scripts/check-fsa-tables.js --check`; it exits 1 and lists each difference while the code and the markdown disagree. The markdown wins, so edit the JavaScript to match, except that a write guard value found only in `lib/fsa-paths.js`, or a task-plan glob change, needs a user decision recorded in `DECISIONS.md` first (the script prints this line).
+Both hooks fail open like the rest: any crash, bad input, timeout, or disabled hook lets the write or the report through with a one-line warning. The tables in `hooks/lib/fsa-tables.js` mirror the markdown tables. After you edit a `## States` table, a Write scope table (`agents/developer-tester.md` or `agents/task-planner.md`), or the `## Write guard lists` in `rules/assist-plugin-rule.md`, run `node plugins/assist-plugin/scripts/check-fsa-tables.js --check`; it exits 1 and lists each difference while the code and the markdown disagree. The markdown wins, so edit the JavaScript to match, except that a write guard value found only in `lib/fsa-paths.js`, or a task-plan glob change, needs a user decision recorded in a decision record (a `decisions/` file or a `DECISIONS.md` entry) first (the script prints this line).
 
 ## Marketplace Structure
 

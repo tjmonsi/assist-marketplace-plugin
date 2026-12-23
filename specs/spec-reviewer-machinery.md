@@ -7,7 +7,7 @@
 | **Feature** | Reviewer lanes, iteration record, posting and approval guards, and the reviewer-improvement loop |
 | **Parent feature** | spec-orchestration-review-gates.md |
 | **Sub-features** | None |
-| **Requirement refs** | BR-018, BR-019, BR-022, BR-024, UR-081, UR-082, UR-083, UR-084, UR-085, UR-086, FR-288, FR-289, FR-290, FR-291, FR-292, FR-293, FR-294, FR-295, FR-296, FR-297, FR-298, FR-299, FR-300, FR-301, FR-302, FR-303, FR-304, FR-305, FR-306, FR-307, FR-308, FR-309, FR-310, FR-311, FR-312, FR-313, FR-314, FR-315, FR-316, NFR-040, NFR-041, NFR-042, SC-026, SC-027, SC-028, UR-087, UR-088, UR-090, UC-006, FR-330, FR-334, FR-335, FR-336, FR-339, FR-343, FR-346, FR-347, FR-349, NFR-049, BR-025, UR-091, UR-092, UR-094, FR-351, FR-352, FR-353, FR-354, FR-356, FR-357, FR-360, FR-361, FR-362, FR-363, FR-368, FR-370, FR-371, NFR-050, NFR-051, SC-031 |
+| **Requirement refs** | BR-018, BR-019, BR-022, BR-024, UR-081, UR-082, UR-083, UR-084, UR-085, UR-086, FR-288, FR-289, FR-290, FR-291, FR-292, FR-293, FR-294, FR-295, FR-296, FR-297, FR-298, FR-299, FR-300, FR-301, FR-302, FR-303, FR-304, FR-305, FR-306, FR-307, FR-308, FR-309, FR-310, FR-311, FR-312, FR-313, FR-314, FR-315, FR-316, NFR-040, NFR-041, NFR-042, SC-026, SC-027, SC-028, UR-087, UR-088, UR-090, UC-006, FR-330, FR-334, FR-335, FR-336, FR-339, FR-343, FR-346, FR-347, FR-349, NFR-049, BR-025, UR-091, UR-092, UR-094, FR-351, FR-352, FR-353, FR-354, FR-356, FR-357, FR-360, FR-361, FR-362, FR-363, FR-368, FR-370, FR-371, NFR-050, NFR-051, SC-031, NFR-036, NFR-047, FR-327 |
 | **Feature type** | Functionality |
 | **Status** | Review |
 
@@ -1265,3 +1265,84 @@ Requirement numbers in the table are those of this entry.
 | KL-16 | contradiction-judged-by-model | | As KL-16 (same defect and contradiction are judged by a model; MODIFIED Requirement 5) | As KL-16 |
 | KL-17 | document-signal-misjudgment | | As KL-17 (content signals are judged by a model; Requirement 35) | As KL-17 |
 | KL-21 | CWE-1427 | `specs/design-lane-reviewers.md` | As KL-21 (a spec the PR adds or edits is the scope source as the PR has it, so a hostile PR can shape its own scope; Requirement 37) | As KL-21 |
+
+## Change Log: 2026-12-23 (approval records)
+
+**Source:** `docs/requirements/FR-NFR-harness-governance.md` version 1.6 as amended on 2026-12-23: FR-315 (section 2.98, statement and the scenarios Approved edit and Edit without approval), NFR-036 (section 3.2); NFR-047 and FR-327 in `docs/requirements/FR-NFR-assist-plugin.md`.
+User decisions: `decisions/20261223-07-approval-records-read-from-decisions-and-decisions-md.md` (FR-315 approvals change in wording only; no script reads them), and `decisions/20261223-09-approval-records-parse-each-record-separately.md` (the fix scope covers the remaining user-facing lines).
+Release 1.18.1.
+This spec received a delta, so its Status stays `Review` (delta rule 6, no same-turn approval).
+
+### Direct edits in this pass (no behavior change)
+
+- Requirement refs gain NFR-036, NFR-047, and FR-327.
+
+### Body text this entry supersedes (applied at the next fold)
+
+- RULE-014 reads "A checklist, catalog, or screening-rule change ships only with user approval, a decision record (a `decisions/` file once the per-decision layout is in effect), and `✓ LLM Security Clear`"; its example reads "A retirement with no decision record reads unapproved".
+- Traceability, the FR-315, NFR-036 row: "Approved retirement with a `DECISIONS.md` entry accepted" reads "Approved retirement with a decision record accepted".
+- Requirement 21, the inline flowchart node N (`:524`): "User approves with a `DECISIONS.md` entry?" reads "User approves with a decision record (a `decisions/` file or a `DECISIONS.md` entry)?". The source `spec-reviewer-feedback-loop.mmd` (node N) is edited and `spec-reviewer-feedback-loop.png` re-rendered with `mmdc` in this pass, so the inline copy catches up at the fold.
+
+### Files that change with this entry
+
+| File and lines | Change | Verified by |
+|---|---|---|
+| `plugins/assist-plugin/rules/severity-policy.md:5`, `:9-15` | Tell the user to record an approval as a `decisions/` record; `:15`, the sentence on what a check treats as approved, names both sources (a `decisions/` record or a `DECISIONS.md` entry) with each record parsed on its own, as `rules/assist-plugin-rule.md:634` does (spec-hooks-code-scan.md, Change Log 2026-12-23). The `Policy version` line stays `draft-4`: `draft-4` has no approval yet, so this wording edit raises no version | Read of the lines: each names a `decisions/` record, `:15` names both sources and per-record parsing, and `:7` still reads `draft-4` |
+| `plugins/assist-plugin/rules/reviewer-checklists.md:7` | A checklist change needs a decision record, a `decisions/` file once the layout is in effect | Read of `:7`: it names a `decisions/` record |
+| `plugins/assist-plugin/skills/do/references/review-protocol.md:106` | The approval goes in a `decisions/` record | Read of `:106`: it names a `decisions/` record |
+| `plugins/assist-plugin/rules/assist-plugin-rule.md:158` | "`DECISIONS.md` holds the entry" reads "a decision record holds the approval", written only by the user or the orchestrator | Read of `:158`: it names a decision record in either source |
+| `plugins/assist-plugin/rules/assist-plugin-rule.md:366` | The reviewer-checklists checklist item names a decision record | Read of `:366`: it names a decision record in either source |
+| `plugins/assist-plugin/rules/assist-plugin-rule.md:376` | "Merge blocked if" names no decision record in `decisions/` or `DECISIONS.md` | Read of `:376`: it names both sources |
+| `plugins/assist-plugin/scripts/reviewer-precision-report.js:15` | The header comment names a decision record (a `decisions/` file) | Read of `:15`: it names a `decisions/` file |
+| `plugins/assist-plugin/scripts/reviewer-precision-report.js:187` | The checklist-change report heading names a decision record (a `decisions/` file) | Report run: the heading line names a `decisions/` file and no `DECISIONS.md` entry |
+
+Every `rules/` and `skills/` line above carries `✓ LLM Security Clear` (NFR-036).
+
+### ADDED Requirements
+
+None.
+
+### MODIFIED Requirements
+
+#### Requirement 24: Change a reviewer checklist only by a user-approved edit
+
+**Was:** A reviewer checklist SHALL change only through an edit the user approves and that has a `DECISIONS.md` entry, and no agent SHALL apply a change from the checklist-change report on its own.
+
+**Now:** A reviewer checklist SHALL change only through an edit the user approves and that has a decision record (a `decisions/` file once the per-decision layout is in effect, else a `DECISIONS.md` entry), and no agent SHALL apply a change from the checklist-change report on its own.
+
+**Reason:** FR-315 now names a decision record; `DECISIONS.md` is frozen (NFR-047), so a new approval is a `decisions/` file. The change is in wording only: no script reads an FR-315 approval, and the merge policy review judges it as before.
+
+**Requirement refs:** FR-315, NFR-036, NFR-047, FR-327 | **Status:** PLANNED (approval-records, 1.18.1)
+
+##### Scenario: Approved edit
+
+- **GIVEN** the user approved retiring item TI-06 and a `decisions/` record holds the approval
+- **WHEN** the merge policy review runs
+- **THEN** the checklist edit SHALL be accepted
+
+##### Scenario: Edit without approval
+
+- **GIVEN** a diff that retires item TI-06 and no decision record of the approval in `decisions/` or `DECISIONS.md`
+- **WHEN** the merge policy review runs
+- **THEN** the review SHALL report the checklist edit as unapproved
+
+These two Scenarios replace the main-body Scenarios of the same names.
+
+### REMOVED Requirements
+
+None.
+
+### Traceability added
+
+| Requirement | Spec section | Verified by |
+|---|---|---|
+| FR-315, NFR-036 | Change Log 2026-12-23 (approval records): MODIFIED Requirement 24 | Merge policy review fixtures: a retirement approved in a `decisions/` record accepted; one with no record in either layout reported unapproved; the five user-facing lines (`rules/severity-policy.md:5` and `:9-15`, `rules/reviewer-checklists.md:7`, `skills/do/references/review-protocol.md:106`, `scripts/reviewer-precision-report.js:187`) name a `decisions/` record; the rendered `spec-reviewer-feedback-loop.png` node N names a decision record |
+
+### Known limitations
+
+This change edits `rules/` and `skills/` text, so FR-343 requires the section.
+The row is spec-only: the requirements hold no such entry, so it takes an ID no entry uses.
+
+| ID | Class | Anchor | Known limitation | Why accepted |
+|---|---|---|---|---|
+| SKL-14 | model-judged-approval-record | | No script reads an FR-315 approval, so whether a decision record covers a checklist edit is judged by the merge policy reviewer, and a record worded loosely or filed under another name can be misread | Settled as a wording-only change; the edit also needs `✓ LLM Security Clear` (NFR-036), and the user approves each checklist edit |

@@ -12,7 +12,7 @@
 // [spec-reviewer-machinery Req 21 -> FR-316] With a --before and an --after seeded-sample result it prints precision and recall
 // before and after a proposed change and the sample size; without them it states that no measurement exists.
 // [spec-reviewer-machinery Req 24 -> FR-315] The script applies no checklist edit and writes no file. A checklist change
-// needs the user's approval, a DECISIONS.md entry, and LLM Security Clear.
+// needs the user's approval, a decision record (a decisions/ file), and LLM Security Clear.
 //
 // Usage:
 //   node scripts/reviewer-precision-report.js [--floor N] [--min-labeled N] [--unmapped-count N]
@@ -184,7 +184,7 @@ function thresholdLines(found) {
 }
 
 function changeLines(found) {
-  const lines = ["Checklist-change report (proposals only; no checklist is edited, and a change needs the user's approval, a DECISIONS.md entry, and LLM Security Clear):"];
+  const lines = ["Checklist-change report (proposals only; no checklist is edited, and a change needs the user's approval, a decision record (a decisions/ file), and LLM Security Clear):"];
   thresholdLines(found).forEach((line) => lines.push(line));
   lines.push("Retirement candidates (precision below the floor over at least the minimum labeled findings): " + (found.retirement.length === 0 ? "none" : found.retirement.length));
   found.retirement.forEach((item) => lines.push("  " + item.id + " (" + item.lane + "): precision " + ratio(item.precision) + " over " + item.labeled + " labeled findings"));

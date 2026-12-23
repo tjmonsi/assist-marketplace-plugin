@@ -12,11 +12,11 @@ All commands run from the project root. Each script reads the project root from 
 
 | Order | Condition | Refusal reason | Source |
 |---|---|---|---|
-| 1 | The severity policy is approved at its current version. `DECISIONS.md` holds a `## <YYYY-MM-DD>: Severity policy approved` entry that names `severity-policy.md` and the version on the policy's `Policy version` line (`draft-2` now). The latest matching entry by date is the one read. | `missing-policy` | `rules/severity-policy.md`, `DECISIONS.md` |
+| 1 | The severity policy is approved at its current version. `decisions/` or `DECISIONS.md` holds a `## <YYYY-MM-DD>: Severity policy approved` entry that names `severity-policy.md` and the version on the `Policy version` line of `rules/severity-policy.md`. The latest matching entry by date is the one read. | `missing-policy` | `rules/severity-policy.md`, `decisions/`, `DECISIONS.md` |
 | 2 | A baseline exists for the rule: at least one finding is recorded, the baseline window is complete, and at least one finding has a user label. | `missing-baseline` | `.agent/governance/review-findings.jsonl` |
 | 3 | Precision is at or above 90% (NFR-034), computed from the user's labels only. The bar is an estimate. | `precision` (prints the value) | the same store |
 
-Editing `severity-policy.md` raises its version, so an older approval no longer covers it. Record a fresh approval entry in `DECISIONS.md` first.
+Editing `severity-policy.md` raises its version, so an older approval no longer covers it. Record a fresh approval as a `decisions/` record first.
 
 The baseline window starts at the first finding of the rule. It is complete after 14 days and 20 distinct review ids, whichever is later (an estimate). A review id is the session id the hook records with each finding. The precision check uses integer arithmetic: exactly 90% passes.
 

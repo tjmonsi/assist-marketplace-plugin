@@ -4,7 +4,7 @@
 
 **Status:** DRAFT. The register content is the initial content of FR-288; nothing here ships before the user approves Group B (`docs/requirements/FR-NFR-harness-governance.md`, Group B, FR-288 to FR-316). Source: `specs/spec-reviewer-machinery.md`, Requirement 1. Traces to FR-288 and FR-291.
 
-**Scope of this file:** Because this file sits under `rules/`, a change to it is on the LLM surface and needs the OWASP for LLM gate (`llm-security-checklist.md`) and `✓ LLM Security Clear` before merge. A change to the register content also needs a user-approved edit and a `DECISIONS.md` entry (FR-315).
+**Scope of this file:** Because this file sits under `rules/`, a change to it is on the LLM surface and needs the OWASP for LLM gate (`llm-security-checklist.md`) and `✓ LLM Security Clear` before merge. A change to the register content also needs a user-approved edit and a decision record (a `decisions/` file once the layout is in effect, else a `DECISIONS.md` entry) (FR-315).
 
 ## Reading the register
 

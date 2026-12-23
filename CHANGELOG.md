@@ -2,6 +2,16 @@
 
 All notable changes to assist-plugin-marketplace are documented in this file.
 
+## [1.18.1] - 2026-12-23
+
+### Changed
+
+- `scripts/promote-rule.js` reads a severity-policy approval from `decisions/` records and the frozen `DECISIONS.md`, each text parsed on its own; `judge()` takes one text or a list. An unreadable record or an unlistable `decisions/` path exits 2 with the store unchanged.
+- The health check's undecided-profile report reads opt-out headings from `decisions/` files and `DECISIONS.md`; an unreadable file counts as no record. `governanceReport` takes an injectable `readDir`.
+- User-facing lines in the severity policy, reviewer checklists, rules, `/health` skill, promotion runbook, and `check-fsa-tables.js` and `reviewer-precision-report.js` output name a decision record (a `decisions/` file or a `DECISIONS.md` entry) instead of `DECISIONS.md` alone; the checklist-change report prints "a decision record (a decisions/ file)".
+- A symlinked record or `decisions/` folder, a non-regular file, more than 10000 records, or more than 16 MiB in total stops `promote-rule.js` with exit 2. The health check counts such a record, or one over 1 MiB, as no record.
+- `decision-records.md` documents the severity-policy approval record.
+
 ## [1.18.0] - 2026-12-22
 
 ### Added

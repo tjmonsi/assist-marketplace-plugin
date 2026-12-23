@@ -40,7 +40,7 @@ const PLUGIN = path.join(REPO, "plugins", "assist-plugin");
 const NEW_GLOB = "docs/task-plans/task-plan-*.md";
 const OLD_GLOB = "task-plan-*.md";
 const DECISION =
-  "this write guard change needs a user decision recorded in DECISIONS.md before lib/fsa-paths.js follows the markdown";
+  "this write guard change needs a user decision recorded in a decisions/ file or a DECISIONS.md entry before lib/fsa-paths.js follows the markdown";
 const TRUTH_LINE = /^\d+ difference\(s\) between lib and the markdown\. The markdown is the source of truth\.$/;
 
 const RULE_FILE = "rules/assist-plugin-rule.md";
@@ -787,7 +787,7 @@ test("header-only task-plan table: 0 rows is drift with the glob in lib/fsa-path
   assertDriftExit(r);
   assert.ok(r.stdout.indexOf("agents/task-planner.md, ## Write scope: 0 rows; expected 1") !== -1, r.stdout);
   assert.ok(r.stdout.indexOf("TASK_PLAN_GLOB: " + NEW_GLOB + " is in lib/fsa-paths.js only") !== -1, r.stdout);
-  assert.ok(r.stdout.indexOf(DECISION) !== -1, "the DECISIONS.md line must print\n" + r.stdout);
+  assert.ok(r.stdout.indexOf(DECISION) !== -1, "the decision-record line must print\n" + r.stdout);
   // The table is present with 0 rows, so it is not reported as missing.
   assert.ok(r.stdout.indexOf("agents/task-planner.md: no table under ## Write scope") === -1, r.stdout);
 });

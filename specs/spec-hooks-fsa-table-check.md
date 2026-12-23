@@ -7,9 +7,9 @@
 | **Feature** | FSA table check: compare the hook tables and write guard lists in code with the markdown that documents them |
 | **Parent feature** | spec-hooks-platform.md |
 | **Sub-features** | None |
-| **Requirement refs** | BR-015, UR-044, UR-051, FR-121, FR-122, FR-126, FR-127, FR-128, FR-129, FR-180, FR-186, NFR-011, NFR-021 |
+| **Requirement refs** | BR-015, UR-044, UR-051, FR-121, FR-122, FR-126, FR-127, FR-128, FR-129, FR-180, FR-186, NFR-011, NFR-021, NFR-036, NFR-047, FR-327 |
 | **Feature type** | Tooling |
-| **Status** | Approved |
+| **Status** | Review |
 
 Status values: Draft, Review, Approved, Implemented.
 
@@ -584,3 +584,79 @@ The scenarios Pairing matches, Pairing drifts, and Pattern not a plain list are 
 ### REMOVED Requirements
 
 None.
+
+## Change Log: 2026-12-23 (approval records)
+
+**Source:** `docs/requirements/FR-NFR-harness-governance.md` version 1.6 as amended on 2026-12-23: NFR-036 (section 3.2: a write-guard narrowing follows a decision record, a `decisions/` file or a `DECISIONS.md` entry) and D-2 (section 4); NFR-047 and FR-327 in `docs/requirements/FR-NFR-assist-plugin.md`.
+User decisions: `decisions/20261223-08-approval-records-profile-opt-out-records-in-decisions.md` (NFR-036 and D-2 name a decision record) and `decisions/20261223-09-approval-records-parse-each-record-separately.md` (the fix scope covers `scripts/check-fsa-tables.js` and the `CLAUDE.md` checklist item).
+Release 1.18.1.
+This spec received a delta, so its Status moves to `Review` (delta rule 6, no same-turn approval).
+The script still never reads a decision record; only the advice line changes.
+
+### Direct edits in this pass (no behavior change)
+
+- Status: Approved -> Review. Requirement refs gain NFR-036, NFR-047, and FR-327.
+
+### Body text this entry supersedes (applied at the next fold)
+
+- Requirement: Write guard lists in the markdown, the quoted rule paragraph (`:177`): "needs a user decision recorded in `DECISIONS.md` before the JavaScript follows this section" reads "needs a user decision recorded in a decision record (a `decisions/` file or a `DECISIONS.md` entry) before the JavaScript follows this section".
+- Every place that names "the `DECISIONS.md` line" (Requirement: Protected path drift check and its Scenarios Extra protected file and Different glob form; Requirement: Auto-loaded file drift check, Scenario Name dropped from the markdown; Requirement: Task-plan glob drift check and its Scenarios; Change Log 2026-10-16, Requirement: Write guard list parsing) reads "the decision-record line".
+
+### ADDED Requirements
+
+None.
+
+### MODIFIED Requirements
+
+#### Requirement: Protected path drift check
+
+**Was:** Decision guard on the fix: ... the script prints, after that comparison's problems, the line `      this write guard change needs a user decision recorded in DECISIONS.md before lib/fsa-paths.js follows the markdown` (the `DECISIONS.md` line). ... The script never reads `DECISIONS.md`; the line tells the maintainer what must exist before the JavaScript changes.
+
+**Now:** Decision guard on the fix: the conditions are unchanged, and the script prints, after that comparison's problems, the line `      this write guard change needs a user decision recorded in a decisions/ file or a DECISIONS.md entry before lib/fsa-paths.js follows the markdown` (the decision-record line). The line still adds no problem to the count, is still printed for any `TASK_PLAN_GLOB` value drift, and the script reads neither `decisions/` nor `DECISIONS.md`.
+
+**Reason:** NFR-036 and D-2 now name a decision record in either layout, and `DECISIONS.md` is frozen (NFR-047), so the advice line no longer sends the maintainer to a file that takes no new entry.
+
+**Requirement refs:** FR-128, NFR-036, NFR-047, FR-327, UR-051 | **Status:** PLANNED (approval-records, 1.18.1)
+
+##### Scenario: Extra protected file
+
+- **GIVEN** `PROTECTED_FILES` lists `ROADMAP.md`, which the markdown does not
+- **WHEN** the script runs with `--check`
+- **THEN** it SHALL report `PROTECTED_FILES: ROADMAP.md is in lib/fsa-paths.js only` and exit 1
+- **AND** it SHALL print the decision-record line, which names both `decisions/` and `DECISIONS.md`
+
+##### Scenario: New protected file in the markdown
+
+- **GIVEN** the `### Protected files` table adds `` `ROADMAP.md` `` and `PROTECTED_FILES` does not hold it
+- **WHEN** the script runs with `--check`
+- **THEN** it SHALL report `PROTECTED_FILES: ROADMAP.md is in the markdown only`, exit 1, and SHALL NOT print the decision-record line
+
+These Scenarios replace the main-body Scenarios of the same names; the other Scenarios keep their outcomes with the line renamed.
+
+### REMOVED Requirements
+
+None.
+
+### Traceability added
+
+| Requirement | Spec section | Verified by |
+|---|---|---|
+| NFR-036, FR-128 | Change Log 2026-12-23 (approval records): MODIFIED Requirement: Protected path drift check | `tests/scripts/check-fsa-tables.test.js`: a code-only protected file and a drifted task-plan glob each print the decision-record line naming `decisions/` and `DECISIONS.md`; a markdown-only value prints none |
+
+### Files that change with this entry
+
+| File and lines | Change | Verified by |
+|---|---|---|
+| `plugins/assist-plugin/scripts/check-fsa-tables.js:17` | The header comment says the change needs a user decision recorded in a `decisions/` file or a `DECISIONS.md` entry, and that the script reads neither | Read of `:15-18`: it names both sources |
+| `plugins/assist-plugin/scripts/check-fsa-tables.js:46` | `DECISION_NOTE` holds the decision-record line of this entry | The test of the Traceability row above |
+| `plugins/assist-plugin/rules/assist-plugin-rule.md:464` | "needs a user decision recorded in `DECISIONS.md`" reads "needs a user decision recorded in a decision record (a `decisions/` file or a `DECISIONS.md` entry)" | Read of `:464`: it names both sources; `✓ LLM Security Clear` on the `rules/` change (NFR-036) |
+| `CLAUDE.md` (repository root), Keeping counts in sync, the `check-fsa-tables.js --check` item | "needs a user decision recorded in `DECISIONS.md` first" reads "needs a user decision recorded in a decision record (a `decisions/` file or a `DECISIONS.md` entry) first" | Read of the item: it names both sources; `✓ LLM Security Clear` on the `CLAUDE.md` change (NFR-036) |
+
+### Known limitations
+
+This change edits `rules/` and the root `CLAUDE.md`, so FR-343 requires the section.
+The row is spec-only: the requirements hold no such entry.
+
+| ID | Class | Anchor | Known limitation | Why accepted |
+|---|---|---|---|---|
+| SKL-1 | decision-record-not-checked | plugins/assist-plugin/scripts/check-fsa-tables.js | The script prints the decision-record line and reads no decision record, so a maintainer can narrow a write guard with no record and `--check` passes once the code follows the markdown | Unchanged by this entry (the script never read `DECISIONS.md`); the narrowing needs `✓ LLM Security Clear` on the `rules/` change, and every subagent is denied `decisions/**` and `DECISIONS.md` |

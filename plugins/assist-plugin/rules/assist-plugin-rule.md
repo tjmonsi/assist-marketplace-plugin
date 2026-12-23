@@ -155,7 +155,7 @@ folders, the instruction files, and `.claude/settings*.json`) are this plugin's 
 
 ### Reviewer checklists and reviewer tools
 
-- [FR-315, NFR-036] A diff to [reviewer-checklists.md](reviewer-checklists.md) is reported as unapproved unless the user approved it and `DECISIONS.md` holds the entry. No agent applies a checklist-change report on its own: the report only informs the user, who decides. The `DECISIONS.md` entry is written only by the user.
+- [FR-315, NFR-036] A diff to [reviewer-checklists.md](reviewer-checklists.md) is reported as unapproved unless the user approved it and a decision record holds the approval. No agent applies a checklist-change report on its own: the report only informs the user, who decides. The decision record is written only by the user or the orchestrator.
 - [NFR-040] A change that gives `reviewer` or `code-reviewer` a write or shell tool is rejected on this review, a Group B change included, and does not merge. The `tools:` of each stays `Read, Grep, Glob, LSP`. The same rule covers `review-defect-depth`, `review-test-integrity`, `review-architecture-safety`, and `document-reviewer`: all six reviewer agents are read-only and hold `Read, Grep, Glob, LSP`.
 
 ---
@@ -363,7 +363,7 @@ Escalate to code-reviewer if:
 
 - [ ] Security review: ✓ OWASP Clear, backed by the FR-217 scanner exit and a non-producer reviewer verdict
 - [ ] LLM security review: ✓ LLM Security Clear (required whenever the change touches the LLM surface named under [LLM Security Review Gate](#llm-security-review-gate): `agents/`, `skills/` at any depth with `metadata.json`, `rules/`, and `hooks/` at the repository root, under any `plugins/<name>/`, or under `.claude/`; any `CLAUDE.md`, `CLAUDE.local.md`, or `AGENTS.md` at any depth; and `.claude/settings*.json`)
-- [ ] Reviewer checklists: a diff to `rules/reviewer-checklists.md` is reported as unapproved unless the user approved it and `DECISIONS.md` holds the entry (the entry is written only by the user, and no agent applies a checklist-change report on its own); a change that gives `reviewer` or `code-reviewer` a write or shell tool is rejected on the LLM surface review (see [Reviewer checklists and reviewer tools](#reviewer-checklists-and-reviewer-tools))
+- [ ] Reviewer checklists: a diff to `rules/reviewer-checklists.md` is reported as unapproved unless the user approved it and a decision record in either source holds the approval (the record is written only by the user or the orchestrator, and no agent applies a checklist-change report on its own); a change that gives `reviewer` or `code-reviewer` a write or shell tool is rejected on the LLM surface review (see [Reviewer checklists and reviewer tools](#reviewer-checklists-and-reviewer-tools))
 - [ ] Testing: ✓ >=70% coverage, backed by a `gate-evidence` record (command, exit code, value)
 - [ ] Code review: ✓ Approved (if applicable), backed by a non-producer `code-reviewer` verdict with `file:line` findings
 - [ ] Code review iterations tracked in plan file (one cap of 10, then escalation to the user; or 2 consecutive LGTMs = approved)
@@ -373,7 +373,7 @@ Escalate to code-reviewer if:
 **Merge blocked if:**
 - Any gate fails
 - Any gate has no evidence reference (a sign-off string alone never clears a gate)
-- A diff to `rules/reviewer-checklists.md` has no user approval or no `DECISIONS.md` entry
+- A diff to `rules/reviewer-checklists.md` has no user approval or no decision record in `decisions/` or `DECISIONS.md`
 - A change gives `reviewer` or `code-reviewer` a write or shell tool
 - Test suite fails
 - Conflicts with main
@@ -461,7 +461,7 @@ Procedure: [worktree-cleanup.md](../skills/branch/references/worktree-cleanup.md
 
 ## Write guard lists
 
-`fsa-write-bar` enforces these lists from `hooks/lib/fsa-paths.js`. This section is the source of truth: `node plugins/assist-plugin/scripts/check-fsa-tables.js --check` exits 1 while the code differs, and the fix is to edit the JavaScript. The first column holds the exact code string. Removing or narrowing an entry under Protected globs, Protected files, or Auto-loaded names, or any change to the Task-plan glob, needs a user decision recorded in `DECISIONS.md` before the JavaScript follows this section. The Protected globs and Protected files also bind a subagent `Bash` command ([Shell Write Path](#shell-write-path)).
+`fsa-write-bar` enforces these lists from `hooks/lib/fsa-paths.js`. This section is the source of truth: `node plugins/assist-plugin/scripts/check-fsa-tables.js --check` exits 1 while the code differs, and the fix is to edit the JavaScript. The first column holds the exact code string. Removing or narrowing an entry under Protected globs, Protected files, or Auto-loaded names, or any change to the Task-plan glob, needs a user decision recorded in a decision record (a `decisions/` file or a `DECISIONS.md` entry) before the JavaScript follows this section. The Protected globs and Protected files also bind a subagent `Bash` command ([Shell Write Path](#shell-write-path)).
 
 ### Protected globs
 
@@ -543,7 +543,7 @@ The SOC 2, HIPAA, and FERPA control profiles are all **enforced by default**. A 
   ```
 
 - **Where it is read:** `hooks/lib/data-class.js` parses the committed `.claude/settings.json` directly. It never reads `process.env`, because Claude Code places `.claude/settings.local.json` above the project file and a merged read would let a personal override turn enforcement off. A flag set only in `.claude/settings.local.json` is ignored and `/assist-plugin:health` reports it. Every control that needs a profile reads it through that library.
-- **Opting out:** the user adds the profile to the flag in the committed `.claude/settings.json`, then records the decision in `DECISIONS.md` in an entry whose heading names the profile and says opt-out, disable, or off. The next session start appends a profile-disablement event (the profile and the time) to the audit log, once per project while the profile stays off. `/assist-plugin:health` reports a profile that is off with no such `DECISIONS.md` heading.
+- **Opting out:** the user adds the profile to the flag in the committed `.claude/settings.json`, then records the decision as a `decisions/` record whose heading names the profile and says opt-out, disable, or off (the check reads both `decisions/` and `DECISIONS.md`). The next session start appends a profile-disablement event (the profile and the time) to the audit log, once per project while the profile stays off. `/assist-plugin:health` reports a profile that is off with no such decision heading.
 - **Data file:** `.agent/governance/profile.json` holds the data-class globs, the PHI patterns (`phi_patterns`), the FERPA disclosure keys (`student_record_patterns`, `ferpa_receiving_parties`, `ferpa_exceptions`; see [Outbound data guards](#outbound-data-guards)), and the BAA record (`external_systems` and `baa_references`: the external systems that may receive data, and one reference of identifier, counterparty, and date for each; see [Outbound data guards](#outbound-data-guards)). `data_classes` maps `student-record` and `PHI` to lists of path globs relative to the project root (`{"data_classes": {"student-record": ["records/**"], "PHI": ["data/patients*.csv"]}}`); a path that matches both classes is `PHI`. An absent file leaves nothing tagged, so the tagged-path controls run log-only and never hard-deny. A malformed, unreadable, or oversized file, or a `data_classes` value of the wrong shape, makes those controls deny their guarded operations until it is fixed while the HIPAA or FERPA profile is enforced (NFR-028); `/assist-plugin:health` names the file and the problem.
 - **Protection:** a subagent write to `.claude/settings.json` or `.agent/governance/profile.json` is denied by [Write guard lists](#write-guard-lists), through the write tools and through the shell ([Shell Write Path](#shell-write-path)). Reads are allowed. The main session is not judged, so the user's own edit goes through.
 
@@ -626,12 +626,12 @@ The FERPA and HIPAA access logs record why an agent touched a tagged path. The r
 
 ## Severity routing
 
-A finding routes by severity and confidence under [severity-policy.md](severity-policy.md) (policy version `draft-2`, approved in `DECISIONS.md`). `hooks/lib/severity.js` holds the policy as one pure function, `route(finding)`, which returns `block-merge`, `inline-comment`, or `log-only` and applies no mode (FR-239). The caller applies the mode.
+A finding routes by severity and confidence under [severity-policy.md](severity-policy.md) (policy version `draft-2`, approved in a decision record). `hooks/lib/severity.js` holds the policy as one pure function, `route(finding)`, which returns `block-merge`, `inline-comment`, or `log-only` and applies no mode (FR-239). The caller applies the mode.
 
 - **Every severity-routing rule is advisory in this release; no rule blocks.** A rule in advisory mode records its finding, routes it as `log-only`, and allows the call, whatever `route(finding)` returns (FR-238).
 - **Rule-mode store:** `.agent/governance/rule-modes.json` maps each rule id to `advisory` or `blocking`. An absent, unreadable, or malformed store, and a rule it does not name, mean advisory; no store defect turns a rule blocking. A subagent write of the store is denied ([Write guard lists](#write-guard-lists), [Shell Write Path](#shell-write-path)); a hook, the `/do` orchestrator, or the user-run `scripts/promote-rule.js` writes it.
 - **Baseline:** advisory findings go to `.agent/governance/review-findings.jsonl`, which is not a protected path. The user sets the true or false `label` of each finding with `scripts/label-findings.js`, and `scripts/baseline-report.js` computes precision from those labels only (14 days or 20 reviews, whichever is later; an estimate). An unlabelled finding shows as unlabelled and never counts as an agent judgment (NFR-034).
-- **Promotion:** only the user runs `scripts/promote-rule.js`. It switches a rule to `blocking` only when `DECISIONS.md` holds the latest "Severity policy approved" entry naming the policy's current version, a baseline report exists, and precision is at least 90% (an estimate). Otherwise it refuses with the missing-policy reason, the missing-baseline reason, or the precision value (FR-237, FR-238).
+- **Promotion:** only the user runs `scripts/promote-rule.js`. It switches a rule to `blocking` only when the latest approval that names the policy's current version, read from `decisions/` records and `DECISIONS.md` (each parsed on its own), is found, a baseline report exists, and precision is at least 90% (an estimate). Otherwise it refuses with the missing-policy reason, the missing-baseline reason, or the precision value (FR-237, FR-238).
 - **Runbook:** [PROMOTION_RUNBOOK.md](../docs/PROMOTION_RUNBOOK.md) gives the user-run steps and exact commands, including promotion per code-scan rule (FR-220) and for `goal-guard` (FR-219).
 
 ---

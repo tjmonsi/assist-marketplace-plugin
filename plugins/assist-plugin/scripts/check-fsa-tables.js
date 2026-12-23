@@ -14,7 +14,7 @@
 //     "## Write scope" in agents/task-planner.md [FR-127] [FR-180].
 // The markdown is the source of truth: on drift, edit the JavaScript to match it. A write guard value that exists
 // only in the JavaScript, and any TASK_PLAN_GLOB difference, also prints a line saying the change needs a user
-// decision recorded in DECISIONS.md first; the script never reads DECISIONS.md. A write guard heading that
+// decision recorded in a decisions/ file or a DECISIONS.md entry first; the script reads neither. A write guard heading that
 // appears more than once, or a table longer than the row cap, is drift.
 //
 // Usage (from any directory):
@@ -43,7 +43,7 @@ const RULE_FILE = "rules/assist-plugin-rule.md";
 const GUARD_SECTION = "## Write guard lists";
 const TASK_PLANNER_FILE = "agents/task-planner.md";
 const INTAKE_REVIEWER = "intake-reviewer";
-const DECISION_NOTE = "this write guard change needs a user decision recorded in DECISIONS.md before lib/fsa-paths.js follows the markdown";
+const DECISION_NOTE = "this write guard change needs a user decision recorded in a decisions/ file or a DECISIONS.md entry before lib/fsa-paths.js follows the markdown";
 // A write guard cell: one code span and nothing else. The value is the text inside the backticks.
 const ONE_CODE_SPAN = /^`([^`]+)`$/;
 // A verdictByStep pattern source of the form ^(a|b-c)$.

@@ -76,7 +76,7 @@
 ### 5. Constraints
 
 - Governance: any change touching `agents/`, `skills/`, `rules/`, `hooks/`, instruction files, or `.claude/settings*.json` needs `✓ LLM Security Clear` before merge (`rules/assist-plugin-rule.md:335`, `:348-350`).
-- Governance: removing or narrowing an entry in the Write guard lists, or changing the task-plan glob, needs a user decision recorded in `DECISIONS.md` first (`rules/assist-plugin-rule.md:422`).
+- Governance: removing or narrowing an entry in the Write guard lists, or changing the task-plan glob, needs a user decision recorded in a decision record (a `decisions/` file or a `DECISIONS.md` entry) first (`rules/assist-plugin-rule.md:422`).
 - Technical: hook code denies only on a positive match and otherwise fails open (`rules/assist-plugin-rule.md:404-416`). Security-critical fail-closed behavior (NFR-028) is an exception to that rule. The user settled it in the `DECISIONS.md` entry dated 2026-10-28, "Compliance profile flags, enforced by default": an absent configuration runs log-only and never hard-denies; a malformed configuration while a profile is enforced fails closed.
 - Technical: the plugin never edits a user's Claude Code settings file (`rules/assist-plugin-rule.md:400`). Narrowing the push grant (FR-216) therefore relies on documentation and a health report. The same rule makes the compliance opt-out a change the user applies to the committed `.claude/settings.json` (FR-243).
 - Technical: the compliance configuration is two files. A flag in the `env` block of the committed `.claude/settings.json` turns profiles on or off, and hooks read that committed file directly, not the merged process environment, so a personal `.claude/settings.local.json` cannot disable enforcement. An absent flag leaves all three profiles enforced. `.agent/governance/profile.json` holds the PHI patterns, data-class path globs, and BAA references (FR-231).
@@ -84,7 +84,7 @@
 - Technical: a hook, not the orchestrator, writes the session purpose record from a purpose the user declares, so model output or file and PR text cannot forge it. An access to a tagged path with no recorded purpose is logged `unstated` and flagged, never denied on that alone (FR-230, FR-247).
 - Performance: existing per-write hooks cost about 80 to 110 ms per write (repo `CLAUDE.md`, hooks section).
 - Technical (Group A): the benchmark harness reuses the `claude plugin eval` runner, the `evals/` case layout, and the `tests/` suite, and adds no second runner. Coding cases need a sandbox backend for their Write, Edit, and Bash grant (`plugins/assist-plugin/evals/README.md:40`).
-- Governance (Group B): reviewers stay read-only with `Read, Grep, Glob, LSP`; the orchestrator writes every record; a change to a checklist, the severity catalog, or an agent file is a change to the LLM surface and needs `✓ LLM Security Clear` before merge and a user-approved `DECISIONS.md` entry (NFR-036, FR-315).
+- Governance (Group B): reviewers stay read-only with `Read, Grep, Glob, LSP`; the orchestrator writes every record; a change to a checklist, the severity catalog, or an agent file is a change to the LLM surface and needs `✓ LLM Security Clear` before merge and a user-approved decision record (a `decisions/` file once the per-decision layout is in effect; NFR-036, FR-315).
 - Governance (Group B extension 2): the four new agents (`review-defect-depth`, `review-test-integrity`, `review-architecture-safety`, `document-reviewer`) hold no write or shell tool (NFR-050), the agent count moves from 16 to 20 in every place that the repository `CLAUDE.md` lists under "Keeping counts in sync" (FR-367), and a PR split recommendation posts only after a recorded user confirmation (FR-366).
 
 ### 6. Assumptions
@@ -117,7 +117,7 @@
 | SC-018 | Audit chain verification detects tampering | Test corpus of edit, delete, reorder cases | 100% detected |
 | SC-019 | Each governed event carries the five attribution fields | Sample of logged events | 100% |
 | SC-020 | Each control maps to an ASI id and an AI RMF function with an owner role | Control register check | 100% of controls |
-| SC-021 | Severity policy approved before any rule blocks | DECISIONS.md entry precedes first blocking rule | Yes |
+| SC-021 | Severity policy approved before any rule blocks | An approval record (a `decisions/` file or a `DECISIONS.md` entry) naming the current policy version precedes the first blocking rule | Yes |
 | SC-022 | Blocking findings come only from high-confidence, high-severity rules | Routing log review | 0 blocking findings from other rules |
 | SC-023 | The deterministic scores are reproducible | Repeated scoring of one spec output and one coding run set | 100% identical structural scores over 10 repetitions; pass or fail of every coding run set by a suite exit code |
 | SC-024 | Each release that runs the benchmark section leaves a version-keyed result | Scoreboard rows against benchmark releases | 100% of benchmark releases have a row per suite |
@@ -142,7 +142,7 @@
 | ASI01-ASI10 | The ten risk items in the OWASP Agentic AI Top 10 (December 2025) |
 | NIST AI RMF | The NIST AI Risk Management Framework; functions used here are GOVERN, MEASURE, MANAGE |
 | SARIF | Static Analysis Results Interchange Format, read by the GitHub Security tab |
-| Opt-out | A project's governed choice to turn a compliance profile off; the user applies it to the committed `.claude/settings.json`, and it is logged and recorded in `DECISIONS.md` |
+| Opt-out | A project's governed choice to turn a compliance profile off; the user applies it to the committed `.claude/settings.json`, and it is logged and recorded in a decision record (a `decisions/` file or a `DECISIONS.md` entry) |
 | Session purpose record | The record of the purpose the user declared for the session, written by a hook and read by the access-logging hooks |
 | Disclosure recordation | The log of each disclosure of education-record data to an outside party, with the receiving party and legitimate interest (34 CFR 99.32) |
 | PHI | Protected health information under HIPAA |

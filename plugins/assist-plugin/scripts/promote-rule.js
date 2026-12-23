@@ -9,15 +9,18 @@
 //
 // Usage:
 //   node scripts/promote-rule.js <rule-id> [--root DIR]
-// --root is the project root that holds .agent/ and DECISIONS.md (default: CLAUDE_PROJECT_DIR, else the working directory,
+// --root is the project root that holds .agent/, decisions/, and DECISIONS.md (default: CLAUDE_PROJECT_DIR, else the working directory,
 // then its git root).
 //
 // Checks, in this order; the first that fails refuses the switch:
-//   missing-policy    DECISIONS.md holds no entry whose heading matches ^## [0-9]{4}-[0-9]{2}-[0-9]{2}: Severity policy approved$
-//                     and whose body names rules/severity-policy.md and the policy file's current version (the
-//                     "Policy version" line of that file; draft-2 at this writing). When several entries match, the
-//                     latest by date (then by position in the file) is the one read. An edit to the policy raises its
-//                     version, so an older approval no longer covers it.
+//   missing-policy    neither decisions/ nor DECISIONS.md holds an entry whose heading matches
+//                     ^## [0-9]{4}-[0-9]{2}-[0-9]{2}: Severity policy approved$ and whose body names
+//                     rules/severity-policy.md and the policy file's current version (the "Policy version" line of that
+//                     file). Both sources are read: DECISIONS.md, then each decisions/ file named
+//                     YYYYMMDD-NN-slug.md, and each text is parsed on its own (a fence or an entry body never crosses
+//                     a file). When several entries match, the latest by date (then the later text, then the later
+//                     position) is the one read. An edit to the policy raises its version, so an older approval no
+//                     longer covers it. Record a new approval as a decisions/ record.
 //   missing-baseline  the rule has no baseline: no finding recorded for it, the baseline window (14 days or 20 reviews,
 //                     whichever is later) is still open, or no finding has a user label. See baseline-report.js.
 //   precision         the precision of the user's labels is under 90% (an estimate, BRD A-6); the refusal prints the value.
@@ -45,9 +48,16 @@ const EXIT_CANNOT = 2;
 
 const STORE_PATH = path.join(".agent", "governance", "rule-modes.json");
 const DECISIONS_NAME = "DECISIONS.md";
+const DECISIONS_DIR = "decisions";
+// The file name of a per-decision record (the same pattern as scripts/migrate-decisions.js); index.md never matches.
+const DECISION_FILE = /^\d{8}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*\.md$/;
+const BOTH_SOURCES = DECISIONS_DIR + "/ and " + DECISIONS_NAME;
 const POLICY_FILE = path.join(__dirname, "..", "rules", "severity-policy.md");
 const POLICY_NAME = "severity-policy.md";
 const MAX_FILE_BYTES = 16 * 1024 * 1024;
+// [CWE-770] Bounds on the decisions/ records one run reads: the total bytes and the number of matching files.
+const MAX_DECISION_TOTAL_BYTES = 16 * 1024 * 1024;
+const MAX_DECISION_FILES = 10000;
 
 const APPROVAL_HEADING = /^## ([0-9]{4}-[0-9]{2}-[0-9]{2}): Severity policy approved$/;
 const VERSION_LINE = /^\*\*Policy version:\*\*[ \t]*(\S+)[ \t]*$/m;
@@ -79,6 +89,69 @@ function readText(file) {
   }
 }
 
+function unreadable(message) {
+  const err = new Error(message);
+  err.code = "EINVAL";
+  return err;
+}
+
+// [CWE-59|CWE-400] Reads one decisions/ record through a single fd: lstat first (a symlink is unreadable), open with
+// O_NOFOLLOW and O_NONBLOCK where available, then fstat (regular file, under the size limit) before the read. Returns
+// {text, size}, or null when the file does not exist; throws on any other problem.
+function readRecordFile(file) {
+  let fd = null;
+  try {
+    const link = fs.lstatSync(file);
+    if (link.isSymbolicLink() || !link.isFile() || link.size > MAX_FILE_BYTES) throw unreadable("not a regular file under the size limit");
+    const flags = fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0);
+    fd = fs.openSync(file, flags);
+    const stat = fs.fstatSync(fd);
+    if (!stat.isFile() || stat.size > MAX_FILE_BYTES) throw unreadable("not a regular file under the size limit");
+    return { text: fs.readFileSync(fd, "utf8"), size: stat.size };
+  } catch (err) {
+    if (errorCode(err) === "ENOENT") return null;
+    throw err;
+  } finally {
+    if (fd !== null) {
+      try {
+        fs.closeSync(fd);
+      } catch (closeErr) {
+        // The descriptor is already closed.
+      }
+    }
+  }
+}
+
+// [FR-237] The texts that can hold an approval: DECISIONS.md first, then each decisions/ file whose name matches
+// DECISION_FILE, sorted by name. A missing source is skipped. Throws on a matching entry that cannot be read and on a
+// decisions path that cannot be listed, is a symlink, or holds more than MAX_DECISION_FILES matching files or
+// MAX_DECISION_TOTAL_BYTES in total (the caller maps that to exit 2).
+function readDecisionTexts(root) {
+  const texts = [];
+  const legacy = readText(path.join(root, DECISIONS_NAME));
+  if (legacy !== null) texts.push(legacy);
+  const dir = path.join(root, DECISIONS_DIR);
+  let names;
+  try {
+    if (fs.lstatSync(dir).isSymbolicLink()) throw unreadable("the decisions path is a symbolic link");
+    names = fs.readdirSync(dir);
+  } catch (err) {
+    if (errorCode(err) === "ENOENT") return texts;
+    throw err;
+  }
+  const matching = names.filter((name) => DECISION_FILE.test(name)).sort();
+  if (matching.length > MAX_DECISION_FILES) throw unreadable("too many decision records");
+  let total = 0;
+  matching.forEach((name) => {
+    const record = readRecordFile(path.join(dir, name));
+    if (record === null) return;
+    total += record.size;
+    if (total > MAX_DECISION_TOTAL_BYTES) throw unreadable("the decision records are over the size limit");
+    texts.push(record.text);
+  });
+  return texts;
+}
+
 // ---- Policy approval -------------------------------------------------------------------------------------------------
 
 // The policy version in the text of rules/severity-policy.md (the "Policy version" line), or null.
@@ -94,7 +167,7 @@ function namesPolicy(body, version) {
   return new RegExp("(?:^|[^A-Za-z0-9.-])" + escaped + "(?![A-Za-z0-9-])").test(body);
 }
 
-// The approval entries of the DECISIONS.md text: [{date, position, body}] for each heading that matches the approval
+// The approval entries of one decision text: [{date, position, body}] for each heading that matches the approval
 // pattern exactly. A heading inside a fenced block is an example, not an entry. An entry runs to the next `## ` heading.
 function approvalEntries(decisionsText) {
   const entries = [];
@@ -114,12 +187,19 @@ function approvalEntries(decisionsText) {
   return entries;
 }
 
-// The latest approval entry that names the policy file at `version`, or null: the latest date wins, a later position breaks a tie.
-function latestApproval(decisionsText, version) {
+// The latest approval entry that names the policy file at `version`, or null. `texts` is one text or a list; each is parsed
+// on its own. The latest date wins, then the later text, then the later position.
+function latestApproval(texts, version) {
+  const list = typeof texts === "string" ? [texts] : Array.isArray(texts) ? texts : [];
   let best = null;
-  approvalEntries(decisionsText).forEach((entry) => {
-    if (!namesPolicy(entry.body, version)) return;
-    if (best === null || entry.date > best.date || (entry.date === best.date && entry.position > best.position)) best = entry;
+  list.forEach((text, source) => {
+    if (typeof text !== "string") return;
+    approvalEntries(text).forEach((entry) => {
+      if (!namesPolicy(entry.body, version)) return;
+      const wins = best === null || entry.date > best.date ||
+        (entry.date === best.date && (source > best.source || (source === best.source && entry.position > best.position)));
+      if (wins) best = { date: entry.date, source, position: entry.position, body: entry.body };
+    });
   });
   return best;
 }
@@ -134,15 +214,16 @@ function percent(ratio) {
   return baseline.percent(ratio);
 }
 
-// Judges the promotion of `ruleId` from the inputs {decisionsText, policyText, findings, nowMs}. Returns null when every
+// Judges the promotion of `ruleId` from the inputs {decisionsText (one text or a list), policyText, findings, nowMs}. Returns null when every
 // check passes, else {code, reason, lines} for the first failed check. Pure: no file is read or written.
 function judge(ruleId, inputs) {
   const version = policyVersion(inputs.policyText);
-  if (version === null) return refusal("missing-policy", "the policy file holds no \"Policy version\" line, so no approval can name its current version.");
-  if (typeof inputs.decisionsText !== "string") return refusal("missing-policy", DECISIONS_NAME + " does not exist, so no entry approves " + POLICY_NAME + " at " + version + ".");
-  const approval = latestApproval(inputs.decisionsText, version);
+  if (version === null) return refusal("missing-policy", "the policy file holds no \"Policy version\" line, so no entry in " + DECISIONS_DIR + "/ or " + DECISIONS_NAME + " can name its current version.");
+  const texts = typeof inputs.decisionsText === "string" ? [inputs.decisionsText] : Array.isArray(inputs.decisionsText) ? inputs.decisionsText : [];
+  if (texts.length === 0) return refusal("missing-policy", "neither " + DECISIONS_DIR + "/ nor " + DECISIONS_NAME + " holds a record, so no entry approves " + POLICY_NAME + " at " + version + ". Record the approval as a " + DECISIONS_DIR + "/ record.");
+  const approval = latestApproval(texts, version);
   if (approval === null) {
-    return refusal("missing-policy", DECISIONS_NAME + " holds no \"## <YYYY-MM-DD>: Severity policy approved\" entry that names " + POLICY_NAME + " at version " + version + ". Record the approval for the current version first.");
+    return refusal("missing-policy", BOTH_SOURCES + " hold no \"## <YYYY-MM-DD>: Severity policy approved\" entry that names " + POLICY_NAME + " at version " + version + ". Record the approval for the current version first, as a " + DECISIONS_DIR + "/ record.");
   }
   const base = baseline.baselineFor(inputs.findings, ruleId, inputs.nowMs);
   if (base.total === 0) return refusal("missing-baseline", "no advisory finding is recorded for rule " + ruleId + ", so no baseline report exists. Run the rule in advisory mode first.");
@@ -223,7 +304,7 @@ function promote(options, now) {
     }
 
     const refused = judge(opts.rule, {
-      decisionsText: readText(path.join(root, DECISIONS_NAME)),
+      decisionsText: readDecisionTexts(root),
       policyText: readText(typeof opts.policyFile === "string" ? opts.policyFile : POLICY_FILE),
       findings: baseline.readFindings(root).findings,
       nowMs,
@@ -262,6 +343,6 @@ function main() {
   }
 }
 
-module.exports = { EXIT_PROMOTED, EXIT_REFUSED, EXIT_CANNOT, STORE_PATH, policyVersion, approvalEntries, latestApproval, judge, parseArgs, promote, report };
+module.exports = { EXIT_PROMOTED, EXIT_REFUSED, EXIT_CANNOT, STORE_PATH, policyVersion, approvalEntries, latestApproval, readDecisionTexts, judge, parseArgs, promote, report };
 
 if (require.main === module) main();

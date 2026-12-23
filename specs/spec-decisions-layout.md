@@ -7,7 +7,7 @@
 | **Feature** | DECISIONS.md per-decision layout: frozen legacy log, `decisions/` directory, generated index |
 | **Parent feature** | spec-orchestration.md |
 | **Sub-features** | None |
-| **Requirement refs** | BR-012, UR-019, UR-064, FR-016, FR-041, FR-042, FR-188, FR-191, FR-327, FR-328, NFR-047, UR-088, FR-339 |
+| **Requirement refs** | BR-012, UR-019, UR-064, FR-016, FR-041, FR-042, FR-188, FR-191, FR-327, FR-328, NFR-047, UR-088, FR-339, FR-237, FR-244, NFR-036 |
 | **Feature type** | General (Policy and Tooling) |
 | **Status** | Review |
 
@@ -223,3 +223,124 @@ The requirements cited in the table are those of this entry and of spec-orchestr
 | KL-10 | feature-slug-reach | | As KL-10 (records are selected by feature slug; Requirement: A known-limitation record carries the feature key, FR-339) | As KL-10 |
 | SKL-1 | migrated-record-duplicate | | A record that `scripts/migrate-decisions.js` copied from `DECISIONS.md` exists in both layouts, so the wrapper counts it twice (spec-orchestration-review-gates.md, Requirement 20, Records row), and a `Supersedes:` line that names the legacy heading leaves the migrated copy in the wrapper (Requirement: A known limitation is revoked only by a superseding record) | Rare case; a record-identity map between the layouts would add machinery out of proportion |
 | SKL-2 | legacy-title-collision | | Two known-limitation entries of one class at two anchors on one date can carry the same legacy heading title, so a `Supersedes:` line that names that date and title is ambiguous (Requirement: A known limitation is revoked only by a superseding record) | Rare case; the legacy file is frozen and a unique legacy id would add machinery out of proportion |
+
+## Change Log: 2026-12-23 (approval records)
+
+**Source:** `docs/requirements/FR-NFR-harness-governance.md` version 1.6 as amended on 2026-12-23: FR-237 (section 2.24, statement, Origin, and its scenarios), FR-244 (section 2.31), NFR-036 (section 3.2), D-2 and D-4 (section 4); FR-327, FR-328, and NFR-047 in `docs/requirements/FR-NFR-assist-plugin.md`.
+User decisions: `decisions/20261223-07-approval-records-read-from-decisions-and-decisions-md.md` and `decisions/20261223-08-approval-records-profile-opt-out-records-in-decisions.md`.
+Release 1.18.1.
+This spec received a delta, so its Status stays `Review` (delta rule 6, no same-turn approval).
+The readers are specified in spec-hooks-code-scan.md (the promotion gate) and spec-hooks-health-check.md (the undecided-profile report), each Change Log 2026-12-23.
+The draft-4 approval is out of scope.
+
+### Direct edits in this pass (no behavior change)
+
+- Requirement refs gain FR-237, FR-244, and NFR-036.
+
+### Body text this entry supersedes (applied at the next fold)
+
+- Decision-id format, after the second sentence: "A file in `decisions/` whose name does not match this format, `index.md` included, is not a decision record, and a reader of decision records ignores it. A severity-policy approval takes the slug `severity-policy-approved`."
+- Required data, the Decision files row: "One file per decision; each written once" reads "One file per decision, named by the decision-id format; each written once; a severity-policy approval is one kind (Requirement: A severity-policy approval is a decision record)".
+- Algorithmic steps: the reader node gains "`promote-rule.js` (FR-237) and the health check (FR-244) read the matching `decisions/` files and the frozen `DECISIONS.md`"; the `.mmd` source and its PNG are edited and re-rendered at the fold, not in this pass.
+
+### ADDED Requirements
+
+#### Requirement: A severity-policy approval is a decision record
+
+While the per-decision layout is in effect, a severity-policy approval SHALL be written as `decisions/YYYYMMDD-NN-severity-policy-approved.md` holding the heading line `## YYYY-MM-DD: Severity policy approved` with the approval date, a `Policy version: draft-N` line naming the approved version, the policy file path `plugins/assist-plugin/rules/severity-policy.md`, and the line `Approved by: user`, and only the user or the `/do` orchestrator SHALL write it.
+
+**Requirement refs:** FR-237, FR-327, FR-328, NFR-047 | **Status:** PLANNED (approval-records, 1.18.1)
+
+The heading line is the one `scripts/promote-rule.js` matches, at level 2, so a record carries it outside any fenced block (spec-hooks-code-scan.md, Change Log 2026-12-23, MODIFIED Requirement: Promotion gate).
+The record follows the decision-id format and the write-once rule: a second approval on the same date takes the next free `NN`, and a later approval is a new file, never an edit of an earlier one.
+`/do` regenerates `decisions/index.md` in the same step, as for every new decision.
+Every subagent is denied the write (FR-328), and in a project where the layout is in effect `DECISIONS.md` gains no approval entry (NFR-047).
+The layout is in effect once `decisions/index.md` exists or `DECISIONS.md` does not exist (`skills/do/references/decision-records.md:14`); in a legacy project where it is not, the approval is appended to `DECISIONS.md` as an entry with the same heading line and body lines, and the readers still read it there (Requirement: Readers of decision records read both layouts).
+`rules/severity-policy.md:5` and `:9-15`, `rules/reviewer-checklists.md:7`, and `skills/do/references/review-protocol.md:106` tell the user to record an approval as a `decisions/` record.
+The policy version stays `draft-4`: `draft-4` has no approval yet, so that wording edit raises no version.
+
+##### Scenario: New approval written as a decision file
+
+- **GIVEN** the per-decision layout is in effect and the user approves `severity-policy.md` at version `draft-3` on 2026-12-23
+- **WHEN** `/do` records the approval
+- **THEN** `/do` SHALL write `decisions/20261223-NN-severity-policy-approved.md`, with `NN` the next free number for that date, holding `## 2026-12-23: Severity policy approved`, `Policy version: draft-3`, the policy file path, and `Approved by: user`
+- **AND** `/do` SHALL regenerate `decisions/index.md` and SHALL NOT change `DECISIONS.md`
+
+##### Scenario: Policy approved in a decisions file
+
+- **GIVEN** that record exists and the policy file states version `draft-3`
+- **WHEN** a rule is switched to blocking through `promote-rule.js` with a complete baseline at or above 90%
+- **THEN** the switch SHALL succeed (FR-237)
+
+##### Scenario: Subagent writes an approval record
+
+- **GIVEN** a subagent session with an `agent_id`
+- **WHEN** it writes `decisions/20261223-09-severity-policy-approved.md`
+- **THEN** `fsa-write-bar` SHALL deny the write (FR-328; spec-hooks-fsa-write-bar.md)
+
+##### Scenario: Legacy project appends the approval
+
+- **GIVEN** a project with a `DECISIONS.md` and no `decisions/index.md`, and the user approves `severity-policy.md` at version `draft-3`
+- **WHEN** `/do` records the approval
+- **THEN** `/do` SHALL append an entry headed `## <date>: Severity policy approved` that names the policy file path and `draft-3` to `DECISIONS.md` and SHALL write no `decisions/` file
+- **AND** `promote-rule.js` SHALL read that entry and the switch SHALL succeed with a complete baseline at or above 90%
+
+#### Requirement: Readers of decision records read both layouts
+
+A reader that decides an outcome from decision records, the promotion gate of FR-237 and the undecided-profile report of FR-244, SHALL read each file directly in `decisions/` whose name matches the decision-id format, excluding `decisions/index.md`, together with the frozen `DECISIONS.md`, and SHALL ignore a file whose name does not match.
+
+**Requirement refs:** FR-237, FR-244, FR-327, NFR-047, NFR-036 | **Status:** PLANNED (approval-records, 1.18.1)
+
+The readers never write either source.
+A migrated `decisions/` file that duplicates a `DECISIONS.md` entry gives the same outcome as the entry alone, so the migration never changes a reader's result (SKL-1 of Change Log 2026-12-16 names the review-gate case, where the wrapper counts the copy twice).
+With no `decisions/` folder a reader reads `DECISIONS.md` alone, and with no `DECISIONS.md` it reads `decisions/` alone.
+Each reader's handling of an unreadable file is in its own spec: the promotion gate stops with exit 2 and writes nothing, and the report-only health check records no disablement from it.
+A write-guard narrowing needs a decision record in either layout first (NFR-036, D-2); no script reads that record.
+
+##### Scenario: Misnamed decisions file
+
+- **GIVEN** the only approval of the current policy version is in `decisions/severity-policy-approved.md`
+- **WHEN** `promote-rule.js` collects approval records
+- **THEN** it SHALL ignore the file and refuse the switch with the missing-policy reason
+
+##### Scenario: Migrated duplicate
+
+- **GIVEN** the migration copied the `DECISIONS.md` approval of the current policy version into `decisions/`
+- **WHEN** a rule is switched to blocking
+- **THEN** the outcome SHALL be the same as with one approval
+
+##### Scenario: Decision recorded in a decisions file
+
+- **GIVEN** the HIPAA profile is off and a `decisions/` file named `YYYYMMDD-NN-slug.md` has a heading that names HIPAA and the opt-out
+- **WHEN** the health check runs
+- **THEN** the report SHALL NOT list the disablement as lacking a decision record (FR-244)
+
+##### Scenario: Frozen log unchanged by the readers
+
+- **GIVEN** both readers have run
+- **WHEN** `git diff <freeze-commit> -- DECISIONS.md` runs
+- **THEN** it SHALL print nothing
+
+### MODIFIED Requirements
+
+None.
+
+### REMOVED Requirements
+
+None.
+
+### Traceability added
+
+| Requirement | Spec section | Verified by |
+|---|---|---|
+| FR-237, FR-328 | Change Log 2026-12-23 (approval records): Requirement: A severity-policy approval is a decision record | A recorded approval yields the named file, an index row, and no `DECISIONS.md` change; the promotion succeeds against it; a subagent write is denied; in a legacy project with no `decisions/index.md` the approval is a `DECISIONS.md` entry the promotion reads |
+| FR-237, FR-244, NFR-047 | Change Log 2026-12-23 (approval records): Requirement: Readers of decision records read both layouts | A misnamed file ignored; a migrated duplicate gives the one-approval outcome; an opt-out in a `decisions/` file clears the health finding; the frozen-log diff stays empty |
+
+### Known limitations
+
+The records feed `scripts/promote-rule.js` and the health-check hook, so FR-343 requires the section.
+The row is spec-only: the requirements hold no such entry, so it takes an ID this spec does not use.
+
+| ID | Class | Anchor | Known limitation | Why accepted |
+|---|---|---|---|---|
+| SKL-3 | CWE-345 | decisions | A reader trusts the text of a matching `decisions/` file, so the `Approved by: user` line is a claim the main session writes, not a proof of the user's approval | Every subagent is denied `decisions/**` (FR-328), the orchestrator writes a record only on the user's answer, and `DECISIONS.md` carried the same trust before |

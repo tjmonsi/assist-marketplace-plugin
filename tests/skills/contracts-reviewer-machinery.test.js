@@ -146,25 +146,25 @@ test(tag(2, "NFR-040") + " assist-plugin-rule.md: the section, the LLM security 
 // Requirement 24: a checklist changes only by a user-approved edit
 // ---------------------------------------------------------------------------
 
-test(tag(2, "FR-315") + " assist-plugin-rule.md: a diff to the checklist register is reported as unapproved unless the user approved it and DECISIONS.md holds the entry", () => {
-  expectText("the rules file", RULE, "is reported as unapproved unless the user approved it and DECISIONS.md holds the entry");
+test(tag(2, "FR-315") + " assist-plugin-rule.md: a diff to the checklist register is reported as unapproved unless the user approved it and a decision record holds the approval", () => {
+  expectText("the rules file", RULE, "is reported as unapproved unless the user approved it and a decision record holds the approval");
 });
 
-test(tag(2, "FR-315") + " assist-plugin-rule.md: no agent applies a checklist-change report on its own, and the DECISIONS.md entry is written only by the user", () => {
+test(tag(2, "FR-315") + " assist-plugin-rule.md: no agent applies a checklist-change report on its own, and the decision record is written only by the user or the orchestrator", () => {
   expectText("the rules file", RULE, "No agent applies a checklist-change report on its own");
-  expectText("the rules file", RULE, "The DECISIONS.md entry is written only by the user.");
+  expectText("the rules file", RULE, "The decision record is written only by the user or the orchestrator.");
 });
 
-test(tag(1, "FR-315") + " assist-plugin-rule.md: the unapproved rule has both conditions, so an edit the user approved with a DECISIONS.md entry is not reported", () => {
+test(tag(1, "FR-315") + " assist-plugin-rule.md: the unapproved rule has both conditions, so an edit the user approved with a decision record is not reported", () => {
   const line = linesOf(RULE).find((l) => /is reported as unapproved unless/.test(l));
   assert.ok(line, "no unapproved rule");
   const text = plain(line);
-  assert.ok(/the user approved it/.test(text) && /DECISIONS\.md holds the entry/.test(text), text);
+  assert.ok(/the user approved it/.test(text) && /a decision record holds the approval/.test(text), text);
 });
 
-test(tag(2, "FR-315") + " review-protocol.md and reviewer-checklists.md: a change to the register needs the user's approval and a DECISIONS.md entry", () => {
-  expectText("review-protocol.md", PROTOCOL, "A change to the register needs the user's approval and a DECISIONS.md entry; no agent applies a checklist-change report.");
-  expectText("reviewer-checklists.md", REGISTER, "a user-approved edit and a DECISIONS.md entry (FR-315)");
+test(tag(2, "FR-315") + " review-protocol.md and reviewer-checklists.md: a change to the register needs the user's approval and a decision record", () => {
+  expectText("review-protocol.md", PROTOCOL, "A change to the register needs the user's approval and a decision record (a `decisions/` file once the layout is in effect, else a `DECISIONS.md` entry); no agent applies a checklist-change report.");
+  expectText("reviewer-checklists.md", REGISTER, "a user-approved edit and a decision record (a `decisions/` file once the layout is in effect, else a `DECISIONS.md` entry) (FR-315)");
 });
 
 test(tag(2, "FR-315") + " dispatch.md: /do applies no checklist change, and a checklist-change report is the user's to approve", () => {

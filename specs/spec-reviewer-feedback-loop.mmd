@@ -13,7 +13,7 @@ flowchart TD
   G --> L["Checklist-change report for the user"]
   J --> L
   L --> M["Before-and-after precision and recall<br/>on a seeded-defect sample"]
-  M --> N{"User approves the edit<br/>with a DECISIONS.md entry?"}
+  M --> N{"User approves the edit<br/>with a decision record<br/>(a decisions/ file or a DECISIONS.md entry)?"}
   N -->|"no"| O["Checklist unchanged;<br/>the edit is reported as unapproved"]
   N -->|"yes"| P["Change carries LLM Security Clear before merge;<br/>the checklist, severity catalog, or screening rule updates"]
   C --> Q["User false labels pass into the next dispatch as data"]

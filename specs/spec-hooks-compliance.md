@@ -7,9 +7,9 @@
 | **Feature** | Compliance control subsystem: governance profile configuration and data-class tags, session purpose capture, FERPA and HIPAA access logs, PHI and FERPA outbound guards, and BAA readiness |
 | **Parent feature** | spec-hooks-platform.md |
 | **Sub-features** | None |
-| **Requirement refs** | BR-020, UR-068, UR-069, UR-075, UR-076, FR-230, FR-231, FR-232, FR-233, FR-234, FR-243, FR-244, FR-245, FR-246, FR-247, NFR-026, NFR-028, NFR-029, NFR-031, NFR-033, NFR-035 |
+| **Requirement refs** | BR-020, UR-068, UR-069, UR-075, UR-076, FR-230, FR-231, FR-232, FR-233, FR-234, FR-243, FR-244, FR-245, FR-246, FR-247, NFR-026, NFR-028, NFR-029, NFR-031, NFR-033, NFR-035, NFR-047, FR-327 |
 | **Feature type** | Functionality |
-| **Status** | Draft |
+| **Status** | Review |
 
 Status values: Draft, Review, Approved, Implemented.
 
@@ -437,3 +437,73 @@ Not applicable: a leaf feature of spec-hooks-platform.md.
 | NFR-031 | Business rule RULE-008; all logging requirements | No log record holds prompt text, file contents, or a secret value |
 | NFR-033 | Requirement: FERPA internal access log; Requirement: HIPAA agent-level audit log; Requirement: FERPA disclosure recordation | Register check: FR-230 no 99.32 citation, FR-232 cites 164.312(b) as one safeguard, FR-246 status "to verify" |
 | NFR-035 | Performance considerations | Self-test corpora reported through `/assist-plugin:health` (spec-hooks-health-check.md); both sync scripts exit 0 |
+
+## Change Log: 2026-12-23 (approval records)
+
+**Source:** `docs/requirements/FR-NFR-harness-governance.md` version 1.6 as amended on 2026-12-23: FR-244 (section 2.31, statement, Origin, and the scenarios Disablement logged, No decision entry, and Decision recorded in a decisions file), D-2 (section 4); NFR-047 and FR-327 in `docs/requirements/FR-NFR-assist-plugin.md`.
+User decision: `decisions/20261223-08-approval-records-profile-opt-out-records-in-decisions.md`.
+Release 1.18.1.
+This spec received a delta, so its Status moves to `Review` (delta rule 6, no same-turn approval).
+The health-check report side is in spec-hooks-health-check.md (Change Log 2026-12-23).
+
+### Direct edits in this pass (no behavior change)
+
+- Status: Draft -> Review. Requirement refs gain NFR-047 and FR-327.
+
+### Body text this entry supersedes (applied at the next fold)
+
+- Requirement: Profile disablement is logged and recorded, the Source line: "the health check reports a profile off with no `DECISIONS.md` entry" reads "the health check reports a profile off with no decision record in `decisions/` or `DECISIONS.md`".
+- The same requirement, context paragraph: "the user applies the opt-out to the committed `.claude/settings.json` and records the decision" reads "... and records the decision as a `decisions/` record".
+- Traceability, the FR-244 row: "a profile off with no `DECISIONS.md` entry is reported" reads "a profile off with no decision record in `decisions/` or `DECISIONS.md` is reported, and one recorded in a `decisions/` file is not".
+
+### ADDED Requirements
+
+None.
+
+### MODIFIED Requirements
+
+#### Requirement: Profile disablement is logged and recorded
+
+**Was:** Each profile disablement SHALL write a logged event that names the profile and the time, and SHALL have its own `DECISIONS.md` entry; the health check SHALL report a disablement that lacks a decision entry.
+
+**Now:** Each profile disablement SHALL write a logged event that names the profile and the time, and SHALL have its own decision record (a `decisions/` file or a `DECISIONS.md` entry); the health check SHALL look in both and report a disablement that lacks a decision record.
+
+**Reason:** FR-244 now names a decision record in either layout, because a new opt-out cannot be added to the frozen `DECISIONS.md` (NFR-047).
+
+**Requirement refs:** FR-244, NFR-026, NFR-047, FR-327, UR-075 | **Status:** PLANNED (approval-records, 1.18.1)
+
+The health check reads the heading lines of each `decisions/` file named `YYYYMMDD-NN-slug.md` (`decisions/index.md` excluded) and of `DECISIONS.md`, the file set of FR-237 (spec-hooks-health-check.md, Change Log 2026-12-23, MODIFIED Requirement: Governance profile report).
+The disablement event and its audit-log write are unchanged.
+
+##### Scenario: No decision entry
+
+- **GIVEN** the HIPAA profile is off and neither `decisions/` nor `DECISIONS.md` holds a record for that disablement
+- **WHEN** the health check runs
+- **THEN** the health check SHALL look in both and the report SHALL list the disablement as lacking a decision record
+
+##### Scenario: Decision recorded in a decisions file
+
+- **GIVEN** the HIPAA profile is off and a `decisions/` file named `YYYYMMDD-NN-slug.md` has a heading that names HIPAA and the opt-out
+- **WHEN** the health check runs
+- **THEN** the report SHALL NOT list the disablement as lacking a decision record
+
+The Scenario Disablement logged stays.
+
+### REMOVED Requirements
+
+None.
+
+### Traceability added
+
+| Requirement | Spec section | Verified by |
+|---|---|---|
+| FR-244 | Change Log 2026-12-23 (approval records): MODIFIED Requirement: Profile disablement is logged and recorded | A HIPAA opt-out with no record in either source is reported; one recorded in a `decisions/` file is not (spec-hooks-health-check.md, Change Log 2026-12-23) |
+
+### Known limitations
+
+This change names the health-check hook, so FR-343 requires the section.
+The row is spec-only: the requirements hold no such entry.
+
+| ID | Class | Anchor | Known limitation | Why accepted |
+|---|---|---|---|---|
+| SKL-1 | heading-only-opt-out-match | plugins/assist-plugin/hooks/impl/health-check.js | A heading that names the profile and an opt-out word clears the undecided finding whatever the record body says (spec-hooks-health-check.md, Change Log 2026-12-23, SKL-1) | The finding is report-only, and the opt-out itself takes effect only through the committed `.claude/settings.json` |

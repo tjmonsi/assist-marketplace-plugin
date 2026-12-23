@@ -7,7 +7,7 @@
 | **Feature** | Health check: hook self-tests, auto-disable, session notice, health report, attribution settings |
 | **Parent feature** | spec-hooks-platform.md |
 | **Sub-features** | None |
-| **Requirement refs** | BR-007, BR-009, UR-015, UR-017, UR-018, UR-055, UR-059, UR-060, UR-062, UR-063, UR-065, UR-067, UR-068, UR-069, UR-075, FR-091, FR-104, FR-107, FR-118, FR-119, FR-120, FR-206, FR-213, FR-214, FR-216, FR-219, FR-221, FR-224, FR-225, FR-228, FR-229, FR-230, FR-231, FR-232, FR-233, FR-242, FR-243, FR-244, FR-246, FR-247, FR-322, FR-328, NFR-007, NFR-009, NFR-016, NFR-026, NFR-027, NFR-028, NFR-030, NFR-031, NFR-032, NFR-035 |
+| **Requirement refs** | BR-007, BR-009, UR-015, UR-017, UR-018, UR-055, UR-059, UR-060, UR-062, UR-063, UR-065, UR-067, UR-068, UR-069, UR-075, FR-091, FR-104, FR-107, FR-118, FR-119, FR-120, FR-206, FR-213, FR-214, FR-216, FR-219, FR-221, FR-224, FR-225, FR-228, FR-229, FR-230, FR-231, FR-232, FR-233, FR-242, FR-243, FR-244, FR-246, FR-247, FR-322, FR-328, FR-237, FR-327, NFR-036, NFR-047, NFR-007, NFR-009, NFR-016, NFR-026, NFR-027, NFR-028, NFR-030, NFR-031, NFR-032, NFR-035 |
 | **Feature type** | Functionality |
 | **Status** | Review |
 
@@ -1476,3 +1476,127 @@ None.
 |---|---|---|
 | FR-328 | Change Log 2026-12-13: Requirement: Self-tests | The `fsa-write-bar` deny corpus flags a subagent `decisions/**` write and the allow corpus passes a main-session `decisions/**` write; `check-fsa-tables.js --check` exits 0 |
 | FR-322 | Change Log 2026-12-13: Requirement: Self-tests | No document-budget hook appears in the self-tested `GUARDS` list this release |
+
+## Change Log: 2026-12-23 (approval records)
+
+**Source:** `docs/requirements/FR-NFR-harness-governance.md` version 1.6 as amended on 2026-12-23: FR-244 (section 2.31, statement, Origin, and the scenarios No decision entry and Decision recorded in a decisions file), NFR-036 (section 3.2), D-2 (section 4); FR-237 (section 2.24, Origin) for the shared file set; NFR-047 and FR-327 in `docs/requirements/FR-NFR-assist-plugin.md`.
+User decisions: `decisions/20261223-08-approval-records-profile-opt-out-records-in-decisions.md`, and `decisions/20261223-09-approval-records-parse-each-record-separately.md` (the fix scope covers `skills/health/SKILL.md` and `rules/assist-plugin-rule.md`).
+Release 1.18.1.
+This spec received a delta, so its Status stays `Review` (delta rule 6, no same-turn approval).
+As built before this change, `undecidedProfiles` reads only the `DECISIONS.md` heading lines (`hooks/impl/health-check.js:2754-2765`), and the findings at `:2841` and `:2844` tell the user to record the decision in `DECISIONS.md`, which is frozen (NFR-047).
+
+### Direct edits in this pass (no behavior change)
+
+- Requirement refs gain FR-237, NFR-036, NFR-047, and FR-327.
+
+### Body text this entry supersedes (applied at the next fold)
+
+- Change Log 2026-11-06 (Tranche 3), Body text it supersedes, the Description item: "a profile that is off with no `DECISIONS.md` entry" reads "a profile that is off with no decision record (a `decisions/` file or a `DECISIONS.md` entry)".
+- Change Log 2026-11-06 (Tranche 3), Traceability added, the FR-244 row: "An opt-out without a decision entry is reported" reads "An opt-out without a decision record in `decisions/` or `DECISIONS.md` is reported; an opt-out recorded in a `decisions/` file is not".
+
+### ADDED Requirements
+
+None.
+
+### MODIFIED Requirements
+
+#### Requirement: Governance profile report
+
+**Was:** (Change Log 2026-11-06 (Tranche 3)) In report mode the health check SHALL report, read-only, a malformed `.agent/governance/profile.json`, a profile flag found only in `.claude/settings.local.json` and therefore ignored, and a profile that is off with no `DECISIONS.md` entry for that disablement.
+
+**Now:** In report mode the health check SHALL report, read-only, a malformed `.agent/governance/profile.json`, a profile flag found only in `.claude/settings.local.json` and therefore ignored, and a profile that is off with no decision record for that disablement in the per-decision files under `decisions/` or in `DECISIONS.md`.
+
+**Reason:** FR-244 now accepts a decision record in either layout, so an opt-out recorded under `decisions/` after the freeze no longer reads as undecided.
+
+**Requirement refs:** FR-244, FR-243, NFR-036, NFR-047, FR-327, UR-075 | **Status:** PLANNED (approval-records, 1.18.1)
+
+The undecided-profile reader reads the heading lines of the same files as the promotion gate (spec-hooks-code-scan.md, Change Log 2026-12-23): each file directly in `decisions/` whose name matches `YYYYMMDD-NN-slug.md`, `decisions/index.md` excluded, and `DECISIONS.md`.
+A file in `decisions/` whose name does not match the format is ignored.
+A heading line in any of those files that names the profile and says opt-out, disable, or off records the disablement; entry bodies are never read, as before.
+With no `decisions/` folder the reader reads `DECISIONS.md` alone, and with no `DECISIONS.md` it reads `decisions/` alone.
+An unreadable file or folder records no disablement, so the profile is listed as lacking a decision record, the safe direction for a report-only finding.
+The undecided finding and the ignored-personal-flag finding name a `decisions/` record as the place to record the decision and no longer tell the user to add a `DECISIONS.md` entry.
+The check still never edits a settings file and writes no decision record.
+
+##### Scenario: No decision entry
+
+- **GIVEN** the HIPAA profile is off in the committed `.claude/settings.json` and neither `decisions/` nor `DECISIONS.md` holds a heading that names HIPAA and the opt-out
+- **WHEN** the report runs
+- **THEN** the health check SHALL read both and the report SHALL list the HIPAA disablement as lacking a decision record
+- **AND** the finding SHALL name a `decisions/` record as the place to record the decision
+
+##### Scenario: Decision recorded in a decisions file
+
+- **GIVEN** the HIPAA profile is off and `decisions/20261223-10-hipaa-profile-opt-out.md` has the heading `# HIPAA profile opt-out`
+- **WHEN** the report runs
+- **THEN** the report SHALL NOT list the HIPAA disablement as lacking a decision record
+
+##### Scenario: Decision recorded in DECISIONS.md
+
+- **GIVEN** the FERPA profile is off, the project holds no `decisions/` folder, and `DECISIONS.md` has a heading that names FERPA and says off
+- **WHEN** the report runs
+- **THEN** the report SHALL NOT list the FERPA disablement as lacking a decision record
+
+##### Scenario: Opt-out in a misnamed decisions file
+
+- **GIVEN** the HIPAA profile is off and the only heading that names HIPAA and the opt-out is in `decisions/hipaa-opt-out.md`
+- **WHEN** the report runs
+- **THEN** the report SHALL list the HIPAA disablement as lacking a decision record
+
+##### Scenario: Ignored personal flag names a decisions record
+
+- **GIVEN** `.claude/settings.local.json` turns the HIPAA profile off and the committed `.claude/settings.json` does not
+- **WHEN** the report runs
+- **THEN** the finding SHALL say the flag is ignored and SHALL name a `decisions/` record as the place to record an opt-out applied to `.claude/settings.json`
+
+##### Scenario: Decisions folder without DECISIONS.md
+
+- **GIVEN** the HIPAA profile is off, the project holds no `DECISIONS.md`, and `decisions/20261223-10-hipaa-profile-opt-out.md` has the heading `# HIPAA profile opt-out`
+- **WHEN** the report runs
+- **THEN** the health check SHALL read `decisions/` alone and the report SHALL NOT list the HIPAA disablement as lacking a decision record
+
+##### Scenario: Unreadable decision file records no disablement
+
+- **GIVEN** the HIPAA profile is off and the only heading that names HIPAA and the opt-out is in `decisions/20261223-10-hipaa-profile-opt-out.md`, which cannot be read
+- **WHEN** the report runs
+- **THEN** the report SHALL list the HIPAA disablement as lacking a decision record and the report SHALL still complete
+
+##### Scenario: Unreadable decisions folder records no disablement
+
+- **GIVEN** the HIPAA profile is off, `DECISIONS.md` holds no heading that names HIPAA and the opt-out, and `decisions/` cannot be listed
+- **WHEN** the report runs
+- **THEN** the report SHALL list the HIPAA disablement as lacking a decision record and the report SHALL still complete
+
+The Scenarios Malformed profile.json and Ignored personal flag stay; Opt-out without a decision entry is replaced by No decision entry above.
+
+### REMOVED Requirements
+
+None.
+
+### Traceability added
+
+| Requirement | Spec section | Verified by |
+|---|---|---|
+| FR-244 | Change Log 2026-12-23 (approval records): MODIFIED Requirement: Governance profile report | Health-check report tests: opt-out with no record in either source listed; opt-out recorded in a `decisions/` file, and in `DECISIONS.md` with no `decisions/` folder, not listed; an opt-out in `decisions/` with no `DECISIONS.md` not listed; a misnamed file ignored; an unreadable decision file and an unlistable `decisions/` folder each leave the disablement listed and the report complete; both findings name a `decisions/` record |
+| NFR-036, NFR-047 | Change Log 2026-12-23 (approval records): MODIFIED Requirement: Governance profile report | The report tells the user to record decisions as `decisions/` records; `git diff <freeze-commit> -- DECISIONS.md` prints nothing |
+
+### Files that change with this entry
+
+| File and lines | Change | Verified by |
+|---|---|---|
+| `plugins/assist-plugin/hooks/impl/health-check.js:2754-2765`, `:2841`, `:2844` | `undecidedProfiles` reads the headings of the matching `decisions/` files and `DECISIONS.md`; both findings name a `decisions/` record | The report tests of the Traceability row above |
+| `plugins/assist-plugin/hooks/impl/health-check.js:130-134` | The header comment says the report lists a profile that is off with no heading recording the opt-out in a `decisions/` record or `DECISIONS.md` | Read of `:130-134`: the comment names both sources |
+| `plugins/assist-plugin/skills/health/SKILL.md:36` | "a profile that is off with no `DECISIONS.md` entry" reads "a profile that is off with no decision record (a `decisions/` file or a `DECISIONS.md` entry)" | Read of `:36`: it names both sources |
+| `plugins/assist-plugin/skills/health/SKILL.md:122` | The advice for an ignored local flag says to record the decision as a `decisions/` record | Read of `:122`: it names a `decisions/` record and no `DECISIONS.md` entry |
+| `plugins/assist-plugin/skills/health/SKILL.md:123` | The finding row names a decision record in either source, and the advice says to add a `decisions/` record | Read of `:123`: the row names both sources and the advice names a `decisions/` record; `✓ LLM Security Clear` on the `skills/` change (NFR-036) |
+| `plugins/assist-plugin/rules/assist-plugin-rule.md:546` | The opt-out bullet says to record the decision as a `decisions/` record whose heading names the profile and says opt-out, disable, or off, and that the health check reads `decisions/` and `DECISIONS.md` | Read of `:546`: it names a `decisions/` record and both sources; `✓ LLM Security Clear` on the `rules/` change (NFR-036) |
+
+### Known limitations
+
+This change edits `hooks/impl/health-check.js`, so FR-343 requires the section.
+The rows are spec-only: the requirements hold no such entries.
+
+| ID | Class | Anchor | Known limitation | Why accepted |
+|---|---|---|---|---|
+| SKL-1 | heading-only-opt-out-match | plugins/assist-plugin/hooks/impl/health-check.js | Any heading that names the profile and an opt-out word clears the finding, a heading inside a fenced block or one that records a reversal included, because no body text is read | The finding is report-only and controls nothing; the profile state comes from the committed settings, and reading bodies would widen what the check reads |
+| SKL-2 | CWE-345 | plugins/assist-plugin/hooks/impl/health-check.js | A main-session write of a `decisions/` file with a matching heading clears the finding with no user decision behind it | Every subagent is denied `decisions/**` (FR-328), the orchestrator writes a record only on the user's answer, and `DECISIONS.md` carried the same trust before |
