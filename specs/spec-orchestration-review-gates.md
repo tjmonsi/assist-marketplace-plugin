@@ -1332,3 +1332,46 @@ Requirement numbers in the table are those of this entry.
 | KL-14 | deselected-lane-unreviewed | | As KL-14 (a lane left out of the lane question gets no lane agent; Requirement 26) | As KL-14 |
 | KL-16 | contradiction-judged-by-model | | As KL-16 (a missed contradiction reaches the fix pass with no question; Requirements 28, 29) | As KL-16 |
 | KL-17 | document-signal-misjudgment | | As KL-17 (the content signals are judged by a model; Requirement 31) | As KL-17 |
+
+## Change Log: 2026-12-23 (policy readiness)
+
+**Source:** `docs/requirements/FR-NFR-harness-governance.md` version 1.6 as amended on 2026-12-23: FR-370 and FR-371 (section 2.141).
+User decision: `decisions/20261223-15-policy-readiness-hash-both-files-and-precheck-at-every-checklist-gate.md`.
+Plan slug `policy-readiness-edits`.
+This spec received a delta, so its Status stays `Review` (delta rule 6, no same-turn approval).
+The behavior and its Scenarios are in spec-reviewer-machinery.md, Change Log 2026-12-23 (policy readiness), Requirement 38, and the precheck table in design-lane-reviewers.md, Change Log 2026-12-23 (policy readiness); this entry only marks Requirement 32 as extended.
+
+### ADDED Requirements
+
+None.
+
+### MODIFIED Requirements
+
+#### Requirement 32: Check checklists and catalog entries before a gate dispatch
+
+**Was:** (Change Log 2026-12-21) Before the first dispatch of a Code Review gate pass or a Planning Document Review gate pass, the `/do` skill SHALL check that every checklist file of the dispatch set that has an exit row exists and that every item identifier in them has a severity-catalog entry, and SHALL take the exit of the setting when a check fails.
+**Now:** The check SHALL run at the six checklist settings of spec-reviewer-machinery.md, Requirement 38 (the Pre-Test Code Review, Security, Testing, Code Review, and Planning Document Review gates and a PR review run), with the catalog read, the identifier pattern, and the exits that Requirement defines; the check SHALL also run before the dispatch of an FR-300 design pass at any gate that runs one, the OWASP for LLM Gate included, with `rules/code-review-checklist.md` as the design pass's one required file and rows A, B, and D applied to its `code-reviewer`; and no other check SHALL run at any other gate.
+**Reason:** The user chose to define the precheck once for every gate that dispatches a checklist lane (`decisions/20261223-15-policy-readiness-hash-both-files-and-precheck-at-every-checklist-gate.md`), and a design pass dispatches `code-reviewer` with the code-review checklist wherever it runs.
+The sentence "The checks read files with the Read tool and judge nothing" reads "The checks confirm each checklist file exists with the Read tool, take its item identifiers with the Grep tool in content mode, and read the catalog with the catalog-read command of `skills/do/references/dispatch.md:124-128`, and judge nothing".
+
+**Requirement refs:** FR-370, FR-371 | **Status:** PLANNED (policy-readiness-edits)
+
+The four Scenarios of Requirement 32 stay. "Item without a catalog entry" holds under a usable catalog, and also under exit row A (a catalog that prints `[]` or a failed read), whose message names the item identifiers with the cause, so the step still fails `precondition-failed` with no reviewer dispatched and the identifier named with no item text.
+
+### REMOVED Requirements
+
+None.
+
+### Traceability added
+
+| Requirement | Spec section | Verified by |
+|---|---|---|
+| FR-370, FR-371 | Change Log 2026-12-23 (policy readiness): MODIFIED Requirement 32 | As spec-reviewer-machinery.md, Change Log 2026-12-23 (policy readiness), Requirement 38: wording tests on `review-protocol.md:480` for the six settings, the design-pass precheck, the Grep tool lookup, and the row A message with identifiers |
+
+### Known limitations
+
+This change edits `skills/` text, so FR-343 requires the section.
+No row: the limitation of this change is SKL-16 of spec-reviewer-machinery.md, Change Log 2026-12-23 (policy readiness), which this spec does not repeat.
+
+| ID | Class | Anchor | Known limitation | Why accepted |
+|---|---|---|---|---|

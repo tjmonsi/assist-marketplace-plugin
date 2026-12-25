@@ -3,13 +3,16 @@
 // Black-box acceptance tests for the approval-record readers of the promotion gate
 // (plugins/assist-plugin/scripts/promote-rule.js), task plan docs/task-plans/task-plan-approval-records-20261223-095410.md,
 // Step 6 (release 1.18.1). This file stands in for the promote-rule.test.js cases that the traceability row of
-// specs/spec-hooks-code-scan.md names, until the spec fold.
+// specs/spec-hooks-code-scan.md names, until the spec fold. Updated by task plan
+// docs/task-plans/task-plan-policy-readiness-edits-20261223-192712.md, Step 4b row 12 (release 1.18.2): the judge() and promotion
+// cases for a record with and without the `Policy sha256:` and `Catalog sha256:` lines.
 //
 // Sources: specs/spec-hooks-code-scan.md (Change Log 2026-12-23 (approval records), MODIFIED Requirement: Promotion gate, all
 // twelve new Scenarios), specs/spec-decisions-layout.md (Change Log 2026-12-23: Requirement: A severity-policy approval is a
-// decision record; Requirement: Readers of decision records read both layouts), docs/requirements/FR-NFR-harness-governance.md
-// (FR-237, FR-238), docs/requirements/FR-NFR-assist-plugin.md (NFR-047, FR-327). The specs carry no SPEC-NNN id, so each is
-// cited by file name.
+// decision record; Requirement: Readers of decision records read both layouts; Change Log 2026-12-23 (policy readiness): the
+// Scenarios Record with the lines promotes as before and Old record without the lines still promotes), docs/requirements/
+// FR-NFR-harness-governance.md (FR-237, FR-238), docs/requirements/FR-NFR-assist-plugin.md (NFR-047, FR-327). The specs carry no
+// SPEC-NNN id, so each is cited by file name.
 //
 // Traceability format: [Scenario | spec file Requirement | FR/NFR ids].
 //
@@ -43,6 +46,7 @@ const promote = require(SCRIPT);
 const SPEC = "spec-hooks-code-scan.md";
 const GATE = SPEC + " MODIFIED Requirement: Promotion gate";
 const LAYOUT = "spec-decisions-layout.md";
+const READINESS = LAYOUT + " Change Log 2026-12-23 (policy readiness)";
 const RULE = "sql-from-input";
 const DAY = 24 * 60 * 60 * 1000;
 const POLICY_PATH = "plugins/assist-plugin/rules/severity-policy.md";
@@ -79,6 +83,27 @@ function legacyApproval(date, version) {
 // The decisions/ record form of the spec: heading, version line, policy path, Approved by line.
 function record(date, version) {
   return "## " + date + ": Severity policy approved\n\nPolicy version: " + version + "\nPolicy: " + POLICY_PATH + "\nApproved by: user\n";
+}
+
+// The record form with the two hash lines after the version line, in the order policy then catalog (spec-decisions-layout.md,
+// Change Log 2026-12-23 (policy readiness)); each hash is 64 lowercase hexadecimal characters.
+function hashed(text) {
+  return crypto.createHash("sha256").update(text).digest("hex");
+}
+
+function recordWithHashes(date, version) {
+  return (
+    "## " + date + ": Severity policy approved\n\nPolicy version: " + version + "\nPolicy sha256: " + hashed("policy bytes") + "\nCatalog sha256: " + hashed("catalog bytes") +
+    "\nPolicy: " + POLICY_PATH + "\nApproved by: user\n"
+  );
+}
+
+// The DECISIONS.md entry that carries the same lines under the same rule.
+function legacyApprovalWithHashes(date, version) {
+  return (
+    "## " + date + ": Severity policy approved\n\nPolicy: " + POLICY_PATH + "\nPolicy version: " + version + "\nPolicy sha256: " + hashed("policy bytes") +
+    "\nCatalog sha256: " + hashed("catalog bytes") + "\nApproved by: user\n"
+  );
 }
 
 function decisionsMd() {
@@ -432,4 +457,50 @@ test("[Scenario: judge() empty list | " + GATE + " | FR-237] an empty list and a
 test("[Scenario: reader export | " + GATE + " | FR-237] promote-rule.js exports readDecisionTexts and judge as functions", () => {
   assert.strictEqual(typeof promote.readDecisionTexts, "function");
   assert.strictEqual(typeof promote.judge, "function");
+});
+
+// ---------------------------------------------------------------------------
+// The optional Policy sha256 and Catalog sha256 lines (policy readiness, release 1.18.2)
+// ---------------------------------------------------------------------------
+
+test("[Scenario: Record with the lines promotes as before | " + READINESS + " | FR-237 | FR-327] judge(): a record with both hash lines passes the policy check", () => {
+  const text = recordWithHashes("2026-12-23", VERSION);
+  assert.ok(/^Policy sha256: [0-9a-f]{64}$/m.test(text) && /^Catalog sha256: [0-9a-f]{64}$/m.test(text), "the fixture holds both lines");
+  const out = JSON.stringify(judgeWith(text));
+  assert.ok(out.indexOf("missing-policy") === -1, "a record with the lines is not refused for the policy: " + out);
+});
+
+test("[Scenario: Old record without the lines still promotes | " + READINESS + " | FR-237 | FR-327] judge(): a record with neither hash line passes the policy check", () => {
+  const text = record("2026-12-23", VERSION);
+  assert.ok(text.indexOf("sha256") === -1, "the fixture holds neither line");
+  const out = JSON.stringify(judgeWith(text));
+  assert.ok(out.indexOf("missing-policy") === -1, "a record without the lines is not refused for the policy: " + out);
+});
+
+test("[Scenario: Record with the lines promotes as before | " + READINESS + " | FR-237 | FR-327] judge(): the record with the lines and the record without them give the same result", () => {
+  assert.strictEqual(JSON.stringify(judgeWith(recordWithHashes("2026-12-23", VERSION))), JSON.stringify(judgeWith(record("2026-12-23", VERSION))));
+});
+
+test("[Scenario: Record with the lines promotes as before | " + READINESS + " | FR-237 | FR-327] judge(): a record with the lines that names an older version is still refused missing-policy", () => {
+  const out = JSON.stringify(judgeWith(recordWithHashes("2026-12-23", STALE)));
+  assert.ok(out.indexOf("missing-policy") !== -1, out);
+});
+
+test("[Scenario: Record with the lines promotes as before | " + READINESS + " | FR-237 | FR-327] a decisions/ record with both hash lines promotes the rule, exit 0", () => {
+  const root = baseRoot();
+  writeFile(root, "decisions/20261223-04-severity-policy-approved.md", recordWithHashes("2026-12-23", VERSION));
+  assertPromoted(run(root), root);
+});
+
+test("[Scenario: Old record without the lines still promotes | " + READINESS + " | FR-237 | FR-327] a decisions/ record with no hash line promotes the rule, exit 0", () => {
+  const root = baseRoot();
+  writeFile(root, "decisions/20261223-04-severity-policy-approved.md", record("2026-12-23", VERSION));
+  assertPromoted(run(root), root);
+});
+
+test("[Scenario: Legacy project appends the approval | " + READINESS + " | FR-237 | NFR-047] a DECISIONS.md entry with both hash lines promotes the rule, exit 0", () => {
+  const root = baseRoot();
+  writeFile(root, "DECISIONS.md", decisionsMd(legacyApprovalWithHashes("2026-12-23", VERSION)));
+  assert.ok(!fs.existsSync(path.join(root, "decisions")));
+  assertPromoted(run(root), root);
 });

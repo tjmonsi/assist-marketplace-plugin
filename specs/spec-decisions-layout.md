@@ -344,3 +344,138 @@ The row is spec-only: the requirements hold no such entry, so it takes an ID thi
 | ID | Class | Anchor | Known limitation | Why accepted |
 |---|---|---|---|---|
 | SKL-3 | CWE-345 | decisions | A reader trusts the text of a matching `decisions/` file, so the `Approved by: user` line is a claim the main session writes, not a proof of the user's approval | Every subagent is denied `decisions/**` (FR-328), the orchestrator writes a record only on the user's answer, and `DECISIONS.md` carried the same trust before |
+
+## Change Log: 2026-12-23 (policy readiness)
+
+**Source:** `docs/requirements/FR-NFR-harness-governance.md` version 1.6 as amended on 2026-12-23: FR-237 (section 2.24); FR-327 and NFR-047 in `docs/requirements/FR-NFR-assist-plugin.md`.
+User decisions: `decisions/20261223-14-policy-readiness-approval-binds-a-content-hash.md` (the record carries a content hash of the policy file; it supersedes `decisions/20261223-12-policy-readiness-optional-policy-commit-line.md`, whose commit line and commit-first rule are dropped), `decisions/20261223-15-policy-readiness-hash-both-files-and-precheck-at-every-checklist-gate.md` (the record also carries a hash of the severity catalog, both read in one command with the policy version), `decisions/20261223-16-policy-readiness-raise-the-policy-to-draft-5.md` (this release raises the policy to `draft-5`, superseding the part of `decisions/20261223-13-policy-readiness-catalog-values-and-policy-wording.md` that kept `draft-4` current; in this repository's own records `draft-2` stays the last approved version, and the policy text states no approval state), `decisions/20261223-17-policy-readiness-a-released-version-is-never-edited-in-place.md` (any change to the policy or the catalog in a release after a version first shipped raises the draft number; edits before a version first ships stay in it; `draft-5` first ships in 1.18.2; it supersedes the in-place edit rule of -13), and `decisions/20261223-18-policy-readiness-no-in-place-edit-rule-enforced-by-review-only.md` (the -17 rule has no script or release test; only an edit made through `/do` gets review).
+Plan slug `policy-readiness-edits`.
+This spec received a delta, so its Status stays `Review` (delta rule 6, no same-turn approval).
+No change to `scripts/promote-rule.js`: it matches an approval heading with `APPROVAL_HEADING` (`plugins/assist-plugin/scripts/promote-rule.js:62`, applied at `:180`), checks that the entry body names `severity-policy.md` and the whole version token (`:164-168`), and runs an entry body to the next `## ` heading (`:172-186`), so an added body line changes no result.
+
+### Body text this entry supersedes (applied at the next fold)
+
+- Requirement: A severity-policy approval is a decision record, the sentence at `:260`, "The policy version stays `draft-4`: `draft-4` has no approval yet, so that wording edit raises no version.", reads "Release 1.18.1 kept the version at draft-4; this release raises it to draft-5."
+
+### Files that change with this entry
+
+Three test expectations change with this entry: `tests/docs/approval-records-wording.test.js:86` and `:234`, and `tests/skills/contracts-reviewer-machinery.test.js:668`.
+
+| File and lines | Change | Verified by |
+|---|---|---|
+| `plugins/assist-plugin/skills/do/references/decision-records.md`, Severity-policy approval records section | States the approval-hash command text, its output check, the question with the path, version, and both hashes, the second run, the two failure paths, and the `Policy sha256:` and `Catalog sha256:` lines in the record form and the legacy form | The unit test and wording tests of Traceability added |
+| `plugins/assist-plugin/rules/severity-policy.md`, the approval entry form | Gains the `Policy sha256:` and `Catalog sha256:` lines after the `Policy version` line, and one sentence that `/do` computes both and rechecks them before the write | Wording test: both lines in the form |
+| `CHANGELOG.md`, the 1.18.2 section | A note: "approvals of draft-4 no longer match; record an approval of draft-5" (through `/do`), because this release raises the policy version | Wording test: the 1.18.2 section holds "approvals of draft-4 no longer match; record an approval of draft-5" |
+| `plugins/assist-plugin/rules/severity-policy.md:5` (Status) | The version history gains "and version draft-5 lowers seven catalog values and edits the policy wording"; "after the user records that heading for draft-4" reads "after the user records that heading for draft-5"; the two history sentences "The user approved this policy at draft-1 in `DECISIONS.md` under "2026-10-30: Severity policy approved", and re-approved draft-2 under "2026-10-31: Severity policy approved". The user then re-approved the policy under FR-237 with the catalog added (D-14) in `DECISIONS.md` under "2026-11-25: Resolve evaluation-harness and reviewer-machinery follow-ups", and settled in the entry "2026-11-25: Implement the evaluation harness (Group A) and reviewer machinery (Group B)" that the catalog is this repo's own deterministic data file." read as this repository's history: "In this plugin's repository, the user approved draft-1 in DECISIONS.md under "2026-10-30: Severity policy approved" and draft-2 under "2026-10-31: Severity policy approved"; the D-14 entry ("2026-11-25: Resolve evaluation-harness and reviewer-machinery follow-ups") approved activating the catalog and is not an approval record. The entry "2026-11-25: Implement the evaluation harness (Group A) and reviewer machinery (Group B)" settled that the catalog is this repo's own deterministic data file."; one sentence is added: "Whether a version is approved is decided only by the `Severity policy approved` records in each project's `decisions/` and `DECISIONS.md`; this file does not state it."; the phrase "reads both `decisions/` records and `DECISIONS.md`" stays; the policy text states no approval state, because a later approval would make such a sentence false and fixing it would need a new version | Wording test: the Status line holds "version draft-5" and the sentence "Whether a version is approved is decided only by the `Severity policy approved` records in each project's `decisions/` and `DECISIONS.md`; this file does not state it.", the history sentence that opens "In this plugin's repository, the user approved draft-1", and no "records that heading for draft-4", no "last approved version", no "The user approved this policy", and no "re-approved the policy"; `tests/docs/approval-records-wording.test.js:109-112` passes unchanged |
+| `plugins/assist-plugin/rules/severity-policy.md:15` | "(`draft-4` above)" reads "(the version on the Policy version line above)", so no later version raise needs an edit there; "Editing this file after approval raises the version; the old approval then no longer covers it." reads "Any change to this file or to `rules/severity-catalog.yaml` in a release after a policy version first shipped raises the version, and edits before a version first ships stay in it (a version first ships in the release whose `plugin.json` version is the first to carry it), so a released version is never edited in place, and while that rule is kept an approval of a released version matches only the text it approved; every `rules/` edit made through a `/do` build step passes the OWASP for LLM gate; an edit made outside `/do` (a hand edit, a direct commit, a merged outside pull request, or a `/bump` release commit) gets no review, and only the hash lines of an approval record show it." | Wording test: the line holds "the version on the Policy version line above", "never edited in place", "first to carry it", and "gets no review", and names no `draft-N` literal (no match for `draft-[0-9]`); the phrases `tests/docs/approval-records-wording.test.js:103-107` pins on this line ("A check treats the policy as approved only when", `decisions/`, `DECISIONS.md`, and "parsed on its own") stay, so that test passes unchanged |
+| `plugins/assist-plugin/rules/severity-policy.md:92` | "It raises the policy version and needs the re-approval that FR-237 requires." reads "In a release after the current version first shipped, it raises the policy version (a released version is never edited in place) and needs the re-approval that FR-237 requires." | `tests/skills/contracts-reviewer-machinery.test.js:668` (its row below) |
+| `tests/skills/contracts-reviewer-machinery.test.js:668` | The expected text after "is a change to this policy." reads "In a release after the current version first shipped, it raises the policy version (a released version is never edited in place) and needs the re-approval that FR-237 requires."; the test name at `:665` is unchanged | The test passes against the edited `severity-policy.md:92` and fails against the old line |
+| `plugins/assist-plugin/rules/severity-catalog.yaml:6-7` (comment) | "Editing this file raises the policy version and needs the re-approval entry that FR-237 requires." reads "Editing this file in a release after the current policy version first shipped raises the policy version (a released version is never edited in place) and needs the re-approval entry that FR-237 requires." | Wording test on the comment lines; `parseCatalog` over the edited file still returns a catalog (`tests/hooks/severity-catalog.test.js` passes unchanged) |
+| `plugins/assist-plugin/rules/severity-policy.md:7` | "**Policy version:** draft-4" reads "**Policy version:** draft-5" | `tests/docs/approval-records-wording.test.js:86` (its row below) |
+| `plugins/assist-plugin/skills/do/references/decision-records.md:150` (example block) | "Policy version: draft-4" reads "Policy version: draft-5"; the hash lines of the first row follow it | `tests/docs/approval-records-wording.test.js:234` (its row below) |
+| `tests/docs/approval-records-wording.test.js:86` (and the test name at `:85`) | The expected pattern `/^\*\*Policy version:\*\* draft-4$/m` reads `/^\*\*Policy version:\*\* draft-5$/m` and its message reads "the Policy version line reads draft-5"; the test name's "the version stays draft-4" reads "the version is draft-5", and its trace bracket "spec-reviewer-machinery.md Files that change with this entry" reads "spec-decisions-layout.md, Change Log 2026-12-23 (policy readiness)" | The test passes against the edited `severity-policy.md:7` and fails against the old line |
+| `tests/docs/approval-records-wording.test.js:234` | The expected text "Policy version: draft-4" reads "Policy version: draft-5" | The test passes against the edited `decision-records.md:150` and fails against the old line |
+
+Every `rules/` and `skills/` line above carries `✓ LLM Security Clear` (NFR-036).
+
+### ADDED Requirements
+
+None.
+
+### MODIFIED Requirements
+
+#### Requirement: A severity-policy approval is a decision record
+
+**Was:** While the per-decision layout is in effect, a severity-policy approval SHALL be written as `decisions/YYYYMMDD-NN-severity-policy-approved.md` holding the heading line `## YYYY-MM-DD: Severity policy approved` with the approval date, a `Policy version: draft-N` line naming the approved version, the policy file path `plugins/assist-plugin/rules/severity-policy.md`, and the line `Approved by: user`, and only the user or the `/do` orchestrator SHALL write it.
+
+**Now:** The statement above stands, and the record MAY carry the lines `Policy sha256: <policy-hash>` and `Catalog sha256: <catalog-hash>`, each hash 64 lowercase hexadecimal characters; `/do` SHALL take both hashes and the policy version from one run of the approval-hash command, SHALL show the policy file path, the version, and both hashes in the approval question, SHALL run the command again just before the write, SHALL write the record with both lines only when the second run succeeds and the version and both hashes are unchanged, SHALL otherwise write nothing and ask the question again with the values of a new run, and SHALL ask no approval question when the first run fails.
+
+**Reason:** The lines record the policy and catalog text at approval time, where the version line names only a label; no script compares them with the current files. The catalog is hashed because a catalog value is part of the policy (`rules/severity-catalog.yaml:6-7`). A commit line is dropped: in a project that installs the plugin the policy file sits in the plugin cache outside any git checkout, and a commit made between the question and the answer could name text the user never saw (`decisions/20261223-14-policy-readiness-approval-binds-a-content-hash.md`, `decisions/20261223-15-policy-readiness-hash-both-files-and-precheck-at-every-checklist-gate.md`).
+
+**Requirement refs:** FR-237, FR-327, NFR-047 | **Status:** PLANNED (policy-readiness-edits)
+
+The approval-hash command is one `node -e` command, written in the style of `skills/do/references/dispatch.md:127` (each path double-quoted as `"${CLAUDE_PLUGIN_ROOT}/rules/..."`, as at `dispatch.md:127`; no `sha256sum` and no `Get-FileHash`), that reads `"${CLAUDE_PLUGIN_ROOT}/rules/severity-policy.md"` and `"${CLAUDE_PLUGIN_ROOT}/rules/severity-catalog.yaml"` once each and prints three lines: the SHA-256 of the policy bytes, the SHA-256 of the catalog bytes, both in lowercase hexadecimal, and the `Policy version` value parsed from the same policy bytes by the pattern of `scripts/promote-rule.js:63`.
+The command exits non-zero when either read fails or the version pattern does not match the policy bytes.
+`skills/do/references/decision-records.md` holds the command text.
+The policy file is the copy `promote-rule.js` reads when it runs from `${CLAUDE_PLUGIN_ROOT}/scripts/` (`POLICY_FILE`, `plugins/assist-plugin/scripts/promote-rule.js:55`), and the catalog file is the copy the catalog-read command of `dispatch.md:127` reads; the record still names the path `plugins/assist-plugin/rules/severity-policy.md`.
+`/do` takes the hashes and the version only from that command's output, never from file text, a subagent result, or a message.
+`/do` accepts a run only when it exits 0 and prints exactly three lines, lines 1 and 2 each 64 lowercase hexadecimal characters and line 3 a version token (one run of non-space characters, the capture of `promote-rule.js:63`); any other result is a failed run.
+A failed first run asks no approval question, and `/do` tells the user why; a failed second run, just before the write, writes nothing, tells the user why, and asks the question again from a new first run.
+The two lines sit in the record body after the `Policy version: draft-N` line, outside any fenced block, in the order policy then catalog, each with its fixed prefix followed by the 64 characters and nothing else on the line.
+Every approval record `/do` writes carries both lines.
+The lines are optional for the parser: `scripts/promote-rule.js` ignores them and checks no hash, and a record without them (the records already written, or one the user writes by hand) still parses and gives the same promotion outcome.
+In a legacy project the `DECISIONS.md` entry carries the same lines under the same rule (Requirement: Readers of decision records read both layouts).
+`skills/do/references/decision-records.md` (the Severity-policy approval records section) and `rules/severity-policy.md` (the approval entry form) state the lines, the question, and the recheck; the policy version rises to `draft-5` in this release (`decisions/20261223-16-policy-readiness-raise-the-policy-to-draft-5.md`), so an approval of `draft-4` no longer matches, and a released version is never edited in place (`decisions/20261223-17-policy-readiness-a-released-version-is-never-edited-in-place.md`).
+
+##### Scenario: Hashes shown and written
+
+- **GIVEN** the per-decision layout is in effect and the approval-hash command prints `<policy-hash>`, `<catalog-hash>`, and `draft-5`
+- **WHEN** `/do` asks the approval question, the user approves, and the second run prints the same three values
+- **THEN** the question SHALL have shown the policy file path, `draft-5`, `<policy-hash>`, and `<catalog-hash>`
+- **AND** `decisions/20261223-NN-severity-policy-approved.md` SHALL hold `Policy sha256: <policy-hash>` and then `Catalog sha256: <catalog-hash>` after the `Policy version: draft-5` line, with the heading line, the policy file path, and `Approved by: user`
+
+##### Scenario: Policy or catalog changed between question and write
+
+- **GIVEN** `/do` showed `<policy-hash-1>`, `<catalog-hash-1>`, and `draft-5` in the approval question, and before the write the policy file, the catalog file, or the version line changes
+- **WHEN** `/do` runs the approval-hash command again before the write
+- **THEN** `/do` SHALL write no approval record and no index row
+- **AND** `/do` SHALL ask the approval question again with the new hashes and version
+
+##### Scenario: Hash command fails before the question
+
+- **GIVEN** `"${CLAUDE_PLUGIN_ROOT}/rules/severity-catalog.yaml"` is missing, or the policy file has no line the version pattern matches, so the first run of the approval-hash command exits non-zero
+- **WHEN** `/do` prepares the approval question
+- **THEN** `/do` SHALL ask no approval question, SHALL write no approval record, and SHALL tell the user why
+
+##### Scenario: Hash command fails at the recheck
+
+- **GIVEN** the user approved after a first run whose three values the question showed, and the second run exits non-zero or prints a line 1 or 2 that is not 64 lowercase hexadecimal characters
+- **WHEN** `/do` checks the second run before the write
+- **THEN** `/do` SHALL write no approval record and no index row, SHALL tell the user why, and SHALL ask the approval question again
+
+##### Scenario: Record with the lines promotes as before
+
+- **GIVEN** an approval record that holds `Policy sha256: <policy-hash>` and `Catalog sha256: <catalog-hash>` and names the current policy version
+- **WHEN** a rule is switched to blocking through `promote-rule.js` with a complete baseline at or above 90%
+- **THEN** the switch SHALL succeed, the same as for a record without the lines
+
+##### Scenario: Old record without the lines still promotes
+
+- **GIVEN** an approval record with no `Policy sha256:` or `Catalog sha256:` line, written before this change or by hand, that names the current policy version
+- **WHEN** a rule is switched to blocking through `promote-rule.js` with a complete baseline at or above 90%
+- **THEN** the switch SHALL succeed and the record SHALL NOT be refused for the missing lines
+
+##### Scenario: New approval written as a decision file
+
+- **GIVEN** the per-decision layout is in effect and the user approves `severity-policy.md` at version `draft-3` on 2026-12-23, with the second run of the approval-hash command printing the values shown in the question
+- **WHEN** `/do` records the approval
+- **THEN** `/do` SHALL write `decisions/20261223-NN-severity-policy-approved.md`, with `NN` the next free number for that date, holding `## 2026-12-23: Severity policy approved`, `Policy version: draft-3`, `Policy sha256: <policy-hash>`, `Catalog sha256: <catalog-hash>`, the policy file path, and `Approved by: user`
+- **AND** `/do` SHALL regenerate `decisions/index.md` and SHALL NOT change `DECISIONS.md`
+
+##### Scenario: Legacy project appends the approval
+
+- **GIVEN** a project with a `DECISIONS.md` and no `decisions/index.md`, and the user approves `severity-policy.md` at version `draft-3`, with the second run of the approval-hash command printing the values shown in the question
+- **WHEN** `/do` records the approval
+- **THEN** `/do` SHALL append an entry headed `## <date>: Severity policy approved` that names the policy file path, `draft-3`, `Policy sha256: <policy-hash>`, and `Catalog sha256: <catalog-hash>` to `DECISIONS.md` and SHALL write no `decisions/` file
+- **AND** `promote-rule.js` SHALL read that entry and the switch SHALL succeed with a complete baseline at or above 90%
+
+The last two Scenarios replace the main-body Scenarios of the same names; "Policy approved in a decisions file" and "Subagent writes an approval record" stay.
+
+### REMOVED Requirements
+
+None.
+
+### Traceability added
+
+| Requirement | Spec section | Verified by |
+|---|---|---|
+| FR-237, FR-327 | Change Log 2026-12-23 (policy readiness): MODIFIED Requirement: A severity-policy approval is a decision record | Record with the lines promotes as before, Old record without the lines still promotes: `judge()` unit tests, a record with both hash lines and one with neither both pass the policy check. Hashes shown and written, Policy or catalog changed between question and write, Hash command fails before the question, Hash command fails at the recheck, New approval written as a decision file, Legacy project appends the approval (the `/do` behavior is prompt text): a unit test runs the approval-hash command text from `decision-records.md` on fixture files and checks its three output lines against Node's `crypto` hashes and the version line, and checks a non-zero exit for a missing file and for a policy with no version line; wording tests pin in `decision-records.md`, Severity-policy approval records section, the phrases `Policy sha256: `, `Catalog sha256: `, the double-quoted `"${CLAUDE_PLUGIN_ROOT}/rules/` paths, the output check (64 lowercase hexadecimal characters, a version token), the question that shows the path, version, and both hashes, "asks no approval question" for a failed first run, the second run before the write, and "writes nothing and asks again", and in `severity-policy.md` both lines of the approval entry form; the edited expectations at `:86` and `:234` of `tests/docs/approval-records-wording.test.js` pin `draft-5` in `severity-policy.md:7` and in the `decision-records.md` example block; wording tests pin the never-edited-in-place rule at `severity-policy.md:15`, at `:92` (the edited expectation at `tests/skills/contracts-reviewer-machinery.test.js:668`), and at `severity-catalog.yaml:6-7`, and no `draft-N` literal at `severity-policy.md:15` |
+
+### Known limitations
+
+The record feeds `scripts/promote-rule.js` and the lines are described in `skills/` and `rules/` text, so FR-343 requires the section.
+The row is spec-only: the requirements hold no such entry, so it takes an ID this spec does not use.
+
+| ID | Class | Anchor | Known limitation | Why accepted |
+|---|---|---|---|---|
+| SKL-4 | CWE-345 | decisions | No script reads the `Policy sha256:` or `Catalog sha256:` line or compares it with the current file, so a wrong hash is a claim the main session writes, and an edit to the policy or the catalog that keeps the `Policy version` line leaves an old record matching text the user never saw; `promote-rule.js` matches only the version token. The rule of `decisions/20261223-17-policy-readiness-a-released-version-is-never-edited-in-place.md` that a released version is never edited in place is enforced only by review and by the hash lines, which show a change to a reader who compares them: every `rules/` edit made through a `/do` build step passes the OWASP for LLM gate; an edit made outside `/do` (a hand edit, a direct commit, a merged outside pull request, or a `/bump` release commit) gets no review. No script or release test checks the rule, so an in-place edit that gets no review, or that review misses, leaves an approval of that version matching changed text. A version first ships in the release whose `plugins/assist-plugin/.claude-plugin/plugin.json` version is the first to carry that policy version | Settled as optional and ignored by the parser (`decisions/20261223-14-policy-readiness-approval-binds-a-content-hash.md`, `decisions/20261223-15-policy-readiness-hash-both-files-and-precheck-at-every-checklist-gate.md`); the user accepted the enforcement limit of the -17 rule, with review limited to edits made through `/do` (`decisions/20261223-18-policy-readiness-no-in-place-edit-rule-enforced-by-review-only.md`); under the -17 rule any change to the policy or the catalog in a release after a version first shipped raises the draft number, so an approval of a released version matches only the text it approved while the rule is kept, as this release shows by raising the policy to `draft-5` so that an approval of `draft-4` recorded under 1.18.0 or 1.18.1 no longer matches (`decisions/20261223-16-policy-readiness-raise-the-policy-to-draft-5.md`); an edit between the question and the write is caught by the second run; the hash lines record the policy and catalog text at approval time, so a reader can compare them with the current files by hand; SKL-3 already covers the trust in the record text |

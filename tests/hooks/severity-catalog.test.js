@@ -9,7 +9,7 @@
 // docs/requirements/FR-NFR-harness-governance.md (FR-237, FR-239, FR-240, FR-306, FR-307, FR-308), the routing table of
 // plugins/assist-plugin/rules/severity-policy.md, the format comments of rules/severity-catalog.yaml, and the public interface:
 //   parseCatalog(text)              -> a rule-id map of {severity, basis}, or null; strict and fail-closed: a malformed file is
-//                                      discarded whole, so the caller keeps each reviewer's severity as written
+//                                      discarded whole; the caller's precheck then stops a review that uses a checklist, and a finding outside any checklist keeps the reviewer's severity as written
 //   catalogEntry(catalog, ruleId)   -> the {severity, basis} entry, or null
 //   resolveSeverity(finding, catalog) -> {rule_id, source, severity, reviewer_severity, catalog_severity, differs, basis,
 //                                      unmapped, note}; a rule id in the catalog sets the severity from the catalog and notes

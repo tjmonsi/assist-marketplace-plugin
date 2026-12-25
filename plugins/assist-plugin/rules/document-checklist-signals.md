@@ -2,7 +2,7 @@
 
 **Purpose:** Hold the content-signal items that `document-reviewer` adds to the type checklist when a document carries the signal. An algorithmic or technical design takes the group measurable soundness (`SGM-`). A solutions-architecture spec takes the groups security (`SGS-`), networking (`SGN-`), component soundness (`SGC-`), and compliance (`SGP-`). Each item has an identifier, a check, and the evidence that clears it.
 
-**Status:** DRAFT. The content is initial content for FR-371 and FR-315; nothing here ships before the user approves it with a decision record. Source: `specs/spec-reviewer-machinery.md`, Change Log 2026-12-21, Requirements 34 to 36. Traces to FR-363 and FR-371. The agent judges the signals itself (KL-17) and names each group it applied.
+**Status:** Live under FR-315: the content ships and runs at the review gates. A change needs a user-approved edit and a decision record (FR-315); adding or removing an item also changes the severity catalog, which raises the severity-policy version (FR-371, decisions/20261223-17). Source: `specs/spec-reviewer-machinery.md`, Change Log 2026-12-21, Requirements 34 to 36. Traces to FR-363 and FR-371. The agent judges the signals itself (KL-17) and names each group it applied.
 
 **Scope of this file:** Because this file sits under `rules/`, a change to it is on the LLM surface and needs the OWASP for LLM gate (`llm-security-checklist.md`) and `✓ LLM Security Clear` before merge. A change to the content needs a user-approved edit and a decision record (FR-315).
 

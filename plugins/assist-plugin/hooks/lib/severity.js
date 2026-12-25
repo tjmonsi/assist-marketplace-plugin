@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Toni-Jan Keith Monserrat
-// [FR-239|FR-237|FR-238] Severity routing: the policy of rules/severity-policy.md (version draft-4) as pure functions.
+// [FR-239|FR-237|FR-238] Severity routing: the policy of rules/severity-policy.md (version draft-5) as pure functions.
 // Spec: specs/spec-hooks-code-scan.md. No I/O, no state, no model, no network; every function here is safe to call from
 // a hook, a script, or the /do orchestrator.
 //
@@ -33,8 +33,8 @@
 // Severity catalog [FR-306|FR-307]. rules/severity-catalog.yaml maps a rule id to a fixed severity and a recorded basis (a CWE
 // id or a short token). It is data a maintainer edits with measurements, never text a model wrote. The caller reads the file
 // and passes its text, as for the rule-mode store, so this module does no I/O. parseCatalog() is a strict reader with no
-// dependency: it keeps the whole file or none of it, so a malformed catalog yields null and the caller keeps each reviewer's
-// severity as written (the existing behavior). resolveSeverity() records the catalog severity for a finding and notes any
+// dependency: it keeps the whole file or none of it, so a malformed catalog yields null; the caller's precheck then stops a review that uses a checklist, and a finding outside any checklist keeps the reviewer's
+// severity as written. resolveSeverity() records the catalog severity for a finding and notes any
 // difference from the reviewer's; routeWithCatalog() adds the routing. A finding with no catalog rule id and no CWE id reads
 // "unmapped" and routes no higher than "inline-comment". Neither function drops a finding, and no critic or filtering score
 // is an input to either, so a score never sets severity [FR-308].
@@ -155,7 +155,7 @@ function storeCatalogEntry(catalog, entry) {
 // is a rule id at column 0 and a colon; its two fields, severity and basis, follow each on a line indented by exactly two
 // spaces; a line is split at its first colon. A tab, a NUL, a line that fits neither shape, a duplicate id or field, an unknown
 // field, a missing field, or more than MAX_CATALOG_ENTRIES entries discards the whole file, so a malformed catalog never maps
-// a rule (the caller falls back to the reviewer's severity). Never throws.
+// a rule (the caller's precheck stops a checklist review; a finding outside any checklist keeps the reviewer's severity). Never throws.
 function parseCatalog(text) {
   if (typeof text !== "string" || text.length === 0 || text.length > MAX_CATALOG_CHARS) return null;
   try {

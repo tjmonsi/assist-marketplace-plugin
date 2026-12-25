@@ -3,8 +3,8 @@
 # This file is the editable, measurable source of truth for the fixed severity of each rule identifier. A maintainer
 # revises a value with data (a CWE mapping, a CVSS band, the reviewer-precision report), never with text a model wrote.
 # Nothing here is derived from model-interpreted text. The policy that governs it is rules/severity-policy.md (see
-# "Severity catalog" there); hooks/lib/severity.js reads it. Editing this file raises the policy version and needs the
-# re-approval entry that FR-237 requires.
+# "Severity catalog" there); hooks/lib/severity.js reads it. Editing this file in a release after the current policy version first shipped
+# raises the policy version (a released version is never edited in place) and needs the re-approval entry that FR-237 requires.
 #
 # Format (a strict, flat-map subset of YAML; the reader in hooks/lib/severity.js has no dependency):
 #   - A comment is a line whose first non-space character is "#". No comment may follow a value on the same line.
@@ -15,12 +15,13 @@
 #     token. The token "measured-precision" marks a value revisable from the reviewer-precision report: the initial value
 #     is provisional and ranks the item by the nature of what it finds, until labelled findings give it a measured basis.
 #   - A duplicate identifier, an unknown field, a missing field, a bad severity, a tab, or any other line makes the reader
-#     discard the whole file; the orchestrator then keeps each reviewer's severity as written.
+#     discard the whole file; a review that uses a checklist then stops at its precheck before any reviewer runs, and a finding outside any checklist keeps the reviewer's severity as written.
 #
 # Ranking rule for the initial values (rules/severity-policy.md, Rubric and Levels): an item whose finding is an
 # injection, an authorization, a credential, or a fail-open defect ranks HIGH; a defect that harms availability, data
 # correctness, or a rendered page ranks MEDIUM; hygiene and test-quality drift with no direct path to a protected asset
 # ranks LOW. An item that a reviewer finds as a real bug never ranks below a style or wording item.
+# A planning-document item ranks one level below a HIGH code item of the same class and never above the code item of its class.
 #
 # Scanner rules (the last block) carry the severity the scanner in hooks/lib/code-rules.js already assigns, so the catalog
 # and the scanner agree. The scanner's confidence stays in code-rules.js; the catalog fixes severity only.
@@ -221,25 +222,25 @@ SGM-04:
   severity: MEDIUM
   basis: measured-precision
 SGS-01:
-  severity: HIGH
+  severity: MEDIUM
   basis: CWE-306
 SGS-02:
-  severity: HIGH
+  severity: MEDIUM
   basis: CWE-862
 SGS-03:
-  severity: HIGH
+  severity: MEDIUM
   basis: CWE-20
 SGS-04:
-  severity: HIGH
+  severity: MEDIUM
   basis: CWE-312
 SGS-05:
-  severity: HIGH
+  severity: MEDIUM
   basis: CWE-636
 SGN-01:
   severity: MEDIUM
   basis: measured-precision
 SGN-02:
-  severity: HIGH
+  severity: MEDIUM
   basis: CWE-295
 SGN-03:
   severity: MEDIUM
@@ -260,7 +261,7 @@ SGC-04:
   severity: LOW
   basis: measured-precision
 SGP-01:
-  severity: HIGH
+  severity: MEDIUM
   basis: CWE-359
 SGP-02:
   severity: MEDIUM

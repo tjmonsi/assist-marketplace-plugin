@@ -2,7 +2,7 @@
 
 **Purpose:** Hold the checklist that `code-reviewer` applies at the Code Review gate and in a PR review run. The `CR-` items cover the five Code Review dimensions of `agents/code-reviewer.md` (correctness, performance, readability, architecture, testability) and none of the lane items of `rules/reviewer-checklists.md`. Each item has an identifier, a check, and the evidence that clears it.
 
-**Status:** DRAFT. The content is initial content for FR-371 and FR-315; nothing here ships before the user approves it with a decision record. Source: `specs/spec-reviewer-machinery.md`, Change Log 2026-12-21, Requirements 34 to 36. Traces to FR-352 and FR-370.
+**Status:** Live under FR-315: the content ships and runs at the review gates. A change needs a user-approved edit and a decision record (FR-315); adding or removing an item also changes the severity catalog, which raises the severity-policy version (FR-371, decisions/20261223-17). Source: `specs/spec-reviewer-machinery.md`, Change Log 2026-12-21, Requirements 34 to 36. Traces to FR-352 and FR-370.
 
 **Scope of this file:** Because this file sits under `rules/`, a change to it is on the LLM surface and needs the OWASP for LLM gate (`llm-security-checklist.md`) and `✓ LLM Security Clear` before merge. A change to the content needs a user-approved edit and a decision record (FR-315).
 
@@ -25,4 +25,4 @@
 | CR-06 | The change sits in the module that owns the concern and adds no new cross-layer dependency | The module boundary at file:line | code, config |
 | CR-07 | The change reuses an existing helper or pattern of the repository instead of a second copy | The existing helper at file:line | code |
 | CR-08 | New or changed behavior can be tested without a live external system, because its dependencies are passed in or replaced at one point | The seam at file:line | code |
-| CR-09 | Changed behavior has a test, or the report states why none applies | The test at file:line or the stated reason | code, test |
+| CR-09 | Changed behavior has a test, or the report states why none applies; whether the test matches the claimed behavior is TI-05 | The test at file:line or the stated reason | code, test |

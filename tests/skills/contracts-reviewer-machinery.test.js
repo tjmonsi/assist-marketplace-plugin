@@ -10,12 +10,19 @@
 // docs/task-plans/task-plan-lane-reviewers-20261222-045239.md, Step 15 (part 3 rows P1, P3, P4, P12, P13, P14, P19): the four
 // escalation choices, the early-stop wording, the library call signatures, the dispatch caps, and the CR- items paragraph.
 // Code Review fix pass 1: the read-each-result.md rejection sentence names every reviewer agent and qa (read-each-result.md line 17).
+// Updated by task plan docs/task-plans/task-plan-policy-readiness-edits-20261223-192712.md, Step 4b (release 1.18.2): the
+// catalog fallback wording, the prompt lines that name the lane and the register path, the severity-policy sentence of the
+// re-approval rule, and the new wording tests at the end of this file for the precheck at the six checklist settings (code review
+// finding CR-F11 and security finding SG-F1 add the absolute-path and only-matching-output phrases of the Prechecks paragraph).
 //
 // Sources: specs/spec-reviewer-machinery.md (Requirements 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 18, 19, 20, 21, 22,
-// 23, 24, and 25 and their Scenarios), specs/design-scoped-review.md section 1 (MODIFIED Requirement 19), section 6 (the round
+// 23, 24, and 25 and their Scenarios; Change Log 2026-12-23 (policy readiness): ADDED Requirement 38, MODIFIED Requirement 18, and
+// Files that change with this entry), specs/spec-decisions-layout.md (Change Log 2026-12-23 (policy readiness), Files that change
+// with this entry), specs/design-lane-reviewers.md (Change Log 2026-12-23 (policy readiness), section 5 replacement text),
+// specs/design-scoped-review.md section 1 (MODIFIED Requirement 19), section 6 (the round
 // row form), docs/requirements/FR-NFR-harness-governance.md (FR-288 to FR-312, FR-315, FR-240,
-// FR-306, FR-307, FR-308, NFR-040, NFR-042, OQ-17), and the lane-to-gate table of rules/reviewer-checklists.md. The spec carries
-// no SPEC-NNN id, so it is cited by file name.
+// FR-306, FR-307, FR-308, FR-370, FR-371, NFR-040, NFR-042, OQ-17), and the lane-to-gate table of rules/reviewer-checklists.md. The
+// spec carries no SPEC-NNN id, so it is cited by file name.
 //
 // Traceability format: [AC-N | spec-reviewer-machinery | FR-nnn]. AC-N is the position of the Scenario inside its Requirement.
 //
@@ -636,9 +643,10 @@ test(tag(1, "FR-306") + " review-protocol.md: severity comes from the catalog, /
   expectText("review-protocol.md", PROTOCOL, "parseCatalog reads the catalog file text and returns the parsed catalog");
 });
 
-test(tag(2, "FR-307") + " review-protocol.md: a finding with no catalog rule id and no CWE id reads unmapped and routes no higher than inline-comment, and an absent or malformed catalog leaves the reviewer's severity", () => {
+// [AC-2 | spec-reviewer-machinery.md Change Log 2026-12-23 (policy readiness), Files that change with this entry | FR-306 | FR-307 | FR-371]
+test(tag(2, "FR-307") + " review-protocol.md: a finding with no catalog rule id and no CWE id reads unmapped and routes no higher than inline-comment, and an absent, malformed, or oversize catalog stops a checklist review and a finding outside any checklist keeps the reviewer's severity", () => {
   expectText("review-protocol.md", PROTOCOL, "A finding with no catalog rule identifier and no CWE identifier reads unmapped and routes no higher than inline-comment.");
-  expectText("review-protocol.md", PROTOCOL, "A catalog that is absent or malformed reads as no catalog, and the reviewer's severity stands.");
+  expectText("review-protocol.md", PROTOCOL, "A catalog that is absent, malformed, or over the size cap stops a review that uses a checklist at its precheck (see Prechecks), and a finding outside any checklist keeps the reviewer's severity.");
 });
 
 test(tag(1, "FR-306") + " severity-policy.md Severity catalog: the catalog fixes one severity per rule id, covers every checklist item, and is the editable source of truth", () => {
@@ -654,18 +662,20 @@ test(tag(1, "FR-306") + " severity-policy.md Severity catalog: a rule in the cat
   expectText("the Severity catalog section", catalog, "notes any difference from the severity the reviewer wrote (resolveSeverity)");
 });
 
-test(tag(2, "FR-307") + " severity-policy.md: an unmapped finding routes no higher than inline-comment, a CWE-carrying finding keeps the reviewer's severity, and a catalog with no usable file means no catalog", () => {
+// [AC-2 | spec-reviewer-machinery.md Change Log 2026-12-23 (policy readiness), Files that change with this entry | FR-306 | FR-307 | FR-371]
+test(tag(2, "FR-307") + " severity-policy.md: an unmapped finding routes no higher than inline-comment, a CWE-carrying finding keeps the reviewer's severity, and a catalog with no usable file stops a checklist review", () => {
   const catalog = section(POLICY, "## Severity catalog");
   expectText("the Severity catalog section", catalog, "A finding with no catalog rule identifier and no CWE identifier reads unmapped (FR-307) and routes no higher than inline-comment (routeWithCatalog).");
   expectText("the Severity catalog section", catalog, "A finding with a CWE identifier but no catalog entry keeps the reviewer's severity.");
-  expectText("the Severity catalog section", catalog, "A catalog that is absent or does not follow the strict format of the file reads as no catalog: the reviewer's severity stands and nothing reads unmapped");
+  expectText("the Severity catalog section", catalog, "A catalog that is absent, does not follow the strict format of the file, or is over the size cap reads as no catalog: a review that uses a checklist stops at its precheck before any reviewer runs (step failed, precondition-failed), and a finding outside any checklist keeps the reviewer's severity, with nothing read as unmapped");
   expectText("severity-policy.md Routing", section(POLICY, "## Routing"), "A finding that reads unmapped under the severity catalog routes no higher than inline-comment, whatever its severity and confidence (FR-307).");
 });
 
 test(tag(1, "FR-306") + " severity-policy.md: the catalog drops no finding, no critic score sets severity, and a change to a value raises the policy version and needs the FR-237 re-approval", () => {
   const catalog = section(POLICY, "## Severity catalog");
   expectText("the Severity catalog section", catalog, "The catalog drops no finding, and no critic or filtering score sets a finding's severity or removes a finding (FR-308).");
-  expectText("the Severity catalog section", catalog, "Changing a value, adding a rule, or removing one is a change to this policy. It raises the policy version and needs the re-approval that FR-237 requires.");
+  // [spec-decisions-layout.md Change Log 2026-12-23 (policy readiness), Files that change with this entry | FR-237 | FR-327 | NFR-047]
+  expectText("the Severity catalog section", catalog, "Changing a value, adding a rule, or removing one is a change to this policy. In a release after the current version first shipped, it raises the policy version (a released version is never edited in place) and needs the re-approval that FR-237 requires.");
 });
 
 test(tag(1, "FR-306") + " the interim severity wording is gone: no file says the orchestrator keeps the reviewer's severity until the catalog is implemented", () => {
@@ -704,8 +714,132 @@ test(tag(1, "FR-289") + " both reviewers state the review-machinery inputs the p
   });
 });
 
+// [AC-1 | spec-reviewer-machinery.md Change Log 2026-12-23 (policy readiness), Files that change with this entry | FR-371 | FR-370 | FR-289]
 test(tag(1, "FR-289") + " review-protocol.md and dispatch.md: the gate prompt carries the lane, the register path, and the reviewed revision the report must name", () => {
-  expectText("review-protocol.md", PROTOCOL, "The lane, and the absolute path of the checklist register, <base>/../../rules/reviewer-checklists.md");
+  expectText("review-protocol.md", PROTOCOL, "In a pass of one of the six checklist settings (Prechecks) only: the lane, and the absolute path of the checklist register, <base>/../../rules/reviewer-checklists.md");
   expectText("review-protocol.md", PROTOCOL, "The reviewed revision: the artifact's current revision, which /do computes");
-  expectText("dispatch.md", DISPATCH, "The lane (defect-depth, test-integrity, or architecture-safety) and the absolute path of the checklist register");
+  expectText("dispatch.md", DISPATCH, "In a pass of one of the six checklist settings of review-protocol.md (Prechecks) only: the lane (defect-depth, test-integrity, or architecture-safety) and the absolute path of the checklist register");
+});
+
+// ---------------------------------------------------------------------------
+// Policy readiness (release 1.18.2): the precheck at the six checklist settings
+// Sources: spec-reviewer-machinery.md Change Log 2026-12-23 (policy readiness), ADDED Requirement 38, MODIFIED Requirement 18, and
+// Files that change with this entry; spec-orchestration-review-gates.md Change Log 2026-12-23 (policy readiness), MODIFIED
+// Requirement 32; design-lane-reviewers.md Change Log 2026-12-23 (policy readiness), section 5 replacement text.
+// ---------------------------------------------------------------------------
+
+function readinessTag(label, fr) {
+  return "[" + label + " | " + SPEC + " Change Log 2026-12-23 (policy readiness) | " + fr + "]";
+}
+
+// The Prechecks paragraph of review-protocol.md (the paragraph whose line opens with the bold label).
+const PRECHECKS = (() => {
+  const line = linesOf(PROTOCOL).find((l) => l.indexOf("**Prechecks (FR-370, FR-371).**") === 0);
+  assert.ok(line, "review-protocol.md has no Prechecks paragraph");
+  return line;
+})();
+
+test(readinessTag("Requirement 38", "FR-371 | FR-370") + " Prechecks: the precheck runs at the five gates and in a PR review run, between P8 and P9, at no other gate except for a design pass", () => {
+  expectText("the Prechecks paragraph", PRECHECKS, "Before the first reviewer dispatch of a pass at the Pre-Test Code Review, Security, Testing, Code Review, and Planning Document Review gates and of a PR review run (in a PR review run, after P8 and before P9)");
+  expectText("the Prechecks paragraph", PRECHECKS, "with no model judgment, and at no other gate except for a design pass");
+});
+
+test(readinessTag("Requirement 38", "FR-371 | FR-370") + " Prechecks: a review that uses a checklist is a pass in one of the six settings, and an OWASP for LLM Gate prompt names no lane and no register path", () => {
+  expectText("the Prechecks paragraph", PRECHECKS, "A review that uses a checklist is a pass in one of those six settings; the setting decides it, not the files a prompt names");
+  expectText("the Prechecks paragraph", PRECHECKS, "names a lane and the register path only in a pass of one of them, so an OWASP for LLM Gate prompt names neither");
+});
+
+test(readinessTag("Requirement 38", "FR-371 | FR-370 | FR-288") + " Prechecks: the required files of each of the six settings and the reviewers each gates", () => {
+  expectText("the Prechecks paragraph", PRECHECKS, "at the Pre-Test Code Review and Security gates, rules/reviewer-checklists.md (defect-depth lane), gating reviewer");
+  expectText("the Prechecks paragraph", PRECHECKS, "at the Testing Gate, rules/reviewer-checklists.md (test-integrity lane), gating qa");
+  expectText("the Prechecks paragraph", PRECHECKS, "at the Code Review Gate, rules/code-review-checklist.md, and rules/reviewer-checklists.md when a lane is selected, gating code-reviewer and the selected lane agents");
+  expectText("the Prechecks paragraph", PRECHECKS, "at the Planning Document Review Gate, the type checklist of the requirements, spec, or task-plan row, rules/document-checklist-signals.md, and rules/reviewer-checklists.md (TI-05, TI-06, AS-04), gating reviewer and document-reviewer");
+  expectText("the Prechecks paragraph", PRECHECKS, "in a PR review run, rules/code-review-checklist.md and rules/reviewer-checklists.md, gating every reviewer dispatched at P9");
+});
+
+test(readinessTag("Requirement 38", "FR-300 | FR-371") + " Prechecks: a design pass at any gate that runs one, the OWASP for LLM Gate included, is prechecked on its own with the code-review checklist as its one required file under rows A, B, and D", () => {
+  expectText("the Prechecks paragraph", PRECHECKS, "A design pass at any gate that runs one, the OWASP for LLM Gate included, is prechecked on its own before its dispatch, with rules/code-review-checklist.md as its one required file, gating its code-reviewer, under rows A, B, and D");
+});
+
+test(readinessTag("Requirement 38", "FR-371") + " Prechecks: the catalog read is the catalogRuleIds command of dispatch.md, the catalog is absent, malformed, or over the size cap exactly when it prints [], and a failed read takes row A's outcome", () => {
+  expectText("the Prechecks paragraph", PRECHECKS, "runs the catalogRuleIds command of dispatch.md (\"Reading the reports\") once");
+  expectText("the Prechecks paragraph", PRECHECKS, "the catalog is absent, malformed, or over the size cap exactly when it prints []");
+  expectText("the Prechecks paragraph", PRECHECKS, "a non-zero exit, empty output, or output that is not a JSON array of identifier strings is a failed read that takes the outcome of row A and a message that says the catalog read failed");
+});
+
+test(readinessTag("Requirement 38", "FR-371 | FR-306") + " Prechecks: the lookup runs the Grep tool in content mode over each required file with the identifier pattern, and a missing file never passes it", () => {
+  expectText("the Prechecks paragraph", PRECHECKS, "checks that each required file exists with the Read tool");
+  expectText("the Prechecks paragraph", PRECHECKS, "runs the Grep tool in content mode over that one file and takes every identifier that a line matches with ^\\|\\s*([A-Z]{2,4}-\\d{2})\\s*\\|");
+  expectText("the Prechecks paragraph", PRECHECKS, "so every item of the file counts");
+  expectText("the Prechecks paragraph", PRECHECKS, "a missing required file contributes no identifier and never passes the lookup, so its own row applies");
+});
+
+// [Requirement 38 | FR-371 | security finding SG-F1 (CWE-706)]: the required files are named by the absolute path the gate prompt carries.
+test(readinessTag("Requirement 38 | SG-F1 CWE-706", "FR-371") + " Prechecks: the required files are named by the absolute path the gate prompt carries, and the Read check uses that path", () => {
+  expectText("the Prechecks paragraph", PRECHECKS, "The required files, each named by the absolute path the gate prompt carries (`<base>/../../rules/<file>`), are:");
+  expectText("the Prechecks paragraph", PRECHECKS, "checks that each required file exists with the Read tool at that absolute path");
+});
+
+test(readinessTag("Requirement 38 | SG-F1 CWE-706", "FR-371") + " Prechecks: the Grep lookup runs at that same absolute path with only-matching output, so only identifier cells and never item text reach /do", () => {
+  expectText("the Prechecks paragraph", PRECHECKS, "at that same absolute path and with only-matching output, so only the matched identifier cells (`| <id> |`) and never item text reach `/do`");
+});
+
+test(readinessTag("Requirement 38", "FR-371") + " Prechecks: /do applies the exit of every row that holds in table order, a failing row ends the precheck, and the message names every cause found", () => {
+  expectText("the Prechecks paragraph", PRECHECKS, "applies the exit of every row that holds, in table order; a row that fails the step ends the precheck, and the message names every cause found.");
+});
+
+test(readinessTag("Requirement 38", "FR-371") + " Prechecks: rows A and B fail the step in every setting, and the row A message names the cause and the item identifiers, never the item text", () => {
+  expectText("the Prechecks paragraph", PRECHECKS, "row A (catalog absent, malformed, over the size cap, or read failed) and row B (an item with no catalog entry) fail the step with precondition-failed in every setting and dispatch no reviewer or qa");
+  expectText("the Prechecks paragraph", PRECHECKS, "the message of row A names the cause and the item identifiers of the required files, and the message of row B names the identifiers, and neither names the item text");
+});
+
+test(readinessTag("Requirement 38", "FR-371") + " Prechecks: row C fails the step at the Pre-Test Code Review, Security, and Testing gates with precondition-failed and the message lane checklists missing", () => {
+  expectText("the Prechecks paragraph", PRECHECKS, "row C (a missing reviewer-checklists.md) fails the step with precondition-failed and the message \"lane checklists missing\" at the Pre-Test Code Review, Security, and Testing gates");
+});
+
+test(readinessTag("Requirement 38", "FR-371") + " Prechecks: the Code Review Gate keeps its row C exit, and rows D and E and the PR review run keep their outcomes", () => {
+  expectText("the Prechecks paragraph", PRECHECKS, "dispatches code-reviewer only at the Code Review Gate and counts the pass toward no approval, records \"lane checklists missing\", and counts the document-reviewer report of a planning gate toward no approval");
+  expectText("the Prechecks paragraph", PRECHECKS, "row D (a missing code-review-checklist.md) at the Code Review Gate lets code-reviewer run but counts the pass toward no approval and records \"code-review checklist missing\"");
+  expectText("the Prechecks paragraph", PRECHECKS, "row E (a missing type checklist or document-checklist-signals.md) counts the document-reviewer report toward no approval and records \"<file name> missing\"");
+  expectText("the Prechecks paragraph", PRECHECKS, "in a PR review run rows A to D end the run at P15 failed, precondition-failed, with no reviewer dispatched at P9 and nothing posted");
+  expectText("the Prechecks paragraph", PRECHECKS, "In every case /do tells the user.");
+});
+
+test(readinessTag("Requirement 38", "FR-371") + " Prechecks: the old wording that read each checklist file the dispatch set names is gone from the protocol and the dispatch reference", () => {
+  assert.ok(!contains(PROTOCOL, "reads each checklist file the dispatch set names"), "review-protocol.md keeps the old precheck wording");
+  assert.ok(!contains(DISPATCH, "reads each checklist file the dispatch set names"), "dispatch.md keeps the old precheck wording");
+  assert.ok(!contains(PRECHECKS, "reads each checklist file"), "the Prechecks paragraph keeps the old precheck wording");
+});
+
+test(readinessTag("Requirement 38 | Scenario: OWASP for LLM Gate runs no precheck", "FR-371") + " review-protocol.md: the bullet that names the lane and the register path opens with the six-setting scope, and the OWASP for LLM Gate section names neither", () => {
+  const bullet = linesOf(PROTOCOL).find((l) => l.indexOf("the absolute path of the checklist register") !== -1 && l.indexOf("- ") === 0);
+  assert.ok(bullet, "no bullet names the register path");
+  assert.ok(bullet.indexOf("- In a pass of one of the six checklist settings") === 0, bullet);
+  const owasp = section(PROTOCOL, "### OWASP for LLM Gate");
+  assert.ok(!/reviewer-checklists/.test(owasp), "the OWASP for LLM Gate section names the register path");
+  assert.ok(!/register/i.test(owasp), "the OWASP for LLM Gate section names the register");
+  assert.ok(!/\blane\b/i.test(owasp), "the OWASP for LLM Gate section names a lane");
+});
+
+test(readinessTag("Requirement 38", "FR-371") + " dispatch.md: the prompt bullet that names the lane and the register path opens with the six-setting scope and points to Prechecks", () => {
+  const bullet = linesOf(DISPATCH).find((l) => l.indexOf("the absolute path of the checklist register") !== -1 && l.indexOf("- ") === 0);
+  assert.ok(bullet, "no bullet names the register path");
+  assert.ok(bullet.indexOf("- In a pass of one of the six checklist settings of review-protocol.md (Prechecks) only: the lane (defect-depth, test-integrity, or architecture-safety)") === 0, bullet);
+  assert.ok(bullet.indexOf("- The lane (defect-depth") !== 0, "the old opening is gone");
+});
+
+test(readinessTag("MODIFIED Requirement 18", "FR-306 | FR-307 | FR-371") + " review-protocol.md Severity: the catalog sentence holds both clauses and the old sentence is gone", () => {
+  const line = linesOf(PROTOCOL).find((l) => l.indexOf("**Severity.**") === 0);
+  assert.ok(line, "no Severity paragraph");
+  expectText("the Severity paragraph", line, "A catalog that is absent, malformed, or over the size cap stops a review that uses a checklist at its precheck (see Prechecks)");
+  expectText("the Severity paragraph", line, "and a finding outside any checklist keeps the reviewer's severity.");
+  assert.ok(!contains(PROTOCOL, "A catalog that is absent or malformed reads as no catalog, and the reviewer's severity stands."), "the old sentence remains");
+});
+
+test(readinessTag("MODIFIED Requirement 18", "FR-306 | FR-307 | FR-371") + " severity-policy.md: the no-catalog line holds the precheck clauses and the old line is gone", () => {
+  const catalog = section(POLICY, "## Severity catalog");
+  expectText("the Severity catalog section", catalog, "stops at its precheck before any reviewer runs");
+  expectText("the Severity catalog section", catalog, "outside any checklist");
+  assert.ok(!contains(catalog, "the reviewer's severity stands and nothing reads"), "the old no-catalog wording remains");
+  assert.ok(!contains(catalog, "A catalog that is absent or does not follow the strict format of the file reads as no catalog"), "the old catalog sentence remains");
 });

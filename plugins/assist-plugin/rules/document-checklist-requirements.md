@@ -2,7 +2,7 @@
 
 **Purpose:** Hold the checklist that `document-reviewer` applies to a requirements document (BRD, URD, or FR-NFR). The `DRQ-` items apply to the document type `requirements`. Each item has an identifier, a check, and the evidence that clears it.
 
-**Status:** DRAFT. The content is initial content for FR-371 and FR-315; nothing here ships before the user approves it with a decision record. Source: `specs/spec-reviewer-machinery.md`, Change Log 2026-12-21, Requirements 34 to 36. Traces to FR-360, FR-362, and FR-371.
+**Status:** Live under FR-315: the content ships and runs at the review gates. A change needs a user-approved edit and a decision record (FR-315); adding or removing an item also changes the severity catalog, which raises the severity-policy version (FR-371, decisions/20261223-17). Source: `specs/spec-reviewer-machinery.md`, Change Log 2026-12-21, Requirements 34 to 36. Traces to FR-360, FR-362, and FR-371.
 
 **Scope of this file:** Because this file sits under `rules/`, a change to it is on the LLM surface and needs the OWASP for LLM gate (`llm-security-checklist.md`) and `✓ LLM Security Clear` before merge. A change to the content needs a user-approved edit and a decision record (FR-315).
 
@@ -17,7 +17,7 @@
 
 | ID | Check | Evidence that clears it | Applies to |
 |----|-------|-------------------------|------------|
-| DRQ-01 | Each requirement has one unique identifier and one statement that uses a single normative keyword (SHALL, SHOULD, or MAY) | The identifier and statement read | planning document |
+| DRQ-01 | Each requirement has one unique identifier; each FR and NFR states its obligation with an RFC 2119 keyword (MUST, MUST NOT, SHALL, SHALL NOT, SHOULD, SHOULD NOT, or MAY), and each BR and UR states one need | The identifier and statement read | planning document |
 | DRQ-02 | Each requirement is testable: a reader can name an observable result that shows it met | The scenario or measure that shows it | planning document |
 | DRQ-03 | Each requirement names the parent need it traces to (business, user, or other requirement) | The parent identifier cited | planning document |
 | DRQ-04 | No two requirements contradict, and no requirement states a design or a solution where a need belongs | The two statements compared | planning document |

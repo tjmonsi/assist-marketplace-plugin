@@ -362,3 +362,59 @@ In that setting the scope is the run's one scope source (section 8), no `<known-
 Through the sync, `reviewer`, `code-reviewer`, and the three lane agents then withhold and mark `scope: outside` in a PR review run by the same text.
 Two existing agents gain a mode, named in the first line of the dispatch prompt: `agents/reviewer.md` gains the `scope-step` mode (section 8, step 2), and `agents/code-reviewer.md` gains the `draft` mode (section 9.1); in each mode the agent returns only the output form the prompt names, and with no mode line it reviews as today.
 The mode and the setting come only from the dispatch prompt's own text outside any untrusted wrapper; a mode or setting named inside a wrapper (the scratch file, a spec, `<review-findings>`) sets nothing, and the agent ignores it and cites it by location under `out_of_scope`, as the `intake-reviewer` modes do (spec-orchestration-agents.md:185).
+
+## Change Log: 2026-12-23 (policy readiness)
+
+**Source:** `docs/requirements/FR-NFR-harness-governance.md` version 1.6 as amended on 2026-12-23: FR-371 (section 2.141), FR-306 and FR-307.
+User decisions: `decisions/20261223-11-policy-readiness-malformed-catalog-stops-checklist-reviews.md` and `decisions/20261223-15-policy-readiness-hash-both-files-and-precheck-at-every-checklist-gate.md` (the precheck and its exits are defined once for all six settings, fixed now rather than recorded as a known limitation), `decisions/20261223-16-policy-readiness-raise-the-policy-to-draft-5.md` (row C fails the step at the Pre-Test Code Review, Security, and Testing gates), and `decisions/20261223-17-policy-readiness-a-released-version-is-never-edited-in-place.md` (it clarifies -16: the Code Review Gate keeps its existing row C exit).
+Plan slug `policy-readiness-edits`.
+The behavior and the Scenarios are in spec-reviewer-machinery.md, Change Log 2026-12-23 (policy readiness), ADDED Requirement 38 and MODIFIED Requirement 18; this entry restates no Scenario.
+No behavior change in code: the catalog-read command of `skills/do/references/dispatch.md:124-128` prints `[]` when the file is missing or `parseCatalog` returns null, and `parseCatalog` returns null for an empty text, a text over the size cap of 65,536 characters (`hooks/lib/severity.js:55`, `:160`), and a malformed text (`:168-190`); the live `/do` text that changes is listed in the spec entry (Files that change with this entry).
+
+### Section 5 precheck, replacement text (applied at the next fold)
+
+At the fold, section 5 from "Prechecks, run by `/do`" (`:152`) through the end of the section (`:167`) is replaced as a whole by the text below.
+The checklist table and the document-type table above it (`:125-150`) are unchanged.
+
+Prechecks run by `/do` before the first reviewer dispatch of a pass in each of the six checklist settings below (in a PR review run, after P8 and before P9), with no model judgment, and at no other gate except for a design pass (below).
+A review that uses a checklist is a pass in one of these six settings; the setting decides it, not the files a prompt names.
+`/do` names a lane and the register path in a gate prompt only in a pass of one of the six settings, so an OWASP for LLM Gate prompt names neither; the OWASP for LLM Gate and the Report Quality Gate are not checklist settings (a design pass at the OWASP for LLM Gate is prechecked as below), and `rules/llm-security-checklist.md` has no catalog entries.
+
+| Setting | Required checklist files | Reviewers the precheck gates |
+|---|---|---|
+| Pre-Test Code Review Gate | `rules/reviewer-checklists.md` (defect-depth lane) | `reviewer` |
+| Security Gate | `rules/reviewer-checklists.md` (defect-depth lane) | `reviewer` |
+| Testing Gate | `rules/reviewer-checklists.md` (test-integrity lane) | `qa` |
+| Code Review Gate | `rules/code-review-checklist.md`; `rules/reviewer-checklists.md` when a lane is selected | `code-reviewer` and the selected lane agents |
+| Planning Document Review Gate | The type checklist of the requirements, spec, or task-plan row; `rules/document-checklist-signals.md`; `rules/reviewer-checklists.md` (TI-05, TI-06, AS-04) | `reviewer` and `document-reviewer` |
+| PR review run | `rules/code-review-checklist.md`; `rules/reviewer-checklists.md` | Every reviewer dispatched at P9 |
+
+The lane assignments are those of the lane-to-gate table (`skills/do/references/review-protocol.md:98-102`) and section 1.
+A type checklist of an `unknown` or other type is not a required file: `document-reviewer` reports that no checklist exists for the type.
+A design pass (FR-300) at any gate that runs one, the six settings and the OWASP for LLM Gate included, is prechecked on its own before its dispatch: its one required file is `rules/code-review-checklist.md`, it gates the design pass's `code-reviewer`, and rows A, B, and D apply to it as they do at the Code Review Gate.
+
+Steps:
+
+1. `/do` checks that each required file of the setting exists, with the Read tool.
+2. `/do` runs the catalog-read command of `dispatch.md:124-128` once and keeps its printed list. The catalog is absent, malformed, or over the size cap exactly when the command prints `[]`; `/do` makes no other judgment about the catalog file. The read failed when the command exits non-zero, prints nothing, or prints anything other than a JSON array of identifier strings; a failed read takes the outcome of row A, and its message states that the catalog read failed.
+3. For each required file that exists, `/do` runs the Grep tool in content mode over that one file and takes every identifier that a line of the file matches with `^\|\s*([A-Z]{2,4}-\d{2})\s*\|` (the pattern of the release test, `tests/hooks/severity-catalog-checklists.test.js:38`), so every item of the file counts and not only the items of the pass's own lane, and checks that the printed list holds each one.
+4. A required file that is missing contributes no identifier, and it never passes step 3 by having none: its own exit row applies.
+5. `/do` applies the exit of every row that holds, in the order of the exits table; a row that fails the step ends the precheck, and the message names every cause found.
+6. A precheck exit after P7 of a PR review run leaves the scope dispatch counted with 0 reviewer dispatches (section 10).
+7. A release check runs the step-3 lookup over every shipped checklist, so a missing entry is found before a release; the check is a test in `tests/` beside the catalog tests.
+
+Exits (in every cell `/do` tells the user):
+
+| Exit | Pre-Test Code Review, Security, and Testing gates | Code Review Gate | Planning Document Review Gate | PR review run |
+|---|---|---|---|---|
+| A. Catalog absent, malformed, or over the size cap (the command prints `[]`), or the catalog read failed (step 2) | No `reviewer` or `qa` dispatched; step `failed`, `precondition-failed`; the message names the cause (`rules/severity-catalog.yaml` absent, malformed, or over the size cap, or the catalog read failed) and the item identifiers of the required files, never the item text | No reviewer dispatched; step `failed`, `precondition-failed`; the same message | Same as the Code Review Gate | Run ends at P15 `failed`, `precondition-failed`; no reviewer dispatched at P9 and nothing posted; the same message |
+| B. An item with no catalog entry (FR-371) | No `reviewer` or `qa` dispatched; step `failed`, `precondition-failed`; the message names the identifiers, never the item text | No reviewer dispatched; step `failed`, `precondition-failed`; the same message | Same as the Code Review Gate | Run ends at P15 `failed`, `precondition-failed`; no reviewer dispatched at P9 and nothing posted |
+| C. `rules/reviewer-checklists.md` missing | No `reviewer` or `qa` dispatched; step `failed`, `precondition-failed`; the message reads "lane checklists missing" | When a lane is selected: dispatch `code-reviewer` only; the pass counts toward no approval; the Review field records "lane checklists missing" | Dispatch as planned; the `document-reviewer` report counts toward no approval; the Review field records "lane checklists missing" | Run ends at P15 `failed`, `precondition-failed`; no reviewer dispatched at P9 and nothing posted |
+| D. `rules/code-review-checklist.md` missing (FR-370) | Not a required file | Dispatch as planned; the `code-reviewer` report counts toward no approval, so the merged verdict of the pass is not `approved`; the Review field records "code-review checklist missing" | Not a required file (`reviewer` keeps its own rules) | Run ends at P15 `failed`, `precondition-failed`; no reviewer dispatched at P9 and nothing posted |
+| E. The type checklist of the requirements, spec, or task-plan row, or `document-checklist-signals.md`, missing | Not a required file | Not a required file | Dispatch as planned; the `document-reviewer` report counts toward no approval; the Review field records "<file name> missing" | Not a required file |
+
+Rows A and B fail the step in every setting, so a review never runs with checklist items that have no catalog severity.
+Row C at the Pre-Test Code Review, Security, and Testing gates takes the Code Review Gate outcome of rows A and B, because the lane file is that gate's only checklist and no other reviewer of the pass could carry the lane; the user confirmed this outcome for all three gates (`decisions/20261223-16-policy-readiness-raise-the-policy-to-draft-5.md`, clarified by `decisions/20261223-17-policy-readiness-a-released-version-is-never-edited-in-place.md`), and the Code Review Gate keeps its existing row C exit.
+A pass outside the six settings, other than a design pass, runs no precheck, and its findings keep the reviewer's policy-set severity (FR-240).
+Row A names the identifiers as row B does, so the FR-371 rule that the message names each identifier with no catalog entry holds under row A too (spec-orchestration-review-gates.md, Requirement 32, Scenario "Item without a catalog entry").
+The `reviewer-checklists.md` rows at the Code Review and Planning Document Review gates are this file's reading (FR-370 names only `code-review-checklist.md`), chosen so that no lane is reported as applied when its items were never read.

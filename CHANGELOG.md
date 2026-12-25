@@ -2,6 +2,16 @@
 
 All notable changes to assist-plugin-marketplace are documented in this file.
 
+## [1.18.2] - 2026-12-23
+
+### Changed
+
+- The severity policy is version draft-5: approvals of draft-4 no longer match; record an approval of draft-5 (through `/do`). The policy wording is corrected, and seven catalog values (SGS-01 to SGS-05, SGN-02, and SGP-01) are lowered from HIGH to MEDIUM.
+- A review that uses a checklist runs the precheck at the Pre-Test Code Review, Security, Testing, Code Review, and Planning Document Review gates and in a PR review run. A catalog that is absent, malformed, or over the size cap, or a catalog read that fails, stops it before any reviewer runs.
+- A released policy version is never edited in place; a change after a version first ships raises the version.
+- A severity-policy approval record carries `Policy sha256:` and `Catalog sha256:` lines that `/do` computes with the approval-hash command and rechecks before it writes the record.
+- The six reviewer checklists are live under FR-315, and the wording of DD-05, DD-08, AS-04, TI-06, CR-09, and DRQ-01 is corrected.
+
 ## [1.18.1] - 2026-12-23
 
 ### Changed

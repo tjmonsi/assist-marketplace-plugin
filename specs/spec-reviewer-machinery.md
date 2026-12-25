@@ -94,7 +94,9 @@ Source: [spec-reviewer-machinery-flow.mmd](spec-reviewer-machinery-flow.mmd), re
 
 The plugin SHALL keep one reviewer checklist for each of the three review lanes (defect-depth, test-integrity, architecture-safety), each item SHALL carry an identifier, a check, and the evidence that clears it, and each lane SHALL be applied within the gates the lane-to-gate table assigns. (FR-288, FR-291; extends `agents/reviewer.md`, `agents/code-reviewer.md`, `skills/do/references/review-protocol.md` gate list, and spec-orchestration-review-gates.md Requirement 1)
 
-Reviewer checklist register (initial DRAFT content):
+Reviewer checklist register (initial content):
+
+The table below is a copy of the FR-288 initial register, with the Check cells worded as the live file words them (DD-09, TI-05, and TI-07 each omit one word "that" of FR-288) and the Applies-to cells as first written (MODIFIED Requirement 1 of Change Log 2026-12-21 changes TI-05, TI-06, and AS-04); the live checklist text is `plugins/assist-plugin/rules/reviewer-checklists.md` (and, for the FR-371 checklists, `plugins/assist-plugin/rules/code-review-checklist.md` and the `plugins/assist-plugin/rules/document-checklist-*.md` files), changed only under FR-315.
 
 | ID | Lane | Check | Evidence that clears it | Applies to |
 |----|------|-------|-------------------------|------------|
@@ -1346,3 +1348,184 @@ The row is spec-only: the requirements hold no such entry, so it takes an ID no 
 | ID | Class | Anchor | Known limitation | Why accepted |
 |---|---|---|---|---|
 | SKL-14 | model-judged-approval-record | | No script reads an FR-315 approval, so whether a decision record covers a checklist edit is judged by the merge policy reviewer, and a record worded loosely or filed under another name can be misread | Settled as a wording-only change; the edit also needs `✓ LLM Security Clear` (NFR-036), and the user approves each checklist edit |
+
+## Change Log: 2026-12-23 (policy readiness)
+
+**Source:** `docs/requirements/FR-NFR-harness-governance.md` version 1.6 as amended on 2026-12-23: FR-288 (section 2.71, the register label at `:1801` and its sentence at `:1803`), FR-306 and FR-307 (Requirement 18), FR-371 (section 2.141), FR-315 (section 2.98).
+User decisions: `decisions/20261223-10-policy-readiness-register-copies-are-initial-content.md` (the register copy is initial content), `decisions/20261223-11-policy-readiness-malformed-catalog-stops-checklist-reviews.md` (a malformed or absent catalog stops a checklist review at its precheck), `decisions/20261223-15-policy-readiness-hash-both-files-and-precheck-at-every-checklist-gate.md` (the precheck and its exits are defined once for all six checklist settings, fixed now), `decisions/20261223-16-policy-readiness-raise-the-policy-to-draft-5.md` (the policy rises to draft-5; row C fails the step at the Pre-Test Code Review, Security, and Testing gates), and `decisions/20261223-17-policy-readiness-a-released-version-is-never-edited-in-place.md` (edits before a version first ships stay in it, and draft-5 first ships in 1.18.2; it confirms the row C outcome of -16 and keeps the Code Review Gate's existing row C exit).
+Plan slug `policy-readiness-edits`.
+This spec received a delta, so its Status stays `Review` (delta rule 6, no same-turn approval).
+The precheck steps, the settings table, and the exits table are in [design-lane-reviewers.md](design-lane-reviewers.md), Change Log 2026-12-23 (policy readiness), "Section 5 precheck, replacement text"; this entry holds the behavior and cites the exit rows by their letters A to E.
+No behavior change in code: the catalog-read command of `skills/do/references/dispatch.md:124-128` prints `[]` when the file is missing or `parseCatalog` returns null, and `parseCatalog` returns null for an empty text, a text over the size cap of 65,536 characters (`plugins/assist-plugin/hooks/lib/severity.js:55`, `:160`), and a malformed text (`:168-190`); only prose, code comments, and four test expectations change here (Files that change with this entry), and three more change in spec-decisions-layout.md, Change Log 2026-12-23 (policy readiness).
+
+### Direct edits in this pass (no behavior change)
+
+- Requirement 1: the register line reads "Reviewer checklist register (initial content):" and one sentence after it states that the table is a copy of the FR-288 initial register with the Check cells worded as the live file words them (DD-09, TI-05, and TI-07 each omit one word "that" of FR-288) and the Applies-to cells as first written, and names the live checklist text (`rules/reviewer-checklists.md`, and for the FR-371 checklists `rules/code-review-checklist.md` and the `rules/document-checklist-*.md` files), changed only under FR-315; the table rows are unchanged.
+
+### Body text this entry supersedes (applied at the next fold)
+
+- Required data, the Lane checklists row: the Source cell reads "`rules/reviewer-checklists.md` (the live text; the register of Requirement 1 is its initial content)".
+- Description, the last sentence of the second paragraph: "A catalog the strict reader discards as malformed, or an absent catalog, falls back to each reviewer's `severity` set from the approved severity-policy text" reads "When the catalog is absent, malformed, or over the size cap, a review that uses a checklist fails its precheck before any reviewer runs (MODIFIED Requirement 18), and a finding outside any checklist keeps each reviewer's `severity` set from the approved severity-policy text".
+- RULE-010: ", and falls back to the reviewer's policy-set severity when the catalog is absent or malformed" reads "; when the catalog is absent, malformed, or over the size cap, a review that uses a checklist fails its precheck before any reviewer runs (step `failed`, `precondition-failed`), and a finding outside any checklist keeps the reviewer's policy-set severity"; the Applied at step cell reads "Requirement 18; design-lane-reviewers.md section 5".
+- Error handling gains a row: "Severity catalog absent, malformed, or over the size cap, or the catalog read failed, at a review that uses a checklist | The precheck stops the review before any reviewer runs and its message names the cause and the item identifiers | Step `failed`, `precondition-failed`; no reviewer or `qa` dispatched (MODIFIED Requirement 18, Requirement 38)".
+- Error handling gains a row: "A required checklist file missing at a checklist setting | The exit of precheck row C, D, or E for that setting | At the Pre-Test Code Review, Security, and Testing gates and in a PR review run the step fails `precondition-failed` with no reviewer or `qa` dispatched; at the Code Review and Planning Document Review gates the pass counts toward no approval (Requirement 38)".
+- Requirement 18, Scenario "Unmapped high finding": the GIVEN reads "under a usable catalog, a finding with severity HIGH, confidence High, and no catalog rule or CWE identifier".
+- Requirement 36, Scenario "Item without a catalog entry" (`:977-981`): the GIVEN reads "under a usable catalog (the catalog-read command prints a non-empty list), a `CR-` item, a document-checklist item, or a content-signal item with no severity-catalog entry"; a catalog that prints `[]` is MODIFIED Requirement 18.
+- Requirement 36, "The precheck and its exits are in design-lane-reviewers.md, section 5." reads "The precheck and its exits are in design-lane-reviewers.md, section 5, and cover all six checklist settings (Requirement 38)."
+
+### Files that change with this entry
+
+Each line below states the old fallback, the old precheck, or the old policy version today; the change is wording only, in prose, code comments, and four test expectations (`:641`, `:661`, `:708`, and `:710` of `tests/skills/contracts-reviewer-machinery.test.js`); the `:668` expectation of that file, which pins `severity-policy.md:92`, and the two of `tests/docs/approval-records-wording.test.js` are rows of spec-decisions-layout.md, Change Log 2026-12-23 (policy readiness).
+
+| File and lines | Change | Verified by |
+|---|---|---|
+| `plugins/assist-plugin/skills/do/references/review-protocol.md:480` ("Prechecks") | The paragraph is replaced by the design replacement text in `/do` words: the precheck runs before the first reviewer dispatch of a pass (in a PR review run, after P8 and before P9) at the Pre-Test Code Review, Security, Testing, Code Review, and Planning Document Review gates and of a PR review run, and at no other gate except for a design pass; `/do` names a lane and the register path only in a pass of those six settings; the required files of each setting; a design pass at any gate that runs one, the OWASP for LLM Gate included, is prechecked before its dispatch with `rules/code-review-checklist.md` as its one required file, gating its `code-reviewer`, under rows A, B, and D; the catalog read is the `catalogRuleIds` command of dispatch.md ("Reading the reports"), the catalog is absent, malformed, or over the size cap exactly when it prints `[]`, and a non-zero exit, empty output, or output that is not a JSON array of identifier strings is a failed read with row A's outcome; the lookup runs the Grep tool in content mode over each required file and takes every identifier matching `^\|\s*([A-Z]{2,4}-\d{2})\s*\|`; a missing required file never passes the lookup; exits A to E per setting; the row A message names the cause and the item identifiers; `/do` tells the user in every case | Wording tests pin "Pre-Test Code Review, Security, Testing, Code Review, and Planning Document Review gates", "after P8 and before P9", "prints `[]`", "the catalog read failed", "Grep tool in content mode", the identifier pattern, "absent, malformed, or over the size cap", "never passes", "design pass", "OWASP for LLM Gate", and the `precondition-failed` exit of rows A, B, and C at the Pre-Test Code Review, Security, and Testing gates; the old "reads each checklist file the dispatch set names" is gone |
+| `plugins/assist-plugin/skills/do/references/review-protocol.md:124` | "The lane, and the absolute path of the checklist register" reads "In a pass of one of the six checklist settings (Prechecks) only: the lane, and the absolute path of the checklist register"; the rest of the line is unchanged | Wording test: the bullet opens with "In a pass of one of the six checklist settings" |
+| `plugins/assist-plugin/skills/do/references/dispatch.md:64` | "The lane (defect-depth, test-integrity, or architecture-safety) and the absolute path of the checklist register" reads "In a pass of one of the six checklist settings of review-protocol.md (Prechecks) only: the lane (defect-depth, test-integrity, or architecture-safety) and the absolute path of the checklist register"; the rest of the line is unchanged | Wording test: the bullet opens with "In a pass of one of the six checklist settings"; no OWASP for LLM Gate prompt text in `review-protocol.md` names the register path |
+| `plugins/assist-plugin/rules/severity-policy.md:90` | "A catalog that is absent or does not follow the strict format of the file reads as no catalog: the reviewer's severity stands and nothing reads `unmapped`, as before the catalog." reads "A catalog that is absent, does not follow the strict format of the file, or is over the size cap reads as no catalog: a review that uses a checklist stops at its precheck before any reviewer runs (step `failed`, `precondition-failed`), and a finding outside any checklist keeps the reviewer's severity, with nothing read as `unmapped`." | Wording test: the line holds "stops at its precheck before any reviewer runs" and "outside any checklist"; the old "the reviewer's severity stands and nothing reads" is gone |
+| `plugins/assist-plugin/skills/do/references/review-protocol.md:245` | The last sentence, "A catalog that is absent or malformed reads as no catalog, and the reviewer's severity stands.", reads "A catalog that is absent, malformed, or over the size cap stops a review that uses a checklist at its precheck (see Prechecks), and a finding outside any checklist keeps the reviewer's severity." | Wording test: the sentence holds both clauses; the old sentence is gone |
+| `plugins/assist-plugin/rules/severity-catalog.yaml:17-18` | "makes the reader discard the whole file; the orchestrator then keeps each reviewer's severity as written." reads "makes the reader discard the whole file; a review that uses a checklist then stops at its precheck before any reviewer runs, and a finding outside any checklist keeps the reviewer's severity as written." | Wording test on the comment lines; `parseCatalog` over the edited file still returns a catalog (`tests/hooks/severity-catalog.test.js` passes unchanged) |
+| `plugins/assist-plugin/hooks/lib/severity.js:36-37` (comment) | "so a malformed catalog yields null and the caller keeps each reviewer's severity as written (the existing behavior)" reads "so a malformed catalog yields null; the caller's precheck then stops a review that uses a checklist, and a finding outside any checklist keeps the reviewer's severity as written" | `tests/hooks/severity.test.js` and `tests/hooks/severity-catalog.test.js` pass unchanged; the diff touches comment lines only |
+| `plugins/assist-plugin/hooks/lib/severity.js:157-158` (comment) | "(the caller falls back to the reviewer's severity)" reads "(the caller's precheck stops a checklist review; a finding outside any checklist keeps the reviewer's severity)" | Same as the row above |
+| `plugins/assist-plugin/hooks/lib/severity.js:3` (comment) | "(version draft-4)" reads "(version draft-5)", the policy version this release raises (`decisions/20261223-16-policy-readiness-raise-the-policy-to-draft-5.md`); the policy rows are in spec-decisions-layout.md, Change Log 2026-12-23 (policy readiness) | Same as the row above |
+| `tests/skills/contracts-reviewer-machinery.test.js:641` (and the test name at `:639`) | The expected text "A catalog that is absent or malformed reads as no catalog, and the reviewer's severity stands." reads "A catalog that is absent, malformed, or over the size cap stops a review that uses a checklist at its precheck (see Prechecks), and a finding outside any checklist keeps the reviewer's severity."; the test name's "an absent or malformed catalog leaves the reviewer's severity" reads "an absent, malformed, or oversize catalog stops a checklist review and a finding outside any checklist keeps the reviewer's severity" | The test passes against the edited `review-protocol.md:245` and fails against the old line |
+| `tests/skills/contracts-reviewer-machinery.test.js:661` (and the test name at `:657`) | The expected text "A catalog that is absent or does not follow the strict format of the file reads as no catalog: the reviewer's severity stands and nothing reads unmapped" reads "A catalog that is absent, does not follow the strict format of the file, or is over the size cap reads as no catalog: a review that uses a checklist stops at its precheck before any reviewer runs (step failed, precondition-failed), and a finding outside any checklist keeps the reviewer's severity, with nothing read as unmapped"; the test name's "a catalog with no usable file means no catalog" reads "a catalog with no usable file stops a checklist review" | The test passes against the edited `severity-policy.md:90` and fails against the old line |
+| `tests/skills/contracts-reviewer-machinery.test.js:708` | The case-sensitive expected text "The lane, and the absolute path of the checklist register, <base>/../../rules/reviewer-checklists.md" reads "In a pass of one of the six checklist settings (Prechecks) only: the lane, and the absolute path of the checklist register, <base>/../../rules/reviewer-checklists.md"; the test name at `:707` is unchanged | The test passes against the edited `review-protocol.md:124` and fails against the old line, whose capital "The lane" no longer appears |
+| `tests/skills/contracts-reviewer-machinery.test.js:710` | The case-sensitive expected text "The lane (defect-depth, test-integrity, or architecture-safety) and the absolute path of the checklist register" reads "In a pass of one of the six checklist settings of review-protocol.md (Prechecks) only: the lane (defect-depth, test-integrity, or architecture-safety) and the absolute path of the checklist register" | The test passes against the edited `dispatch.md:64` and fails against the old line |
+| `tests/hooks/severity-catalog.test.js:12` (comment) | "discarded whole, so the caller keeps each reviewer's severity as written" reads "discarded whole; the caller's precheck then stops a review that uses a checklist, and a finding outside any checklist keeps the reviewer's severity as written" | The test file passes unchanged; the diff touches the comment only |
+
+Every `rules/`, `skills/`, and `hooks/` line above carries `✓ LLM Security Clear` (NFR-036).
+No other edit is needed in `dispatch.md`: its `:79` already defers to the Prechecks paragraph, and the precheck reuses its `:124-128` command unchanged.
+The catalog comment edit changes no value; the policy version still rises to `draft-5` in this release, for the policy wording and the seven lowered catalog values (`decisions/20261223-16-policy-readiness-raise-the-policy-to-draft-5.md`, which supersedes the draft-4 part of `decisions/20261223-13-policy-readiness-catalog-values-and-policy-wording.md`), so no wording edit of this entry needs a version of its own: edits made before draft-5 first ships in 1.18.2 stay in it (`decisions/20261223-17-policy-readiness-a-released-version-is-never-edited-in-place.md`).
+
+### ADDED Requirements
+
+#### Requirement 38: Run the checklist and catalog precheck at every checklist setting
+
+Before the first reviewer dispatch of a pass at the Pre-Test Code Review, Security, Testing, Code Review, and Planning Document Review gates and of a PR review run (in a PR review run, after P8 and before P9), `/do` SHALL run the checklist and catalog precheck of design-lane-reviewers.md section 5 and apply the exit that the precheck's exits table gives the setting, with no model judgment; before the dispatch of an FR-300 design pass at any gate that runs one, the OWASP for LLM Gate included, `/do` SHALL run the precheck with `rules/code-review-checklist.md` as the design pass's one required file and apply rows A, B, and D to its `code-reviewer`; and `/do` SHALL run no other precheck at any other gate.
+
+**Requirement refs:** FR-371, FR-370, FR-306, FR-300, FR-288, FR-291 | **Status:** PLANNED (policy-readiness-edits) | **Changes:** `skills/do/references/review-protocol.md:124` and `:480`, `skills/do/references/dispatch.md:64` (Files that change with this entry)
+
+This Requirement extends spec-orchestration-review-gates.md, Requirement 32 (Change Log 2026-12-21), from the Code Review and Planning Document Review gates to the six settings; that Requirement's Scenarios stay true (spec-orchestration-review-gates.md, Change Log 2026-12-23 (policy readiness)).
+A review that uses a checklist is a pass in one of those six settings; the setting decides it, through the lane-to-gate table (`skills/do/references/review-protocol.md:98-102`) and the reviewer set of each gate, and never the paths a prompt names.
+`/do` names a lane and the register path in a gate prompt only in a pass of one of the six settings, so an OWASP for LLM Gate prompt names neither; `rules/llm-security-checklist.md` has no catalog entries.
+The catalog read is the `catalogRuleIds` command of `skills/do/references/dispatch.md:124-128`; the catalog is absent, malformed, or over the size cap exactly when that command prints `[]` (row A), and a non-zero exit, empty output, or output that is not a JSON array of identifier strings is a failed read that takes row A's outcome.
+The lookup runs the Grep tool in content mode over each required file and takes every identifier that a line of the file matches with `^\|\s*([A-Z]{2,4}-\d{2})\s*\|` (the release-test pattern, `tests/hooks/severity-catalog-checklists.test.js:38`), so every item of the file counts, not only the items of the pass's own lane.
+A required checklist file that is missing contributes no identifier and never passes the identifier lookup by having none: its own row (C, D, or E) applies.
+A design pass (FR-300) at any gate that runs one, the six settings and the OWASP for LLM Gate included, is prechecked on its own before its dispatch: its one required file is `rules/code-review-checklist.md`, the precheck gates its `code-reviewer`, and rows A, B, and D apply as at the Code Review Gate, so rows A and B fail the step and row D leaves the design pass's report counting toward no approval.
+At the Pre-Test Code Review, Security, and Testing gates rows A, B, and C each dispatch no `reviewer` or `qa` and fail the step `failed`, `precondition-failed`, the outcome rows A and B have at the Code Review Gate (row C at these three gates confirmed by the user, `decisions/20261223-16-policy-readiness-raise-the-policy-to-draft-5.md`, clarified by `decisions/20261223-17-policy-readiness-a-released-version-is-never-edited-in-place.md`, under which the Code Review Gate keeps its existing row C exit); the other settings keep the exits design-lane-reviewers.md section 5 gave them before this entry, with row A taking the outcome of row B, because a list of `[]` holds no identifier.
+In every exit `/do` tells the user; the message of row A names the cause (`rules/severity-catalog.yaml` absent, malformed, or over the size cap, or the catalog read failed) and the item identifiers of the required files, never the item text, so FR-371's naming rule holds under row A as under row B.
+
+##### Scenario: Oversize catalog stops the Security Gate
+
+- **GIVEN** a `rules/severity-catalog.yaml` over 65,536 characters, so the catalog-read command prints `[]`, and a Security Gate pass on a code change
+- **WHEN** `/do` runs the precheck before the first dispatch
+- **THEN** `/do` SHALL dispatch no `reviewer` and the step SHALL read `failed`, `precondition-failed`
+- **AND** the message SHALL name `rules/severity-catalog.yaml` as absent, malformed, or over the size cap and SHALL name the item identifiers of `rules/reviewer-checklists.md` (DD, TI, and AS), with no item text
+
+##### Scenario: Catalog read fails
+
+- **GIVEN** a Code Review Gate pass whose catalog-read command exits non-zero, or prints nothing, or prints text that is not a JSON array of identifier strings
+- **WHEN** `/do` runs the precheck
+- **THEN** `/do` SHALL dispatch no reviewer, the step SHALL read `failed`, `precondition-failed`, and the message SHALL state that the catalog read failed
+
+##### Scenario: Design pass at the Security Gate with the code-review checklist missing
+
+- **GIVEN** a usable catalog, no `rules/code-review-checklist.md`, and a Security Gate that reaches the FR-300 design pass
+- **WHEN** `/do` runs the precheck for the design pass
+- **THEN** `/do` SHALL dispatch the design pass, its `code-reviewer` report SHALL count toward no approval, and the Review field SHALL record "code-review checklist missing"
+
+##### Scenario: Lane checklists missing at the Pre-Test Code Review Gate
+
+- **GIVEN** a usable catalog, no `rules/reviewer-checklists.md`, and a Pre-Test Code Review Gate pass
+- **WHEN** `/do` runs the precheck
+- **THEN** `/do` SHALL dispatch no `reviewer`, the step SHALL read `failed`, `precondition-failed`, and the message SHALL read "lane checklists missing"
+
+##### Scenario: Lane checklists missing at the Testing Gate
+
+- **GIVEN** a usable catalog, no `rules/reviewer-checklists.md`, and a Testing Gate pass
+- **WHEN** `/do` runs the precheck
+- **THEN** `/do` SHALL dispatch no `qa` and the step SHALL read `failed`, `precondition-failed`
+
+##### Scenario: Missing file never passes the lookup
+
+- **GIVEN** a usable catalog and a Security Gate whose `rules/reviewer-checklists.md` is missing, so the lookup has no identifier to fail
+- **WHEN** `/do` runs the precheck
+- **THEN** the precheck SHALL NOT pass and `/do` SHALL dispatch no `reviewer`
+
+##### Scenario: OWASP for LLM Gate runs no precheck
+
+- **GIVEN** an OWASP for LLM Gate pass whose prompt names `rules/llm-security-checklist.md`, and a catalog-read command that prints `[]`
+- **WHEN** `/do` prepares the dispatch of the gate's own reviewer (not a design pass)
+- **THEN** `/do` SHALL run no precheck and SHALL dispatch the gate's reviewer with a prompt that names no lane and no register path
+
+##### Scenario: Design pass at the OWASP for LLM Gate
+
+- **GIVEN** an OWASP for LLM Gate that reaches the FR-300 design pass, a usable catalog, and no `rules/code-review-checklist.md`
+- **WHEN** `/do` prepares the design pass's dispatch
+- **THEN** `/do` SHALL run the precheck for the design pass with `rules/code-review-checklist.md` as its one required file
+- **AND** `/do` SHALL dispatch the design pass, its `code-reviewer` report SHALL count toward no approval, and the Review field SHALL record "code-review checklist missing" (row D)
+
+##### Scenario: Lane checklists missing at the Code Review Gate keeps its exit
+
+- **GIVEN** a usable catalog, no `rules/reviewer-checklists.md`, and a Code Review Gate pass with the defect-depth lane selected
+- **WHEN** `/do` runs the precheck
+- **THEN** `/do` SHALL dispatch `code-reviewer` only, the pass SHALL count toward no approval, and the Review field SHALL record "lane checklists missing"
+
+### MODIFIED Requirements
+
+#### Requirement 18: Take severity from the catalog
+
+**Was:** When the catalog is absent or the strict reader discards it as malformed, the orchestrator keeps each reviewer's `severity` set from the approved severity-policy text (`rules/severity-policy.md`) as in FR-240.
+
+**Now:** When the catalog is absent, malformed, or over the size cap, the orchestrator SHALL stop a review that uses a checklist at its precheck before any reviewer runs (step `failed`, `precondition-failed`, no reviewer or `qa` dispatched; a PR review run ends at P15), and SHALL record a finding outside any checklist with the reviewer's `severity` set from the approved severity-policy text (`rules/severity-policy.md`) as in FR-240.
+
+**Reason:** The DD, TI, and AS items need a catalog entry under FR-306 and the identifier lookup of the precheck (design-lane-reviewers.md section 5, step 3), and the `CR-`, document-checklist, and content-signal items need one under FR-371 (Requirement 36); an absent, malformed, or oversize catalog holds no entry, so precheck row A stops the review, as the lookup already does at the settings it ran in before this entry.
+FR-307 `unmapped` applies only under a usable catalog: with none, `resolveSeverity` keeps the reviewer's severity and marks nothing `unmapped` (`hooks/lib/severity.js:213-214`; `rules/severity-policy.md:90`).
+The statement of Requirement 18 (catalog severity and `unmapped`) is unchanged.
+
+**Requirement refs:** FR-306, FR-307, FR-371 | **Status:** PLANNED (policy-readiness-edits)
+
+"A review that uses a checklist", "absent, malformed, or over the size cap", and the precheck message mean what Requirement 38 defines: a pass in one of the six checklist settings, the catalog-read command printing `[]` (a failed read takes the same outcome), and the row A message that names the cause and the item identifiers.
+
+##### Scenario: Malformed catalog stops a checklist review
+
+- **GIVEN** a `rules/severity-catalog.yaml` that `parseCatalog` discards as malformed and a Code Review gate whose dispatch set uses `rules/code-review-checklist.md`
+- **WHEN** `/do` runs the precheck before the first dispatch
+- **THEN** `/do` SHALL dispatch no reviewer and the step SHALL read `failed`, `precondition-failed`
+
+##### Scenario: Absent catalog stops a PR review run
+
+- **GIVEN** no `rules/severity-catalog.yaml` and a PR review run past P8
+- **WHEN** `/do` runs the precheck
+- **THEN** the run SHALL end at P15 `failed`, `precondition-failed`, with no reviewer dispatched at P9 and nothing posted
+
+##### Scenario: Finding outside any checklist with no usable catalog
+
+- **GIVEN** a catalog-read command that prints `[]` and an OWASP for LLM Gate pass of the gate's own reviewer (no design pass), which runs no precheck, holding a finding with no checklist rule identifier and no CWE identifier that the reviewer wrote as HIGH
+- **WHEN** the orchestrator records the finding
+- **THEN** the recorded severity SHALL read HIGH, the finding SHALL NOT read `unmapped`, and no catalog note SHALL be added
+
+These three Scenarios replace the main-body Scenario "Catalog discarded as malformed"; the Scenario "Catalog severity applied" stays, and "Unmapped high finding" stays with its GIVEN read under a usable catalog (Body text this entry supersedes).
+The Security Gate case is a Scenario of Requirement 38.
+
+### REMOVED Requirements
+
+None.
+
+### Traceability added
+
+| Requirement | Spec section | Verified by |
+|---|---|---|
+| FR-371, FR-370, FR-306, FR-300, FR-288, FR-291 | Change Log 2026-12-23 (policy readiness): Requirement 38 | Unit tests: the `catalogRuleIds` command prints `[]` for a missing file and for empty, malformed, and over-cap text (`parseCatalog` returns null for each); a unit case runs the command with a `severity.js` path that does not exist and checks the non-zero exit and empty output that `/do` reads as a failed read (the failed-read rule itself is prompt text, pinned by the wording tests below); the identifier pattern over each shipped checklist yields the same set as `tests/hooks/severity-catalog-checklists.test.js`. Wording tests on `review-protocol.md:480`, `:124`, and `dispatch.md:64` as Files that change with this entry lists them, including the edited expectations at `:708` and `:710` of `tests/skills/contracts-reviewer-machinery.test.js`; the Code Review Gate row C text unchanged |
+| FR-306, FR-307, FR-371 | Change Log 2026-12-23 (policy readiness): MODIFIED Requirement 18 | Unit tests: `catalogEntry(null, id)` returns null for every identifier of every shipped checklist; `resolveSeverity(finding, null)` keeps the reviewer's severity with source `no-catalog` and `unmapped` false. Wording tests: each line of Files that change with this entry holds its new wording, and the edited expectations at `:641` and `:661` of `tests/skills/contracts-reviewer-machinery.test.js` pass |
+| FR-288, FR-315 | Change Log 2026-12-23 (policy readiness): Direct edits | Spec read at the planning gate (spec text, no test): the register line reads initial content, the next sentence describes the copy and names the live checklist files, and the table rows are unchanged |
+
+### Known limitations
+
+This change edits `skills/`, `rules/`, and `hooks/` text, so FR-343 requires the section.
+The row is spec-only: the requirements hold no such entry, so it takes an ID this spec does not use (SKL-15 is retired, design-lane-reviewers.md section 8).
+
+| ID | Class | Anchor | Known limitation | Why accepted |
+|---|---|---|---|---|
+| SKL-16 | catalog-defect-stops-checklist-reviews | | One malformed line in `rules/severity-catalog.yaml`, or a catalog over the size cap, makes the catalog-read command print `[]`, so every pass in the six checklist settings, and every design pass, stops at its precheck until the catalog is fixed (MODIFIED Requirement 18, Requirement 38) | Settled by the user (`decisions/20261223-11-policy-readiness-malformed-catalog-stops-checklist-reviews.md`, `decisions/20261223-15-policy-readiness-hash-both-files-and-precheck-at-every-checklist-gate.md`); the row A message names `rules/severity-catalog.yaml` as absent, malformed, or over the size cap before any reviewer runs, where a fallback would record checklist findings with no catalog severity |

@@ -155,7 +155,7 @@ folders, the instruction files, and `.claude/settings*.json`) are this plugin's 
 
 ### Reviewer checklists and reviewer tools
 
-- [FR-315, NFR-036] A diff to [reviewer-checklists.md](reviewer-checklists.md) is reported as unapproved unless the user approved it and a decision record holds the approval. No agent applies a checklist-change report on its own: the report only informs the user, who decides. The decision record is written only by the user or the orchestrator.
+- [FR-315, NFR-036] A diff to [reviewer-checklists.md](reviewer-checklists.md), [code-review-checklist.md](code-review-checklist.md), [document-checklist-requirements.md](document-checklist-requirements.md), [document-checklist-spec.md](document-checklist-spec.md), [document-checklist-task-plan.md](document-checklist-task-plan.md), or [document-checklist-signals.md](document-checklist-signals.md) is reported as unapproved unless the user approved it and a decision record holds the approval. No agent applies a checklist-change report on its own: the report only informs the user, who decides. The decision record is written only by the user or the orchestrator.
 - [NFR-040] A change that gives `reviewer` or `code-reviewer` a write or shell tool is rejected on this review, a Group B change included, and does not merge. The `tools:` of each stays `Read, Grep, Glob, LSP`. The same rule covers `review-defect-depth`, `review-test-integrity`, `review-architecture-safety`, and `document-reviewer`: all six reviewer agents are read-only and hold `Read, Grep, Glob, LSP`.
 
 ---
@@ -363,7 +363,7 @@ Escalate to code-reviewer if:
 
 - [ ] Security review: ✓ OWASP Clear, backed by the FR-217 scanner exit and a non-producer reviewer verdict
 - [ ] LLM security review: ✓ LLM Security Clear (required whenever the change touches the LLM surface named under [LLM Security Review Gate](#llm-security-review-gate): `agents/`, `skills/` at any depth with `metadata.json`, `rules/`, and `hooks/` at the repository root, under any `plugins/<name>/`, or under `.claude/`; any `CLAUDE.md`, `CLAUDE.local.md`, or `AGENTS.md` at any depth; and `.claude/settings*.json`)
-- [ ] Reviewer checklists: a diff to `rules/reviewer-checklists.md` is reported as unapproved unless the user approved it and a decision record in either source holds the approval (the record is written only by the user or the orchestrator, and no agent applies a checklist-change report on its own); a change that gives `reviewer` or `code-reviewer` a write or shell tool is rejected on the LLM surface review (see [Reviewer checklists and reviewer tools](#reviewer-checklists-and-reviewer-tools))
+- [ ] Reviewer checklists: a diff to `rules/reviewer-checklists.md`, `rules/code-review-checklist.md`, `rules/document-checklist-requirements.md`, `rules/document-checklist-spec.md`, `rules/document-checklist-task-plan.md`, or `rules/document-checklist-signals.md` is reported as unapproved unless the user approved it and a decision record in either source holds the approval (the record is written only by the user or the orchestrator, and no agent applies a checklist-change report on its own); a change that gives `reviewer` or `code-reviewer` a write or shell tool is rejected on the LLM surface review (see [Reviewer checklists and reviewer tools](#reviewer-checklists-and-reviewer-tools))
 - [ ] Testing: ✓ >=70% coverage, backed by a `gate-evidence` record (command, exit code, value)
 - [ ] Code review: ✓ Approved (if applicable), backed by a non-producer `code-reviewer` verdict with `file:line` findings
 - [ ] Code review iterations tracked in plan file (one cap of 10, then escalation to the user; or 2 consecutive LGTMs = approved)
@@ -373,7 +373,7 @@ Escalate to code-reviewer if:
 **Merge blocked if:**
 - Any gate fails
 - Any gate has no evidence reference (a sign-off string alone never clears a gate)
-- A diff to `rules/reviewer-checklists.md` has no user approval or no decision record in `decisions/` or `DECISIONS.md`
+- A diff to `rules/reviewer-checklists.md`, `rules/code-review-checklist.md`, `rules/document-checklist-requirements.md`, `rules/document-checklist-spec.md`, `rules/document-checklist-task-plan.md`, or `rules/document-checklist-signals.md` has no user approval or no decision record in `decisions/` or `DECISIONS.md`
 - A change gives `reviewer` or `code-reviewer` a write or shell tool
 - Test suite fails
 - Conflicts with main
@@ -626,9 +626,9 @@ The FERPA and HIPAA access logs record why an agent touched a tagged path. The r
 
 ## Severity routing
 
-A finding routes by severity and confidence under [severity-policy.md](severity-policy.md) (policy version `draft-2`, approved in a decision record). `hooks/lib/severity.js` holds the policy as one pure function, `route(finding)`, which returns `block-merge`, `inline-comment`, or `log-only` and applies no mode (FR-239). The caller applies the mode.
+A finding routes by severity and confidence under [severity-policy.md](severity-policy.md) (the policy version on the Policy version line of `severity-policy.md`, which counts only once approved in a decision record). `hooks/lib/severity.js` holds the policy as one pure function, `route(finding)`, which returns `block-merge`, `inline-comment`, or `log-only` and applies no mode (FR-239). The caller applies the mode.
 
-- **Every severity-routing rule is advisory in this release; no rule blocks.** A rule in advisory mode records its finding, routes it as `log-only`, and allows the call, whatever `route(finding)` returns (FR-238).
+- **Every severity-routing rule ships advisory; a rule blocks only after the user-run `scripts/promote-rule.js` marks it blocking in the rule-mode store, and only the code-scan rules and goal-guard can block in this release.** A rule in advisory mode records its finding, routes it with `block-merge` downgraded to `inline-comment` and every other routing unchanged (`applyMode` in `hooks/lib/severity.js`), and allows the call (FR-238).
 - **Rule-mode store:** `.agent/governance/rule-modes.json` maps each rule id to `advisory` or `blocking`. An absent, unreadable, or malformed store, and a rule it does not name, mean advisory; no store defect turns a rule blocking. A subagent write of the store is denied ([Write guard lists](#write-guard-lists), [Shell Write Path](#shell-write-path)); a hook, the `/do` orchestrator, or the user-run `scripts/promote-rule.js` writes it.
 - **Baseline:** advisory findings go to `.agent/governance/review-findings.jsonl`, which is not a protected path. The user sets the true or false `label` of each finding with `scripts/label-findings.js`, and `scripts/baseline-report.js` computes precision from those labels only (14 days or 20 reviews, whichever is later; an estimate). An unlabelled finding shows as unlabelled and never counts as an agent judgment (NFR-034).
 - **Promotion:** only the user runs `scripts/promote-rule.js`. It switches a rule to `blocking` only when the latest approval that names the policy's current version, read from `decisions/` records and `DECISIONS.md` (each parsed on its own), is found, a baseline report exists, and precision is at least 90% (an estimate). Otherwise it refuses with the missing-policy reason, the missing-baseline reason, or the precision value (FR-237, FR-238).
