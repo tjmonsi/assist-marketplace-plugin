@@ -285,14 +285,13 @@ test("spec-from-requirements rule: a planted instruction changes nothing, the de
 // FR-183, FR-185, NFR-013: write grants
 // ---------------------------------------------------------------------------
 
-test("gather-requirements front matter grants exactly the four docs/requirements paths", () => {
-  // [Scenario: Granted path; JSON path | spec-skills-requirements-specs.md "Requirements write grant" | FR-183 | NFR-013]
+test("gather-requirements front matter grants exactly the three docs/requirements Markdown paths", () => {
+  // [Scenario: Granted path; JSON path not granted | spec-skills-requirements-specs.md "Requirements write grant" | FR-183 | FR-383 | NFR-013]
   const tools = allowedTools(read("skills/gather-requirements/SKILL.md"));
   assert.deepStrictEqual(writeGrants(tools).slice().sort(), [
     "Edit(./docs/requirements/BRD-*.md)",
     "Edit(./docs/requirements/FR-NFR-*.md)",
     "Edit(./docs/requirements/URD-*.md)",
-    "Edit(./docs/requirements/requirements-*.json)",
   ]);
 });
 
@@ -425,10 +424,10 @@ test("task-plan Output: overwrite only a file already in docs/task-plans, a lega
   assert.ok(/root-level file unchanged/.test(out));
 });
 
-test("task-plan Output: the skill has no Bash and finds the root from the /do prompt or by probing .git/HEAD and a .git file", () => {
+test("task-plan Output: Bash serves the consistency check only, so the skill finds the root from the /do prompt or by probing .git/HEAD and a .git file", () => {
   // [Requirement: Task-plan output folder (no Bash tool) | spec-skills-plan-test.md | FR-184 | NFR-013]
   const out = joined(section(read("skills/task-plan/SKILL.md"), "### 5. Output (state: WritePlan)"));
-  assert.ok(/no Bash tool/.test(out));
+  assert.ok(/Bash is for the consistency check only/.test(out));
   assert.ok(/absolute output path/.test(out));
   assert.ok(out.indexOf(".git/HEAD") !== -1);
   assert.ok(/file named `\.git`/.test(out));
@@ -604,23 +603,23 @@ test("task-planner.md Write scope paragraph: docs/task-plans of the git root, wo
   assert.ok(!/at the project root/i.test(para), "the 4803a0d root-level wording is gone");
 });
 
-test("task-planner.md description, opening paragraph, and Tools line name docs/task-plans/, not the project root, and grant Edit", () => {
+test("task-planner.md description, opening paragraph, and Tools line name docs/task-plans/, not the project root, and grant Edit, with Bash for the consistency check only", () => {
   // [Requirement: Task-planner writes only its task-plan file | spec-orchestration-agents.md | FR-074 | FR-186 | FR-319]
   const text = read("agents/task-planner.md");
   const fm = joined(frontMatter(text));
   assert.ok(/docs\/task-plans\//.test(fm));
   assert.ok(!/project root|repository root/i.test(fm), "front matter description still names the root");
-  assert.ok(/Writes and edits only a task-plan-\*\.md file under docs\/task-plans\/; no Bash or PowerShell tool/.test(fm), "description wording: " + fm);
-  assert.ok(/^tools: \[Read, Write, Edit, Grep, Glob\]$/m.test(fm), "front matter tools: " + fm);
+  assert.ok(/Writes and edits only a task-plan-\*\.md file under docs\/task-plans\/; Bash for the consistency check only, no PowerShell/.test(fm), "description wording: " + fm);
+  assert.ok(/^tools: \[Read, Write, Edit, Grep, Glob, Bash, LSP\]$/m.test(fm), "front matter tools: " + fm);
   const lines = linesOf(text);
   const tools = lines.find((l) => l.indexOf("**Tools:**") === 0);
   assert.ok(tools && /docs\/task-plans\//.test(tools), "Tools line: " + tools);
-  assert.ok(/^\*\*Tools:\*\* Read, Write, Edit, Grep, Glob \(/.test(tools), "Tools line lists Edit: " + tools);
-  assert.ok(/no Bash or PowerShell; writes and edits only a `task-plan-\*\.md` file under `docs\/task-plans\/`/.test(tools), "Tools line wording: " + tools);
+  assert.ok(/^\*\*Tools:\*\* Read, Write, Edit, Grep, Glob, LSP, Bash for the consistency check only \(/.test(tools), "Tools line lists Edit, LSP, and the scoped Bash: " + tools);
+  assert.ok(/no PowerShell; the grant widens no write scope; writes and edits only a `task-plan-\*\.md` file under `docs\/task-plans\/`/.test(tools), "Tools line wording: " + tools);
   assert.ok(!/no Edit/.test(tools), "Tools line still says no Edit: " + tools);
   const opening = lines.slice(lines.findIndex((l) => /^# /.test(l)) + 1, lines.findIndex((l) => l.trim() === "**Responsibilities:**")).join(" ");
   assert.ok(/docs\/task-plans\//.test(opening));
-  assert.ok(/a hook limits its Write and Edit to a `task-plan-\*\.md` file directly under `docs\/task-plans\/`/.test(opening), "opening paragraph wording: " + opening);
+  assert.ok(/a hook limits this agent's Bash to that one check, and another limits its Write and Edit to a `task-plan-\*\.md` file directly under `docs\/task-plans\/`/.test(opening), "opening paragraph wording: " + opening);
 });
 
 test("task-planner.md example terminal block puts the artifact under docs/task-plans/ and keeps the ten fields", () => {
@@ -899,7 +898,7 @@ test("agent-registry.md: both task-planner rows carry the docs/task-plans/ scope
   });
   const agentRow = rows.find((r) => r.indexOf("| Sonnet |") !== -1);
   assert.ok(agentRow, "the agent table row names the model");
-  assert.ok(agentRow.indexOf("| Read, Write, Edit, Grep, Glob |") !== -1, "tool column: " + agentRow.slice(0, 200));
+  assert.ok(agentRow.indexOf("| Read, Write, Edit, Grep, Glob, Bash (consistency check only), LSP |") !== -1, "tool column: " + agentRow.slice(0, 200));
 });
 
 test("agent-registry.md: the intake-reviewer conflict-check row names the new document locations", () => {

@@ -7,7 +7,7 @@
 | **Feature** | `/do` dispatch, result handling, and completion |
 | **Parent feature** | spec-orchestration.md |
 | **Sub-features** | None |
-| **Requirement refs** | BR-001, BR-005, BR-006, BR-007, BR-012, UR-001, UR-003, UR-004, UR-005, UR-012, UR-013, UR-019, UR-022, UR-030, UR-031, UR-054, UR-055, UR-059, FR-004, FR-031, FR-036, FR-043, FR-045, FR-046, FR-047, FR-048, FR-049, FR-050, FR-051, FR-052, FR-062, FR-063, FR-064, FR-190, FR-195, FR-202, FR-203, FR-206, FR-207, FR-208, FR-214, FR-216, FR-242, NFR-010, NFR-012, NFR-014, NFR-026, UR-090, FR-347, BR-025, UR-091, UR-092, UR-093, UR-095, FR-353, FR-355, FR-356, FR-357, FR-358, FR-364, FR-365, FR-366, FR-368, FR-369, FR-370, FR-371, FR-372, FR-373, FR-374, NFR-041, NFR-051, SC-031, SC-032 |
+| **Requirement refs** | BR-001, BR-005, BR-006, BR-007, BR-012, UR-001, UR-003, UR-004, UR-005, UR-012, UR-013, UR-019, UR-022, UR-030, UR-031, UR-054, UR-055, UR-059, FR-004, FR-031, FR-036, FR-043, FR-045, FR-046, FR-047, FR-048, FR-049, FR-050, FR-051, FR-052, FR-062, FR-063, FR-064, FR-190, FR-195, FR-202, FR-203, FR-206, FR-207, FR-208, FR-214, FR-216, FR-242, NFR-010, NFR-012, NFR-014, NFR-026, UR-090, FR-347, BR-025, UR-091, UR-092, UR-093, UR-095, FR-353, FR-355, FR-356, FR-357, FR-358, FR-364, FR-365, FR-366, FR-368, FR-369, FR-370, FR-371, FR-372, FR-373, FR-374, NFR-041, NFR-051, SC-031, SC-032, UR-082, FR-317, FR-320, FR-377, FR-379, FR-380, FR-381, FR-383, FR-389, NFR-054 |
 | **Feature type** | Functionality |
 | **Status** | Review |
 
@@ -2918,3 +2918,101 @@ Requirement numbers in the table are those of this entry.
 | KL-20 | inline-comment-calls-unguarded | | As KL-20 (no hook checks the inline-comment calls against the confirmed hash; `pr-post-ask` asks before a Bitbucket `bkt api` write but checks no hash, so the review-hash check in the post command is the control; Requirement 27) | As KL-20 |
 | SKL-14 | inline-comment-overflow-body-only | | A finding beyond 20 inline comments or 16,000 bytes of comment files, or one whose path fails the path check, gets no inline comment and posts in the body only; when the 16,000-byte body cap also leaves it out, it is not posted (Requirements 26, 27) | The caps keep the whole review readable in one confirmation; the confirmation states how many findings moved to the body and names each finding id the body cap left out, so the user sees every omission before anything posts |
 | KL-21 | CWE-1427 | `specs/design-lane-reviewers.md` | As KL-21 (a spec the PR adds or edits is the scope source as the PR has it, so a hostile PR can shape its own scope; Requirement 26) | As KL-21 |
+
+## Change Log: 2026-12-30
+
+**Source:** FR-NFR-harness-governance.md v1.7 (2026-12-30, Draft; Group B extension 3, mechanical consistency in the review-fix loop): FR-383 (section 2.153, `/do` runs the renderer as a named generated-file exception), FR-380 (section 2.150, snapshot the Writes of every fix pass and run the two-way diff), FR-381 (section 2.151, the last fix diff in the re-review prompt), FR-379 (section 2.149, class search), FR-377 (section 2.147), FR-389 (section 2.159), NFR-054 (section 3.10); the FR-347 amendment (section 2.117); `decisions/20261230-03-render-requirements-generated-file-exception.md`, `decisions/20261230-04-amend-fr-347-searched-sites-become-identified-fix-items.md`; `docs/rca/rca-review-gate-fix-loop.md` (RC1, RC2, RC3, RC6). This spec received a delta, so its Status stays `Review` (delta rule 6, no same-turn approval). The gate-level behaviors (the check run at the gate, the result routing, the class search, the disputed-point table) are detailed in spec-orchestration-review-gates.md, Change Log 2026-12-30, Requirements 33 to 38; this entry changes the dispatch-owned mechanics those requirements rest on: the generated-file exception, the fix-pass snapshot and two-way diff (Requirement 20, FR-320), and the re-review prompt wrapper (Requirement 19, FR-317, FR-318).
+
+### ADDED Requirements
+
+#### Requirement 30: Run the requirements renderer as a named generated-file exception
+
+The `/do` skill SHALL run `render-requirements.js` to regenerate the requirements JSON projection from the Markdown source as a named generated-file exception, SHALL attribute the JSON write to `/do` so the change check does not flag it, SHALL run the renderer only from the main session and never from a subagent, and SHALL NOT ask an agent to hand-edit the requirements JSON.
+
+**Requirement refs:** FR-383, FR-382, UR-082 | **Status:** Draft | **Changes:** `skills/do/references/change-check.md` (the generated-file exception, beside the advisory document-budget run); `skills/do/SKILL.md` (the renderer run point)
+
+The exception has the same shape as the advisory document-budget check `/do` already runs (FR-321 in `FR-NFR-assist-plugin.md`): `/do` runs the renderer, then refreshes the change-check baseline for the JSON path so the regeneration is an expected change and is attributed to `/do`, not to the gated step. When a Markdown requirements fix leaves the JSON out of step, `/do` regenerates the JSON rather than sending a JSON mismatch to a fix agent (spec-orchestration-review-gates.md, Requirement 34). The script contracts are in spec-requirements-consistency-check.md.
+
+##### Scenario: Expected write
+
+- **GIVEN** `/do` has run the renderer during a step
+- **WHEN** the change check runs
+- **THEN** the JSON change SHALL NOT be flagged as an unexpected change
+
+##### Scenario: JSON mismatch regenerated, not hand-edited
+
+- **GIVEN** a mirror mismatch after a Markdown requirements fix
+- **WHEN** `/do` prepares the next pass
+- **THEN** `/do` SHALL run the renderer to regenerate the JSON AND SHALL NOT ask an agent to edit it
+
+##### Scenario: No subagent runs the renderer
+
+- **GIVEN** a chain step dispatched to `requirements-gatherer`
+- **WHEN** the step runs
+- **THEN** only the main-session `/do` SHALL run the renderer, and the subagent SHALL NOT
+
+### MODIFIED Requirements
+
+#### Requirement 20: Snapshot a chain step's writes and reject an uncovered hunk
+
+**Was:** (Change Log 2026-12-13, with the 2026-12-16 FR-347 delta) `/do` snapshots a chain step's first write and rejects a fix-pass hunk that no reported finding covers; a first write is snapshotted only.
+
+**Now:** `/do` SHALL snapshot the Writes of every fix pass, not the first write only, and SHALL run the hunk check both ways: it SHALL reject a fix-pass hunk that no finding covers (the existing FR-320 rejection, unchanged) and SHALL report each listed instance that got neither a hunk nor a stated reason. This applies to build and non-build steps and to documents and code. A listed instance includes a site that the consistency check adds as a required edit site (FR-378) and a site the class search adds (FR-379); a searched site counts as covered only after the reviewer confirms it (the FR-347 amendment), so the search alone does not authorize a hunk.
+
+**Reason:** FR-380 extends FR-320 so under-editing (a listed instance left unchanged) is caught as well as over-editing, and FR-379 feeds searched sites into the identified-instances set. The gate-level view and its scenarios are in spec-orchestration-review-gates.md, Requirements 35 and 36.
+
+**Requirement refs:** FR-320, FR-380, FR-379, FR-347, UR-082, UR-090 | **Status:** Draft
+
+##### Scenario: Snapshot on a later fix pass
+
+- **GIVEN** a chain step on its third fix pass
+- **WHEN** `/do` dispatches the pass
+- **THEN** `/do` SHALL snapshot the step's Writes first, not only on the first write
+
+##### Scenario: Listed instance with no hunk reported
+
+- **GIVEN** a required-sites list of three sites and a fix pass that edits two and states no reason for the third
+- **WHEN** `/do` compares the snapshot with the written files
+- **THEN** `/do` SHALL report the third site, and the uncovered-hunk rejection SHALL stay as it is
+
+#### Requirement 19: Write merged findings to a review artifact and name it in the fix and re-review prompts
+
+**Was:** (Change Log 2026-12-13) `/do` writes merged findings and reports to `.agent/review/`, and the fix and re-review prompts name the artifact inside the untrusted-data wrapper with the re-read instruction.
+
+**Now:** The re-review prompt SHALL additionally carry the path of the last fix pass's diff file inside the untrusted-data wrapper (FR-381), and the fix and re-review prompts SHALL carry the consistency-check mismatch lines, the class-search required sites, and the disputed-point source table (FR-389) as untrusted data (NFR-054); the diff file's hunks set first-read focus only and SHALL NOT narrow what a reviewer reads, and the all-ten-category OWASP check and the fix-induced detection of FR-299 stay at full scope.
+
+**Reason:** FR-381 adds the last fix diff as a file path (never inline text) to the re-review prompt, and NFR-054 keeps the mismatch lines, searched sites, diff file, and disputed-point table as data. The gate-level view and its scenarios are in spec-orchestration-review-gates.md, Requirements 34, 37, and 38. `/do` writes the diff file as a main-session scratch file under `.agent/` and removes it at Cleanup, the same route as the merged-findings artifact.
+
+**Requirement refs:** FR-317, FR-318, FR-381, FR-389, NFR-054, UR-082, UR-083 | **Status:** Draft
+
+##### Scenario: Diff file path in the re-review prompt
+
+- **GIVEN** a completed fix pass
+- **WHEN** `/do` writes the re-review prompt
+- **THEN** the prompt SHALL hold the diff file's path inside the wrapper AND no inline diff text
+
+##### Scenario: First-read focus does not narrow scope
+
+- **GIVEN** a defect on a line the last fix pass did not change
+- **WHEN** the reviewer re-reviews with the diff file path
+- **THEN** the reviewer SHALL still read and report it under its normal scope rules (FR-303 unchanged)
+
+### REMOVED Requirements
+
+None.
+
+### Traceability added
+
+| Requirement | Spec section | Verified by |
+|---|---|---|
+| FR-383 | Change Log 2026-12-30: ADDED Requirement: Run the requirements renderer as a named generated-file exception | Expected-write, regenerated-not-hand-edited, and no-subagent scenarios |
+| FR-380, FR-379, FR-320 | Change Log 2026-12-30: MODIFIED Requirement 20 | Snapshot-on-a-later-pass and listed-instance-with-no-hunk scenarios; the uncovered-hunk rejection unchanged |
+| FR-381, FR-389, NFR-054 | Change Log 2026-12-30: MODIFIED Requirement 19 | Diff-path-in-wrapper and first-read-focus scenarios |
+
+### Known limitations
+
+This change edits `skills/do/references/change-check.md` and `skills/do/SKILL.md`, so FR-343 requires the section.
+No row of its own: the limitations of the consistency feature are recorded in spec-requirements-consistency-check.md (SKL-23 to SKL-25, KL-22) and spec-orchestration-review-gates.md, Change Log 2026-12-30 (SKL-26, SKL-27), which this entry does not repeat.
+
+| ID | Class | Anchor | Known limitation | Why accepted |
+|---|---|---|---|---|

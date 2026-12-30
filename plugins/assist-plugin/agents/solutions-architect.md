@@ -4,7 +4,7 @@ description: "Translate requirements to specs, design APIs and schemas, create d
 type: agent
 model: opus
 effort: high
-tools: [Read, Write, Edit, Grep, Glob, Bash]
+tools: [Read, Write, Edit, Grep, Glob, Bash, LSP]
 skills:
   - spec-from-requirements
 ---
@@ -37,7 +37,7 @@ Use the `spec-from-requirements` skill's classify-first templates and delta mode
 
 **Model:** Opus  
 **Effort:** high  
-**Tools:** Read, Write, Edit, Grep, Glob, Bash (mermaid-cli only, enforced by hooks/sa-mermaid-only.js)
+**Tools:** Read, Write, Edit, Grep, Glob, LSP, Bash (mermaid-cli and the consistency check only, enforced by hooks/sa-mermaid-only.js and hooks/consistency-check-only.js; the check is the one fixed `node <plugin root>/scripts/check-requirements-consistency.js <path> [--retired-terms <file>]` command, and it widens no write scope)
 
 **When to route here:**
 - "Design the API for X"

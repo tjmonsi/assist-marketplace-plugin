@@ -26,7 +26,7 @@ argument-hint: "[task description or prompt]"
 # Do: Communicator
 
 Route every incoming task to the right specialized subagent. The main agent coordinates and never does delivery work itself, except in two user-confirmed cases: posting a PR review draft (see [references/pr-review-flow.md](references/pr-review-flow.md)) and uploading a review's SARIF file (see [SARIF file](references/dispatch.md#sarif-file)). An unmatched intent becomes a clarifying question.
-The one other write is restoring a chain document's own snapshot after a rejected hunk (see [references/change-check.md](references/change-check.md)).
+The one other write is restoring a fix pass's own snapshot after a rejected hunk (see [references/change-check.md](references/change-check.md)). `render-requirements.js`, run by `/do` only, is the named generated-file exception for the requirements JSON.
 
 Think deeply before decomposing or delegating.
 
@@ -383,6 +383,8 @@ The Dispatch bodies sit in one-level references. Read the one the work needs:
 - Change check: [references/change-check.md](references/change-check.md)
 - Failed steps (decision D3): [references/dispatch.md](references/dispatch.md#failed-steps-decision-d3)
 - Review gates: [references/dispatch.md](references/dispatch.md#review-gates)
+- Requirements renderer and consistency check (main session only; renderer first, then the check): [references/dispatch.md](references/dispatch.md#requirements-renderer-and-consistency-check)
+- Last fix diff file (`.agent/review/`, written and removed by `/do` only): [references/dispatch.md](references/dispatch.md#last-fix-diff-file)
 - Findings artifact (`.agent/review/`, written and removed by `/do` only): [references/dispatch.md](references/dispatch.md#findings-artifact)
 - Code-review-delta chain: [references/dispatch.md](references/dispatch.md#code-review-delta-chain)
 - SARIF file: [references/dispatch.md](references/dispatch.md#sarif-file)
@@ -445,7 +447,7 @@ Then, whether or not a worktree was removed, sweep the PR review files:
 3. For every PR review step of the plan whose `<N>` is set, whatever its Status (`completed`, `failed`, or returned to `pending` by a stop), run the one command of the Cleanup section of [references/pr-review-flow.md](references/pr-review-flow.md#cleanup) for that `<N>`: its symlink guard, then `rm -f --` of every fixed file of that PR that Paths names, by exact name, with no glob. Never remove through a symlinked folder (exit 3). For a `completed` step the files are already gone and the command removes nothing and exits 0. Refresh the change-check baseline for each removed path (see Change check).
 4. Print the cleanup report (removed worktrees, deleted branches, caches cleared, ignored files removed, space freed, skipped items with reasons) after the Display reply, with one line per PR: `PR files removed: PR <N>`, or `PR files kept: <root>/.agent/pr-review is a symlink`. The Display reply holds no cleanup report.
 5. Run the plan-file guard (see Symlink guards), then add the cleanup outcome to the plan file.
-6. Remove the findings artifacts of every step that settled `completed` or `failed` and still has one (see [Findings artifact](references/dispatch.md#findings-artifact)). A step a stop returned to `pending` keeps its file for the resume.
+6. Remove the findings artifacts and fix diff files of every step that settled `completed` or `failed` and still has one (see [Findings artifact](references/dispatch.md#findings-artifact)). A step a stop returned to `pending` keeps its file for the resume.
 
 Skip steps 1 and 2 if no step created a worktree or the work is not merged yet, and skip step 3 if the plan has no PR review step with `<N>` set; print the report only when a worktree or a PR file was handled. A symlinked `<root>/.agent/pr-review` changes no terminal choice. Then choose the outcome and set the plan **Status** to its terminal, after the Display reply is shown. Display sets no Status, so it still reads `In Progress` until this choice. Test in this order and take the first match. A non-zero plan-file guard exit takes `Error(policy-rejection)` before any of these (see Symlink guards):
 
@@ -458,7 +460,7 @@ Skip steps 1 and 2 if no step created a worktree or the work is not merged yet, 
 - Never skip user approval. The single exception: a plan of exactly one step whose effect is `read` and whose agent is ask or explore goes straight to Preflight.
 - Never resume a plan whose Status is not `Paused` or `In Progress` or whose approval is not recorded.
 - Never do delivery work in the main agent. The only exceptions are user-confirmed: posting a PR review draft with `gh` or `bkt` (see [references/pr-review-flow.md](references/pr-review-flow.md)) and uploading a review's SARIF file with `gh api` (see [SARIF file](references/dispatch.md#sarif-file)). An unmatched intent goes to Clarify.
-- Restoring a chain document's own snapshot after a rejected hunk is the one write besides those two; it needs no confirmation and covers nothing else (see [references/change-check.md](references/change-check.md)).
+- Restoring a fix pass's own snapshot after a rejected hunk is the one write besides those two (the renderer's JSON is the generated-file exception); it needs no confirmation and covers nothing else (see [references/change-check.md](references/change-check.md)).
 - Never start a write step before its intake review step has finished, or before the user waived the review at approval.
 - Never dispatch a `Build: yes` step before the document chain is approved at sign-off or waived at PlanApproval, and never when the plan file's `Documents approved` disagrees with the value /do last wrote or an approved document's hash has changed.
 - Never revert or delete a path the change check flagged as an unexpected change.

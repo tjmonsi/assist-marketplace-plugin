@@ -13,7 +13,6 @@ allowed-tools:
   - Edit(./docs/requirements/BRD-*.md)
   - Edit(./docs/requirements/URD-*.md)
   - Edit(./docs/requirements/FR-NFR-*.md)
-  - Edit(./docs/requirements/requirements-*.json)
 argument-hint: "[elicit | document | review] [topic | file]"
 ---
 
@@ -100,6 +99,8 @@ At minimum, cover one happy path and one failure path per FR. `AND` continuation
 
 Every requirement must be **Necessary**, **Unambiguous**, **Testable**, **Feasible**, **Complete**, **Consistent**, **Singular**, **Implementation-free**, and **Traceable**. The full test-and-fix table plus the banned-words list is in [references/quality-checklist.md](references/quality-checklist.md).
 
+State a cross-cutting rule once, in the requirement that owns it, and cite that ID in every other requirement that relies on it (FR-387). A row that restates another requirement's rule is a review finding.
+
 ## Output
 
 `document` writes three Markdown files to `docs/requirements/` under the git root of the session's working directory, and creates the folder when it is missing. A worktree uses its own root. Outside a git repository, the working directory is the root.
@@ -110,11 +111,13 @@ Every requirement must be **Necessary**, **Unambiguous**, **Testable**, **Feasib
 | `URD-<project-slug>.md` | [references/urd-template.md](references/urd-template.md) |
 | `FR-NFR-<project-slug>.md` | [references/fr-nfr-template.md](references/fr-nfr-template.md) |
 
-With `--json`, also emit `requirements-<project-slug>.json` to the same folder using the schema in [references/json-output-format.md](references/json-output-format.md). The JSON is a projection of the same requirements, not a second source of truth.
+The Markdown is the source of truth. `requirements-<project-slug>.json` is a projection of it in the schema of [references/json-output-format.md](references/json-output-format.md), and `render-requirements.js` is its one writer. No agent writes or hand-edits the JSON (FR-382, FR-383).
+
+With `--json`, write the Markdown only and leave the JSON to `/do`, which runs the renderer and writes it to the same folder. In a direct run, tell the user that `scripts/render-requirements.js docs/requirements/` of this plugin generates it.
 
 A root-level document that the prompt names as an existing document to update is updated in place and never copied into `docs/requirements/`. That write asks the user first, because the grant below covers `docs/requirements/` only.
 
-Write scope: the skill pre-approves edits only to `./docs/requirements/BRD-*.md`, `./docs/requirements/URD-*.md`, `./docs/requirements/FR-NFR-*.md`, and `./docs/requirements/requirements-*.json` in the working directory; a write to any other path asks the user first. A session started in a subdirectory of the repository writes to the repository's `docs/requirements/`, so Claude Code asks the user first; that prompt is intended.
+Write scope: the skill pre-approves edits only to `./docs/requirements/BRD-*.md`, `./docs/requirements/URD-*.md`, and `./docs/requirements/FR-NFR-*.md` in the working directory; a write to any other path asks the user first. A session started in a subdirectory of the repository writes to the repository's `docs/requirements/`, so Claude Code asks the user first; that prompt is intended.
 
 ### Revision history file
 

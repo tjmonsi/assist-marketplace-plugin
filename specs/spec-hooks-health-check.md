@@ -7,7 +7,7 @@
 | **Feature** | Health check: hook self-tests, auto-disable, session notice, health report, attribution settings |
 | **Parent feature** | spec-hooks-platform.md |
 | **Sub-features** | None |
-| **Requirement refs** | BR-007, BR-009, UR-015, UR-017, UR-018, UR-055, UR-059, UR-060, UR-062, UR-063, UR-065, UR-067, UR-068, UR-069, UR-075, FR-091, FR-104, FR-107, FR-118, FR-119, FR-120, FR-206, FR-213, FR-214, FR-216, FR-219, FR-221, FR-224, FR-225, FR-228, FR-229, FR-230, FR-231, FR-232, FR-233, FR-242, FR-243, FR-244, FR-246, FR-247, FR-322, FR-328, FR-237, FR-327, NFR-036, NFR-047, NFR-007, NFR-009, NFR-016, NFR-026, NFR-027, NFR-028, NFR-030, NFR-031, NFR-032, NFR-035 |
+| **Requirement refs** | BR-007, BR-009, UR-015, UR-017, UR-018, UR-055, UR-059, UR-060, UR-062, UR-063, UR-065, UR-067, UR-068, UR-069, UR-075, FR-091, FR-104, FR-107, FR-118, FR-119, FR-120, FR-206, FR-213, FR-214, FR-216, FR-219, FR-221, FR-224, FR-225, FR-228, FR-229, FR-230, FR-231, FR-232, FR-233, FR-242, FR-243, FR-244, FR-246, FR-247, FR-322, FR-328, FR-237, FR-327, NFR-036, NFR-047, NFR-007, NFR-009, NFR-016, NFR-026, NFR-027, NFR-028, NFR-030, NFR-031, NFR-032, NFR-035, FR-384, FR-385, FR-386 |
 | **Feature type** | Functionality |
 | **Status** | Review |
 
@@ -1600,3 +1600,92 @@ The rows are spec-only: the requirements hold no such entries.
 |---|---|---|---|---|
 | SKL-1 | heading-only-opt-out-match | plugins/assist-plugin/hooks/impl/health-check.js | Any heading that names the profile and an opt-out word clears the finding, a heading inside a fenced block or one that records a reversal included, because no body text is read | The finding is report-only and controls nothing; the profile state comes from the committed settings, and reading bodies would widen what the check reads |
 | SKL-2 | CWE-345 | plugins/assist-plugin/hooks/impl/health-check.js | A main-session write of a `decisions/` file with a matching heading clears the finding with no user decision behind it | Every subagent is denied `decisions/**` (FR-328), the orchestrator writes a record only on the user's answer, and `DECISIONS.md` carried the same trust before |
+
+## Change Log: 2026-12-30 (review-gate-consistency)
+
+**Source:** the review-gate-consistency requirements FR-384, FR-385, FR-386, and NFR-035 (each new guard or filter ships a self-test corpus with a known-safe and a known-prohibited case and reports through `/assist-plugin:health`); release 1.19.0.
+The `consistency-check-only` guard and its self-test shipped and are built at 1.19.0; this delta reconciles the spec to that build.
+This spec received a delta, so its Status stays `Review` (delta rule 6, no same-turn approval).
+As built, `hooks/impl/health-check.js` self-tests twenty-one hooks: it gained a `consistency-check-only` `GUARDS` entry (a guard, `deny === true`) with a 7-allow and 8-deny corpus, and the `sa-mermaid-only` corpus rose to 17 allow and 28 deny because `sa-mermaid-only` now also allows the one `check-requirements-consistency.js` command.
+
+### Direct edits in this pass (no behavior change)
+
+- Status: Review -> Review. Requirement refs: FR-384, FR-385, and FR-386 added (NFR-035 already listed).
+
+### Body text this entry supersedes (applied at the next fold)
+
+- Description and Algorithmic steps, node B of the flow diagram (inline and `spec-hooks-health-check-flow.mmd`): the hook count reads twenty-one, with the guard `consistency-check-only` named. The Change Log 2026-11-13 (Tranche 4) stages this count at twenty; at the fold it reads twenty-one. The `.mmd` source is not edited in this pass; the node text follows at the fold.
+- Requirement: Self-tests, the table: the `sa-mermaid-only` row reads 17 allow and 28 deny (the deny count is unchanged), and a new `consistency-check-only` row reads 7 allow and 8 deny.
+
+### ADDED Requirements
+
+None.
+
+### MODIFIED Requirements
+
+#### Requirement: Self-tests
+
+**Was:** (Change Log 2026-11-13 Tranche 4) The health check SHALL, in both modes, run each of the twenty hooks below against its fixed cases ... and `code-scan` runs as a report-only logging filter (advisory release) whose string-built SQL case is its record case and whose parameterized-query case is its no-record case, against a stub baseline sink and a stub rule-mode store that reads advisory.
+
+**Now:** The health check SHALL, in both modes, run each of the twenty-one hooks below against its fixed cases, calling the same `evaluate()` the hook runs, with no disk access for test files, a fixed `cwd`, and explicit allowlists, roots, git-root finders, file readers, and temp directories per case; the clauses of the Change Log 2026-11-13 (Tranche 4) statement are unchanged; and `consistency-check-only` runs as a guard whose commands off the one fixed shape are its deny list and whose fixed `node <plugin root>/scripts/check-requirements-consistency.js <path> [--retired-terms <file>]` commands are its allow list, against a temporary project root.
+
+**Reason:** NFR-035: each new guard or filter ships a self-test corpus with a known-safe and a known-prohibited case and reports through `/assist-plugin:health`. The review-gate-consistency build (1.19.0, FR-384, FR-385, FR-386) wires `consistency-check-only` into the self-test, the Wave 1 guard that pins the four planning-chain editor agents' Bash to the one fixed `node <plugin root>/scripts/check-requirements-consistency.js <path> [--retired-terms <file>]` command and fails closed (NFR-052). Each hook is one `GUARDS` entry, so a new hook is self-tested only when this requirement lists it (Requirement: Self-tests, the `pr-post-ask` entry, Change Log 2026-10-22). The same build extends the `sa-mermaid-only` allowlist to the one consistency-check command (the allowlist change is owned by spec-hooks-bash-guards.md), so its self-test corpus gains one allow case. This Now keeps the Change Log 2026-11-13 (Tranche 4) statement and adds one clause; it changes only the new `consistency-check-only` row and the `sa-mermaid-only` row, which no unfolded entry touches, so it does not overlap them.
+
+**Requirement refs:** NFR-035, FR-384, FR-385, FR-386, UR-018 | **Status:** Built (review-gate-consistency, 1.19.0) | **Source:** `hooks/impl/health-check.js` at the 1.19.0 build: the `consistency-check-only` `GUARDS` entry and its allow and deny corpora, and the `sa-mermaid-only` allow corpus (counts read from the built corpus)
+
+New row of the self-test table:
+
+| Hook | Kind | Allow cases (must not be flagged) | Deny cases (must be flagged) | Flagged means |
+|---|---|---|---|---|
+| `consistency-check-only` | guard | 7 | 8 | `deny === true`; the case runs against a temporary project root, and the guard fails closed (NFR-052) |
+
+Changed row (the deny count is unchanged):
+
+| Hook | Kind | Allow cases (must not be flagged) | Deny cases (must be flagged) | Flagged means |
+|---|---|---|---|---|
+| `sa-mermaid-only` | guard | 17 | 28 | `deny === true`; a case with a `cwd` carries a `findGitRoot` stub, and the wrapper throws for one without it |
+
+Rules:
+- Four of the 7 allow cases are the fixed `node <plugin root>/scripts/check-requirements-consistency.js <path>` command, with and without the `--retired-terms <file>` flag, each run by a planning-chain editor agent; the other 3 are pass-through allow cases the guard must not deny: a command from a non-editor agent and the mermaid form `sa-mermaid-only` permits for `solutions-architect`. The 8 deny cases are commands off that one fixed shape (another script or binary, an extra or unknown flag, a shell operator) run by a judged editor. The exact counts are read from the built corpus, as for every other row.
+- `consistency-check-only` has no `filter` and no `reportOnly` flag, so `updateDisabled` and `buildProblems` treat it as a guard (Requirement: Auto-disable and re-enable), disabled on a false deny. The "never add" list of that requirement covers report-only hooks only and does not change for this guard, so Requirement: Auto-disable and re-enable needs no reword.
+- The `sa-mermaid-only` row gains one allow case, the one `check-requirements-consistency.js` command the hook now permits; the deny corpus is unchanged at 28, so the row reads 17 allow and 28 deny. This entry records only the self-test corpus count; the allowlist change is owned by spec-hooks-bash-guards.md.
+- `/assist-plugin:health` lists `consistency-check-only` with a PASS or FAIL line, and the build passes `node plugins/assist-plugin/scripts/check-fsa-tables.js --check` and `node plugins/assist-plugin/scripts/sync-writing-standard.js --check` with exit 0 (NFR-035).
+
+##### Scenario: Consistency-check guard self-test passes
+
+- **GIVEN** `consistency-check-only` gives the expected result on every case
+- **WHEN** the session starts, or the report runs
+- **THEN** the notice SHALL NOT name `consistency-check-only`, and the report SHALL show `  consistency-check-only: PASS (7 allow cases, 8 deny cases)`
+
+##### Scenario: Consistency-check guard denies a fixed command
+
+- **GIVEN** a defect makes `consistency-check-only` deny one of its 7 allow cases, and `CLAUDE_PLUGIN_DATA` is set
+- **WHEN** the health check runs
+- **THEN** it SHALL add `consistency-check-only` to `hooks-disabled.json` and report the false deny
+
+##### Scenario: Sa-mermaid-only allows the consistency-check command
+
+- **GIVEN** the `sa-mermaid-only` allow corpus after the change
+- **WHEN** the health check runs the `sa-mermaid-only` allow cases
+- **THEN** the one `check-requirements-consistency.js` command SHALL NOT be flagged, and the row SHALL read 17 allow and 28 deny
+
+The other scenarios of this requirement are unchanged.
+
+### REMOVED Requirements
+
+None.
+
+### Traceability added
+
+| Requirement | Spec section | Verified by |
+|---|---|---|
+| NFR-035, FR-384, FR-385, FR-386 | Change Log 2026-12-30 (review-gate-consistency): Requirement: Self-tests | HEALTH report with a PASS line for `consistency-check-only` (7 allow, 8 deny) and `sa-mermaid-only` (17 allow, 28 deny); a false deny lists the guard in `hooks-disabled.json`; `check-fsa-tables.js --check` and `sync-writing-standard.js --check` exit 0 |
+
+### Known limitations
+
+This entry documents the `consistency-check-only` self-test, a guard, so the Known limitations section applies.
+The rows are spec-only: the requirements hold no such entries.
+
+| ID | Class | Anchor | Known limitation | Why accepted |
+|---|---|---|---|---|
+| CCO-1 | self-test-scope | plugins/assist-plugin/hooks/impl/health-check.js | The self-test exercises `consistency-check-only`'s `evaluate()` against fixed cases; the guard's own command-form limits (a command built from a variable, a symlinked path, a script piped into a shell) are not covered here | Those limits belong to the guard's own spec; this self-test checks the decision logic on fixed inputs, the same scope as every other `GUARDS` entry |

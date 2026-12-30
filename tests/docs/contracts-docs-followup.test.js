@@ -5,7 +5,7 @@
 // rules/llm-security-checklist.md, the Hook Fail-Open Rule wording of rules/assist-plugin-rule.md,
 // the pr-post-ask bullets of CLAUDE.md and plugins/assist-plugin/Claude.md, the README section "PR
 // posting prompt" and its Bitbucket sign-in lines, docs/SPECIFICATION.md, docs/ARCHITECTURE.md,
-// docs/TOKEN_OPTIMIZATION.md, and the 21-script, 28-command counts in hooks/hooks.json, FR-086,
+// docs/TOKEN_OPTIMIZATION.md, and the script and command counts in hooks/hooks.json, FR-086,
 // and the BRD scope list.
 //
 // Sources: specs/spec-skills-pr-review.md (Requirement "LLM checklist states the direct-run PR
@@ -18,8 +18,7 @@
 //     confirmation gate; LLM05 names the --text="$(cat -- ...)" form and no --message-file.
 //   - The Hook Fail-Open Rule has the ask clause.
 //   - CLAUDE.md and Claude.md carry a pr-post-ask bullet (best-effort, known gaps, fails open, deny
-//     beats ask, unverified modes). TOKEN_OPTIMIZATION.md reads 21 scripts registered as 28
-//     commands. README says bkt auth status lists contexts but does not test the token, exactly one
+//     beats ask, unverified modes). README says bkt auth status lists contexts but does not test the token, exactly one
 //     context whose host matches the remote, and a pin before any bkt pr or bkt api call.
 //     SPECIFICATION.md says "may ask". The README known-gap list holds the 11 items of the header
 //     comment of hooks/impl/pr-post-ask.js and names no bkt api gap.
@@ -30,6 +29,14 @@
 //     the data access log, the PHI outbound guard, and the FERPA disclosure guard of Tranche 3, then the
 //     code scan hook of Tranche 4). The health check self-tests 20 of the 21 scripts (every script except
 //     health-check). The Unverified sentence reads "and whether an installed mod can approve a call the hook would prompt for".
+// Release 1.19.0 (spec-hooks-bash-guards.md Change Log 2026-12-30; FR-385, NFR-052; task plan
+// docs/task-plans/task-plan-review-gate-consistency-20261230-0626.md, Steps 4, 5, and 13):
+//   - hooks.json registers one more script and command, consistency-check-only, so TOKEN_OPTIMIZATION.md reads
+//     22 scripts registered as 29 commands.
+//   - FR-086 and the BRD scope list record the counts up to Tranche 4. consistency-check-only is required by FR-385,
+//     not FR-086, so those two keep 21 and 28 and agree with hooks.json without that one hook.
+//   - The "All hooks fail open" bullet of CLAUDE.md and Claude.md names consistency-check-only among the fail-closed
+//     guards.
 // Harness governance Tranche 1 (docs/requirements/FR-NFR-harness-governance.md, FR-214, FR-242,
 // FR-245, NFR-028; docs/task-plans/task-plan-harness-governance-20261028-0759.md, Steps 2, 3, and 4):
 //   - "## Write guard lists" holds two more Protected globs, the confirmation store files
@@ -405,6 +412,9 @@ test("[FR-245 | FR-238] the Write guard lists describe the rule-mode store as wr
 
 const HOOKS = JSON.parse(read("hooks/hooks.json"));
 
+// The one hook registered after Tranche 4, required by FR-385 and not counted by FR-086 or the BRD scope list.
+const AFTER_FR086 = "consistency-check-only";
+
 function entries() {
   const out = [];
   Object.keys(HOOKS.hooks).forEach((event) => {
@@ -427,8 +437,8 @@ function entries() {
   return out;
 }
 
-function counts() {
-  const all = entries();
+function counts(excluded) {
+  const all = entries().filter((e) => e.script !== excluded);
   const scripts = {};
   all.forEach((e) => {
     assert.strictEqual(e.type, "command");
@@ -438,11 +448,11 @@ function counts() {
   return { commands: all.length, scripts: Object.keys(scripts).length, names: Object.keys(scripts).sort() };
 }
 
-test("hooks.json registers 28 commands from 21 scripts with pr-post-ask in the Bash|PowerShell group after doc-cli-guard", () => {
-  // [A9 | Registration count after the ask hook; Timeouts with the ask hook | spec-hooks-platform.md "Hook registration" | FR-086, FR-206, NFR-007; Tranche 1 adds confirmation-record and pr-verdict-guard | FR-214, FR-242; Tranche 2 adds audit-log, gate-evidence, goal-guard, and a second fsa-write-bar registration | FR-219, FR-221, FR-223, FR-224; Tranche 3 adds purpose-capture, data-access-log, phi-outbound-guard, and ferpa-disclosure-guard | FR-230, FR-233, FR-246, FR-247; Tranche 4 adds code-scan | FR-220]
+test("hooks.json registers 29 commands from 22 scripts with pr-post-ask in the Bash|PowerShell group after doc-cli-guard", () => {
+  // [A9 | Registration count after the ask hook; Timeouts with the ask hook | spec-hooks-platform.md "Hook registration" | FR-086, FR-206, NFR-007; Tranche 1 adds confirmation-record and pr-verdict-guard | FR-214, FR-242; Tranche 2 adds audit-log, gate-evidence, goal-guard, and a second fsa-write-bar registration | FR-219, FR-221, FR-223, FR-224; Tranche 3 adds purpose-capture, data-access-log, phi-outbound-guard, and ferpa-disclosure-guard | FR-230, FR-233, FR-246, FR-247; Tranche 4 adds code-scan | FR-220; 1.19.0 adds consistency-check-only | FR-385]
   const c = counts();
-  assert.strictEqual(c.commands, 28);
-  assert.strictEqual(c.scripts, 21);
+  assert.strictEqual(c.commands, 29);
+  assert.strictEqual(c.scripts, 22);
   assert.ok(c.names.indexOf("pr-post-ask") !== -1);
   assert.ok(c.names.indexOf("pr-verdict-guard") !== -1);
   assert.ok(c.names.indexOf("confirmation-record") !== -1);
@@ -454,6 +464,7 @@ test("hooks.json registers 28 commands from 21 scripts with pr-post-ask in the B
   assert.ok(c.names.indexOf("phi-outbound-guard") !== -1);
   assert.ok(c.names.indexOf("ferpa-disclosure-guard") !== -1);
   assert.ok(c.names.indexOf("code-scan") !== -1);
+  assert.ok(c.names.indexOf(AFTER_FR086) !== -1);
   const all = entries();
   const ask = all.filter((e) => e.script === "pr-post-ask");
   assert.strictEqual(ask.length, 1, "pr-post-ask must be registered once");
@@ -469,14 +480,14 @@ test("hooks.json registers 28 commands from 21 scripts with pr-post-ask in the B
 });
 
 test("TOKEN_OPTIMIZATION.md states the hooks.json counts and names pr-post-ask.js", () => {
-  // [A9 | Registration count after the ask hook | spec-hooks-platform.md Planned conformance | FR-086, FR-206]
+  // [A9 | Registration count after the ask hook | spec-hooks-platform.md Planned conformance | FR-086, FR-206; 1.19.0 | FR-385]
   const text = squash(read("docs/TOKEN_OPTIMIZATION.md"));
   const m = /(\d+) scripts registered as (\d+) commands in `hooks\/hooks\.json`/.exec(text);
   assert.ok(m, "no '<n> scripts registered as <m> commands in `hooks/hooks.json`' sentence");
   const c = counts();
   assert.strictEqual(m[1], String(c.scripts));
   assert.strictEqual(m[2], String(c.commands));
-  assert.strictEqual(m[1] + "/" + m[2], "21/28");
+  assert.strictEqual(m[1] + "/" + m[2], "22/29");
   assertHas(text, "`pr-post-ask.js` asks, and never denies, before a `gh` or `bkt` command that posts to, merges, or closes a pull request", "TOKEN_OPTIMIZATION.md");
   assertHas(text, "`phi-outbound-guard.js` denies a `WebFetch` call or a `gh pr` or `bkt pr` post whose payload matches a PHI pattern", "TOKEN_OPTIMIZATION.md");
   assertHas(text, "`ferpa-disclosure-guard.js` requires a declared receiving party on the allowlist", "TOKEN_OPTIMIZATION.md");
@@ -509,7 +520,7 @@ test("FR-086 Statement reads 21 hook scripts as 28 commands (posting ask hook bu
   const block = frBlock("### FR-086");
   const statement = block.find((l) => l.indexOf("**Statement:**") === 0);
   assert.ok(statement, "FR-086 has no Statement line");
-  const c = counts();
+  const c = counts(AFTER_FR086);
   const want = c.scripts + " hook scripts as " + c.commands + " commands";
   assert.strictEqual(want, "21 hook scripts as 28 commands");
   assertHas(statement, "The plugin SHALL register " + want + " in `hooks/hooks.json`", "FR-086 Statement");
@@ -530,7 +541,7 @@ test("BRD scope list reads 21 hook scripts (28 hook commands), the posting ask h
   // [A9 | Count in the BRD scope list | spec-hooks-platform.md "Hook registration" | FR-086; Tranche 1 | FR-214, FR-242; Tranche 2 | FR-219, FR-221, FR-224; Tranche 3 | FR-230, FR-233, FR-246, FR-247; Tranche 4 | FR-220]
   const line = linesOf(readRepo("docs/requirements/BRD-assist-plugin.md")).find((l) => l.indexOf("hook scripts") !== -1 && l.indexOf("`hooks/hooks.json`") !== -1);
   assert.ok(line, "no hook scripts line in the BRD scope list");
-  const c = counts();
+  const c = counts(AFTER_FR086);
   const want = "The " + c.scripts + " hook scripts (" + c.commands + " hook commands) in `hooks/hooks.json`";
   assert.strictEqual(want, "The 21 hook scripts (28 hook commands) in `hooks/hooks.json`");
   assertHas(line, want, "BRD scope list");
@@ -564,8 +575,11 @@ function askBullet(text, who) {
 
 // Tranche 5 (FR-219, FR-220, NFR-028; task plan Step 8): the bullet adds that goal-guard and code-scan fail closed only
 // in blocking mode, after a user-run promotion, and are advisory and fail open by default.
-const FAIL_OPEN_BULLET =
-  "- All hooks fail open except the security-critical guards (the NFR-028 class: pr-verdict-guard, phi-outbound-guard, and ferpa-disclosure-guard), which always fail closed for their guarded class after reading input. `goal-guard` and `code-scan` fail closed (NFR-028) only in blocking mode, after a user-run `scripts/promote-rule.js` promotion; they are advisory and fail open by default this release.";
+// 1.19.0 (FR-385, NFR-052): the list of fail-closed guards also names consistency-check-only. No source fixes the exact
+// sentence, so the test checks the start, each guard name, and the unchanged blocking-mode sentence.
+const FAIL_OPEN_START = "- All hooks fail open except the security-critical guards";
+const BLOCKING_MODE_SENTENCE =
+  "`goal-guard` and `code-scan` fail closed (NFR-028) only in blocking mode, after a user-run `scripts/promote-rule.js` promotion; they are advisory and fail open by default this release.";
 
 [["CLAUDE.md", CLAUDE], ["plugins/assist-plugin/Claude.md", PLUGIN_CLAUDE]].forEach((pair) => {
   test(pair[0] + " has a pr-post-ask bullet after doc-cli-guard", () => {
@@ -593,9 +607,15 @@ const FAIL_OPEN_BULLET =
     assertHas(t.slice(at), "and whether an installed mod can approve a call the hook would prompt for", pair[0]);
   });
 
-  test(pair[0] + " qualifies 'All hooks fail open' with the three-guard security-critical exception and keeps the /bump row hint equal to the bump argument-hint", () => {
-    // [A9 | (existing bullets kept; /bump hint unchanged) | spec-hooks-platform.md; spec-skills-git.md | FR-086, FR-138; Tranche 1 | NFR-028: the exception for the security-critical guard class; Tranche 3 | FR-233, FR-246, NFR-028: pr-verdict-guard, phi-outbound-guard, and ferpa-disclosure-guard]
-    assertHas(pair[1], FAIL_OPEN_BULLET, pair[0]);
+  test(pair[0] + " qualifies 'All hooks fail open' with the security-critical exceptions and keeps the /bump row hint equal to the bump argument-hint", () => {
+    // [A9 | (existing bullets kept; /bump hint unchanged) | spec-hooks-platform.md; spec-skills-git.md | FR-086, FR-138; Tranche 1 | NFR-028: the exception for the security-critical guard class; Tranche 3 | FR-233, FR-246, NFR-028; 1.19.0 | FR-385, NFR-052]
+    const bullet = linesOf(pair[1]).find((l) => l.indexOf(FAIL_OPEN_START) === 0);
+    assert.ok(bullet, pair[0] + " has no qualified fail-open bullet");
+    ["pr-verdict-guard", "phi-outbound-guard", "ferpa-disclosure-guard", "consistency-check-only"].forEach((name) => {
+      assertHas(bullet, name, pair[0] + " fail-open bullet");
+    });
+    assertHas(bullet, "fail closed", pair[0] + " fail-open bullet");
+    assertHas(bullet, BLOCKING_MODE_SENTENCE, pair[0] + " fail-open bullet");
     assertHas(pair[1], "`rules/assist-plugin-rule.md`", pair[0]);
     assertHas(pair[1], "Hook Fail-Open Rule", pair[0]);
     assertHas(pair[1], "The per-write hooks cost about 80 to 110 ms per write.", pair[0]);

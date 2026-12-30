@@ -618,6 +618,7 @@ Section 5 holds the non-functional requirements. Each FR heading is followed by 
 **Statement:** The `/do` skill SHALL, in a git repo, snapshot `git status` and the content hashes of `.claude/settings*.json`, `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, and `DECISIONS.md` at Preflight and compare them whenever a document-chain step leaves `in_progress` or `waiting-user` and before DocSignOff.
 **Traces to:** UR-006, UR-019 | **Priority:** Must | **Status:** Built (1.11.1); PLANNED (1.12.0): the snapshot-file outcome and the Dispatch-only compare-before-write rule
 **Source:** `skills/do/SKILL.md` (Preflight, Change check, `Refresh after /do's own writes`); `docs/ARCHITECTURE.md` (Guards around the chain); the answer to OPEN-3 and the compare-before-write plain fix in `plan-deferred-decisions-20261016-1059.md`. At 4803a0d, part (a) of the snapshot (`git status --porcelain --untracked-files=all`) had no pathspec and parts (b) and (c) used working-directory paths; FR-192 (built in 1.11.1) moved parts (b) and (c) to the git root. At 1.11.1, `skills/do/SKILL.md` (Change check) holds the build steps on a snapshot-file mismatch or lost hashes and does not say whether the attributed step also fails (OPEN-3); the user decided it fails.
+FR-383 in `FR-NFR-harness-governance.md` amends this change check: the JSON that the renderer writes is an expected change.
 
 #### Scenario: Snapshot command fails at Preflight
 - **GIVEN** a git repo where the Preflight snapshot command fails, for example because git refuses the directory as unsafe
@@ -681,6 +682,7 @@ Section 5 holds the non-functional requirements. Each FR heading is followed by 
 **Statement:** The `/do` skill SHALL take the change-check snapshots, `git status` output and the content hashes of `.claude/settings*.json`, `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, and `DECISIONS.md`, against the git root of the session's working directory (a worktree uses its own root).
 **Traces to:** UR-006, UR-019 | **Priority:** Must | **Status:** Built (1.11.1)
 **Source:** `DECISIONS.md` (2026-10-16, 1.11.1 design points for root notes, change check, and grants); `skills/do/SKILL.md` (Project root, Preflight, Change check: `git -C '<root>' status`, hashes against `<root>`); `tests/hooks/git-root.test.js`
+FR-383 in `FR-NFR-harness-governance.md` amends this change check: the JSON that the renderer writes is an expected change.
 
 #### Scenario: Subdirectory session
 - **GIVEN** a session started in `<repo>/src`, and a chain step changes `<repo>/CLAUDE.md`
@@ -1230,6 +1232,8 @@ Section 5 holds the non-functional requirements. Each FR heading is followed by 
 **Statement:** The `/do` skill SHALL end a code or planning gate after 2 consecutive `approved` verdicts or 10 iterations, and after 10 iterations run one code-reviewer pass whose verdict is binding.
 **Traces to:** UR-013 | **Priority:** Must | **Status:** Built
 **Source:** `skills/do/references/review-protocol.md` (Exhausting a gate); `rules/assist-plugin-rule.md`
+
+- **NOTE** Superseded by FR-359 in `FR-NFR-harness-governance.md` for the iteration-cap outcome: the binding code-reviewer pass after 10 iterations (statement and "Bound reached" scenario) is replaced by FR-359's four user choices (fix then one final review, up to 2 more rounds, waive, abort). The two-approval rule and the cap of 10 are unchanged
 
 #### Scenario: Two approvals
 - **GIVEN** a reviewer returns `approved` twice in a row
@@ -1985,6 +1989,7 @@ Section 5 holds the non-functional requirements. Each FR heading is followed by 
 **Statement:** The `sa-mermaid-only` hook SHALL deny an `mmdc` command unless its `-i` value is a `.mmd` file, its `-o` value is a `.svg`, `.png`, or `.pdf` file, each is either a relative path under `specs/` or `<dir>/specs/` or an absolute path under `<git root>/specs/` or `<git root>/<dir>/specs/` (the git root found by walking up for `.git` from the hook input's cwd, and every absolute path denied when no `.git` is found), a relative path holds no empty, `.` or `..` segment and no segment that starts with a dot anywhere, an absolute path is held to the same rule for the part below `<git root>`, and the command holds no shell metacharacter.
 **Traces to:** UR-021 | **Priority:** Must | **Status:** Built (1.11.1) for relative paths; PLANNED (1.12.0): absolute paths under the git root
 **Source:** `hooks/impl/sa-mermaid-only.js:11-12`, `:59` (the built rule: no empty, `.`, `..`, or dot-led segment anywhere in a relative path); `DECISIONS.md` (2026-10-13); `DECISIONS.md:148-151` (also accepts absolute `-i` and `-o` paths under `<git root>/specs/`, found by walking up for `.git`) and `DECISIONS.md:158-161` (absolute paths only under `<git root>/specs/`, the walk starting at the hook input's cwd, absolute paths denied when no `.git` is found) and `DECISIONS.md:173-176` (also under `<git root>/<dir>/specs/` with the same segment rules); `hooks/lib/git-root.js` (the `.git` walk); FR-190
+FR-385 in `FR-NFR-harness-governance.md` amends this limit if `solutions-architect` is a named editor: the check command form is allowed beside the mermaid forms.
 
 #### Scenario: Output into CLAUDE.md
 - **GIVEN** `solutions-architect` runs `mmdc -i specs/a.mmd -o CLAUDE.md`
@@ -5606,6 +5611,7 @@ Supersession: this requirement replaces the task-planner tool set recorded at `D
 `DECISIONS.md` is append-only, so the entry at line 50 stays as the record, and `/do` records the change as a new decision (FR-327).
 `fsa-write-bar` already judges Edit paths (FR-112, FR-113), so FR-110 holds the path limit for the new tool with no change to the glob.
 The change touches `agents/task-planner.md`, so the OWASP for LLM gate applies (FR-061, FR-199).
+FR-384 and FR-386 in `FR-NFR-harness-governance.md` amend this tool set: LSP is added, and a scoped Bash grant is added where FR-384 names the agent.
 
 #### Scenario: Edit on its own task plan
 - **GIVEN** a fix prompt that names `docs/task-plans/task-plan-auth-20261213-1000.md`
@@ -5640,6 +5646,8 @@ The snapshot differs from the change check of FR-032, which compares `git status
 A snapshot that `/do` writes under `<root>/.agent/` falls under the symlink check of FR-207.
 The first write of a chain document has no reported findings, so the hunk check applies to fix passes; the first write is snapshotted only.
 The user does not state the outcome when the re-dispatched pass also holds a rejected hunk; the iteration count of FR-055 bounds the loop, and the spec step settles the rest.
+FR-380 in `FR-NFR-harness-governance.md` extends the snapshot to every fix pass and adds the report of instances with no hunk.
+The outcome at the bound, in the "Rejection at the bound" scenario too, is that of FR-359 (see the note under FR-055).
 
 #### Scenario: Hunk covered by a finding
 - **GIVEN** a fix pass on a spec for finding F-1 that edits only the lines F-1 cites
@@ -6245,6 +6253,7 @@ All five are PLANNED, carry no release number, and were settled by the user (`DE
 | NFR-047 | `DECISIONS.md` SHALL stay byte-identical to its frozen state after the per-decision layout takes effect. | BR-012, FR-327, FR-112 | 0 changed bytes against the freeze commit (`git diff <freeze-commit> -- DECISIONS.md` is empty); every `DECISIONS.md:N` citation resolves to the same text |
 
 NFR-044 records a constraint of the review chain (section 7).
+FR-359 in `FR-NFR-harness-governance.md` supersedes NFR-044's "binding pass after 10 iterations" metric clause for the iteration-cap outcome (see the note under FR-055); the two-approval rule is unchanged.
 The root-cause-analysis proposal to relax the two-approval rule is rejected, so no requirement here counts one pass as two.
 The document-budget line count is informational and the token budget governs (FR-321).
 
@@ -6323,7 +6332,7 @@ The document-budget line count is informational and the token budget governs (FR
 
 | Excluded item | Reason | Deferred to |
 |---------------|--------|-------------|
-| `fsa-write-bar` coverage of Bash writes and symlink resolution | The hook judges Write, Edit, MultiEdit, and NotebookEdit paths as written (`hooks/impl/fsa-write-bar.js`) | Not scheduled in the sources |
+| `fsa-write-bar` coverage of subagent Bash writes to unprotected paths, and symlink resolution | The hook judges Write, Edit, MultiEdit, and NotebookEdit paths as written, and its Bash registration also judges subagent writes to protected paths (FR-317, FR-328; `hooks/impl/fsa-write-bar.js`) | Not scheduled in the sources |
 | Hooks as a security boundary | Hooks are guardrails and fail open (`rules/assist-plugin-rule.md`) | Never |
 | `commit-attribution-guard` coverage of `git tag`, `gh pr merge --subject/--body`, messages built from a variable, and messages piped through stdin | The hook reads only message text visible in the command or a regular file (`hooks/impl/commit-attribution-guard.js`) | Not scheduled in the sources |
 | `injection-filter` decoding of base64, look-alike letters from other scripts, and non-English text | It is a pattern filter (`README.md`, Injection filter) | Not scheduled in the sources |
@@ -6558,4 +6567,5 @@ Version 1.4 closes point 2 in part (the facts the build settled) and restates po
 | 1.8 | 2026-11-20 | Toni-Jan Keith Monserrat | Delta, PLANNED, no release or version bump, no new elicitation (design settled by the user). New FR-250 (release-check runner, independent sections, exit 0/1/2), FR-251 (six-place version agreement), FR-252 (secret scan clean when nothing is staged), FR-253 (`.agent` ignored, untracked, no reopening negation). Extended FR-194 (root `CHANGELOG.md` as sixth file) and FR-173 (six-place agreement; manifest equality kept). Updated: header, section 1 Area C range, section 6 scope, section 8 rows BR-011 and BR-015. Follow-up, not a requirement: strict JSON parsing for the other plain `JSON.parse` readers (see `FR-NFR-harness-governance.md`, FR-248 and FR-249). FR-250 to FR-253 trace to UR-044, UR-045, and UR-046 as the nearest rows; no URD row names them |
 | 1.9 | 2026-12-13 | Toni-Jan Keith Monserrat | Delta, PLANNED, no release or version bump, no new elicitation (nine points settled by the user, `DECISIONS.md:640-643`). New FR-317 and FR-318 (findings artifact), FR-319 (task-planner scoped Edit), FR-320 (snapshot and hunk rejection), FR-321 and FR-322 (document-budget check and hook form), FR-323 (Revision history out), FR-324 (design reference), FR-325 (code-review-delta path), FR-326 (terminal-block validation), FR-327 and FR-328 (`decisions/` layout and write bar), NFR-043 to NFR-047 (section 5.10). IDs continue `FR-NFR-harness-governance.md`. One pointer line added under FR-074 for the superseded overwrite clause. Updated: header, section 1 Area C range, section 6 scope and out-of-scope, section 7 (constraint and process bullets), section 8 (added-rows table), section 9 (settled and open points), section 10 glossary. The rejected relaxation of the two-approval rule is recorded as a constraint and is not specified. FR-317 to FR-328 trace to existing UR rows (UR-006, UR-013, UR-019, UR-022, UR-036, UR-037, UR-064, UR-068, UR-069, UR-071, UR-082); no URD row names them |
 | 1.9 (note) | 2026-12-21 | Toni-Jan Keith Monserrat | Delta, no version bump (the header stays 1.9), no new elicitation (settled by the user, `decisions/20261221-01-lane-reviewers-parallel-lane-agents-document-reviewer-and-pr-size-limit.md`). The "Three rounds" scenario of FR-148 is marked superseded in part by FR-359 in `FR-NFR-harness-governance.md` (the cap choices of FR-359; the waive and abort outcomes follow the existing ones). No requirement statement changed |
+| 1.9 (note 2) | 2026-12-30 | Toni-Jan Keith Monserrat | Delta, no version bump (the header stays 1.9). FR-055 and NFR-044 noted as superseded by FR-359 for the iteration-cap outcome, a pointer under FR-320 to FR-380 and FR-359, pointers under FR-032 and FR-192 to FR-383, under FR-093 to FR-385, and under FR-319 to FR-384 and FR-386, and the `fsa-write-bar` out-of-scope row corrected to include Bash writes to protected paths. New requirements for the review-fix loop are in `FR-NFR-harness-governance.md` 1.7. No requirement statement changed |
 

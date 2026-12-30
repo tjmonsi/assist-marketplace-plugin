@@ -1,0 +1,7 @@
+# Health-check self-test wiring of consistency-check-only needs a spec-hooks-health-check.md delta
+
+Source: decisions/20261230-09-health-check-selftest-spec-delta.md (new)
+
+Feature: review-gate-consistency
+
+Decision: The user chose to fold a `specs/spec-hooks-health-check.md` delta into 1.19.0 now, rather than defer the sync or revert the self-test wiring. Context: the review-gate-consistency build added `consistency-check-only` to the `health-check.js` GUARDS self-test (Wave 1, approved) and documented it in CTL-384 and CLAUDE.md (Wave 3, approved), so the implementation now self-tests 21 hooks (sa-mermaid-only rose to 17 allow / 28 deny for the added consistency-command allow case; consistency-check-only self-tests at 7 allow / 8 deny). But `spec-hooks-health-check.md` was not in this build's document chain, and its own rule (line 988) states a hook is self-tested only when that spec lists it, so the shipped behavior contradicted the approved spec's text. The delta lists `consistency-check-only` as the 21st self-tested hook (corpus 7 allow / 8 deny), raises the `sa-mermaid-only` row to 17 allow / 28 deny, bumps any "twenty" count to twenty-one, sets Status to Review, and adds a revision-history row. It ran through the planning document-review gate and a DocSignOff question before the Wave 4 test updates. The affected test files are updated in Wave 4 to the approved new state. Requirement refs: FR-384, FR-385, FR-386, NFR-035.

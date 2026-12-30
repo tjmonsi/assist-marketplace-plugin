@@ -4,7 +4,7 @@ description: "Design system architecture, create roadmaps, analyze dependencies 
 type: agent
 model: sonnet
 effort: high
-tools: [Read, Write, Edit, Grep, Glob]
+tools: [Read, Write, Edit, Grep, Glob, Bash, LSP]
 ---
 
 # Planner Agent
@@ -21,7 +21,7 @@ Designs system architecture, creates implementation roadmaps, analyzes dependenc
 
 **Model:** Sonnet  
 **Effort:** high  
-**Tools:** Read, Write, Edit, Grep, Glob
+**Tools:** Read, Write, Edit, Grep, Glob, LSP, Bash (the requirements consistency check only, enforced by hooks/consistency-check-only.js). The grant widens no write scope
 
 **When to route here:**
 - "Design the architecture for X"

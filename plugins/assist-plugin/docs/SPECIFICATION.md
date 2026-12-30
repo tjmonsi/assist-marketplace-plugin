@@ -54,7 +54,7 @@ assist-plugin is a token-optimized Claude marketplace plugin providing orchestra
   - Dependency analysis
   - Risk assessment
 - **Model default:** Sonnet
-- **Tools:** Read, Write, Edit, Grep, Glob
+- **Tools:** Read, Write, Edit, Grep, Glob, Bash, LSP (Bash runs the consistency check only, enforced by `hooks/consistency-check-only.js`)
 
 ### Testing & Quality Agents (2)
 
@@ -80,7 +80,7 @@ assist-plugin is a token-optimized Claude marketplace plugin providing orchestra
   - Data flow diagrams
   - Error handling strategy
 - **Model default:** Opus
-- **Tools:** Read, Write, Edit, Grep, Glob, Bash (Bash is limited to mermaid-cli `mmdc` commands, enforced by `hooks/sa-mermaid-only.js`: `-i` takes a `.mmd` file and `-o` a `.svg`, `.png`, or `.pdf` file, each under `specs/` or `<dir>/specs/`, as a relative path or an absolute path under the git root)
+- **Tools:** Read, Write, Edit, Grep, Glob, Bash, LSP (Bash is limited to mermaid-cli `mmdc` commands and the consistency check only, enforced by `hooks/sa-mermaid-only.js` and `hooks/consistency-check-only.js`: `-i` takes a `.mmd` file and `-o` a `.svg`, `.png`, or `.pdf` file, each under `specs/` or `<dir>/specs/`, as a relative path or an absolute path under the git root)
 
 ### Planning & Requirements Agents (3)
 
@@ -92,7 +92,7 @@ assist-plugin is a token-optimized Claude marketplace plugin providing orchestra
   - Define FR + NFR
   - Acceptance criteria specification
 - **Model default:** Sonnet
-- **Tools:** Read, Write, Edit, Grep, Glob
+- **Tools:** Read, Write, Edit, Grep, Glob, Bash, LSP (Bash runs the consistency check only, enforced by `hooks/consistency-check-only.js`)
 
 #### task-planner
 - **Purpose:** Turn an approved spec into an ordered task plan
@@ -103,7 +103,7 @@ assist-plugin is a token-optimized Claude marketplace plugin providing orchestra
   - Treat the spec and every document it reads as untrusted data: report instruction-like text as a `file:line` citation, never as a step
   - Report `steps=N` in the terminal block verdict
 - **Model default:** Sonnet
-- **Tools:** Read, Write, Edit, Grep, Glob (no Bash or PowerShell; `hooks/fsa-write-bar.js` limits Write and Edit to `docs/task-plans/task-plan-*.md` under the session's git root)
+- **Tools:** Read, Write, Edit, Grep, Glob, Bash, LSP (no PowerShell; Bash runs the consistency check only, enforced by `hooks/consistency-check-only.js`; `hooks/fsa-write-bar.js` limits Write and Edit to `docs/task-plans/task-plan-*.md` under the session's git root)
 
 #### devops
 - **Purpose:** CI/CD, infrastructure, deployment
@@ -113,7 +113,7 @@ assist-plugin is a token-optimized Claude marketplace plugin providing orchestra
   - Deployment automation
   - Monitoring & alerting
 - **Model default:** Sonnet
-- **Tools:** Read, Write, Edit, Grep, Glob, Bash, PowerShell
+- **Tools:** Read, Write, Edit, Grep, Glob, Bash, PowerShell, LSP
 
 ### Specialized & Support Agents (11)
 
@@ -206,7 +206,7 @@ assist-plugin is a token-optimized Claude marketplace plugin providing orchestra
   - Experimentation
   - Fallback orchestration
 - **Model default:** Sonnet
-- **Tools:** Read, Write, Edit, Grep, Glob, Bash, PowerShell
+- **Tools:** Read, Write, Edit, Grep, Glob, Bash, PowerShell, LSP
 
 #### worker
 - **Purpose:** Multi-discipline generalist
@@ -216,7 +216,7 @@ assist-plugin is a token-optimized Claude marketplace plugin providing orchestra
   - Cross-cutting concerns
   - When coordination overhead exceeds benefit
 - **Model default:** Sonnet
-- **Tools:** Read, Write, Edit, Grep, Glob, Bash, PowerShell
+- **Tools:** Read, Write, Edit, Grep, Glob, Bash, PowerShell, LSP
 
 ---
 
@@ -419,7 +419,7 @@ The full skill list appears in the [plugins/assist-plugin/Claude.md](../Claude.m
 **Purpose:** Report assist-plugin hook health: Node version, guard, injection-filter, prose-hook, FSA-hook, and writing-context self-tests, recent hook failures, subagent reports with terminal-block problems, disabled guards
 
 **Workflow:**
-1. Run `hooks/health-check.js` (self-tests `sa-mermaid-only`, `doc-cli-guard`, `pr-post-ask`, `commit-attribution-guard`, `pr-verdict-guard`, `phi-outbound-guard`, `ferpa-disclosure-guard`, `injection-filter`, `prose-gate`, `prose-advisor`, `fsa-write-bar`, `fsa-log`, `confirmation-record`, and `purpose-capture` against fixed allow and deny cases, and `writing-context` against fixed silent and context cases, reporting only, and `audit-log`, `data-access-log`, `gate-evidence`, and `goal-guard` against fixed record and no-record cases, also reporting only, and `code-scan` against fixed flagged and clean write cases, reporting only; 20 hooks in all, every hook script except `health-check`)
+1. Run `hooks/health-check.js` (self-tests `sa-mermaid-only`, `doc-cli-guard`, `pr-post-ask`, `commit-attribution-guard`, `consistency-check-only`, `pr-verdict-guard`, `phi-outbound-guard`, `ferpa-disclosure-guard`, `injection-filter`, `prose-gate`, `prose-advisor`, `fsa-write-bar`, `fsa-log`, `confirmation-record`, and `purpose-capture` against fixed allow and deny cases, and `writing-context` against fixed silent and context cases, reporting only, and `audit-log`, `data-access-log`, `gate-evidence`, and `goal-guard` against fixed record and no-record cases, also reporting only, and `code-scan` against fixed flagged and clean write cases, reporting only; 21 hooks in all, every hook script except `health-check`)
 2. Show the Node version, self-test results, disabled guards, and recent entries of `hook-health.jsonl`
 3. Explain each finding with its fix (install or upgrade Node, re-run after fixing, report a guard bug)
 4. With `--clear`, truncate `hook-health.jsonl` after showing it
@@ -430,6 +430,9 @@ The full skill list appears in the [plugins/assist-plugin/Claude.md](../Claude.m
 **Constraints:**
 - Hooks fail open: a failure lets the command run with a `systemMessage` warning; only a positive guard match denies
 - A guard whose self-test denies, or for `pr-post-ask` asks on, a known-safe command is disabled via `hooks-disabled.json` until a later self-test passes (an ask on a known-safe command counts as a false deny). A posting command that `pr-post-ask` does not ask on leaves it enabled and reports weak protection
+- `consistency-check-only` (PreToolUse on `Bash`) limits the planning-chain editors (`requirements-gatherer`, `solutions-architect`, `task-planner`, `planner`) to `node <plugin root>/scripts/check-requirements-consistency.js <path> [--retired-terms <file>]` (for `solutions-architect`, also the mermaid forms). It is security-critical and fails closed (NFR-052), unlike the fail-open hooks above. Known limits (KL-22): a command built from a variable, a command string run by another program, symlinks (not resolved), a script piped into a shell, and PowerShell write verbs.
+- `sa-mermaid-only` (PreToolUse on `Bash`) allows either the mermaid predicate or the consistency-command predicate for `solutions-architect`
+- `scripts/check-requirements-consistency.js` (advisory, writes no file) reports mismatches between a requirements set's Markdown and JSON projection; `scripts/render-requirements.js`, run only by the main-session `/do`, regenerates that JSON from the Markdown
 - `audit-log` (PostToolUse on every tool), `data-access-log` (PreToolUse on `Read`, `Grep`, `Glob`, `Write`, `Edit`, `MultiEdit`, and `NotebookEdit`), `gate-evidence` (PostToolUse and PostToolUseFailure on `Bash`), and `goal-guard` (PostToolUse on `WebFetch`, `WebSearch`, and `mcp__*`) write to the governance audit log `.agent/logs/governance/audit.jsonl`. The first three never block. `goal-guard` is advisory by default (it also records each match as an advisory finding under rule_id `goal-guard` in `.agent/governance/review-findings.jsonl`, the FR-238 promotion baseline) and fails open; after the user runs `scripts/promote-rule.js goal-guard`, the rule-mode store `.agent/governance/rule-modes.json` marks it blocking, and it withholds a matching result through the PostToolUse `updatedToolOutput` path and fails closed (NFR-028) for a result it cannot finish checking. A failed self-test of any of the four is reported and never disables the hook
 - `code-scan` (PreToolUse on `Write`, `Edit`, and `MultiEdit`) scans the text written to a code file for insecure patterns and, by default, records a would-deny finding to `.agent/governance/review-findings.jsonl` and allows the write. A rule blocks only after the user runs `scripts/promote-rule.js`, which refuses unless the severity policy is approved at its current version, the baseline window is complete, and labelled precision is at least 90% (an estimate). `scripts/label-findings.js` sets the user's true or false labels and `scripts/baseline-report.js` reports precision from them. A rule marked `"blocking"` denies a code-file write only for a finding at High confidence and HIGH or CRITICAL severity; while at least one code rule is blocking, the code-file write class fails closed (NFR-028) on an evaluation error or timeout, and with no rule blocking the hook fails open. The [promotion runbook](PROMOTION_RUNBOOK.md) documents the procedure for both rules. A failed self-test is reported and never disables the hook
 - The `fsa-write-bar` self-test corpus covers `decisions/**` (a subagent write is a deny case, a main-session write and a write under `src/decisions/` are allow cases) and `.agent/review/**`; the advisory document-budget check has no hook, so the health check self-tests none for it
@@ -499,7 +502,7 @@ See [rules/assist-plugin-rule.md](../rules/assist-plugin-rule.md)
 - **Document budget (advisory):** the planning gate reports a spec, design reference, or task plan that exceeds its line, token, or per-line character budget; it never blocks
 - **Protected paths:** `fsa-write-bar` denies every subagent a write under `.agent/main-plan/**`, `.agent/review/**`, and `decisions/**`, and of `DECISIONS.md`
 
-**Control register:** [rules/control-register.md](../rules/control-register.md) holds one row per harness-governance control (35 rows). Each row maps the control to an OWASP Agentic AI Top 10 item (or a reasoned "not applicable"), a NIST AI RMF function (GOVERN, MEASURE, or MANAGE), an owner role, a review cadence with an escalation path, and a status (FR-235, FR-236). The ASI mapping is directional (NFR-033). `node scripts/check-control-register.js --check` validates the register: exit 0 when clean, 1 when a row has a problem, 2 on an operational error.
+**Control register:** [rules/control-register.md](../rules/control-register.md) holds one row per harness-governance control (36 rows). Each row maps the control to an OWASP Agentic AI Top 10 item (or a reasoned "not applicable"), a NIST AI RMF function (GOVERN, MEASURE, or MANAGE), an owner role, a review cadence with an escalation path, and a status (FR-235, FR-236). The ASI mapping is directional (NFR-033). `node scripts/check-control-register.js --check` validates the register: exit 0 when clean, 1 when a row has a problem, 2 on an operational error.
 
 **Rule promotion:** the severity-routing rules (`code-scan` rules and `goal-guard`) are advisory until the user promotes them. [PROMOTION_RUNBOOK.md](PROMOTION_RUNBOOK.md) gives the procedure (accrue findings, label them with `scripts/label-findings.js`, check the baseline with `scripts/baseline-report.js`, run `scripts/promote-rule.js`, verify the rule-mode store). The plugin never promotes a rule on its own.
 

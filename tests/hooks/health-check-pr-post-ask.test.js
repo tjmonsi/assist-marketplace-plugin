@@ -271,8 +271,9 @@ function keysOf(rows) {
 // The GUARDS entry
 // ---------------------------------------------------------------------------
 
-test("[Scenario: Ask-hook self-test passes (twenty hooks) | " + SPEC + " Self-tests (Change Log 2026-10-22, 2026-11-05, 2026-11-06 (Tranche 2 and Tranche 3), and 2026-11-13 (Tranche 4)) | FR-118 FR-206 FR-086 FR-220 NFR-035] GUARDS lists twenty hooks, the nine of 1.12.0, pr-post-ask, the Tranche 1 pr-verdict-guard and confirmation-record, the Tranche 2 audit-log, gate-evidence, and goal-guard, the Tranche 3 data-access-log, phi-outbound-guard, ferpa-disclosure-guard, and purpose-capture, and the Tranche 4 code-scan", () => {
-  assert.strictEqual(hc.GUARDS.length, 20);
+test("[Scenario: Ask-hook self-test passes (twenty-one hooks) | " + SPEC + " Self-tests (Change Log 2026-10-22, 2026-11-05, 2026-11-06 (Tranche 2 and Tranche 3), 2026-11-13 (Tranche 4), and 2026-12-30)) | FR-118 FR-206 FR-086 FR-220 FR-384 NFR-035] GUARDS lists twenty-one hooks, the nine of 1.12.0, pr-post-ask, the Tranche 1 pr-verdict-guard and confirmation-record, the Tranche 2 audit-log, gate-evidence, and goal-guard, the Tranche 3 data-access-log, phi-outbound-guard, ferpa-disclosure-guard, and purpose-capture, the Tranche 4 code-scan, and consistency-check-only", () => {
+  assert.strictEqual(hc.GUARDS.length, 21);
+  assert.ok(hc.GUARDS.some((g) => g.name === "consistency-check-only"));
   assert.ok(hc.GUARDS.some((g) => g.name === NAME));
   assert.ok(hc.GUARDS.some((g) => g.name === "pr-verdict-guard"));
   assert.ok(hc.GUARDS.some((g) => g.name === "confirmation-record"));
@@ -397,7 +398,8 @@ test("[Requirement: Self-tests, header comment | " + SPEC + " (Change Log 2026-1
 
 [
   ["doc-cli-guard", 16, 23],
-  ["sa-mermaid-only", 16, 28],
+  ["consistency-check-only", 7, 8],
+  ["sa-mermaid-only", 17, 28],
   ["injection-filter", 23, 36],
   ["writing-context", 3, 3],
   ["commit-attribution-guard", 17, 22],
@@ -405,7 +407,7 @@ test("[Requirement: Self-tests, header comment | " + SPEC + " (Change Log 2026-1
   ["prose-advisor", 10, 12],
   ["fsa-write-bar", 84, 156],
 ].forEach((row) => {
-  test("[Requirement: Self-tests, corpus sizes | " + SPEC + " (Change Log 2026-10-22, 2026-10-23, and 2026-11-06) | FR-118 FR-104 FR-213 FR-223] " + row[0] + " has " + row[1] + " allow and " + row[2] + " deny cases", () => {
+  test("[Requirement: Self-tests, corpus sizes | " + SPEC + " (Change Log 2026-10-22, 2026-10-23, 2026-11-06, and 2026-12-30) | FR-118 FR-104 FR-213 FR-223 FR-384 FR-385] " + row[0] + " has " + row[1] + " allow and " + row[2] + " deny cases", () => {
     const g = guard(row[0]);
     assert.strictEqual(g.allow.length, row[1]);
     assert.strictEqual(g.deny.length, row[2]);

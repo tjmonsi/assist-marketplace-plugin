@@ -7,9 +7,9 @@
 | **Feature** | Bash CLI guards: `sa-mermaid-only` and `doc-cli-guard` |
 | **Parent feature** | spec-hooks-platform.md |
 | **Sub-features** | None |
-| **Requirement refs** | BR-006, UR-021, FR-092, FR-093, FR-094, FR-198, NFR-009 |
+| **Requirement refs** | BR-006, UR-021, FR-092, FR-093, FR-094, FR-198, NFR-009, UR-082, FR-384, FR-385, FR-386, NFR-052, NFR-053 |
 | **Feature type** | Functionality |
-| **Status** | Approved |
+| **Status** | Review |
 
 Status values: Draft, Review, Approved, Implemented.
 
@@ -980,3 +980,121 @@ None.
 - Change Log 2026-10-16, Requirement: Mermaid guard paths, rule 3, says "FR-181 and FR-186 use the same walk." That entry is kept as written, as the record of its date. From 1.13.1 the sentence reads: "FR-186 uses the same walk; FR-181 used it from 1.11.1 to 1.13.0 and is retired in 1.13.1." The next fold of this spec takes that wording.
 
 `sa-mermaid-only`, its walk, and every scenario are unchanged, so this entry records no ADDED, MODIFIED, or REMOVED requirement, and the Status stays `Approved` (`skills/spec-from-requirements/references/delta-format.md`, When to use delta: a wording fix with no behavior change is a direct edit).
+
+## Change Log: 2026-12-30
+
+**Source:** FR-NFR-harness-governance.md v1.7 (2026-12-30, Draft; Group B extension 3, mechanical consistency in the review-fix loop): FR-384 (section 2.154, the scoped editor Bash grant), FR-385 (section 2.155, one permitted command form and the fail-closed allowlist hook), FR-386 (section 2.156, `developer-tester` holds no Bash), NFR-052 (section 3.10, the hook fails closed), NFR-053 (section 3.10, the check writes no file); `decisions/20261230-01-scoped-editor-bash-grant-and-fail-closed-consistency-hook.md`; plan `.agent/main-plan/plan-review-gate-consistency-20261230-0626.md`. This spec received a delta, so its Status returns to `Review` (delta rule 6, no same-turn approval). The scripts the grant runs are specified in spec-requirements-consistency-check.md; the agent frontmatter grants are in spec-orchestration-agents.md.
+
+Composition of the two Bash guards on the four planning-chain editors (`requirements-gatherer`, `solutions-architect`, `task-planner`, `planner`), under Claude Code's deny-wins PreToolUse rule: a new guard `consistency-check-only` judges all four editors and permits the one consistency-check command form, and for `solutions-architect` also permits the mermaid command forms so both pass (FR-385's IF clause); `sa-mermaid-only` is amended to also permit the check form for `solutions-architect`, so neither guard denies a legitimate call. The new guard fails closed (NFR-052); `sa-mermaid-only` keeps its platform fail-open posture, and the new guard supplies the NFR-052 guarantee for all four editors including `solutions-architect`. `developer-tester` receives no Bash grant and is judged by neither guard for this feature (FR-386).
+
+### ADDED Requirements
+
+#### Requirement: Consistency-check command allowlist
+
+The `consistency-check-only` hook SHALL judge a Bash call only when its `agent_type` matches `(^|:)requirements-gatherer$`, `(^|:)solutions-architect$`, `(^|:)task-planner$`, or `(^|:)planner$`, and SHALL allow every other call with no output; for a judged editor it SHALL allow a call only when, after trimming, the command holds none of the metacharacters that Requirement: Mermaid guard metacharacters and quotes lists, its first word is exactly `node`, its second word equals the resolved plugin script path `${CLAUDE_PLUGIN_ROOT}/scripts/check-requirements-consistency.js` (by the string rule `sa-mermaid-only` uses), and the words after the script path are exactly one positional value that does not start with `-` (the file or directory to check) plus at most one `--retired-terms` flag (written `--retired-terms=<value>` or `--retired-terms` followed by one value that does not start with `-`), a second bare positional denying the call, with a word wrapped whole in single or double quotes allowed and a quote inside a bare word denying the call; for `solutions-architect` it SHALL also allow a call that `sa-mermaid-only`'s allow predicate accepts; and it SHALL deny every other judged call, deny a call when the plugin root `${CLAUDE_PLUGIN_ROOT}` cannot be resolved, and fail closed (NFR-052).
+
+**Requirement refs:** FR-384, FR-385, FR-386, NFR-052, UR-082 | **Status:** Draft | **Source:** FR-NFR-harness-governance.md FR-384 (section 2.154), FR-385 (section 2.155), NFR-052 (section 3.10); `decisions/20261230-01-scoped-editor-bash-grant-and-fail-closed-consistency-hook.md`; the `sa-mermaid-only` model (FR-093)
+
+Rules:
+1. **Scope.** The hook judges only the four planning-chain editor agent types and allows every other agent and the main session with no output, so it changes no other agent's Bash (FR-385). `developer-tester` is not among them and holds no Bash grant (FR-386).
+2. **One permitted form.** The metacharacter set of Requirement: Mermaid guard metacharacters and quotes is checked first; it holds `;`, `&`, `|`, a backtick, `<`, `>`, `$`, `{`, `\`, `*`, `?`, `[`, `]`, `(`, `)`, `~`, `!`, a newline, and a carriage return, so command chaining, redirection, and command substitution are denied before any other check. The first word must be exactly `node` (not a path), and the second word must equal the resolved plugin script path `${CLAUDE_PLUGIN_ROOT}/scripts/check-requirements-consistency.js` (decision 01), so the grant runs that one plugin script only; the hook denies the call and fails closed when `${CLAUDE_PLUGIN_ROOT}` cannot be resolved.
+3. **Argument allowlist.** After the script path the hook admits exactly one positional value that does not start with `-` (the file or directory to check) and at most one `--retired-terms` flag, written `--retired-terms=<value>` or `--retired-terms` followed by one value that does not start with `-`. A second bare positional denies the call. The positional and flag values are constrained only by the metacharacter and whole-word-quote rules; the exact script-path pin of rule 2 binds the run to the genuine plugin script, which treats its inputs as hostile data and writes no file (NFR-053).
+4. **solutions-architect also keeps mermaid.** For `solutions-architect` the hook additionally allows any command `sa-mermaid-only`'s allow predicate accepts, so the check form and the mermaid forms both pass (FR-385's IF clause). The predicate is shared from `hooks/lib/` rather than reimplemented (design choice for sign-off, item 1 below).
+5. **Fail closed.** When the hook cannot evaluate a judged call because of an error or timeout, it denies the call (NFR-052), the fail-closed exception pattern of NFR-028; a call it does not judge is unaffected.
+6. **Deny reason and no rewrite.** Every denial carries one fixed reason that names the one permitted command form and says the grant runs the consistency check only, and the output carries no `updatedInput`.
+
+#### Scenario: Permitted check form
+
+- **GIVEN** `requirements-gatherer` runs `node /abs/plugins/assist-plugin/scripts/check-requirements-consistency.js docs/requirements`
+- **WHEN** the hook judges the call
+- **THEN** the hook SHALL allow it
+
+#### Scenario: Retired-terms flag
+
+- **GIVEN** `planner` runs `node /abs/plugins/assist-plugin/scripts/check-requirements-consistency.js docs/requirements --retired-terms rules/retired-terms.txt`
+- **WHEN** the hook judges the call
+- **THEN** the hook SHALL allow it
+
+#### Scenario: Chained command
+
+- **GIVEN** `task-planner` runs `node /abs/plugins/assist-plugin/scripts/check-requirements-consistency.js docs/requirements && rm -rf x`
+- **WHEN** the hook judges the call
+- **THEN** the hook SHALL deny it, because `&` is a denied metacharacter
+
+#### Scenario: Another program
+
+- **GIVEN** `requirements-gatherer` runs `node /abs/plugins/assist-plugin/scripts/render-requirements.js docs/requirements`
+- **WHEN** the hook judges the call
+- **THEN** the hook SHALL deny it, because the second word is not `scripts/check-requirements-consistency.js` (the renderer is run only by the main-session `/do`, FR-383)
+
+#### Scenario: solutions-architect mermaid still passes
+
+- **GIVEN** `solutions-architect` runs `mmdc -i specs/a.mmd -o specs/a.png`
+- **WHEN** both Bash guards judge the call
+- **THEN** neither SHALL deny it, because `sa-mermaid-only` allows the mermaid form and `consistency-check-only` also allows what that predicate accepts for `solutions-architect`
+
+#### Scenario: solutions-architect check form passes both guards
+
+- **GIVEN** `solutions-architect` runs the permitted check command
+- **WHEN** both Bash guards judge the call
+- **THEN** neither SHALL deny it, because `consistency-check-only` allows the check form and `sa-mermaid-only` is amended to allow it too
+
+#### Scenario: Other agent unaffected
+
+- **GIVEN** `developer` runs `node x.js`
+- **WHEN** the `consistency-check-only` hook judges the call
+- **THEN** the hook SHALL allow it with no output, because `developer` is not a judged editor
+
+#### Scenario: Evaluation error fails closed
+
+- **GIVEN** a judged editor's Bash call that the hook cannot parse within its timeout
+- **WHEN** the hook ends
+- **THEN** the hook SHALL deny the call (NFR-052)
+
+### MODIFIED Requirements
+
+#### Requirement: Mermaid guard command forms
+
+**Was:** The `sa-mermaid-only` hook SHALL allow a judged command only when, after trimming, it equals `which mmdc`, `where mmdc`, or `mmdc --version`, or its first word is exactly `mmdc` and every following word is an allowed flag followed by one valid value.
+
+**Now:** The `sa-mermaid-only` hook SHALL allow a judged command when, after trimming, it equals `which mmdc`, `where mmdc`, or `mmdc --version`, or its first word is exactly `mmdc` and every following word is an allowed flag followed by one valid value, or it is the one consistency-check command form (first word exactly `node`, second word equal to the resolved plugin script path `${CLAUDE_PLUGIN_ROOT}/scripts/check-requirements-consistency.js`, the words after it exactly one positional value that does not start with `-` plus at most one `--retired-terms` flag written `--retired-terms=<value>` or `--retired-terms` followed by one such value, a second bare positional denying the call), checked under the same metacharacter and whole-word-quote rules, and this guard too denies the check form when the plugin root cannot be resolved.
+
+**Reason:** FR-385's IF clause requires `solutions-architect`'s mermaid forms and the check form both to pass; the interaction table of FR-NFR-harness-governance.md (extension 3) amends `sa-mermaid-only` so the check command form is allowed beside the mermaid forms. Because both Bash guards run on `solutions-architect` under deny-wins, `sa-mermaid-only` must not deny the check form while `consistency-check-only` allows it.
+
+**Status:** Draft
+
+##### Scenario: Check form allowed for solutions-architect
+
+- **GIVEN** `solutions-architect` runs `node /abs/plugins/assist-plugin/scripts/check-requirements-consistency.js docs/requirements`
+- **WHEN** `sa-mermaid-only` judges the call
+- **THEN** the hook SHALL allow it, so the call is not denied by this guard
+
+##### Scenario: Non-mermaid, non-check command still denied
+
+- **GIVEN** `solutions-architect` runs `rm -rf build`
+- **WHEN** `sa-mermaid-only` judges the call
+- **THEN** the hook SHALL deny it, because it is neither a mermaid form nor the check form
+
+The scenarios Lookup command, Full render command, Download form, Unknown flag, and Program given by path are unchanged for the mermaid forms.
+
+### REMOVED Requirements
+
+None.
+
+### Design choices for sign-off
+
+These fill gaps the requirements leave open; each needs the user's sign-off at the OWASP for LLM gate.
+
+1. `consistency-check-only` reuses `sa-mermaid-only`'s allow predicate for `solutions-architect` from a shared `hooks/lib/` module rather than reimplementing the mermaid forms, so the new guard supplies the NFR-052 fail-closed guarantee for `solutions-architect` while both guards agree on the mermaid forms. The alternative, which this spec does not take, is a three-editor split where `consistency-check-only` judges only `requirements-gatherer`, `task-planner`, and `planner`, and `solutions-architect`'s check runs under `sa-mermaid-only`'s fail-open posture alone; it is lighter but leaves `solutions-architect`'s scoped grant fail-open, which reads against NFR-052's "a granted editor's Bash call".
+2. The argument allowlist admits one positional path and the optional `--retired-terms` flag (with or without an attached value). A second positional retired-terms path is not admitted; the flag form is the one way to name it, so the allowlist stays small.
+3. The second word must equal the resolved plugin script path `${CLAUDE_PLUGIN_ROOT}/scripts/check-requirements-consistency.js` (decision 01); a path that merely ends in those segments is denied, so no planted file can be substituted. The hook reads `${CLAUDE_PLUGIN_ROOT}` from the environment and performs no directory walk, which keeps it within the per-call latency budget (NFR-029); when the root cannot be resolved the hook denies the call (fail closed, NFR-052).
+
+### Traceability added
+
+| Requirement | Spec section | Verified by |
+|---|---|---|
+| FR-384 | Change Log 2026-12-30: Requirement: Consistency-check command allowlist | Permitted check form and retired-terms scenarios |
+| FR-385 | Change Log 2026-12-30: Requirement: Consistency-check command allowlist; MODIFIED Requirement: Mermaid guard command forms | Chained-command, another-program, and both-guard scenarios |
+| FR-386 | Change Log 2026-12-30: Requirement: Consistency-check command allowlist, rule 1 | Other-agent scenario; `developer-tester` holds no Bash (spec-orchestration-agents.md) |
+| NFR-052 | Change Log 2026-12-30: Requirement: Consistency-check command allowlist, rule 5 | Evaluation-error scenario |
+| NFR-053 | Change Log 2026-12-30: Requirement: Consistency-check command allowlist, rule 3 | The script writes no file (spec-requirements-consistency-check.md) |

@@ -1,0 +1,9 @@
+# Scoped editor Bash grant and a fail-closed consistency-check hook
+
+Source: decisions/20261230-01-scoped-editor-bash-grant-and-fail-closed-consistency-hook.md (new)
+
+Feature: review-gate-consistency
+
+Decision: The user approved a scoped Bash grant so the named planning-chain editors can run the new requirements consistency check inside the review-fix loop, enforced by a new PreToolUse Bash hook on the sa-mermaid-only model. The hook permits exactly one command form, `node ${CLAUDE_PLUGIN_ROOT}/scripts/check-requirements-consistency.js` with a fixed argument allowlist, and denies every other command, command chaining (`&&`, `||`, `;`, `|`), redirection, and command substitution; it fails closed on an evaluation error or timeout. This is a scoped grant under NFR-027 and NFR-013; the unscoped Bash grant NFR-027 bars is not used. `/do` also runs the same check at the gate as the verified source of truth, so the editor run is a self-correction optimization and the orchestrator run is the guarantee (decided over the Variant 2 clarify). The vectors this opens versus closes were weighed and recorded: a raw Bash grant would open injection-driven arbitrary execution, network exfiltration, destructive writes to unprotected paths, and chaining obfuscation, none of which the write bar covers; the scoped hook closes all of those and leaves only the documented generic hook limits (a command built from a variable, a command string run by another program, unresolved symlinks, and PowerShell write verbs) plus the need for the check script to be safe against hostile arguments. The exact editor list and the argument allowlist are settled in the spec step and reviewed at the OWASP for LLM gate. developer-tester receives no Bash grant.
+
+Plan: .agent/main-plan/plan-review-gate-consistency-20261230-0626.md

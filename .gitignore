@@ -399,4 +399,5 @@ vite.config.ts.timestamp-*
 .agent/main-plan
 .agent
 
-docs/extra
+docs/extra/
+docs/rca/debug-files/

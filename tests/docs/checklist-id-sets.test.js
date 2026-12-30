@@ -3,6 +3,7 @@
 // Black-box id-set tests for the five FR-371 checklist files, task plan
 // docs/task-plans/task-plan-policy-readiness-edits-20261223-192712.md, Step 4b (code review finding CR-F10, release 1.18.2).
 // The checklist rewordings keep every item identifier, so the identifier list of each file stays exactly as listed here.
+// Release 1.19.0 adds DRQ-09 and DRQ-10 to the requirements checklist (decisions/20261230-07).
 //
 // Sources: decisions/20261223-19-policy-readiness-checklist-rewordings-and-status-lines.md (every id is kept), docs/requirements/
 // FR-NFR-harness-governance.md (FR-371), and the identifier pattern of plugins/assist-plugin/skills/do/references/review-protocol.md,
@@ -33,7 +34,7 @@ function range(prefix, from, to) {
 
 const EXPECTED = [
   ["code-review-checklist.md", range("CR", 1, 9)],
-  ["document-checklist-requirements.md", range("DRQ", 1, 8)],
+  ["document-checklist-requirements.md", range("DRQ", 1, 10)],
   ["document-checklist-spec.md", range("DSP", 1, 8)],
   ["document-checklist-task-plan.md", range("DTP", 1, 8)],
   ["document-checklist-signals.md", [].concat(range("SGM", 1, 4), range("SGS", 1, 5), range("SGN", 1, 4), range("SGC", 1, 4), range("SGP", 1, 4))],

@@ -1,0 +1,27 @@
+flowchart TD
+  S(["Planning gate reached, or a fix pass settled"]) --> R["/do runs render-requirements.js:<br/>regenerate the requirements JSON from the Markdown source"]
+  R --> RC{"Renderer result"}
+  RC -->|"operational error (exit != 0)"| RERR["/do reports the error, writes no partial JSON,<br/>continues the gate (advisory)"]
+  RC -->|"JSON written"| CHK["/do runs check-requirements-consistency.js<br/>(advisory: exit 0 ran, exit 2 operational error, never exit 1)"]
+  RERR --> CHK
+  CHK --> EX{"Exit code"}
+  EX -->|"2 (could not run)"| NR["Reviewer line reads 'not run';<br/>no required edit sites produced"]
+  EX -->|"0, mismatches printed"| M["One line per mismatch, each with a file:line"]
+  EX -->|"0, no mismatch"| PASS["Reviewer line reads 'passed'"]
+  M --> ROUTE{"Each mismatch: inside the step's Writes and feature scope?"}
+  ROUTE -->|"yes, Markdown row"| FIXSITE["Added to the fix agent prompt as a required edit site (untrusted data)"]
+  ROUTE -->|"generated JSON"| REGEN["Not a hand-edit site: /do regenerates the JSON (FR-383)"]
+  ROUTE -->|"no (outside Writes or scope)"| REPORT["Reported only, never sent to a fix (FR-330, FR-331)"]
+  M --> RLINE["Reviewer line reads 'failed' (mechanical checks owned by the script)"]
+  NR --> REV
+  PASS --> REV
+  RLINE --> REV
+  FIXSITE --> SEARCH["Before the fix pass: /do searches the Writes for each finding's class terms;<br/>each site inside the Writes and feature scope joins the required-sites list with a file:line (FR-379)"]
+  SEARCH --> SNAP["/do snapshots the Writes of the fix pass (FR-380)"]
+  SNAP --> FIX["Fix agent edits; an editor MAY run the check through its scoped Bash grant,<br/>enforced by the fail-closed allowlist hook (FR-384, FR-385)"]
+  FIX --> DIFF["/do compares the snapshot with the written files (two-way):<br/>report each hunk no finding covers (FR-320 rejection) and<br/>each listed instance with no hunk and no stated reason (FR-380)"]
+  DIFF --> WRITE["/do writes the last fix pass's unified diff to a file"]
+  WRITE --> REV["Re-review prompt: diff file PATH inside the untrusted-data wrapper,<br/>first-read focus only; full all-ten-category OWASP scope and<br/>fix-induced detection unchanged (FR-381, FR-303)"]
+  REV --> G{"Two consecutive approvals?"}
+  G -->|"no"| CHK
+  G -->|"yes"| DONE(["Gate cleared (two-approval rule and cap unchanged)"])

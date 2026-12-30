@@ -4,7 +4,7 @@ description: "Elicit requirements, create BRD/URD, define FR and NFR, specify ac
 type: agent
 model: sonnet
 effort: medium
-tools: [Read, Write, Edit, Grep, Glob]
+tools: [Read, Write, Edit, Grep, Glob, Bash, LSP]
 skills:
   - gather-requirements
 ---
@@ -28,7 +28,7 @@ Use the `gather-requirements` skill's elicitation methodology and templates for 
 
 **Model:** Sonnet  
 **Effort:** medium  
-**Tools:** Read, Write, Edit, Grep, Glob
+**Tools:** Read, Write, Edit, Grep, Glob, LSP, Bash (the requirements consistency check only, enforced by hooks/consistency-check-only.js). The grant widens no write scope
 
 **When to route here:**
 - "Gather requirements for X"

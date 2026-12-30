@@ -14,48 +14,67 @@ Then write the new decision file, regenerate `decisions/index.md`, and refresh t
 In the legacy layout, compare the log file's hash as above, append the entry, and refresh.
 The check then reports no unexpected change for the record, and the gated step, a chain step included, does not fail for it.
 
+**Generated requirements JSON (FR-383).** `render-requirements.js` is the one writer of `requirements-<slug>.json`, and only the main-session `/do` runs it (see dispatch.md, "Requirements renderer and consistency check").
+Right after each run, `/do` refreshes the baseline status line for the JSON path, and its content hash when the baseline holds one.
+The write is then an expected change attributed to `/do`, not to the gated step.
+`/do` never hunk-checks or restores the renderer's JSON.
+
 - A changed path is expected when it matches the Writes of a step that ran since the last snapshot. Anything else is an **unexpected change**.
 - Chain steps run one after another, so when exactly one step ran since the last snapshot, an unexpected change is attributable: that step fails (or stays failed) with `error_class` `policy-rejection` and the path in its **Done** field, and the Failed steps rule applies (later chain steps and build steps are `skipped`, so no sign-off is asked).
 - When several steps ran since the last snapshot (for example a write step beside the chain) or the change cannot be tied to one, list the path in the DocSignOff table as "unexpected change", and in Display if the run ends without sign-off.
 - Never revert, delete, or restore a path the check flagged as an unexpected change. The user decides.
-  The one restore `/do` makes is a chain document's own snapshot after a rejected hunk (see Chain-document snapshot and hunk rejection below).
+  The one restore `/do` makes is a fix pass's own snapshot after a rejected hunk (see Fix-pass snapshot and hunk rejection below).
 - Known limits: a tracked or untracked file already modified at the baseline shows no further change in the status output (only the hashed file groups catch content edits); an ignored file outside `.claude`, `CLAUDE.md`, and `AGENTS.md` is not seen; an ignored directory collapses to one line; a step that commits or stashes hides its changes; a submodule shows as one line; and Bash writes by a step are caught only when they change these snapshots.
 - In a non-git project, or when Preflight recorded `(git failed)`, the check does not run; the skipped marker is already recorded at Preflight.
 
-### Chain-document snapshot and hunk rejection
+### Fix-pass snapshot and hunk rejection
 
 This check differs from the status and hash baseline above, which finds changes to paths no step may write.
-It compares the hunks of one chain document with the findings the gate reported, and it applies to chain documents only.
-Spec: spec-orchestration-dispatch Req 20 (FR-320).
+It compares the hunks of one fix pass with the findings the gate reported, and the required sites with the hunks.
+It applies to every fix pass at every gate: build and non-build steps, documents and code (FR-380).
+Spec: spec-orchestration-dispatch Req 20 (FR-320, FR-380); spec-orchestration-review-gates Req 36.
 
 **Snapshot.**
 
-- Before each dispatch of a chain step or of a fix pass on a chain document, `/do` copies each existing document that dispatch names for review or update: `cp -- '<document>' '<snapshot>'`.
+- Before each fix pass, `/do` copies each existing file the pass may change (the files matching the step's Writes, and any other file the fix prompt names, such as a test path routed to `developer-tester`): `cp -- '<file>' '<snapshot>'`.
+  Every pass takes a new snapshot, not only the first write.
+- Before each dispatch of a chain step, `/do` copies each existing document that dispatch names for review or update the same way.
 - The snapshot goes under the session scratchpad directory, or under `'<root>/.agent/change-check/doc-snapshots/'` when the session has none.
   In the second case `/do` runs the snapshot guard first (see symlink-guards.md) and starts the write command with `rm -f --` of the snapshot file.
   A non-zero guard exit ends the run in `Error(policy-rejection)`, as for the baseline snapshots.
 - `/do` keeps the sha256 of each snapshot file in context.
   Before any restore it hashes the file again, and a mismatch is an unexpected change: nothing is restored and the step fails with `policy-rejection`.
-- A dispatch with no reported finding behind it (a first write of a chain document, or a re-run after DocSignOff Edit) is snapshotted only and runs no hunk check, because no finding exists to define an allowed hunk.
-  A document that does not exist yet has nothing to snapshot.
+- A dispatch with no reported finding behind it (a first write, a re-run after DocSignOff Edit, or a class-test dispatch) is snapshotted only and runs no hunk check, because no finding exists to define an allowed hunk.
+  A file that does not exist yet has nothing to snapshot.
 
-**Compare.** After a fix pass on a chain document returns `Done`, and before the next review pass, `/do` runs `diff -U0 -- '<snapshot>' '<document>'` for each snapshotted document and reads the hunk headers `@@ -a,b +c,d @@`.
+**Compare.** After a fix pass returns `Done`, and before the next review pass, `/do` runs `diff -U0 -- '<snapshot>' '<file>'` for each snapshotted file and reads the hunk headers `@@ -a,b +c,d @@`.
 
 - The old range of a hunk is lines `a` to `a+b-1` of the snapshot.
   A pure insertion (`b` is 0) has the old range `a` to `a+1`.
 - A finding of this pass covers the line range it cites, taken as `file:line` or `file:first-last` relative to `<root>`, widened by 3 lines on each side (PROVISIONAL default, to be tuned with data).
   A finding also covers the range of each class instance it lists by a `file:line` or `file:first-last` citation, widened the same way.
   A finding that cites a file with no line covers the whole file.
-  Only the findings the fix prompt carried count; findings of earlier passes cover nothing.
-- A hunk is covered when its old range overlaps a range a finding covers in the same file.
-  Any other hunk is rejected.
+  A required site taken from a consistency-check line covers its line, widened the same way.
+  Only the findings and required sites the fix prompt carried count; findings of earlier passes cover nothing.
+- A searched site (see fix-phase-rules.md, Required sites) covers nothing until the reviewer confirms it.
+  A hunk that only an unconfirmed searched site covers is pending: `/do` keeps the file and its snapshot, and the re-review prompt asks the reviewer to confirm or reject the site.
+  A confirmed site covers the hunk. A rejected site, or one the report does not mention, makes the hunk a rejected hunk.
+- A hunk is covered when its old range overlaps a covering range in the same file.
+  Any other hunk that is not pending is rejected.
+- A file the fix pass created is covered when a finding requires a new file or names it.
+  Any other new file is an unexpected change, and `/do` never deletes it.
 - `/do` brings at most 50 hunk headers into context.
   A diff with more hunks counts as a rejected hunk.
 
+**Listed instances with no hunk.** The same comparison runs the other way.
+The listed instances are those each finding lists and every required site (from the check or the search) inside the Writes.
+An instance that no hunk overlaps, and for which the fixing agent's final message gives no reason, is missed: `/do` reports it by `file:line` in the step's Review field and in chat, and names it in the re-review prompt.
+The report rejects no hunk and adds no iteration.
+
 **Outcome.**
 
-- No rejected hunk: `/do` keeps the document and goes on to the review pass.
-- A rejected hunk: `/do` restores each snapshot of a document with a rejected hunk (`cp -- '<snapshot>' '<document>'`) and counts one review iteration of the gate against the cap of 10 (see review-protocol.md, Exhausting a gate).
+- No rejected hunk: `/do` keeps the files and goes on to the review pass.
+- A rejected hunk: `/do` restores each snapshot of a file with a rejected hunk (`cp -- '<snapshot>' '<file>'`) and counts one review iteration of the gate against the cap of 10 (see review-protocol.md, Exhausting a gate).
   Then `/do` re-dispatches the fix pass once, with a prompt that names each rejected hunk by `file:line` citation only, never by text, and says that lines outside the cited findings are not to change.
   The iteration for the rejection stands for the re-dispatched pass, so the re-dispatch adds no second count.
 - The re-dispatched pass is snapshotted and compared the same way.

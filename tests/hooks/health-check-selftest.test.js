@@ -2,7 +2,7 @@
 //
 // Black-box contract tests for the self-test corpora and wrappers of the health check,
 // release 1.13.1 (plugins/assist-plugin/hooks/impl/health-check.js), plus the code-scan self-test of
-// harness-governance Tranche 4 (twenty self-tested hooks).
+// harness-governance Tranche 4 (twenty-one self-tested hooks since release 1.19.0).
 //
 // Sources: specs/spec-hooks-health-check.md (Change Log 2026-10-23: Requirement: Self-tests, the
 // case table, Rules, and the scenarios Docs/tts self-test cases after the skip is removed, Stale
@@ -733,8 +733,8 @@ test("HEALTH-PROJ: the same result under CLAUDE_PROJECT_DIR=/home/u/app", () => 
 // Tranche 4: the code-scan self-test (report-only logging filter, advisory release)
 // ---------------------------------------------------------------------------
 
-test("[Scenario: Code-scan self-test passes | spec-hooks-health-check.md Change Log 2026-11-13 (Tranche 4), Requirement: Self-tests | FR-220 | FR-238 | NFR-035] code-scan is the twentieth GUARDS entry, a report-only logging filter with a record case and a no-record case, and its self-test passes", () => {
-  assert.strictEqual(hc.GUARDS.length, 20);
+test("[Scenario: Code-scan self-test passes | spec-hooks-health-check.md Change Log 2026-11-13 (Tranche 4), Requirement: Self-tests | FR-220 | FR-238 | NFR-035] code-scan is the twenty-first GUARDS entry, a report-only logging filter with a record case and a no-record case, and its self-test passes", () => {
+  assert.strictEqual(hc.GUARDS.length, 21);
   const g = guard("code-scan");
   assert.strictEqual(g.filter, true, "code-scan is listed as a filter");
   assert.strictEqual(g.reportOnly, true, "code-scan is report-only");

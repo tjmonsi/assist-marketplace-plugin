@@ -4,7 +4,7 @@ description: "Ad-hoc analysis and experimentation for tasks /do explicitly assig
 type: agent
 model: sonnet
 effort: medium
-tools: [Read, Write, Edit, Grep, Glob, Bash, PowerShell]
+tools: [Read, Write, Edit, Grep, Glob, Bash, PowerShell, LSP]
 ---
 
 # General-Purpose Agent
@@ -21,7 +21,7 @@ Handles ad-hoc analysis and experimentation for tasks /do explicitly assigns to 
 
 **Model:** Sonnet  
 **Effort:** medium  
-**Tools:** Read, Write, Edit, Grep, Glob, Bash, PowerShell
+**Tools:** Read, Write, Edit, Grep, Glob, Bash, PowerShell, LSP
 
 **When to route here:**
 - "What would be the best approach for X?"

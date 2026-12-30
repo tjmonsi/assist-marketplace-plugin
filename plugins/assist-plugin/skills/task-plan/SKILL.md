@@ -24,7 +24,7 @@ A rework (a fix pass) also gives an existing task-plan file path.
 WritePlan then changes that file with Edit hunks when it is already in `docs/task-plans/`, and writes a new timestamped file there when it is a legacy root-level plan.
 A task-plan delta is a rework that the spec's newest `## Change Log` entry drives; see [Delta form](#delta-form).
 
-`/do` runs this skill through the [task-planner](../../agents/task-planner.md) agent, which has no Bash or PowerShell tool and can write or edit only a `task-plan-*.md` file directly under `docs/task-plans/` of the git root.
+`/do` runs this skill through the [task-planner](../../agents/task-planner.md) agent, which has Bash for the consistency check only, has no PowerShell tool, and can write or edit only a `task-plan-*.md` file directly under `docs/task-plans/` of the git root.
 
 Write scope: the skill pre-approves edits only to `./docs/task-plans/task-plan-*.md` in the working directory; a write to any other path asks the user first. A session started in a subdirectory of the repository writes to the repository's `docs/task-plans/`, so Claude Code asks the user first; that prompt is intended.
 
@@ -165,7 +165,7 @@ Each hunk replaces the text a finding or a spec delta requires, and every line n
 Do not rewrite the whole file with Write for a rework.
 For a legacy root-level plan, write a new timestamped file in `docs/task-plans/` and leave the root-level file unchanged.
 
-This skill has no Bash tool, so it cannot run `git rev-parse`. Use the root and the absolute output path that the `/do` prompt names. Without them, probe the working directory and then each parent in turn for `.git/HEAD` (a normal clone, where `.git` is a directory) or a file named `.git` (a linked worktree or submodule). The first directory that holds either is the root. A Glob for the bare name `.git` misses a directory, so do not rely on it. When no parent matches, use the working directory.
+In the task-planner agent, Bash is for the consistency check only, so this skill cannot run `git rev-parse`. Use the root and the absolute output path that the `/do` prompt names. Without them, probe the working directory and then each parent in turn for `.git/HEAD` (a normal clone, where `.git` is a directory) or a file named `.git` (a linked worktree or submodule). The first directory that holds either is the root. A Glob for the bare name `.git` misses a directory, so do not rely on it. When no parent matches, use the working directory.
 
 The file is ready for the `developer` agent to follow: each step becomes one implementation task.
 

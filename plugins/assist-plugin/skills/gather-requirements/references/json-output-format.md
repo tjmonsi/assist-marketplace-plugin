@@ -1,6 +1,6 @@
 # JSON Output Format
 
-Machine-readable projection of the requirements produced by `/gather-requirements document --json`. Written to `requirements-<project-slug>.json`.
+Machine-readable projection of the requirements, written to `requirements-<project-slug>.json`. `render-requirements.js` is its one writer, and `/do` runs it.
 
 The Markdown documents remain the source of truth. The JSON carries the same requirement IDs, statements, traceability links, and scenarios so that downstream tools (test generators, spec writers, ticket importers) do not have to parse prose.
 
@@ -160,6 +160,7 @@ The Markdown documents remain the source of truth. The JSON carries the same req
 
 ## Constraints
 
-- Regenerate the JSON whenever the Markdown changes. Never edit one without the other.
+- Regenerate the JSON with `render-requirements.js` whenever the Markdown changes. No agent hand-edits the JSON (FR-382, FR-383).
+- Change requirements in the Markdown only; the JSON follows on the next render.
 - Do not add requirements to the JSON that are absent from the Markdown.
 - Keep IDs stable across regenerations; the JSON is what downstream tools key on.

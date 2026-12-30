@@ -1,0 +1,2 @@
+# Retired terms for check-requirements-consistency.js, one term per line. Matching ignores case.
+# Blank lines and lines that start with "#" are skipped. Pass --retired-terms FILE to use a project list.

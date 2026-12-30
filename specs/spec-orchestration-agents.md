@@ -7,7 +7,7 @@
 | **Feature** | Agent catalog: the 16 agent files, their models and tools, and per-agent behavior under `/do` |
 | **Parent feature** | spec-orchestration.md |
 | **Sub-features** | None |
-| **Requirement refs** | BR-002, BR-003, BR-005, BR-006, BR-010, BR-012, BR-013, BR-016, UR-001, UR-002, UR-004, UR-007, UR-011, UR-012, UR-013, UR-014, UR-019, UR-021, UR-025, UR-031, UR-035, UR-036, UR-037, UR-038, UR-042, UR-049, FR-061, FR-065, FR-066, FR-067, FR-071, FR-072, FR-073, FR-074, FR-075, FR-076, FR-077, FR-078, FR-079, FR-080, FR-081, FR-082, FR-083, FR-084, FR-085, FR-093, FR-189, FR-190, FR-195, FR-199, FR-319, FR-326, FR-329, NFR-003, NFR-014, NFR-015, NFR-020, BR-025, UR-091, UR-094, FR-351, FR-360, FR-367, NFR-040, NFR-050 |
+| **Requirement refs** | BR-002, BR-003, BR-005, BR-006, BR-010, BR-012, BR-013, BR-016, UR-001, UR-002, UR-004, UR-007, UR-011, UR-012, UR-013, UR-014, UR-019, UR-021, UR-025, UR-031, UR-035, UR-036, UR-037, UR-038, UR-042, UR-049, FR-061, FR-065, FR-066, FR-067, FR-071, FR-072, FR-073, FR-074, FR-075, FR-076, FR-077, FR-078, FR-079, FR-080, FR-081, FR-082, FR-083, FR-084, FR-085, FR-093, FR-189, FR-190, FR-195, FR-199, FR-319, FR-326, FR-329, NFR-003, NFR-014, NFR-015, NFR-020, BR-025, UR-091, UR-094, FR-351, FR-360, FR-367, NFR-040, NFR-050, UR-082, FR-384, FR-385, FR-386 |
 | **Feature type** | Configuration |
 | **Status** | Review |
 
@@ -1027,3 +1027,69 @@ The row repeats an entry of `docs/requirements/FR-NFR-harness-governance.md`, "K
 | ID | Class | Anchor | Known limitation | Why accepted |
 |---|---|---|---|---|
 | KL-13 | lane-sees-own-checklist | | As KL-13 (each lane agent file names only its own lane; ADDED Requirement: Four read-only review agents on Opus at high effort) | As KL-13 |
+
+## Change Log: 2026-12-30
+
+**Source:** FR-NFR-harness-governance.md v1.7 (2026-12-30, Draft; Group B extension 3): FR-384 (section 2.154, the scoped editor Bash grant), FR-385 (section 2.155, the fail-closed allowlist hook), FR-386 (section 2.156, LSP for the editor agents and the `developer-tester` exclusion); `decisions/20261230-01-scoped-editor-bash-grant-and-fail-closed-consistency-hook.md`, `decisions/20261230-02-lsp-grants-for-editor-agents.md`; plan `.agent/main-plan/plan-review-gate-consistency-20261230-0626.md`. This spec received a delta, so its Status stays `Review` (delta rule 6, no same-turn approval). The allowlist hook that scopes the Bash grant is in spec-hooks-bash-guards.md; the scripts it runs are in spec-requirements-consistency-check.md.
+
+This change adds the LSP tool to seven editor agents and a scoped Bash grant to the four planning-chain editors.
+It adds and removes no agent, so the agent count stays 20 (Change Log 2026-12-21).
+`developer-tester` is excluded from both grants, and the reviewers and the four lane and document agents keep their read-only tool sets (NFR-040, NFR-050), unchanged by this entry.
+
+### ADDED Requirements
+
+#### Requirement: Editor agents hold LSP and the planning-chain editors hold a scoped Bash grant
+
+The agents `devops`, `worker`, `general-purpose`, `requirements-gatherer`, `solutions-architect`, `planner`, and `task-planner` SHALL list the LSP tool, the four planning-chain editors `requirements-gatherer`, `solutions-architect`, `task-planner`, and `planner` SHALL list the Bash tool so each can run the consistency check in the fix loop, and `developer-tester` SHALL list neither LSP nor Bash.
+
+**Requirement refs:** FR-384, FR-386, FR-385, UR-082 | **Status:** Draft | **Source:** FR-NFR-harness-governance.md FR-384 (section 2.154), FR-386 (section 2.156); `decisions/20261230-01-...md`, `decisions/20261230-02-...md`
+
+Rules:
+1. **LSP.** The seven named agents gain `LSP`, so an editing agent sees language and structural diagnostics while it fixes code, the code-side analog of the consistency check. `developer`, `qa`, and the reviewers keep the LSP they already hold.
+2. **developer-tester excluded.** LSP definition and hover lookups can expose implementation bodies, which would break `developer-tester`'s black-box contract (FR-078), so it gains neither LSP nor Bash.
+3. **Scoped Bash.** `requirements-gatherer`, `task-planner`, and `planner` gain `Bash`; `solutions-architect` already lists `Bash` for mermaid. Listing `Bash` does not widen the grant: the `consistency-check-only` hook permits only the one consistency-check command form from these editors and denies every other use, fails closed, and `sa-mermaid-only` is amended for `solutions-architect` (spec-hooks-bash-guards.md, FR-385, NFR-052). The grant honors NFR-027 (no new unscoped Bash grant) and NFR-013 (scoped grants).
+4. **Write scope unchanged by the grant.** The scoped Bash runs a read-only script that writes no file (NFR-053), so it is not a write path; `fsa-write-bar`'s per-agent write-tool limits and its shell-write-path registration still bound every write by these agents (spec-hooks-fsa-write-bar.md).
+
+#### Scenario: Editor grant
+
+- **GIVEN** the seven editor agent files
+- **WHEN** each `tools` frontmatter is read
+- **THEN** each SHALL list LSP
+
+#### Scenario: Planning-chain editor Bash
+
+- **GIVEN** the four planning-chain editor files
+- **WHEN** each `tools` frontmatter is read
+- **THEN** each SHALL list Bash
+
+#### Scenario: Tester excluded
+
+- **GIVEN** the `developer-tester` agent file
+- **WHEN** its `tools` frontmatter is read
+- **THEN** it SHALL list neither LSP nor Bash
+
+### MODIFIED Requirements
+
+#### Requirement: Ship 16 agent files with model, effort, and tools
+
+**Was:** The current `tools` columns, where `requirements-gatherer` is `Read, Write, Edit, Grep, Glob`, `planner` is `Read, Write, Edit, Grep, Glob`, `task-planner` is `Read, Write, Edit, Grep, Glob` (Edit added by FR-319, the baseline body row at line 61 that still reads `Read, Write, Grep, Glob` is stale), `solutions-architect` is `Read, Write, Edit, Grep, Glob, Bash`, and `devops`, `worker`, and `general-purpose` hold no LSP.
+
+**Now:** `requirements-gatherer` is `Read, Write, Edit, Grep, Glob, Bash, LSP`; `planner` is `Read, Write, Edit, Grep, Glob, Bash, LSP`; `task-planner` is `Read, Write, Edit, Grep, Glob, Bash, LSP`; `solutions-architect` is `Read, Write, Edit, Grep, Glob, Bash, LSP`; `devops`, `worker`, and `general-purpose` each gain `LSP`. `developer-tester` stays `Read, Write, Grep, Glob`.
+
+**Reason:** FR-384 and FR-386; the registry Tools column and the frontmatter must agree (Scenario: Registry agrees), so the `agent-registry.md` rows for these agents change in the same step. The `task-planner` Was column records the Edit tool that FR-319 (Change Log 2026-12-13 in spec-hooks-fsa-write-bar.md) already grants, correcting the stale baseline body row.
+
+**Status:** Draft
+
+The Scenarios Catalog complete, Registry agrees, and Agent missing from the registry stay; the count stays 20.
+
+### REMOVED Requirements
+
+None.
+
+### Traceability for this change
+
+| Requirement | Spec section | Verified by |
+|---|---|---|
+| FR-386 | Change Log 2026-12-30: ADDED Requirement: Editor agents hold LSP and the planning-chain editors hold a scoped Bash grant | Editor-grant and tester-excluded scenarios; registry agreement |
+| FR-384 | Change Log 2026-12-30: ADDED Requirement; MODIFIED Requirement: Ship 16 agent files with model, effort, and tools | Planning-chain-editor Bash scenario; frontmatter lists Bash for the four editors |
+| FR-385 | Change Log 2026-12-30: ADDED Requirement, rule 3 | The listed Bash is scoped by the allowlist hook (spec-hooks-bash-guards.md) |

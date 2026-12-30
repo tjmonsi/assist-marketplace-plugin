@@ -1,6 +1,6 @@
 # Document Workflow
 
-Break gathered requirements into categorized documents. Produces three Markdown files, plus one JSON file when `--json` is passed. Used by `/gather-requirements document`.
+Break gathered requirements into categorized documents. Produces three Markdown files. `/do`'s `render-requirements.js`, the single writer, produces the JSON file from them. Used by `/gather-requirements document`.
 
 ## Inputs
 
@@ -74,7 +74,7 @@ Write every file to `docs/requirements/` under the git root of the session's wor
 | `BRD-<project-slug>.md` | [brd-template.md](brd-template.md) | Business requirements, scope, constraints, assumptions, success criteria |
 | `URD-<project-slug>.md` | [urd-template.md](urd-template.md) | User and stakeholder requirements, stakeholder map, use case summaries |
 | `FR-NFR-<project-slug>.md` | [fr-nfr-template.md](fr-nfr-template.md) | Functional requirements with scenarios, non-functional requirements, traceability matrix |
-| `requirements-<project-slug>.json` | [json-output-format.md](json-output-format.md) | Machine-readable projection; written only with `--json` |
+| `requirements-<project-slug>.json` | [json-output-format.md](json-output-format.md) | Machine-readable projection; produced by `/do`'s `render-requirements.js`, its single writer. This workflow does not write it |
 
 A new document is written with no Revision history table.
 Its table goes to `docs/requirements/revision-history/<document>.md` (see "Revision history file" in [SKILL.md](../SKILL.md#revision-history-file)).

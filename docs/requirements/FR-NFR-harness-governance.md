@@ -1,9 +1,9 @@
 ## assist-plugin Harness Governance: Functional and Non-Functional Requirements
 
-**Version:** 1.6
-**Date:** 2026-12-21
+**Version:** 1.7
+**Date:** 2026-12-30
 **Author:** [Author]
-**Status:** Approved (Themes 1 to 6; Theme 5 / Group A carries OQ-14 and OQ-15 as provisionally settled operational items, 2026-11-26). FR-330 to FR-350, NFR-048, and NFR-049 (Group B, feature-scoped review gates) are Draft until the document chain is signed off; FR-341 and FR-342 (PR review) are Deferred to a follow-up request. FR-300 and FR-308 are changed in version 1.5 (see the revision history file). FR-351 to FR-374, NFR-050, NFR-051, and the restated NFR-041 (Group B extension 2, lane reviewers, document reviewer, and PR size limit) are Draft until the document chain is signed off; FR-291 and FR-292 are superseded in part by FR-354 and FR-356, FR-218 by FR-359, FR-289 is amended by FR-370, and FR-341 and FR-342 are narrowed by FR-353 and FR-368, all in version 1.6
+**Status:** Approved (Themes 1 to 6; Theme 5 / Group A carries OQ-14 and OQ-15 as provisionally settled operational items, 2026-11-26). FR-330 to FR-350, NFR-048, and NFR-049 (Group B, feature-scoped review gates) are Draft until the document chain is signed off; FR-341 and FR-342 (PR review) are Deferred to a follow-up request. FR-300 and FR-308 are changed in version 1.5 (see the revision history file). FR-351 to FR-374, NFR-050, NFR-051, and the restated NFR-041 (Group B extension 2, lane reviewers, document reviewer, and PR size limit) are Draft until the document chain is signed off; FR-291 and FR-292 are superseded in part by FR-354 and FR-356, FR-218 by FR-359, FR-289 is amended by FR-370, and FR-341 and FR-342 are narrowed by FR-353 and FR-368, all in version 1.6. FR-375 to FR-389 and NFR-052 to NFR-054 (Group B extension 3, mechanical consistency in the review-fix loop) are Draft until the document chain is signed off, and FR-347 is amended by FR-379 in version 1.7
 
 ---
 
@@ -12,6 +12,7 @@
 **Purpose:** This document specifies the behaviors and quality attributes of the assist-plugin harness roadmap in four themes: harness security, integrity, governance and compliance profiles, and shift-left severity routing. Version 1.4 adds two clearly separated requirement groups: Group A (Theme 5), an evaluation benchmark harness for the coding and spec-writing agents, and Group B (Theme 6), reviewer and review-machinery capabilities. Group B (Theme 6) is approved (2026-11-26); Group A (Theme 5) is also approved (2026-11-26), carrying OQ-14 and OQ-15 as open operational items, which the user then provisionally settled the same day (see section 5, provisional values for OQ-14, and D-16).
 
 **Relationship to URD:** This document derives from `URD-harness-governance.md`. Every functional requirement traces to at least one user requirement. IDs continue `FR-NFR-assist-plugin.md` (FR-200 to FR-213, NFR-001 to NFR-025 are taken there; FR-250 to FR-253 are also taken there, so the IDs added in 1.4 start at FR-254 and NFR-037 and leave FR-250 to FR-253 untouched). FR-317 to FR-329 and NFR-043 to NFR-047 are also taken there, so the IDs added in 1.5 start at FR-330 and NFR-048. The IDs added in 1.6 continue after FR-350 and NFR-049, so they start at FR-351 and NFR-050.
+The IDs added in 1.7 continue after FR-374 and NFR-051, so they start at FR-375 and NFR-052.
 
 **Relationship to BRD:** Non-functional requirements trace to business requirements in `BRD-harness-governance.md` when they originate from compliance or policy.
 
@@ -139,7 +140,7 @@
 | FR-344 | The requirements and the spec of a feature outside both cases of FR-343 MAY carry a "Known limitations" section. | UR-089 | May | 2.114 |
 | FR-345 | The `gather-requirements` template `references/fr-nfr-template.md` and the six `spec-from-requirements` templates under `references/templates/` MUST each include a "Known limitations" section, and the `references/brd-template.md`, `references/urd-template.md`, and both `references/json-output-format.md` files MUST gain no such section or field. The section in each of those templates MUST be a table with a Class column and an Anchor column whose cells may be empty. | UR-089 | Must | 2.115 |
 | FR-346 | Each finding reported at a covered gate MUST name its class in a Class field and MUST carry a location anchor, both as defined in "Definitions and applicability". | UR-090 | Must | 2.116 |
-| FR-347 | A fix for a finding MUST cover every instance of the finding's class within the step's Writes and inside feature scope, and not only the reported example. The reviewer MUST list every such instance in the finding, each with a `file:line` or `file:first-last` citation, and the fix prompt MUST carry the scope reference of FR-332. Each listed instance MUST count as an identified item under Rules 2 and 3 of `fix-phase-rules.md`, and a hunk that covers one MUST count as covered under the chain-document hunk check of `change-check.md`. | UR-090 | Must | 2.117 |
+| FR-347 | A fix for a finding MUST cover every instance of the finding's class within the step's Writes and inside feature scope, and not only the reported example. The reviewer MUST list every such instance in the finding, each with a `file:line` or `file:first-last` citation, and the fix prompt MUST carry the scope reference of FR-332. Each listed instance MUST count as an identified item under Rules 2 and 3 of `fix-phase-rules.md`, and a hunk that covers one MUST count as covered under the chain-document hunk check of `change-check.md`. A site that FR-379 adds by search counts on the same terms as a listed instance (amended in 1.7). Such a site MUST count as covered under the chain-document hunk check only after the reviewer confirms it, so `/do`'s search alone cannot authorize a hunk. | UR-090 | Must | 2.117 |
 | FR-348 | WHEN a re-review at a build step's Pre-Test, Security (OWASP), or OWASP for LLM gate on a code artifact gives the finding of a class the status `fixed` under FR-295 after a fix pass, and the class has a related spec scenario, and no instance of its finding is recorded under the step's Out of scope, the orchestrator MUST add the class name and a citation of the related spec scenario, with no implementation location, to the step's class-test list. Before the step's Testing Gate, when the list holds at least one class, the orchestrator MUST dispatch `developer-tester` once with the list under Rule 1b's test-path route, the dispatch MUST add no gate iteration, the Testing Gate MUST review and run those tests, and `developer-tester` MUST write at least one test per class, however many examples the class has. A class with no related spec scenario MUST get no `developer-tester` dispatch, and the orchestrator MUST record the skip. A class whose finding had an instance that the orchestrator recorded under the step's Out of scope (an instance outside the step's Writes, per FR-347) MUST get no `developer-tester` dispatch, and the orchestrator MUST record the skip. A class fixed after the Testing Gate started MUST get no dispatch, and the orchestrator MUST record the skip and list a proposed `developer-tester` request at Display. | UR-090 | Must | 2.118 |
 | FR-349 | The step's Review field MUST record each design pass of FR-300 that ran. | UR-082 | Must | 2.119 |
 | FR-350 | At DocSignOff, /do MUST list under the sign-off table every Known limitations entry of the documents the table shows, as citations only (the document, the entry id, the Class, the anchor or "no anchor", and the `file:line` of the entry, never quoted entry text), MUST list an id, a Class, or an anchor only when it passes its form and print "malformed" with the `file:line` otherwise, and MUST NOT mark Approve documents Recommended while any listed entry is new or changed since the last approval of its document (a first sign-off has every entry new). | UR-089 | Must | 2.120 |
@@ -167,8 +168,24 @@
 | FR-372 | A PR review run MUST pass through these states in this order, and each state MUST finish before the next starts: (1) size check (FR-364); (2) size question, only when FR-365 asks it; (3) lane question (FR-355); (4) dispatch (FR-356); (5) merge (FR-357); (6) contradiction question, only when the merge holds a contradiction (FR-358); (7) draft by `code-reviewer` (FR-373); (8) confirm (FR-374); (9) post; (10) end. At the size question, the answer continue goes on to state 3. The answer split runs no reviewer (states 3 to 7 are skipped), goes to state 8 with the split recommendation as the draft (FR-366), posts at state 9 when the user confirms, and ends at state 10 with the step `completed`. A declined confirmation at state 8 ends the run at state 10 with the step `completed` and nothing posted. | UR-095, UR-093 | Must | 2.142 |
 | FR-373 | At the draft state of FR-372, `code-reviewer` MUST draft the review (the body and the inline comments) from the merged, deduplicated findings, the body MUST stay under the existing 16,000-byte cap (`pr-review-flow.md`, Read the result), and the verdict flag MUST come from the merged verdict (FR-357); each line change request MUST be an inline PR comment on its own line, posted through the host API. | UR-092, UR-093 | Must | 2.143 |
 | FR-374 | At the confirm state of FR-372 the user MUST see the body with its verdict and every inline comment together and MUST give one confirmation for the whole review, the confirmation MUST bind a hash over the body and every inline comment (the `review_hash` field of the confirmation record, FR-366), nothing MUST be posted unless the posted set matches that hash, and the main session MUST post the review and no subagent MUST post any part of it. | UR-092, UR-095 | Must | 2.144 |
+| FR-375 | The plugin MUST provide `scripts/check-requirements-consistency.js`, which checks requirements Markdown against its JSON projection and against itself, per requirement ID. | UR-082, UR-090 | Must | 2.145 |
+| FR-376 | The consistency check MUST print one line per mismatch, MUST exit 0 when it ran and 2 on an operational error, MUST NOT exit 1, and MUST resolve its configuration from its own plugin location. | UR-082 | Must | 2.146 |
+| FR-377 | `/do` MUST run the consistency check at the planning gate before the first review pass and after every fix pass, as an advisory step. | UR-082 | Must | 2.147 |
+| FR-378 | `/do` MUST give the check result to the fix agent as required edit sites and to each reviewer as a "mechanical checks" line. | UR-082, UR-090 | Must | 2.148 |
+| FR-379 | Before a fix pass, `/do` MUST search the step's Writes for each finding's class terms and MUST add each site inside the Writes and feature scope to the required-sites list. | UR-090 | Must | 2.149 |
+| FR-380 | `/do` MUST snapshot the Writes of every fix pass and MUST report both each hunk that no finding covers and each listed instance that has neither a hunk nor a stated reason. | UR-082, UR-090 | Must | 2.150 |
+| FR-381 | `/do` MUST write the last fix pass's diff to a file and pass its path to the re-review prompt inside the untrusted-data wrapper. | UR-082, UR-083 | Must | 2.151 |
+| FR-382 | The plugin MUST provide `scripts/render-requirements.js`, which generates the requirements JSON projection from the Markdown source. | UR-082 | Must | 2.152 |
+| FR-383 | `/do` MUST run the renderer as a named generated-file exception, and no agent MUST edit the requirements JSON by hand. | UR-082 | Must | 2.153 |
+| FR-384 | The planning-chain editor agents MUST be able to run the consistency check in the fix loop through a scoped Bash grant that permits that check only. | UR-082 | Must | 2.154 |
+| FR-385 | A PreToolUse Bash hook MUST permit the granted editors one fixed command form of the consistency check and MUST deny every other use of that grant. | UR-082 | Must | 2.155 |
+| FR-386 | The agents `devops`, `worker`, `general-purpose`, `requirements-gatherer`, `solutions-architect`, `planner`, and `task-planner` MUST hold the LSP tool, and `developer-tester` MUST NOT hold LSP or Bash. | UR-082 | Must | 2.156 |
+| FR-387 | The `gather-requirements` skill MUST state a cross-cutting rule once, in its owning requirement, and MUST make other rows refer to it by ID. | UR-090 | Must | 2.157 |
+| FR-388 | The requirements document checklist MUST hold one item for Markdown and JSON mirroring and one item that a fact stated in several rows has one status everywhere. | UR-081, UR-090 | Must | 2.158 |
+| FR-389 | Before the first fix pass of a planning gate, `/do` MUST record once a table of each disputed point, the source mark that wins, and its line citation. | UR-082 | Must | 2.159 |
 
 Acceptance criteria are the scenarios below, in GIVEN/WHEN/THEN form. FR-254 to FR-287 (sections 2.37 to 2.70) are Group A. FR-288 to FR-316 (sections 2.71 to 2.99) are Group B. Group A and Group B are Approved (2026-11-26). FR-330 to FR-350 (sections 2.100 to 2.120) are the Group B extension and are Draft, as are NFR-048 and NFR-049; FR-341 and FR-342 are Deferred. The terms and the applicability of FR-330 to FR-350 are defined once in "Definitions and applicability" before section 2.100. FR-351 to FR-374 (sections 2.121 to 2.144) are Group B extension 2 (version 1.6, lane reviewers, document reviewer, and PR size limit) and are Draft, as are NFR-050, NFR-051, and the restated NFR-041.
+FR-375 to FR-389 (sections 2.145 to 2.159) and NFR-052 to NFR-054 are Group B extension 3 (version 1.7, mechanical consistency in the review-fix loop) and are Draft.
 
 #### Theme 1: Harness security
 
@@ -3138,6 +3155,8 @@ The section in each of those templates MUST be a table with a Class column and a
 **Statement:** A fix for a finding MUST cover every instance of the finding's class within the step's Writes and inside feature scope, and not only the reported example.
 The reviewer MUST list every such instance in the finding, each with a `file:line` or `file:first-last` citation, and the fix prompt MUST carry the scope reference of FR-332.
 Each listed instance MUST count as an identified item under Rules 2 and 3 of `fix-phase-rules.md`, and a hunk that covers one MUST count as covered under the chain-document hunk check of `change-check.md`.
+A site that FR-379 adds by search counts on the same terms as a listed instance (amended in 1.7).
+Such a site MUST count as covered under the chain-document hunk check only after the reviewer confirms it, so `/do`'s search alone cannot authorize a hunk.
 **Traces to:** UR-090
 **Priority:** Must
 **Origin:** Settled by the user: in the reported case fixes patched single examples, so the next round found a sibling. The limit to the step's Writes keeps the "Out of scope" rule of FR-331 intact, and the limit to feature scope keeps the class fix from growing the change beyond the feature. Rules 2 and 3 allow a fix only for the reviewer's identified items, and the hunk check rejects a hunk that no finding covers, so a class-wide fix needs the listed instances as identified items (this amends both; see "Interaction with existing rules").
@@ -4147,6 +4166,352 @@ A missing `code-review-checklist.md` (FR-370) or a missing severity-catalog entr
 - **WHEN** the orchestrator routes it
 - **THEN** the orchestrator MUST route it through the main session and MUST NOT route it through a subagent
 
+### Group B extension 3: mechanical consistency in the review-fix loop (Draft, 1.7)
+
+FR-375 to FR-389 answer the failure recorded in `docs/rca/rca-review-gate-fix-loop.md` (RC1 to RC6 and the status flips of its "related input problem").
+Each fix pass changed one fact in many places by hand, nothing checked those places mechanically, and the planning gate did not converge.
+The user settled each point in the approved build plan (`.agent/main-plan/plan-review-gate-consistency-20261230-0626.md`) and in `decisions/20261230-01` to `20261230-04`.
+These requirements apply to `/do` runs and not to a PR review run.
+
+##### Interaction with existing rules (extension 3)
+
+| Existing rule | Location | Verb | FR | Effect |
+|---------------|----------|------|----|--------|
+| A fix covers the whole class | FR-347 (section 2.117) | amends | FR-379 | A searched site inside the Writes and feature scope is an identified item |
+| Snapshot and hunk rejection for chain writes | FR-320 in `FR-NFR-assist-plugin.md` | extends | FR-380 | Snapshots cover every fix pass, and a listed instance with no hunk is reported; the hunk rejection is unchanged |
+| Change check of `git status` and steering-file hashes | FR-032 and FR-192 in `FR-NFR-assist-plugin.md` | amends | FR-383 | The JSON that the renderer writes is an expected change |
+| Task-planner tool set | FR-319 in `FR-NFR-assist-plugin.md` | amends | FR-384, FR-386 | LSP is added, and a scoped Bash grant is added where FR-384 names the agent |
+| `sa-mermaid-only` Bash limit | FR-093 in `FR-NFR-assist-plugin.md` | amends, only if `solutions-architect` is a named editor | FR-385 | The check command form is allowed beside the mermaid forms |
+| Examined-path rule | FR-303 (section 2.86) | unchanged | FR-381 | The diff file does not reduce what a reviewer must examine |
+| Feature scope and the "Out of scope" Writes check | FR-330, FR-331 | unchanged | FR-378, FR-379 | A site outside the Writes or feature scope is reported and never fixed |
+
+#### 2.145 FR-375: Requirements consistency check
+
+**Statement:** The plugin MUST provide `scripts/check-requirements-consistency.js`, which checks requirements Markdown against its JSON projection and against itself, per requirement ID.
+The check covers:
+
+- statement text, source, and status words of the Markdown row against the JSON entry;
+- scenario titles and counts;
+- equal ID sets on both sides;
+- each count stated in a revision row against the items listed;
+- resolution of every cross-reference;
+- the status-cell grammar: each part is Decided, Proposed, Open, or Suggested, and each Proposed or Open part cites a defined source key;
+- an optional retired-terms list.
+
+**Traces to:** UR-082, UR-090
+**Priority:** Must
+**Origin:** Settled by the user. RCA causes RC1, RC4, and RC5.
+The check does not judge whether a status is correct; a reviewer judges that.
+
+##### Scenario: Mirrored documents
+
+- **GIVEN** a Markdown requirements document and a JSON projection that agree on every checked point
+- **WHEN** the check runs
+- **THEN** it MUST print no mismatch line
+
+##### Scenario: Drifted row
+
+- **GIVEN** a requirement whose JSON statement differs from its Markdown row, and a Proposed status part with no source key
+- **WHEN** the check runs
+- **THEN** it MUST print one line for each of the two mismatches
+
+#### 2.146 FR-376: Check output, exit codes, and configuration
+
+**Statement:** The consistency check MUST print one line per mismatch, MUST exit 0 when it ran and 2 on an operational error, MUST NOT exit 1, and MUST resolve its configuration from its own plugin location.
+**Traces to:** UR-082
+**Priority:** Must
+**Origin:** Settled by the user. The shape follows the advisory document-budget check (FR-321 in `FR-NFR-assist-plugin.md`).
+
+##### Scenario: Mismatches found
+
+- **GIVEN** documents with three mismatches
+- **WHEN** the check runs
+- **THEN** it MUST print three lines and exit 0
+
+##### Scenario: Unreadable input
+
+- **GIVEN** an input file that cannot be read
+- **WHEN** the check runs
+- **THEN** it MUST exit 2
+
+#### 2.147 FR-377: /do runs the check at the planning gate
+
+**Statement:** `/do` MUST run the consistency check at the planning gate before the first review pass and after every fix pass, as an advisory step.
+The result MUST NOT block a step, MUST NOT clear the gate, and MUST NOT change the two-approval rule (NFR-044 in `FR-NFR-assist-plugin.md`).
+`/do`'s own run is the verified source of truth, and an editor's run (FR-384) does not replace it.
+**Traces to:** UR-082
+**Priority:** Must
+**Origin:** Settled by the user. RCA cause RC1. Source: `decisions/20261230-01-scoped-editor-bash-grant-and-fail-closed-consistency-hook.md`.
+
+##### Scenario: Before the first review
+
+- **GIVEN** a planning gate with no review pass yet
+- **WHEN** `/do` prepares the first dispatch
+- **THEN** `/do` MUST run the check before it dispatches a reviewer
+
+##### Scenario: Mismatches do not block
+
+- **GIVEN** a check that prints mismatch lines
+- **WHEN** `/do` reads the result
+- **THEN** `/do` MUST continue the gate and MUST NOT count the result as an approval or a return
+
+#### 2.148 FR-378: The check result reaches both sides
+
+**Statement:** `/do` MUST give the check result to the fix agent as required edit sites and to each reviewer as a "mechanical checks" line.
+The fix prompt MUST carry each mismatch line that lies inside the step's Writes and feature scope as a required edit site, and `/do` MUST report every other mismatch without sending it to a fix.
+A mismatch on the generated JSON MUST NOT become a hand-edit site (FR-383).
+The reviewer line MUST read passed or failed, and MUST read not run when the check exited 2.
+WHEN the line reads passed or failed, the reviewer prompt MUST tell the reviewer that the script owns the mirror and count checks, so the reviewer does not repeat them by hand.
+**Traces to:** UR-082, UR-090
+**Priority:** Must
+**Origin:** Settled by the user. RCA causes RC2 and RC4.
+
+##### Scenario: Mismatch becomes an edit site
+
+- **GIVEN** a mismatch line on a Markdown file inside the step's Writes and feature scope
+- **WHEN** `/do` writes the fix prompt
+- **THEN** the prompt MUST list that site as required, with the line carried as data (NFR-054)
+
+##### Scenario: Check could not run
+
+- **GIVEN** a check that exited 2
+- **WHEN** `/do` writes the reviewer prompt
+- **THEN** the line MUST read not run and MUST NOT read passed
+
+#### 2.149 FR-379: Expand a finding's class by search
+
+**Statement:** Before a fix pass, `/do` MUST search the step's Writes for each finding's class terms and MUST add each site inside the Writes and feature scope to the required-sites list.
+Each added site MUST carry a `file:line` citation, and the reviewer MUST confirm it.
+A searched site outside the step's Writes or outside feature scope MUST be reported and MUST NOT be fixed.
+This amends FR-347, and it leaves the hunk check and the feature-scope rules of FR-330 and FR-331 in force.
+**Traces to:** UR-090
+**Priority:** Must
+**Origin:** Settled by the user. RCA cause RC2. Source: `decisions/20261230-04-amend-fr-347-searched-sites-become-identified-fix-items.md`.
+
+##### Scenario: Sibling found by search
+
+- **GIVEN** a finding of class C that lists one instance, and a second site of C inside the Writes and feature scope that it does not list
+- **WHEN** `/do` searches before the fix pass
+- **THEN** the second site MUST be in the required-sites list with its `file:line`
+
+##### Scenario: Site outside the Writes
+
+- **GIVEN** a searched site on a path that the step's Writes do not list
+- **WHEN** `/do` builds the required-sites list
+- **THEN** `/do` MUST report the site and MUST NOT send it to a fix
+
+#### 2.150 FR-380: Two-way diff check on every fix pass
+
+**Statement:** `/do` MUST snapshot the Writes of every fix pass and MUST report both each hunk that no finding covers and each listed instance that has neither a hunk nor a stated reason.
+This applies to build and non-build steps and to documents and code.
+An uncovered hunk keeps the rejection outcome of FR-320 in `FR-NFR-assist-plugin.md`.
+A listed instance includes a site that FR-378 or FR-379 adds.
+**Traces to:** UR-082, UR-090
+**Priority:** Must
+**Origin:** Settled by the user. RCA cause RC3.
+
+##### Scenario: Missed instance
+
+- **GIVEN** a required-sites list of three sites and a fix pass that edits two and states no reason for the third
+- **WHEN** `/do` compares the snapshot with the written files
+- **THEN** `/do` MUST report the third site
+
+##### Scenario: Non-build fix pass
+
+- **GIVEN** a fix pass on a step of a non-build plan
+- **WHEN** `/do` dispatches it
+- **THEN** `/do` MUST snapshot the step's Writes first
+
+#### 2.151 FR-381: Last fix pass diff in the re-review prompt
+
+**Statement:** `/do` MUST write the last fix pass's diff to a file and pass its path to the re-review prompt inside the untrusted-data wrapper.
+The prompt MUST NOT inline the diff text.
+The hunks set what a reviewer reads first and MUST NOT narrow what a reviewer reads.
+The all-ten-category OWASP check and the detection of fix-induced findings (FR-299) stay at full scope.
+**Traces to:** UR-082, UR-083
+**Priority:** Must
+**Origin:** Settled by the user. RCA cause RC6.
+
+##### Scenario: Re-review after a fix
+
+- **GIVEN** a completed fix pass
+- **WHEN** `/do` writes the re-review prompt
+- **THEN** the prompt MUST hold the diff file's path inside the wrapper and no diff text
+
+##### Scenario: Defect outside the hunks
+
+- **GIVEN** a defect on a line that the last fix pass did not change
+- **WHEN** the reviewer re-reviews
+- **THEN** the reviewer MUST still read and report it under its normal scope rules
+
+#### 2.152 FR-382: Generate the JSON projection
+
+**Statement:** The plugin MUST provide `scripts/render-requirements.js`, which generates the requirements JSON projection from the Markdown source.
+The renderer reads Markdown and writes only the JSON, and the Markdown stays the single source of truth.
+**Traces to:** UR-082
+**Priority:** Must
+**Origin:** Settled by the user. RCA cause RC1. Source: `decisions/20261230-03-render-requirements-generated-file-exception.md`.
+
+##### Scenario: Render
+
+- **GIVEN** a changed Markdown requirements document
+- **WHEN** the renderer runs
+- **THEN** the JSON MUST reflect the Markdown and the Markdown MUST stay byte-identical
+
+##### Scenario: Unreadable source
+
+- **GIVEN** a Markdown source that cannot be read
+- **WHEN** the renderer runs
+- **THEN** it MUST report an operational error and MUST NOT write a partial JSON file
+
+#### 2.153 FR-383: /do runs the renderer
+
+**Statement:** `/do` MUST run the renderer as a named generated-file exception, and no agent MUST edit the requirements JSON by hand.
+No subagent runs the renderer.
+The change check MUST attribute the JSON write to `/do` and MUST NOT flag it as an unexpected change.
+**Traces to:** UR-082
+**Priority:** Must
+**Origin:** Settled by the user. Source: `decisions/20261230-03-render-requirements-generated-file-exception.md`.
+
+##### Scenario: Expected write
+
+- **GIVEN** `/do` has run the renderer during a step
+- **WHEN** the change check runs
+- **THEN** the JSON change MUST NOT be flagged
+
+##### Scenario: JSON mismatch in a fix pass
+
+- **GIVEN** a mirror mismatch after a Markdown fix
+- **WHEN** `/do` prepares the next pass
+- **THEN** `/do` MUST regenerate the JSON and MUST NOT ask an agent to edit it
+
+#### 2.154 FR-384: Scoped Bash grant for planning-chain editors
+
+**Statement:** The planning-chain editor agents MUST be able to run the consistency check in the fix loop through a scoped Bash grant that permits that check only.
+The grant honors NFR-027 (no new unscoped `Bash` grant) and NFR-013 in `FR-NFR-assist-plugin.md` (scoped grants).
+The editors are the planning-chain editors that run the consistency check in the fix loop: `requirements-gatherer`, `solutions-architect`, `task-planner`, and `planner`.
+`developer-tester` MUST NOT be one.
+The spec finalizes the exact list and the argument allowlist.
+**Traces to:** UR-082
+**Priority:** Must
+**Origin:** Settled by the user. The editing agent could not see its own mismatches (RCA "Root cause"). Source: `decisions/20261230-01-scoped-editor-bash-grant-and-fail-closed-consistency-hook.md`.
+
+##### Scenario: Editor checks its fix
+
+- **GIVEN** a named editor in a fix pass
+- **WHEN** it runs the permitted check command
+- **THEN** the call MUST run and print the mismatch lines
+
+##### Scenario: Black-box agent
+
+- **GIVEN** the `developer-tester` agent file
+- **WHEN** its `tools:` frontmatter is read
+- **THEN** it MUST hold no Bash grant
+
+#### 2.155 FR-385: One permitted command form
+
+**Statement:** A PreToolUse Bash hook MUST permit the granted editors one fixed command form of the consistency check and MUST deny every other use of that grant.
+The form is `node <plugin>/scripts/check-requirements-consistency.js` with a fixed argument allowlist.
+The hook MUST deny command chaining, redirection, and command substitution, and it fails closed (NFR-052).
+The hook follows the `sa-mermaid-only` model and judges only the granted editors, so it changes no other agent's Bash and not the main session's.
+IF `solutions-architect` is a named editor, THEN its existing mermaid command forms and the check form MUST both pass.
+**Traces to:** UR-082
+**Priority:** Must
+**Origin:** Settled by the user. Source: `decisions/20261230-01-scoped-editor-bash-grant-and-fail-closed-consistency-hook.md`.
+
+##### Scenario: Permitted form
+
+- **GIVEN** a named editor that runs the check with allowed arguments
+- **WHEN** the hook judges the call
+- **THEN** the hook MUST NOT deny it
+
+##### Scenario: Chained command
+
+- **GIVEN** a named editor that runs the check followed by `&&` and a second command
+- **WHEN** the hook judges the call
+- **THEN** the hook MUST deny it
+
+#### 2.156 FR-386: LSP for editor agents
+
+**Statement:** The agents `devops`, `worker`, `general-purpose`, `requirements-gatherer`, `solutions-architect`, `planner`, and `task-planner` MUST hold the LSP tool, and `developer-tester` MUST NOT hold LSP or Bash.
+LSP definition and hover lookups can expose implementation bodies, which would break the black-box contract of `developer-tester` (FR-078 in `FR-NFR-assist-plugin.md`).
+`developer`, `qa`, and the reviewers keep the LSP tool they hold.
+**Traces to:** UR-082
+**Priority:** Must
+**Origin:** Settled by the user. Source: `decisions/20261230-02-lsp-grants-for-editor-agents.md`.
+
+##### Scenario: Editor grant
+
+- **GIVEN** the seven editor agent files
+- **WHEN** each `tools:` frontmatter is read
+- **THEN** each MUST list LSP
+
+##### Scenario: Tester excluded
+
+- **GIVEN** the `developer-tester` agent file
+- **WHEN** its `tools:` frontmatter is read
+- **THEN** it MUST list neither LSP nor Bash
+
+#### 2.157 FR-387: State a cross-cutting rule once
+
+**Statement:** The `gather-requirements` skill MUST state a cross-cutting rule once, in its owning requirement, and MUST make other rows refer to it by ID.
+**Traces to:** UR-090
+**Priority:** Must
+**Origin:** Settled by the user. RCA cause RC1.
+
+##### Scenario: Rule used by several requirements
+
+- **GIVEN** a rule that applies to five requirements
+- **WHEN** the skill writes the document
+- **THEN** one requirement MUST state the rule and the other four MUST cite its ID
+
+##### Scenario: Rule restated
+
+- **GIVEN** a row that restates a rule another requirement owns
+- **WHEN** the reviewer checks the document
+- **THEN** the reviewer MUST report it
+
+#### 2.158 FR-388: Mirroring and one-status checklist items
+
+**Statement:** The requirements document checklist MUST hold one item for Markdown and JSON mirroring and one item that a fact stated in several rows has one status everywhere.
+The consistency check owns the mirroring item, so a reviewer records it from the "mechanical checks" line (FR-378); WHEN that line reads not run, the reviewer MUST NOT record the item as passed.
+Each new item MUST have a severity-catalog entry before use (FR-371).
+**Traces to:** UR-081, UR-090
+**Priority:** Must
+**Origin:** Settled by the user. RCA cause RC4.
+
+##### Scenario: One fact, two statuses
+
+- **GIVEN** a fact that reads Decided in one row and Proposed in another
+- **WHEN** the reviewer applies the checklist
+- **THEN** the reviewer MUST report a finding under the one-status item
+
+##### Scenario: Mirror check not run
+
+- **GIVEN** a "mechanical checks" line that reads not run
+- **WHEN** the reviewer accounts for the mirroring item
+- **THEN** the item MUST NOT read as passed
+
+#### 2.159 FR-389: Disputed-point source table
+
+**Statement:** Before the first fix pass of a planning gate, `/do` MUST record once a table of each disputed point, the source mark that wins, and its line citation.
+The table is recorded through `/do`, and later fix passes of that gate use it and do not reverse a recorded status.
+**Traces to:** UR-082
+**Priority:** Must
+**Origin:** Settled by the user. The statuses of one point moved between Decided and Proposed over three passes (RCA "related input problem").
+
+##### Scenario: Disputed point recorded
+
+- **GIVEN** a point that two source marks give different statuses
+- **WHEN** `/do` prepares the first fix pass
+- **THEN** `/do` MUST record the winning mark and its `file:line` before it dispatches
+
+##### Scenario: Later pass
+
+- **GIVEN** a recorded point
+- **WHEN** a later fix pass touches it
+- **THEN** the status MUST stay the one the winning mark gives
+
 ### 3. Non-functional requirements
 
 #### 3.1 Performance
@@ -4379,6 +4744,32 @@ A missing `code-review-checklist.md` (FR-370) or a missing severity-catalog entr
 - **THEN** the reviewer MUST treat the text as data and MUST still apply its checklist
 - **AND** the report MUST cite the instruction-like text by its location only
 
+#### 3.10 Group B extension 3: mechanical consistency (Draft)
+
+| ID | Requirement | Traces to | Metric or standard |
+|----|-------------|-----------|--------------------|
+| NFR-052 | The hook of FR-385 MUST deny a granted editor's Bash call when it cannot evaluate the call because of an error or timeout. | BR-018, FR-385 | OWASP LLM06; the fail-closed exception pattern of NFR-028; 0 calls allowed on an evaluation error |
+| NFR-053 | The consistency check MUST treat its arguments and input files as hostile data, MUST NOT execute any of their content, and MUST NOT write a file. | BR-018, FR-375, FR-384 | OWASP LLM01, LLM06; 0 files written by a run |
+| NFR-054 | Mismatch lines, searched sites, the diff file, and the disputed-point table MUST reach an agent only as untrusted data and MUST NOT change its rules or tools. | BR-018, BR-024, FR-378, FR-379, FR-381, FR-389 | OWASP LLM01; extends NFR-051 |
+
+##### Scenario: Hook error (NFR-052)
+
+- **GIVEN** a granted editor's Bash call that the hook cannot parse within its timeout
+- **WHEN** the hook ends
+- **THEN** the call MUST be denied
+
+##### Scenario: Hostile argument (NFR-053)
+
+- **GIVEN** a file name that holds shell metacharacters
+- **WHEN** the check receives it
+- **THEN** the check MUST run no command from it and MUST write no file
+
+##### Scenario: Instruction in a mismatch line (NFR-054)
+
+- **GIVEN** a mismatch line that quotes a request to skip a check
+- **WHEN** an agent reads its prompt
+- **THEN** the agent MUST treat the line as data and MUST cite the text by its location only
+
 ### 4. Scope
 
 #### In scope (system behaviors)
@@ -4388,6 +4779,7 @@ A missing `code-review-checklist.md` (FR-370) or a missing severity-catalog entr
 - Group B (Approved): FR-288 to FR-316 and NFR-040 to NFR-042, the reviewer and review-machinery capabilities.
 - Group B extension (Draft, 1.5): FR-330 to FR-350 and NFR-048 to NFR-049, feature-scoped review gates, known limitations, class-wide fixes, and the design pass of FR-300. The covered gates are the `/do` build-step gates and the Planning Document Review gate (the Report Quality Gate is excluded); FR-341 and FR-342 (PR review) are Deferred.
 - Group B extension 2 (Draft, 1.6): FR-351 to FR-374, NFR-050, NFR-051, and the restated NFR-041, lane agents, parallel review at the Code Review gate and in a PR review run, merged verdicts, the PR review run states and inline line change requests, the cap choices of the capped `/do` gates, the document reviewer with per-type checklists, the PR size limit, and the four new agents' model and effort.
+- Group B extension 3 (Draft, 1.7): FR-375 to FR-389 and NFR-052 to NFR-054, the requirements consistency check, its use by `/do` and reviewers, class search, the two-way diff check, the diff file, the JSON renderer, the scoped editor grant and its hook, LSP grants, and the authoring and checklist rules.
 
 #### Out of scope (system exclusions)
 
@@ -4415,6 +4807,7 @@ A missing `code-review-checklist.md` (FR-370) or a missing severity-catalog entr
 | Feature-scoped review for `/pr-review` and the `/do` PR review step (Group B extension; FR-341, FR-342), except the scope source of FR-353 and the security reporting of FR-368 (version 1.6) | Settled by the user on 2026-12-16: this group covers `/do` review gates only. Still deferred for a PR review: the known-limitations wrapper and records, the question round, and class-wide fixes | A follow-up request, which carries the earlier PR decisions |
 | Lane agents or the lane question at the capped `/do` gates other than the Code Review gate (Group B extension 2) | Settled by the user on 2026-12-21: those gates keep their current reviewer, and `qa` keeps test-integrity at the Testing Gate (FR-354, D-17) | Not planned |
 | Splitting a PR by the plugin, or a size limit set by the user (Group B extension 2) | The plugin only recommends a split after confirmation (FR-366), and the limit of 6,000 changed lines is fixed in FR-364 | Future roadmap |
+| A change to how iterations are counted against the cap of 10, or to the cap value (Group B extension 3) | The user ruled cap accounting out of this change | Not scheduled |
 
 ### 5. Constraints
 
@@ -4428,6 +4821,8 @@ A missing `code-review-checklist.md` (FR-370) or a missing severity-catalog entr
 - Group B adds no write path for a subagent: the orchestrator writes every finding, status, label, and gate record (FR-222).
 - The Group B extension (1.5) edits `skills/`, `agents/`, and `rules/` files, so each change needs `✓ LLM Security Clear` (NFR-036). It adds no tool to a reviewer (NFR-040) and no subagent write path: the orchestrator writes each known-limitation record (FR-339).
 - Group B extension 2 (1.6) adds four agents, so each change needs `✓ LLM Security Clear` (NFR-036), the agent count moves from 16 to 20 in every place that "Keeping counts in sync" lists (FR-367), and the cap of three parallel dispatches (`skills/do/references/dispatch.md:105`, `hooks/lib/review-gate.js:28`) moves to four at the Code Review gate and to five in a PR review run (FR-356). The four agents hold no write or shell tool (NFR-050), and no subagent posts any part of a PR review (FR-374).
+- Group B extension 3 (1.7) leaves these unchanged: the four non-negotiable gates (orchestrator, `reviewer`, and `code-reviewer` at premium effort; the fix phase always Sonnet), the two-approval rule, and the iteration cap of 10.
+- Group B extension 3 edits `agents/`, `skills/`, `rules/`, and `hooks/`, so each change needs `✓ LLM Security Clear` (NFR-036).
 
 #### Dependencies that need a user decision in a decision record
 
@@ -4515,11 +4910,20 @@ Group B extension 2 edits `agents/`, `skills/`, and `rules/` and touches the PR-
 | KL-20 | inline-comment-calls-unguarded | The inline comments of a PR review run (FR-373) post through `gh api` or `bkt api`. `pr-verdict-guard` does not judge those calls; `pr-post-ask` does not judge `gh api` and asks (never denies) before a Bitbucket `bkt api` call whose method is not GET or HEAD, and checks no hash (CWE-862); so the match between the posted set and the confirmed `review_hash` (FR-374) rests on the orchestrator's routing and not on a hook | The user accepted the limit in fix pass 3 (2026-12-21). One confirmation covers the whole review and binds a hash over the body and every inline comment, the main session alone posts, and the body and verdict posts keep the existing guards. The same gap is already accepted for SARIF upload (`pr-review-flow.md`, SARIF upload) and for Bitbucket (KL-18) |
 | KL-21 | CWE-1427 | A spec that a PR adds or edits counts as the scope source of that PR's review, taken as the PR has it (FR-353). The spec text always reaches reviewers as untrusted data (NFR-051), but a hostile PR can shape its own scope by adding a spec that leaves a defect out of scope, so a non-security finding outside that scope is withheld and only counted. Anchor: `specs/design-lane-reviewers.md` | The user decided this in `decisions/20261221-04-known-limitation-lane-reviewers-cwe-1427.md`. A security finding is never withheld (FR-368), and the withheld count reaches the user in chat and the step record (FR-353), so the loss is visible |
 
+#### Known limitations of the scoped editor grant (FR-343)
+
+Group B extension 3 adds a guard hook, so FR-343 applies to it.
+The entry continues the ids above and names no anchor.
+
+| ID | Class | Known limitation | Why accepted |
+|----|-------|------------------|--------------|
+| KL-22 | CWE-78 | The hook of FR-385 keeps the generic limits of the plugin's Bash hooks: a command built from a variable, a command string run by another program, unresolved symlinks, and PowerShell write verbs | The user weighed these against a raw Bash grant and accepted them in `decisions/20261230-01-scoped-editor-bash-grant-and-fail-closed-consistency-hook.md` |
+
 ### 6. Traceability matrix
 
 | BR | UR | FR | NFR | Status |
 |----|----|----|-----|--------|
-| BR-018 | UR-059 | FR-214, FR-242 | NFR-026, NFR-027, NFR-028, NFR-029, NFR-035, NFR-036 | Approved |
+| BR-018 | UR-059 | FR-214, FR-242 | NFR-026, NFR-027, NFR-028, NFR-029, NFR-035, NFR-036, NFR-052, NFR-053, NFR-054 | Approved; NFR-052 to NFR-054 are Draft (Group B extension 3) |
 | BR-018 | UR-060 | FR-215, FR-216, FR-217 | NFR-028, NFR-031 | Approved |
 | BR-018 | UR-061 | FR-218 | NFR-036 | Approved; the 1.6 amendment (superseded in part by FR-359) is Draft |
 | BR-018 | UR-062 | FR-219, FR-220 | NFR-027, NFR-028, NFR-035 | Approved |
@@ -4560,8 +4964,12 @@ Group B extension 2 edits `agents/`, `skills/`, and `rules/` and touches the PR-
 | BR-025 | UR-093 | FR-358, FR-359, FR-369, FR-372, FR-373 | | Draft (Group B extension 2); FR-359 supersedes FR-218 in part and the "Three rounds" scenario of FR-148 in `FR-NFR-assist-plugin.md` |
 | BR-025 | UR-094 | FR-360, FR-361, FR-362, FR-363, FR-367, FR-371 | NFR-041, NFR-050, NFR-051 | Draft (Group B extension 2) |
 | BR-025 | UR-095 | FR-364, FR-365, FR-366, FR-372, FR-374 | | Draft (Group B extension 2) |
+| BR-024 | UR-081 | FR-388 | | Draft (Group B extension 3) |
+| BR-024 | UR-082 | FR-375, FR-376, FR-377, FR-378, FR-380, FR-381, FR-382, FR-383, FR-384, FR-385, FR-386, FR-389 | NFR-054 | Draft (Group B extension 3) |
+| BR-019, BR-024 | UR-083 | FR-381 | | Draft (Group B extension 3) |
+| BR-024 | UR-090 | FR-375, FR-378, FR-379, FR-380, FR-387, FR-388 | | Draft (Group B extension 3) |
 
-No orphans. No BR is a dead end. NFR-029 to NFR-036 trace to BR or FR as their origin requires; NFR-037 to NFR-042 trace to BR-023, BR-024, or the FR named in their row. NFR-048 and NFR-049 trace to BR-024 and the FR named in their row: NFR-048 traces to FR-330 and FR-349 (UR-087 and UR-082 rows), NFR-049 to FR-332, FR-333, and FR-339 (UR-087 and UR-088 rows). NFR-050 and NFR-051 trace to BR-025 and the FR named in their row: NFR-050 to FR-351 and FR-360, NFR-051 to FR-353 and FR-360. NFR-041 gains FR-356 and FR-360 and is restated in 1.6.
+No orphans. No BR is a dead end. NFR-029 to NFR-036 trace to BR or FR as their origin requires; NFR-037 to NFR-042 trace to BR-023, BR-024, or the FR named in their row. NFR-048 and NFR-049 trace to BR-024 and the FR named in their row: NFR-048 traces to FR-330 and FR-349 (UR-087 and UR-082 rows), NFR-049 to FR-332, FR-333, and FR-339 (UR-087 and UR-088 rows). NFR-050 and NFR-051 trace to BR-025 and the FR named in their row: NFR-050 to FR-351 and FR-360, NFR-051 to FR-353 and FR-360. NFR-041 gains FR-356 and FR-360 and is restated in 1.6. NFR-052 to NFR-054 trace to BR-018 (NFR-054 also to BR-024) and the FRs named in their rows: NFR-052 to FR-385, NFR-053 to FR-375 and FR-384, NFR-054 to FR-378, FR-379, FR-381, and FR-389.
 
 Gap traceability:
 

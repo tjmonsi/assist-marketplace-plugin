@@ -265,7 +265,8 @@ function slashes(p) {
 // decisions/** and review-findings cases); the rest are unchanged.
 const SIZES = [
   ["doc-cli-guard", 16, 23],
-  ["sa-mermaid-only", 16, 28],
+  ["consistency-check-only", 7, 8],
+  ["sa-mermaid-only", 17, 28],
   ["injection-filter", 23, 36],
   ["writing-context", 3, 3],
   ["commit-attribution-guard", 17, 22],
@@ -277,14 +278,15 @@ const SIZES = [
 // The report-only set: writing-context and the five logging filters (audit-log, code-scan, data-access-log, gate-evidence, goal-guard).
 const REPORT_ONLY = ["audit-log", "code-scan", "data-access-log", "gate-evidence", "goal-guard", "writing-context"];
 
-test("[Scenario: All pass (twenty self-tested hooks) | " + SPEC + " Self-tests (Change Log 2026-10-16, 2026-10-22, 2026-11-05, 2026-11-06 (Tranche 2 and Tranche 3), and 2026-11-13 (Tranche 4)) | FR-118 FR-206 FR-214 FR-242 FR-219 FR-221 FR-224 FR-230 FR-233 FR-246 FR-247 FR-086 FR-220 NFR-035] GUARDS lists the twenty hooks, every script except health-check", () => {
+test("[Scenario: All pass (twenty-one self-tested hooks) | " + SPEC + " Self-tests (Change Log 2026-10-16, 2026-10-22, 2026-11-05, 2026-11-06 (Tranche 2 and Tranche 3), 2026-11-13 (Tranche 4), and 2026-12-30)) | FR-118 FR-206 FR-214 FR-242 FR-219 FR-221 FR-224 FR-230 FR-233 FR-246 FR-247 FR-086 FR-220 FR-384 FR-385 FR-386 NFR-035] GUARDS lists the twenty-one hooks, every script except health-check", () => {
   const names = hc.GUARDS.map((g) => g.name).sort();
-  assert.strictEqual(names.length, 20);
+  assert.strictEqual(names.length, 21);
   assert.deepStrictEqual(names, [
     "audit-log",
     "code-scan",
     "commit-attribution-guard",
     "confirmation-record",
+    "consistency-check-only",
     "data-access-log",
     "doc-cli-guard",
     "ferpa-disclosure-guard",
@@ -363,7 +365,7 @@ test("[Requirement: Self-tests, new rows | " + SPEC + " (Change Log 2026-11-06 (
 
 SIZES.forEach((row) => {
   const name = row[0], allowCount = row[1], denyCount = row[2];
-  test("[Requirement: Self-tests, corpus sizes | " + SPEC + " (Change Log 2026-10-16, 2026-10-17, 2026-10-23, and 2026-11-06) | FR-118 FR-093 FR-094 FR-099 FR-104 FR-213 FR-223] " + name + " has " + allowCount + " allow and " + denyCount + " deny cases", () => {
+  test("[Requirement: Self-tests, corpus sizes | " + SPEC + " (Change Log 2026-10-16, 2026-10-17, 2026-10-23, 2026-11-06, and 2026-12-30) | FR-118 FR-093 FR-094 FR-099 FR-104 FR-213 FR-223 FR-384 FR-385] " + name + " has " + allowCount + " allow and " + denyCount + " deny cases", () => {
     const g = guard(name);
     assert.strictEqual(g.allow.length, allowCount, name + " allow corpus");
     assert.strictEqual(g.deny.length, denyCount, name + " deny corpus");

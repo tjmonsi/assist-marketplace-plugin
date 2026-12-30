@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Black-box tests for the hook registration file, release 1.12.0 plus the pr-post-ask follow-up and the
-// harness-governance Tranche 1, Tranche 2, Tranche 3, and Tranche 4 hooks (plugins/assist-plugin/hooks/hooks.json).
+// Black-box tests for the hook registration file, release 1.12.0 plus the pr-post-ask follow-up, the
+// harness-governance Tranche 1, Tranche 2, Tranche 3, and Tranche 4 hooks, and the 1.19.0 consistency-check-only hook
+// (plugins/assist-plugin/hooks/hooks.json).
 //
 // Sources: specs/spec-hooks-platform.md (Requirement: Hook registration, registration table
 // and Scenarios "Registration count" and "Timeouts"; Change Log 2026-10-16, Requirement: Hook
@@ -22,13 +23,17 @@
 // row 28 and the Scenarios "Registration count after Tranche 4" and "Timeouts with the Tranche 4 hook"); FR-220
 // (code-scan), FR-086 (the count: 28 commands from 21 scripts), NFR-029 (the timeout for the per-write budget), NFR-035;
 // task plan Step 35.
+// Release 1.19.0: specs/spec-hooks-bash-guards.md (Change Log 2026-12-30), FR-384, FR-385, NFR-052
+// (consistency-check-only, PreToolUse Bash, timeout 5: 29 commands from 22 scripts);
+// docs/task-plans/task-plan-review-gate-consistency-20261230-0626.md, Steps 4 and 5.
 //
 // Traceability format: [Scenario title | spec section | FR/NFR ids]. The specs use named
 // requirement blocks and carry no SPEC-NNN id, so none is cited.
 //
-// The registration table after Tranche 4 (28 command entries from 21 scripts; row 28 is new):
+// The registration table after 1.19.0 (29 command entries from 22 scripts; row 29 is new):
 //   event        matcher                                   script                    timeout
 //   PreToolUse   Bash                                      sa-mermaid-only           5
+//   PreToolUse   Bash                                      consistency-check-only    5   (row 29)
 //   PreToolUse   Bash|PowerShell                           doc-cli-guard             5
 //   PreToolUse   Bash|PowerShell                           commit-attribution-guard  5
 //   PreToolUse   Bash|PowerShell                           pr-post-ask               5   (row 16, after doc-cli-guard)
@@ -59,7 +64,7 @@
 //
 // The Scenario "Count holds until the hook is built" (15 entries from 10 scripts), the 16-entry
 // count of the pr-post-ask follow-up, the 18-entry count of Tranche 1, the 23-entry count of
-// Tranche 2, and the 27-entry count of Tranche 3 no longer apply and have no test.
+// Tranche 2, the 27-entry count of Tranche 3, and the 28-entry count of Tranche 4 no longer apply and have no test.
 //
 // Run: node --test tests/hooks/hooks-registration.test.js
 
@@ -107,6 +112,7 @@ const SCAN_TOOLS = "Write|Edit|MultiEdit";
 
 const EXPECTED = [
   ["PreToolUse", "Bash", "sa-mermaid-only", null, 5],
+  ["PreToolUse", "Bash", "consistency-check-only", null, 5],
   ["PreToolUse", "Bash|PowerShell", "doc-cli-guard", null, 5],
   ["PreToolUse", "Bash|PowerShell", "commit-attribution-guard", null, 5],
   ["PreToolUse", "Bash|PowerShell", "pr-post-ask", null, 5],
@@ -185,6 +191,24 @@ test("the PostToolUse matcher .* still delivers PowerShell results to injection-
   const post = ALL.filter((e) => e.event === "PostToolUse" && e.script === "injection-filter");
   assert.strictEqual(post.length, 1);
   assert.strictEqual(post[0].matcher, ".*");
+});
+
+// ---------------------------------------------------------------------------
+// The consistency-check-only hook (FR-384, FR-385, NFR-052)
+// ---------------------------------------------------------------------------
+
+test("[Requirement: Consistency-check command allowlist | spec-hooks-bash-guards.md (Change Log 2026-12-30) | FR-385 | NFR-052] consistency-check-only.js is registered once, under PreToolUse, for Bash, with timeout 5", () => {
+  const all = ALL.filter((e) => e.script === "consistency-check-only");
+  assert.strictEqual(all.length, 1, "exactly one registration");
+  assert.strictEqual(all[0].event, "PreToolUse");
+  assert.strictEqual(all[0].matcher, "Bash");
+  assert.strictEqual(all[0].args, null, "no extra argument");
+  assert.strictEqual(all[0].type, "command");
+  assert.strictEqual(all[0].timeout, 5);
+  assert.strictEqual(
+    all[0].command,
+    'cd "${CLAUDE_PLUGIN_ROOT}" 2>/dev/null || true; node "${CLAUDE_PLUGIN_ROOT}/hooks/consistency-check-only.js"'
+  );
 });
 
 // ---------------------------------------------------------------------------
@@ -386,21 +410,22 @@ test("[Scenario: Timeouts with the Tranche 4 hook | spec-hooks-platform.md Chang
 // Count, scripts, timeouts
 // ---------------------------------------------------------------------------
 
-test("hooks.json parses and holds exactly 28 entries whose type is command", () => {
-  // [Scenario: Registration count after the ask hook | spec-hooks-platform.md "Hook registration" (Change Log 2026-10-22) | FR-086 FR-206 | NFR-007; two entries added by harness-governance Tranche 1 | FR-214 FR-242; five entries added by Tranche 2 | FR-219 FR-221 FR-223 FR-224; four entries added by Tranche 3 | FR-230 FR-233 FR-246 FR-247; one entry added by Tranche 4 | FR-220]
-  assert.strictEqual(COMMANDS.length, 28);
-  assert.strictEqual(ALL.length, 28, "no entry of another type");
+test("hooks.json parses and holds exactly 29 entries whose type is command", () => {
+  // [Scenario: Registration count after the ask hook | spec-hooks-platform.md "Hook registration" (Change Log 2026-10-22) | FR-086 FR-206 | NFR-007; two entries added by harness-governance Tranche 1 | FR-214 FR-242; five entries added by Tranche 2 | FR-219 FR-221 FR-223 FR-224; four entries added by Tranche 3 | FR-230 FR-233 FR-246 FR-247; one entry added by Tranche 4 | FR-220; one entry added by 1.19.0 | FR-385]
+  assert.strictEqual(COMMANDS.length, 29);
+  assert.strictEqual(ALL.length, 29, "no entry of another type");
 });
 
-test("the 28 entries are built from 21 scripts", () => {
-  // [Scenario: Registration count after the ask hook | spec-hooks-platform.md "Hook registration" (Change Log 2026-10-22) | FR-086 FR-206 | NFR-007; Tranche 1 | FR-214 FR-242; Tranche 2 | FR-219 FR-221 FR-224; Tranche 3 | FR-230 FR-233 FR-246 FR-247; Scenario: Registration count after Tranche 4 | spec-hooks-platform.md Change Log 2026-11-13 (Tranche 4) | FR-220 FR-086]
+test("the 29 entries are built from 22 scripts", () => {
+  // [Scenario: Registration count after the ask hook | spec-hooks-platform.md "Hook registration" (Change Log 2026-10-22) | FR-086 FR-206 | NFR-007; Tranche 1 | FR-214 FR-242; Tranche 2 | FR-219 FR-221 FR-224; Tranche 3 | FR-230 FR-233 FR-246 FR-247; Scenario: Registration count after Tranche 4 | spec-hooks-platform.md Change Log 2026-11-13 (Tranche 4) | FR-220 FR-086; 1.19.0 | spec-hooks-bash-guards.md Change Log 2026-12-30 | FR-385]
   const names = Array.from(new Set(COMMANDS.map((e) => e.script))).sort();
-  assert.strictEqual(names.length, 21);
+  assert.strictEqual(names.length, 22);
   assert.deepStrictEqual(names, [
     "audit-log",
     "code-scan",
     "commit-attribution-guard",
     "confirmation-record",
+    "consistency-check-only",
     "data-access-log",
     "doc-cli-guard",
     "ferpa-disclosure-guard",
@@ -438,8 +463,8 @@ test("every registered script has an ES5 entry file in hooks/ and an implementat
   });
 });
 
-test("every timeout is 5, pr-post-ask, pr-verdict-guard, confirmation-record, and code-scan included, except the SessionStart health-check.js entry, which is 10", () => {
-  // [Scenario: Timeouts with the ask hook | spec-hooks-platform.md "Hook registration" (Change Log 2026-10-22) | FR-086 FR-206 NFR-007; Tranche 1 | NFR-035; Scenario: Timeouts with the Tranche 4 hook | spec-hooks-platform.md Change Log 2026-11-13 (Tranche 4) | NFR-029]
+test("every timeout is 5, pr-post-ask, pr-verdict-guard, confirmation-record, code-scan, and consistency-check-only included, except the SessionStart health-check.js entry, which is 10", () => {
+  // [Scenario: Timeouts with the ask hook | spec-hooks-platform.md "Hook registration" (Change Log 2026-10-22) | FR-086 FR-206 NFR-007; Tranche 1 | NFR-035; Scenario: Timeouts with the Tranche 4 hook | spec-hooks-platform.md Change Log 2026-11-13 (Tranche 4) | NFR-029; 1.19.0 | FR-385]
   COMMANDS.forEach((e) => {
     const expected = e.script === "health-check" ? 10 : 5;
     assert.strictEqual(e.timeout, expected, e.event + " " + e.script + " timeout");
@@ -450,10 +475,10 @@ test("every timeout is 5, pr-post-ask, pr-verdict-guard, confirmation-record, an
   assert.strictEqual(health[0].args, "--session-start");
 });
 
-test("the file matches the 28-row registration table (event, matcher, script, argument, timeout)", () => {
-  // [Scenario: Registration count after the ask hook (every row as in the registration table) | spec-hooks-platform.md "Hook registration" (Change Log 2026-10-22) | FR-086 FR-206 | NFR-007; Tranche 1 rows 17 and 18 | FR-214 FR-242; Tranche 2 rows 19 to 23 | FR-219 FR-221 FR-223 FR-224; Tranche 3 rows 24 to 27 | FR-230 FR-233 FR-246 FR-247; Tranche 4 row 28 | FR-220]
+test("the file matches the 29-row registration table (event, matcher, script, argument, timeout)", () => {
+  // [Scenario: Registration count after the ask hook (every row as in the registration table) | spec-hooks-platform.md "Hook registration" (Change Log 2026-10-22) | FR-086 FR-206 | NFR-007; Tranche 1 rows 17 and 18 | FR-214 FR-242; Tranche 2 rows 19 to 23 | FR-219 FR-221 FR-223 FR-224; Tranche 3 rows 24 to 27 | FR-230 FR-233 FR-246 FR-247; Tranche 4 row 28 | FR-220; 1.19.0 row 29 | FR-385 NFR-052]
   const actual = COMMANDS.map((e) => key([e.event, e.matcher, e.script, e.args, e.timeout])).sort();
   const expected = EXPECTED.map(key).sort();
-  assert.strictEqual(EXPECTED.length, 28);
+  assert.strictEqual(EXPECTED.length, 29);
   assert.deepStrictEqual(actual, expected);
 });

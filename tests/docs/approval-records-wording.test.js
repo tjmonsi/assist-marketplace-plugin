@@ -90,8 +90,8 @@ function section(file, heading) {
 // rules/severity-policy.md (spec-reviewer-machinery.md Files that change; spec-decisions-layout.md)
 // ---------------------------------------------------------------------------
 
-test("[severity-policy.md Policy version | spec-decisions-layout.md, Change Log 2026-12-23 (policy readiness) | FR-237 | NFR-047] the version is draft-5", () => {
-  assert.ok(/^\*\*Policy version:\*\* draft-5$/m.test(read(POLICY)), "the Policy version line reads draft-5");
+test("[severity-policy.md Policy version | spec-decisions-layout.md, Change Log 2026-12-23 (policy readiness) | FR-237 | NFR-047] the version is draft-6", () => {
+  assert.ok(/^\*\*Policy version:\*\* draft-6$/m.test(read(POLICY)), "the Policy version line reads draft-6");
 });
 
 test("[severity-policy.md approval entry | spec-decisions-layout.md Requirement: A severity-policy approval is a decision record | FR-237 | FR-327] the approval is a decisions/ record with the file name, version line, and Approved by line", () => {
@@ -283,10 +283,10 @@ test("[writing standard | rules/writing-standard.md | NFR-036] the edited markdo
 
 const READINESS = "spec-decisions-layout.md Change Log 2026-12-23 (policy readiness)";
 
-test("[severity-policy.md Status | " + READINESS + " | FR-237 | NFR-047] the Status line holds the draft-5 history, the new repository-history sentence, and the sentence that the file states no approval", () => {
+test("[severity-policy.md Status | " + READINESS + " | FR-237 | NFR-047] the Status line holds the draft-6 history, the new repository-history sentence, and the sentence that the file states no approval", () => {
   const status = lineWith(POLICY, /^\*\*Status:\*\*/);
-  assert.ok(status.indexOf("and version draft-5 lowers seven catalog values and edits the policy wording") !== -1, status);
-  assert.ok(status.indexOf("after the user records that heading for draft-5") !== -1, status);
+  assert.ok(status.indexOf("version draft-5 lowers seven catalog values and edits the policy wording, and version draft-6 adds the catalog entries DRQ-09 and DRQ-10") !== -1, status);
+  assert.ok(status.indexOf("after the user records that heading for draft-6") !== -1, status);
   assert.ok(status.indexOf("In this plugin's repository, the user approved draft-1") !== -1, status);
   assert.ok(status.indexOf("\"2026-10-30: Severity policy approved\"") !== -1 && status.indexOf("draft-2 under \"2026-10-31: Severity policy approved\"") !== -1, status);
   assert.ok(status.indexOf("the D-14 entry (\"2026-11-25: Resolve evaluation-harness and reviewer-machinery follow-ups\") approved activating the catalog and is not an approval record") !== -1, status);

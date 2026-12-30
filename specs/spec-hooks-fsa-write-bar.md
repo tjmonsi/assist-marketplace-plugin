@@ -7,7 +7,7 @@
 | **Feature** | FSA write bar: per-agent write limits and protected paths |
 | **Parent feature** | spec-hooks-platform.md |
 | **Sub-features** | None |
-| **Requirement refs** | BR-005, BR-006, BR-012, UR-019, UR-037, UR-049, UR-064, UR-075, FR-108, FR-109, FR-110, FR-111, FR-112, FR-113, FR-114, FR-186, FR-223, FR-231, FR-242, FR-243, FR-245, FR-247, FR-317, FR-319, FR-328, NFR-008, NFR-009, NFR-028, NFR-031, NFR-036 |
+| **Requirement refs** | BR-005, BR-006, BR-012, UR-019, UR-037, UR-049, UR-064, UR-075, FR-108, FR-109, FR-110, FR-111, FR-112, FR-113, FR-114, FR-186, FR-223, FR-231, FR-242, FR-243, FR-245, FR-247, FR-317, FR-319, FR-328, NFR-008, NFR-009, NFR-028, NFR-031, NFR-036, UR-082, FR-384, FR-386 |
 | **Feature type** | Functionality |
 | **Status** | Review |
 
@@ -1269,3 +1269,14 @@ None.
 | FR-328 | Change Log 2026-12-13: Requirement: decisions/** is orchestrator-only | Subagent Write and shell-write denied; shell read and orchestrator write allowed; spelling variant denied; `src/decisions/` not denied by this rule; guard-list drift exits 1 |
 | FR-317 | Change Log 2026-12-13: Requirement: .agent/review/** is orchestrator-only | Subagent Write and shell write denied; reason names the rule; shell read and orchestrator write allowed; spelling variant denied; `.agent/review.md` and `.agent/pr-review/` not denied; guard-list drift exits 1 |
 | FR-319 | Change Log 2026-12-13: MODIFIED Requirement: Task-planner write scope in docs/task-plans/ | Edit on the task plan allowed; Edit outside the glob and of a legacy root-level plan denied; `check-fsa-tables.js --check` exits 0 with the glob unchanged |
+
+## Change Log: 2026-12-30
+
+**Source:** FR-NFR-harness-governance.md v1.7 (2026-12-30, Draft; Group B extension 3): FR-384 (section 2.154, the scoped editor Bash grant), FR-385 (section 2.155, the fail-closed allowlist hook), FR-386 (section 2.156, the LSP grants and the `developer-tester` exclusion), NFR-053 (section 3.10, the consistency check writes no file); `decisions/20261230-01-scoped-editor-bash-grant-and-fail-closed-consistency-hook.md`; plan `.agent/main-plan/plan-review-gate-consistency-20261230-0626.md`. This entry records how the new scoped Bash grant interacts with the existing write bar; `fsa-write-bar`'s own behavior does not change, so it records no ADDED, MODIFIED, or REMOVED requirement and the Status stays `Review`.
+
+### Interaction note (no behavior change)
+
+- `requirements-gatherer`, `task-planner`, and `planner` gain the Bash tool (scoped), and `solutions-architect` already holds it; the agent frontmatter grants are in spec-orchestration-agents.md. These editors are subagents, so their Bash calls are already judged by Requirement: Shell write path to protected paths exactly as every other subagent's Bash is; this entry adds no new path and no new agent to that rule.
+- The only Bash form the `consistency-check-only` hook permits from these editors (spec-hooks-bash-guards.md) runs `check-requirements-consistency.js`, which writes no file (NFR-053), so Requirement: Shell write path to protected paths extracts no write target from it and allows it, while any shell write to a protected governance path from these editors stays denied as before. The scoped Bash grant therefore does not become a write path and does not widen the write bar's coverage.
+- The per-agent write-tool limits (the test-path, task-plan-scope, and chain-agent dot-path rules) continue to judge the four write tools only (Requirement: Scope of the bar), so adding Bash to these editors changes none of them.
+- `developer-tester` gains no Bash (FR-386), so it introduces no new subagent Bash call for the write bar to judge.

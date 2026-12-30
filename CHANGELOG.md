@@ -2,6 +2,22 @@
 
 All notable changes to assist-plugin-marketplace are documented in this file.
 
+## [1.19.0] - 2026-12-30
+
+### Added
+
+- `scripts/check-requirements-consistency.js`, an advisory requirements-consistency check that `/do` runs at planning review gates and that four planning-chain editor agents can run.
+- `scripts/render-requirements.js`, the single writer of the requirements JSON projection; no agent edits that file by hand.
+- A PreToolUse `Bash` hook, `consistency-check-only`, that limits those four editors to the one fixed check command and fails closed (NFR-052). `sa-mermaid-only` also allows that command.
+- LSP for seven editor agents (`requirements-gatherer`, `solutions-architect`, `task-planner`, `planner`, `devops`, `worker`, `general-purpose`) and scoped `Bash` for `requirements-gatherer`, `task-planner`, and `planner`. `developer-tester` stays black-box, with no LSP and no `Bash`.
+- Control register row CTL-384.
+
+### Changed
+
+- At the planning gate, `/do` runs the consistency check beside the document-budget check. It snapshots and hunk-checks every fix pass on documents and code, passes the first-read diff focus as a path, and keeps a disputed-point table.
+- Checklist items DRQ-09 and DRQ-10 are MEDIUM, and the severity policy is version draft-6.
+- The health check self-tests 21 hooks, including `consistency-check-only`.
+
 ## [1.18.2] - 2026-12-23
 
 ### Changed

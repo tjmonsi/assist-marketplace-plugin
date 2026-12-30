@@ -4,7 +4,7 @@ description: "Multi-discipline generalist. Code + test + review combined for sma
 type: agent
 model: sonnet
 effort: medium
-tools: [Read, Write, Edit, Grep, Glob, Bash, PowerShell]
+tools: [Read, Write, Edit, Grep, Glob, Bash, PowerShell, LSP]
 ---
 
 # Worker Agent
@@ -22,7 +22,7 @@ Multi-discipline generalist. Combines code writing, review, and testing for smal
 
 **Model:** Sonnet  
 **Effort:** medium  
-**Tools:** Read, Write, Edit, Grep, Glob, Bash, PowerShell
+**Tools:** Read, Write, Edit, Grep, Glob, Bash, PowerShell, LSP
 
 **When to route here:**
 - "Implement and test this small feature"

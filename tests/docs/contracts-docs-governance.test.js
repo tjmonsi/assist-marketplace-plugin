@@ -6,7 +6,7 @@
 // Sources: specs/spec-governance-control-register.md (Requirements: Control-ID row set and inclusion rule, Register
 // schema, Owner roles and escalation, Per-regulation status is fixed) and docs/requirements/FR-NFR-harness-governance.md
 // v1.3 (FR-235, FR-236, FR-219, FR-220, FR-230, FR-232, FR-246, NFR-028, NFR-033, NFR-035). The spec fixes the row
-// set (31 rows, plus the four C.15 review-chain hygiene rows CTL-317, CTL-321, CTL-327, CTL-328 for 35 in all) and,
+// set (31 rows, plus the four C.15 review-chain hygiene rows CTL-317, CTL-321, CTL-327, CTL-328 plus CTL-384 for the scoped Bash grant, for 36 in all) and,
 // per row, the requirement ids, the NIST function, and the owner role; the ASI letters are directional
 // (NFR-033), so the tests check an ASI cell for shape and for the pairing of an id with its published name, not for the
 // letter the reviewer chose. The check script does not enforce the row set (the spec says the Step 41 tests do), so this
@@ -129,6 +129,7 @@ const EXPECTED = {
   "CTL-321": { reqs: ["FR-321", "FR-322"], nist: "MANAGE", owner: "plugin maintainer" },
   "CTL-327": { reqs: ["FR-327"], nist: "GOVERN", owner: "compliance officer" },
   "CTL-328": { reqs: ["FR-328"], nist: "MANAGE", owner: "security lead" },
+  "CTL-384": { reqs: ["FR-384", "FR-385", "FR-386"], nist: "MANAGE", owner: "security lead" },
 };
 
 const EXPECTED_IDS = Object.keys(EXPECTED);
@@ -275,14 +276,14 @@ test("[Requirement: per-regulation status | " + STATUS + " | FR-238] the Per-reg
 });
 
 // ---------------------------------------------------------------------------
-// The 35-row set
+// The 36-row set
 // ---------------------------------------------------------------------------
 
-test("[AC-1 | " + ROWSET + " | FR-235 | FR-236] the register holds 35 control rows", () => {
-  assert.strictEqual(ROWS.length, 35, "row ids: " + ROWS.map((r) => r.cells[0]).join(", "));
+test("[AC-1 | " + ROWSET + " | FR-235 | FR-236] the register holds 36 control rows", () => {
+  assert.strictEqual(ROWS.length, 36, "row ids: " + ROWS.map((r) => r.cells[0]).join(", "));
 });
 
-test("[AC-1 | " + ROWSET + " | FR-235 | FR-236] the register's row ids are exactly the spec's 35-row set, with no duplicate and no extra", () => {
+test("[AC-1 | " + ROWSET + " | FR-235 | FR-236] the register's row ids are exactly the spec's 36-row set, with no duplicate and no extra", () => {
   const ids = ROWS.map((r) => r.cells[0]);
   assert.strictEqual(new Set(ids).size, ids.length, "a duplicate id: " + ids.join(", "));
   assert.deepStrictEqual(ids.slice().sort(), EXPECTED_IDS.slice().sort());
@@ -317,8 +318,8 @@ test("[AC-3 | " + ROWSET + " | FR-235 | FR-236] the CTL-235 row names FR-235 and
   assert.deepStrictEqual(reqIdsOf(row("CTL-235")), ["FR-235", "FR-236"]);
 });
 
-test("[AC-3 | " + ROWSET + " | FR-235] every FR id from FR-214 to FR-247, plus the review-chain hygiene ids FR-317, FR-318, FR-321, FR-322, FR-327, and FR-328, appears in the Requirement IDs field of exactly one row, and no other id appears", () => {
-  const extra = ["FR-317", "FR-318", "FR-321", "FR-322", "FR-327", "FR-328"];
+test("[AC-3 | " + ROWSET + " | FR-235] every FR id from FR-214 to FR-247, plus the review-chain hygiene ids FR-317, FR-318, FR-321, FR-322, FR-327, and FR-328, and the scoped-grant ids FR-384, FR-385, and FR-386, appears in the Requirement IDs field of exactly one row, and no other id appears", () => {
+  const extra = ["FR-317", "FR-318", "FR-321", "FR-322", "FR-327", "FR-328", "FR-384", "FR-385", "FR-386"];
   const seen = {};
   ROWS.forEach((r) => {
     reqIdsOf(r).forEach((req) => {
@@ -334,7 +335,7 @@ test("[AC-3 | " + ROWSET + " | FR-235] every FR id from FR-214 to FR-247, plus t
     assert.strictEqual(seen[req].length, 1, req + " appears in " + seen[req].join(", "));
   });
   Object.keys(seen).forEach((req) => {
-    assert.ok(required.indexOf(req) !== -1, "a requirement id outside FR-214 to FR-247 and the review-chain hygiene set: " + req);
+    assert.ok(required.indexOf(req) !== -1, "a requirement id outside FR-214 to FR-247 and the review-chain hygiene and scoped-grant set: " + req);
   });
 });
 
@@ -351,9 +352,9 @@ test("[AC-1 | " + ROWSET + " | FR-235] each row's Requirement IDs match the spec
   });
 });
 
-test("[AC-1 | " + ROWSET + " | FR-235 | FR-236] the Control names list gives each of the 35 ids a name", () => {
+test("[AC-1 | " + ROWSET + " | FR-235 | FR-236] the Control names list gives each of the 36 ids a name", () => {
   const names = section(REGISTER_TEXT, "## Control names").filter((l) => /^- CTL-\d{3}:/.test(l));
-  assert.strictEqual(names.length, 35);
+  assert.strictEqual(names.length, 36);
   EXPECTED_IDS.forEach((id) => {
     const line = names.find((l) => l.indexOf("- " + id + ":") === 0);
     assert.ok(line, "no control name for " + id);

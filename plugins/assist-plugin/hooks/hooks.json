@@ -8,6 +8,11 @@
             "type": "command",
             "command": "cd \"${CLAUDE_PLUGIN_ROOT}\" 2>/dev/null || true; node \"${CLAUDE_PLUGIN_ROOT}/hooks/sa-mermaid-only.js\"",
             "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "cd \"${CLAUDE_PLUGIN_ROOT}\" 2>/dev/null || true; node \"${CLAUDE_PLUGIN_ROOT}/hooks/consistency-check-only.js\"",
+            "timeout": 5
           }
         ]
       },

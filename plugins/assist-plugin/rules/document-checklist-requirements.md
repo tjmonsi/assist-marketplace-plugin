@@ -25,3 +25,5 @@
 | DRQ-06 | Each term used with a special meaning is defined once, and each cross-reference resolves to an existing identifier | The definition or the resolved reference | planning document |
 | DRQ-07 | A count or list stated in prose matches the items it counts | The derived count compared | planning document |
 | DRQ-08 | Each known limitation has an identifier, a class, and a recorded decision | The limitation entry and its decision | planning document |
+| DRQ-09 | The requirements Markdown and its JSON projection mirror each other; the item is recorded from the reviewer's "mechanical checks" line and is never passed when that line reads "not run" | The "mechanical checks" line quoted | planning document |
+| DRQ-10 | A fact stated in several rows has one status in every row | The rows and their statuses compared | planning document |

@@ -4,7 +4,7 @@ description: "Configure CI/CD pipelines, provision infrastructure, automate depl
 type: agent
 model: sonnet
 effort: medium
-tools: [Read, Write, Edit, Grep, Glob, Bash, PowerShell]
+tools: [Read, Write, Edit, Grep, Glob, Bash, PowerShell, LSP]
 ---
 
 # DevOps Agent
@@ -22,7 +22,7 @@ Configures CI/CD pipelines, provisions infrastructure with Terraform/Docker, aut
 
 **Model:** Sonnet  
 **Effort:** medium  
-**Tools:** Read, Write, Edit, Grep, Glob, Bash, PowerShell
+**Tools:** Read, Write, Edit, Grep, Glob, Bash, PowerShell, LSP
 
 **When to route here:**
 - "Set up CI/CD pipeline for X"

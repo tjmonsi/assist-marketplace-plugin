@@ -1,0 +1,11 @@
+{
+  "statusWords": ["Decided", "Proposed", "Open", "Suggested"],
+  "sourceKeyStatuses": ["Proposed", "Open"],
+  "sourceKeyPatterns": [
+    "\\b(?:D|OQ|PN|PQ|Q|U|A|RC)-?\\d+\\b",
+    "\\bDECISIONS\\.md\\b",
+    "\\bdecisions/[A-Za-z0-9._-]+",
+    "\\b(?:BR|UR|FR|NFR|KL|SKL)-\\d+\\b"
+  ],
+  "retiredTermsFile": "requirements-retired-terms.txt"
+}

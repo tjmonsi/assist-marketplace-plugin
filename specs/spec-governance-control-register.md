@@ -7,7 +7,7 @@
 | **Feature** | Governance control register: one row per harness-governance control mapped to OWASP Agentic AI Top 10 and NIST AI RMF, with owner, cadence, and status, plus the `check-control-register.js --check` validator |
 | **Parent feature** | spec-hooks-platform.md |
 | **Sub-features** | None |
-| **Requirement refs** | BR-021, UR-070, FR-235, FR-236, FR-240, FR-241, FR-317, FR-321, FR-322, FR-327, FR-328, NFR-028, NFR-033, NFR-035, NFR-043, NFR-047 |
+| **Requirement refs** | BR-021, UR-070, FR-235, FR-236, FR-240, FR-241, FR-317, FR-321, FR-322, FR-327, FR-328, FR-384, FR-385, FR-386, NFR-028, NFR-033, NFR-035, NFR-043, NFR-047, NFR-052, NFR-053 |
 | **Feature type** | General (Policy and Tooling) |
 | **Status** | Review |
 
@@ -449,3 +449,87 @@ None.
 | FR-317, FR-321, FR-327, FR-328 | Change Log 2026-12-13: Requirement: C.15 review-chain hygiene control rows | The register holds CTL-317, CTL-321, CTL-327, and CTL-328 with a directional ASI, a NIST function, an owner, a cadence, and a status (`tests/scripts/check-control-register.test.js`) |
 | FR-322, NFR-043 | Change Log 2026-12-13: Requirement: C.15 review-chain hygiene control rows | FR-322 named on the CTL-321 row; no CTL-322 or NFR-043 row |
 | NFR-047 | Change Log 2026-12-13: Requirement: C.15 review-chain hygiene control rows | NFR-047 cited inside the CTL-327 row; no NFR-047 row |
+
+## Change Log: 2026-12-30
+
+**Source:** FR-NFR-harness-governance.md v1.7 (2026-12-30, Draft; Group B extension 3, mechanical consistency in the review-fix loop): FR-384 (section 2.154, the scoped editor Bash grant), FR-385 (section 2.155, the one permitted command form and the fail-closed allowlist hook), FR-386 (section 2.156, `developer-tester` holds no Bash), NFR-052 (section 3.10, the hook fails closed), NFR-053 (section 3.10, the check writes no file); `decisions/20261230-01-scoped-editor-bash-grant-and-fail-closed-consistency-hook.md`, `decisions/20261230-06-control-register-row-for-consistency-check-only-hook.md`, `decisions/20261230-08-control-register-spec-delta.md`; plan `.agent/main-plan/plan-review-gate-consistency-20261230-0626.md`.
+This spec already carries Status `Review`, so the delta leaves it at `Review` (delta rule 6, no same-turn approval).
+This entry admits one new register row, CTL-384, for the `consistency-check-only` fail-closed PreToolUse Bash-allowlist hook, a governance guard the plugin runs; the hook and its allowlist are specified in spec-hooks-bash-guards.md (Change Log 2026-12-30), and the editor Bash grants are in spec-orchestration-agents.md.
+The row set rises from 35 to 36.
+
+### Scope note
+
+The `consistency-check-only` hook belongs to the harness-governance Group B extension 3 (FR-384 to FR-386), a range outside the register's original FR-214 to FR-247 and the C.15 controls (FR-317 to FR-328) the 2026-12-13 entry added.
+Decision 06 (`decisions/20261230-06`) settles that this fail-closed guard is registered in `rules/control-register.md` like the other security-critical guards, even though no requirement demanded a row.
+Decision 08 (`decisions/20261230-08`) settles that this spec, which fixes the register row set, admits the matching row through this delta, so the register carries no row its governing spec does not sanction.
+The ASI mapping stays directional (NFR-033), as every ASI mapping in this register is.
+
+### Direct edits in this pass (no behavior change)
+
+- Requirement refs gain FR-384, FR-385, FR-386, NFR-052, and NFR-053. Status stays `Review`.
+
+### Body text this entry supersedes (applied at the next fold)
+
+- Requirement: Control-ID row set and inclusion rule: the inclusion range extends to the Group B extension-3 control FR-384 (the scoped editor Bash grant), with FR-385 (the permitted command form enforced by the fail-closed allowlist hook) and FR-386 (`developer-tester` holds no Bash) on the same CTL-384 row, and NFR-052 (fail closed) and NFR-053 (the check writes no file) cited inside that row, so neither NFR is a row of its own; the row count rises from 35 to 36 and the Step 41 tests assert the extended set.
+
+### ADDED Requirements
+
+#### Requirement: Consistency-check guard control row
+
+The register SHALL hold one row, CTL-384, for the `consistency-check-only` guard the plugin runs: the scoped editor Bash grant (FR-384), the one permitted command form enforced by the fail-closed allowlist hook (FR-385), and the exclusion of `developer-tester` from the grant (FR-386), with NFR-052 (fail closed) and NFR-053 (the check writes no file) cited inside the row rather than given rows of their own.
+
+**Requirement refs:** FR-235, FR-236, FR-384, FR-385, FR-386, NFR-052, NFR-053, UR-070 | **Status:** PLANNED | **Source:** FR-NFR-harness-governance.md v1.7, FR-384 (section 2.154), FR-385 (section 2.155), FR-386 (section 2.156), NFR-052 and NFR-053 (section 3.10); `decisions/20261230-06`, `decisions/20261230-08`
+
+FR-385 (the fail-closed allowlist hook) and FR-386 (`developer-tester` holds no Bash) are mechanisms of the one scoped-grant control and sit on the CTL-384 row, not rows of their own, the way FR-240 and FR-241 sit on CTL-239.
+NFR-052 and NFR-053 are non-functional qualities of the same control and are cited inside the row, consistent with the inclusion rule that no NFR is a row of its own.
+The directional ASI mapping, the fixed NIST function, the owner, the cadence, and the status for the new row are the table below.
+
+| id | Requirement IDs | OWASP Agentic (ASI, directional) | NIST AI RMF | Owner role | Review cadence and escalation | Status |
+|---|---|---|---|---|---|---|
+| CTL-384 | FR-384, FR-385, FR-386 | ASI02:2026 Tool Misuse & Exploitation | MANAGE | security lead | Quarterly (estimate); escalation: owner, then security lead | Active (fail-closed per NFR-052; the check script writes no file per NFR-053; judges the four planning-chain editors, `developer-tester` excluded) |
+
+##### Scenario: The CTL-384 row is present
+
+- **GIVEN** the register renders the extended row set
+- **WHEN** the Step 41 test enumerates the register's row ids
+- **THEN** the register SHALL hold CTL-384 with a directional ASI id, a NIST function of MANAGE, an owner of security lead, a cadence, and a status
+
+##### Scenario: FR-385 and FR-386 are not rows of their own
+
+- **GIVEN** FR-385 fixes the allowlist hook and FR-386 excludes `developer-tester` from the Bash grant
+- **WHEN** the Step 41 test reads the CTL-384 row
+- **THEN** the Requirement IDs field SHALL name FR-384, FR-385, and FR-386, and no CTL-385 or CTL-386 row SHALL exist
+
+##### Scenario: NFR-052 and NFR-053 are cited inside the CTL-384 row
+
+- **GIVEN** NFR-052 fixes the fail-closed posture and NFR-053 fixes the no-file-write invariant
+- **WHEN** the Step 41 test reads the CTL-384 row
+- **THEN** the row SHALL cite NFR-052 and NFR-053 in its status and no NFR-052 or NFR-053 row SHALL exist
+
+##### Scenario: The new row passes the field check
+
+- **GIVEN** the register renders the CTL-384 row with an ASI id, a NIST function of MANAGE, an owner, and a cadence
+- **WHEN** `check-control-register.js --check` runs
+- **THEN** the script SHALL pass the row
+
+### MODIFIED Requirements
+
+None. The inclusion rule's range extends to FR-384 to FR-386 at the next fold (Body text this entry supersedes); the row set and the Step 41 assertions grow by the one row above.
+
+### REMOVED Requirements
+
+None.
+
+### Known limitations
+
+| ID | Class | Anchor | Known limitation | Why accepted |
+|---|---|---|---|---|
+| SKL-28 | no-bypass-route | plugins/assist-plugin/rules/control-register.md | The CTL-384 row records the consistency-check guard but adds no runtime bypass route of its own; the consistency feature's accepted bypass routes are recorded in spec-requirements-consistency-check.md (SKL-23 to SKL-25, KL-22; KL-22 restated from FR-NFR-harness-governance.md), which this entry does not repeat. | A register row documents a control, not an enforcement path, so it introduces no new route to bypass. |
+
+### Traceability added
+
+| Requirement | Spec section | Verified by |
+|---|---|---|
+| FR-384 | Change Log 2026-12-30: Requirement: Consistency-check guard control row | The register holds CTL-384 with a directional ASI, a NIST function, an owner, a cadence, and a status (`tests/scripts/check-control-register.test.js`) |
+| FR-385, FR-386 | Change Log 2026-12-30: Requirement: Consistency-check guard control row | FR-385 and FR-386 named on the CTL-384 row; no CTL-385 or CTL-386 row (`tests/scripts/check-control-register.test.js`) |
+| NFR-052, NFR-053 | Change Log 2026-12-30: Requirement: Consistency-check guard control row | NFR-052 and NFR-053 cited inside the CTL-384 row; no NFR-052 or NFR-053 row (`tests/scripts/check-control-register.test.js`) |

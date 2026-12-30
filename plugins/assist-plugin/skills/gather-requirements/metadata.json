@@ -9,8 +9,7 @@
     "AskUserQuestion",
     "Edit(./docs/requirements/BRD-*.md)",
     "Edit(./docs/requirements/URD-*.md)",
-    "Edit(./docs/requirements/FR-NFR-*.md)",
-    "Edit(./docs/requirements/requirements-*.json)"
+    "Edit(./docs/requirements/FR-NFR-*.md)"
   ],
   "argument-hint": "[elicit | document | review] [topic | file]"
 }

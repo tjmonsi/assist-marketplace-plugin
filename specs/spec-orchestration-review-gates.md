@@ -7,7 +7,7 @@
 | **Feature** | `/do` review gates, fix phase, and merge signatures |
 | **Parent feature** | spec-orchestration.md |
 | **Sub-features** | None |
-| **Requirement refs** | BR-005, BR-006, UR-013, UR-014, UR-061, UR-063, UR-064, FR-054, FR-055, FR-056, FR-057, FR-058, FR-059, FR-060, FR-061, FR-193, FR-195, FR-199, FR-218, FR-221, FR-222, NFR-010, NFR-011, NFR-012, NFR-024, NFR-026, NFR-036, UR-087, UR-088, UR-090, UC-006, FR-330, FR-331, FR-332, FR-333, FR-335, FR-337, FR-338, FR-339, FR-340, FR-347, FR-348, NFR-049, SC-030, BR-025, UR-091, UR-093, UR-094, FR-148, FR-351, FR-352, FR-354, FR-355, FR-356, FR-357, FR-358, FR-359, FR-360, FR-370, FR-371, NFR-041, SC-031, SC-033 |
+| **Requirement refs** | BR-005, BR-006, UR-013, UR-014, UR-061, UR-063, UR-064, FR-054, FR-055, FR-056, FR-057, FR-058, FR-059, FR-060, FR-061, FR-193, FR-195, FR-199, FR-218, FR-221, FR-222, NFR-010, NFR-011, NFR-012, NFR-024, NFR-026, NFR-036, UR-087, UR-088, UR-090, UC-006, FR-330, FR-331, FR-332, FR-333, FR-335, FR-337, FR-338, FR-339, FR-340, FR-347, FR-348, NFR-049, SC-030, BR-025, UR-091, UR-093, UR-094, FR-148, FR-351, FR-352, FR-354, FR-355, FR-356, FR-357, FR-358, FR-359, FR-360, FR-370, FR-371, NFR-041, SC-031, SC-033, UR-082, FR-377, FR-378, FR-379, FR-380, FR-381, FR-389, NFR-054 |
 | **Feature type** | Functionality |
 | **Status** | Review |
 
@@ -1375,3 +1375,186 @@ No row: the limitation of this change is SKL-16 of spec-reviewer-machinery.md, C
 
 | ID | Class | Anchor | Known limitation | Why accepted |
 |---|---|---|---|---|
+
+## Change Log: 2026-12-30
+
+**Source:** FR-NFR-harness-governance.md v1.7 (2026-12-30, Draft; Group B extension 3, mechanical consistency in the review-fix loop): FR-377 (section 2.147, `/do` runs the check at the planning gate), FR-378 (section 2.148, the result reaches both sides), FR-379 (section 2.149, expand a finding's class by search), FR-380 (section 2.150, the two-way diff on every fix pass), FR-381 (section 2.151, the last fix diff in the re-review prompt), FR-389 (section 2.159, the disputed-point source table), NFR-054 (section 3.10, these artifacts reach an agent only as untrusted data); the FR-347 amendment (section 2.117); `decisions/20261230-01-...md`, `decisions/20261230-04-amend-fr-347-searched-sites-become-identified-fix-items.md`; `docs/rca/rca-review-gate-fix-loop.md` (RC1, RC2, RC3, RC6). This spec received a delta, so its Status stays `Review` (delta rule 6, no same-turn approval). The scripts are in spec-requirements-consistency-check.md; the renderer run and the change-check attribution are in spec-orchestration-dispatch.md; the scoped editor grant and its hook are in spec-orchestration-agents.md and spec-hooks-bash-guards.md.
+
+The four non-negotiable gates and the two-approval rule stay unchanged: the consistency check is advisory, and the two-way diff, class search, diff-file hand-off, and disputed-point table change what a fix pass and a re-review read, not the pass rule, the iteration cap of 10, or `/do`'s run as the verified source of truth. The cap-accounting change of the RCA (item 7) is out of scope.
+
+### ADDED Requirements
+
+#### Requirement 33: Run the consistency check at the planning gate, advisory
+
+The `/do` skill SHALL run the requirements consistency check at a planning gate before the first review pass and after every fix pass, and the result SHALL NOT block the step, SHALL NOT clear the gate, and SHALL NOT change the two-approval rule; `/do`'s own run is the verified source of truth, and an editor's run of the check does not replace it.
+
+**Requirement refs:** FR-377, UR-082 | **Status:** Draft | **Changes:** `skills/do/references/review-protocol.md` (the gate's pre-dispatch step, beside the advisory document-budget check); `skills/do/references/dispatch.md`
+
+The run follows the shape of the advisory document-budget check `/do` already runs before it dispatches reviewers (FR-321 in `FR-NFR-assist-plugin.md`). `/do` reads the check's exit code: exit 0 means it ran, exit 2 means it could not run (Requirement 35). A result of mismatches is a datapoint, never an approval or a return.
+
+##### Scenario: Before the first review
+
+- **GIVEN** a planning gate with no review pass yet
+- **WHEN** `/do` prepares the first dispatch
+- **THEN** `/do` SHALL run the check before it dispatches a reviewer
+
+##### Scenario: After every fix pass
+
+- **GIVEN** a planning gate that just settled a fix pass
+- **WHEN** `/do` prepares the re-review
+- **THEN** `/do` SHALL run the check again before it dispatches the re-review
+
+##### Scenario: Mismatches do not block
+
+- **GIVEN** a check that prints mismatch lines
+- **WHEN** `/do` reads the result
+- **THEN** `/do` SHALL continue the gate and SHALL NOT count the result as an approval or a return
+
+#### Requirement 34: Route the check result to the fix agent and to each reviewer
+
+The `/do` skill SHALL give each mismatch line inside the step's Writes and feature scope to the fix agent as a required edit site, SHALL report every other mismatch without sending it to a fix, SHALL NOT turn a mismatch on the generated JSON into a hand-edit site, and SHALL give each reviewer a "mechanical checks" line that reads passed, failed, or not run.
+
+**Requirement refs:** FR-378, NFR-054, UR-082, UR-090 | **Status:** Draft | **Changes:** `skills/do/references/fix-phase-rules.md`; `skills/do/references/review-protocol.md`
+
+Each mismatch line reaches the fix agent as data (NFR-054), carried as a required edit site; a mismatch on the requirements JSON is regenerated by the renderer, not hand-edited (FR-383, spec-orchestration-dispatch.md). The reviewer line reads not run when the check exited 2; when it reads passed or failed the reviewer prompt tells the reviewer that the script owns the mirror and count checks, so the reviewer does not repeat them by hand, and when it reads not run the reviewer MUST NOT record the mirroring checklist item as passed (FR-388).
+
+##### Scenario: Mismatch becomes an edit site
+
+- **GIVEN** a mismatch line on a Markdown file inside the step's Writes and feature scope
+- **WHEN** `/do` writes the fix prompt
+- **THEN** the prompt SHALL list that site as required, with the line carried as data
+
+##### Scenario: Mismatch outside scope reported only
+
+- **GIVEN** a mismatch line on a path the step's Writes do not list
+- **WHEN** `/do` builds the fix prompt
+- **THEN** `/do` SHALL report the mismatch and SHALL NOT send it to a fix
+
+##### Scenario: Reviewer line when the check could not run
+
+- **GIVEN** a check that exited 2
+- **WHEN** `/do` writes the reviewer prompt
+- **THEN** the line SHALL read not run and SHALL NOT read passed
+
+#### Requirement 35: Expand a finding's class by search before the fix pass
+
+Before a fix pass the `/do` skill SHALL search the step's Writes for each finding's class terms, SHALL add each site inside the Writes and feature scope to the required-sites list with a `file:line` citation for the reviewer to confirm, and SHALL report a searched site outside the Writes or feature scope without sending it to a fix.
+
+**Requirement refs:** FR-379, FR-347, UR-090 | **Status:** Draft | **Changes:** `skills/do/references/fix-phase-rules.md`; `skills/do/references/change-check.md`
+
+This amends FR-347: a site the search adds counts as an identified item on the same terms as a reviewer-listed instance, but it counts as covered under the chain-document hunk check only after the reviewer confirms it, so the search alone cannot authorize a hunk. The hunk check and the feature-scope rules of FR-330 and FR-331 stay in force.
+
+##### Scenario: Sibling found by search
+
+- **GIVEN** a finding of class C that lists one instance, and a second site of C inside the Writes and feature scope that it does not list
+- **WHEN** `/do` searches before the fix pass
+- **THEN** the second site SHALL be in the required-sites list with its `file:line`
+
+##### Scenario: Searched site outside the Writes
+
+- **GIVEN** a searched site on a path the step's Writes do not list
+- **WHEN** `/do` builds the required-sites list
+- **THEN** `/do` SHALL report the site and SHALL NOT send it to a fix
+
+##### Scenario: Confirmation gates the hunk
+
+- **GIVEN** a searched site the reviewer has not yet confirmed
+- **WHEN** the chain-document hunk check runs on a hunk that covers it
+- **THEN** the hunk SHALL NOT count as covered until the reviewer confirms the site
+
+#### Requirement 36: Snapshot every fix pass and run the two-way diff
+
+The `/do` skill SHALL snapshot the Writes of every fix pass, SHALL report each hunk that no finding covers, and SHALL report each listed instance that has neither a hunk nor a stated reason, for build and non-build steps and for documents and code.
+
+**Requirement refs:** FR-380, UR-082, UR-090 | **Status:** Draft | **Changes:** `skills/do/references/change-check.md`
+
+This extends the chain-document snapshot and hunk check of FR-320 in `FR-NFR-assist-plugin.md`: the snapshot now covers every fix pass, and the check runs both ways. An uncovered hunk keeps the rejection outcome of FR-320; an uncovered listed instance is reported. A listed instance includes a site that Requirement 34 or Requirement 35 adds.
+
+##### Scenario: Missed instance
+
+- **GIVEN** a required-sites list of three sites and a fix pass that edits two and states no reason for the third
+- **WHEN** `/do` compares the snapshot with the written files
+- **THEN** `/do` SHALL report the third site
+
+##### Scenario: Uncovered hunk still rejected
+
+- **GIVEN** a fix pass hunk that no finding covers
+- **WHEN** `/do` runs the two-way diff
+- **THEN** `/do` SHALL reject the hunk, as FR-320 does
+
+##### Scenario: Non-build fix pass snapshotted
+
+- **GIVEN** a fix pass on a step of a non-build plan
+- **WHEN** `/do` dispatches it
+- **THEN** `/do` SHALL snapshot the step's Writes first
+
+#### Requirement 37: Pass the last fix diff to the re-review as a file path
+
+The `/do` skill SHALL write the last fix pass's diff to a file and pass its path to the re-review prompt inside the untrusted-data wrapper, SHALL NOT inline the diff text, and SHALL keep the hunks as first-read focus only, so the diff does not narrow what a reviewer reads; the all-ten-category OWASP check and the detection of fix-induced findings (FR-299) stay at full scope.
+
+**Requirement refs:** FR-381, NFR-054, UR-082, UR-083 | **Status:** Draft | **Changes:** `skills/do/references/review-protocol.md` (the re-review Send data, beside the changed-paths list)
+
+The diff file is a scratch file the main-session `/do` writes under `.agent/` and removes at Cleanup; the re-review prompt names it as a plain absolute path inside an `<untrusted-file>` wrapper, the same shape the PR-review diff hand-off uses. FR-303 (a reviewer never returns `approved` without examining every artifact path the dispatch names) is unchanged.
+
+##### Scenario: Re-review after a fix
+
+- **GIVEN** a completed fix pass
+- **WHEN** `/do` writes the re-review prompt
+- **THEN** the prompt SHALL hold the diff file's path inside the wrapper and no diff text
+
+##### Scenario: Defect outside the hunks
+
+- **GIVEN** a defect on a line that the last fix pass did not change
+- **WHEN** the reviewer re-reviews
+- **THEN** the reviewer SHALL still read and report it under its normal scope rules
+
+#### Requirement 38: Record the disputed-point source table before the first fix pass
+
+Before the first fix pass of a planning gate the `/do` skill SHALL record once a table of each disputed point, the source mark that wins, and its `file:line` citation, and later fix passes of that gate SHALL use it and SHALL NOT reverse a recorded status.
+
+**Requirement refs:** FR-389, NFR-054, UR-082 | **Status:** Draft | **Changes:** `skills/do/references/dispatch.md` (the gate record); `skills/do/references/review-protocol.md`
+
+The table is recorded through `/do` in the gate record, not written by any subagent, and it reaches the fix and review prompts only as untrusted data (NFR-054). A point is disputed when two source marks give it different statuses.
+
+##### Scenario: Disputed point recorded
+
+- **GIVEN** a point that two source marks give different statuses
+- **WHEN** `/do` prepares the first fix pass
+- **THEN** `/do` SHALL record the winning mark and its `file:line` before it dispatches
+
+##### Scenario: Later pass keeps the status
+
+- **GIVEN** a recorded point
+- **WHEN** a later fix pass touches it
+- **THEN** the status SHALL stay the one the winning mark gives
+
+### MODIFIED Requirements
+
+None. The consistency check is advisory and adds no verdict, so the gate pass rule, the cap, and the two-approval rule (Requirement 4) are unchanged.
+
+### REMOVED Requirements
+
+None.
+
+### Traceability added
+
+| Requirement | Spec section | Verified by |
+|---|---|---|
+| FR-377 | Change Log 2026-12-30: Requirement 33 | Before-first-review, after-every-fix, and mismatches-do-not-block scenarios |
+| FR-378 | Change Log 2026-12-30: Requirement 34 | Edit-site, outside-scope-reported, and not-run reviewer-line scenarios |
+| FR-379, FR-347 | Change Log 2026-12-30: Requirement 35 | Sibling-by-search, outside-the-Writes, and confirmation-gates-the-hunk scenarios |
+| FR-380 | Change Log 2026-12-30: Requirement 36 | Missed-instance, uncovered-hunk, and non-build-snapshot scenarios |
+| FR-381 | Change Log 2026-12-30: Requirement 37 | Diff-path-in-wrapper and defect-outside-the-hunks scenarios |
+| FR-389 | Change Log 2026-12-30: Requirement 38 | Disputed-point-recorded and later-pass scenarios |
+| NFR-054 | Change Log 2026-12-30: Requirements 34, 37, 38 | Mismatch lines, the diff file, and the disputed-point table reach an agent inside the untrusted-data wrapper |
+
+### Known limitations
+
+This change edits `skills/` text and names the review-fix loop that `hooks/lib/review-gate.js` records, so FR-343 requires the section.
+The rows use IDs no requirements entry of the feature uses; every Anchor cell is empty.
+Requirement numbers in the table are those of this entry.
+
+| ID | Class | Anchor | Known limitation | Why accepted |
+|---|---|---|---|---|
+| SKL-26 | advisory-check-not-a-gate | | The consistency check is advisory (Requirement 33): a mismatch it misses, or one the fix pass leaves open, does not fail the gate, and status correctness is never scripted. | `/do`'s run is the verified source of truth and the reviewers plus the two-approval rule remain the gate's guarantee (FR-377, FR-375). |
+| SKL-27 | class-search-term-miss | | The class search (Requirement 35) matches a finding's class terms by text, so a sibling spelled differently, or outside the Writes, is not added as a required site. | The reviewer still confirms the added sites and can keep a finding open for a missed sibling under FR-295; the search only adds required sites, it removes none. |

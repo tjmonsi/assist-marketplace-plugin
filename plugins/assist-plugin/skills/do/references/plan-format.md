@@ -223,6 +223,8 @@ For a gate that ran `reviewer` or `code-reviewer`, and for the Testing Gate run 
 - **design pass:** one line `Design pass: step <id>; gate <gate>; round <n>` for each design pass that ran, and none for a gate that ran none
 - **dispatch count:** the number of reviewer dispatches the gate used (at most four run at once at the Code Review Gate, five in a PR review run, three elsewhere). A Code Review Gate pass writes, for example, "4 reviewer dispatches" with the gate total; a PR review run writes its count in the Done field, for example "4 reviewer dispatches, 1 scope dispatch, 1 drafting dispatch, 6 in all"
 - **after cap:** each pass run after the round cap, which the user's choice at "Exhausting a gate" named (`final-review` or `more-rounds`), is recorded in the Review field with the words "after cap", so `roundHistory` counts it
+- **disputed points:** at a planning gate, recorded once before the first fix pass and never reversed by a later pass (FR-389): one line per point, `Disputed: <point in /do's words>; wins <source mark>; <file:line>`, or `Disputed: none`
+- **required sites:** for each fix pass, the sites reported only (outside the Writes or feature scope) and the missed instances (no hunk and no reason), by `file:line` only
 - **reviewed revision:** the revision the counted verdicts name, which must equal the artifact's current revision for an approval to count
 - **Writer:** `orchestrator`
 

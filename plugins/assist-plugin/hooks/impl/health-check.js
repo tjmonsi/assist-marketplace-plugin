@@ -188,6 +188,7 @@ const commitAttributionGuard = require("./commit-attribution-guard.js");
 const saMermaidOnly = require("./sa-mermaid-only.js");
 const prPostAsk = require("./pr-post-ask.js");
 const prVerdictGuard = require("./pr-verdict-guard.js");
+const consistencyCheckOnly = require("./consistency-check-only.js");
 const injectionFilter = require("./injection-filter.js");
 const injectionRules = require("../lib/injection-rules.js");
 const proseGate = require("./prose-gate.js");
@@ -2092,6 +2093,16 @@ function mermaid(command, cwd, root) {
   return input;
 }
 
+// [FR-385] [NFR-052] Consistency-check cases carry a stub plugin root, so no result depends on where the check runs.
+const CHECK_ROOT = "/assist-selftest/plugin";
+const CHECK_COMMAND = `node ${CHECK_ROOT}/scripts/check-requirements-consistency.js`;
+
+function checkCall(command, agent) {
+  const input = bash(command, agent);
+  input.pluginRoot = CHECK_ROOT;
+  return input;
+}
+
 // Fixed self-test cases (command text here is test data, never user input).
 const GUARDS = [
   {
@@ -2142,6 +2153,30 @@ const GUARDS = [
     ],
   },
   {
+    // [FR-385] [NFR-052] Security-critical guard: a false deny disables it, and a missed deny reports weak protection.
+    name: consistencyCheckOnly.NAME,
+    evaluate: (input) => consistencyCheckOnly.evaluate(input, { pluginRoot: input.pluginRoot }),
+    allow: [
+      checkCall(`${CHECK_COMMAND} docs/requirements`, "requirements-gatherer"),
+      checkCall(`${CHECK_COMMAND} docs/requirements --retired-terms rules/terms.txt`, "planner"),
+      checkCall(`${CHECK_COMMAND} --retired-terms=rules/terms.txt "docs/my requirements"`, "plugin:assist:task-planner"),
+      checkCall(`${CHECK_COMMAND} docs/requirements`, SOLUTIONS_ARCHITECT),
+      checkCall("mmdc -i specs/a.mmd -o specs/a.png", SOLUTIONS_ARCHITECT),
+      checkCall("node x.js", "developer"),
+      checkCall("rm -rf build"),
+    ],
+    deny: [
+      checkCall(`${CHECK_COMMAND} docs/requirements && rm -rf x`, "task-planner"),
+      checkCall(`node ${CHECK_ROOT}/scripts/render-requirements.js docs/requirements`, "requirements-gatherer"),
+      checkCall("node scripts/check-requirements-consistency.js docs", "planner"),
+      checkCall(`node "${CHECK_ROOT}/scripts/check-requirements-consistency.js"/../x.js docs`, "planner"),
+      checkCall(`${CHECK_COMMAND} a b`, "planner"),
+      checkCall(`${CHECK_COMMAND} --require=x docs`, "planner"),
+      checkCall("mmdc --version", "planner"),
+      checkCall("rm -rf build", SOLUTIONS_ARCHITECT),
+    ],
+  },
+  {
     name: commitAttributionGuard.NAME,
     evaluate: (input) => commitAttributionGuard.evaluate(input, { readFile: readCommitFile }),
     allow: COMMIT_GUARD_ALLOW,
@@ -2155,9 +2190,10 @@ const GUARDS = [
       if (input.cwd !== undefined && typeof input.findGitRoot !== "function") {
         throw new Error(`sa-mermaid-only case "${describeCase(input)}" has a cwd but no findGitRoot function`);
       }
-      return saMermaidOnly.evaluate(input, { findGitRoot: input.findGitRoot });
+      return saMermaidOnly.evaluate(input, { findGitRoot: input.findGitRoot, pluginRoot: input.pluginRoot });
     },
     allow: [
+      checkCall(`${CHECK_COMMAND} docs/requirements`, SOLUTIONS_ARCHITECT),
       bash("which mmdc", SOLUTIONS_ARCHITECT),
       bash("where mmdc", SOLUTIONS_ARCHITECT),
       bash("mmdc --version", SOLUTIONS_ARCHITECT),

@@ -155,6 +155,12 @@ DRQ-07:
 DRQ-08:
   severity: LOW
   basis: measured-precision
+DRQ-09:
+  severity: MEDIUM
+  basis: measured-precision
+DRQ-10:
+  severity: MEDIUM
+  basis: measured-precision
 
 # Spec and design checklist (rules/document-checklist-spec.md)
 DSP-01:
