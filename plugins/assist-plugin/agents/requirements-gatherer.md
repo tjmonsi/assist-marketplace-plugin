@@ -28,7 +28,7 @@ Use the `gather-requirements` skill's elicitation methodology and templates for 
 
 **Model:** Sonnet  
 **Effort:** medium  
-**Tools:** Read, Write, Edit, Grep, Glob, LSP, Bash (the requirements consistency check only, enforced by hooks/consistency-check-only.js). The grant widens no write scope
+**Tools:** Read, Write, Edit, Grep, Glob, LSP, Bash (the requirements consistency check and a read-only search only, enforced by hooks/consistency-check-only.js; a read-only search is `grep` or `find`, patterns in single quotes, paths inside the project, pipes into `head`, `sort`, and `wc` only). The grant widens no write scope
 
 **When to route here:**
 - "Gather requirements for X"

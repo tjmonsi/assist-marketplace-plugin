@@ -31,7 +31,7 @@ A review passes through the fifteen states of "States" in order: a size check, a
 
 ## States
 
-Every PR review run passes through these fifteen states in order, and each state finishes before the next starts. The P number is the state's number. A failed state ends the run at P15 with the status shown. The checklist and catalog precheck of review-protocol.md ("Prechecks") runs after P8 and before P9 and is not a state. The SARIF upload stays a separate posting action with its own confirmation and is not a state.
+Every PR review run passes through these fifteen states in order, and each state finishes before the next starts. The P number is the state's number. A failed state ends the run at P15 with the status shown. The checklist and catalog precheck of review-protocol.md ("Prechecks") runs after P8 and before P9 and is not a state. Without the Grep or Glob tool, its identifier lookup takes the "Checklist identifiers" row of [search-fallback.md](search-fallback.md), and every other search of a PR review run takes its row there. The SARIF upload stays a separate posting action with its own confirmation and is not a state.
 
 | State | Work | Sections of this file | Exit and status |
 |---|---|---|---|

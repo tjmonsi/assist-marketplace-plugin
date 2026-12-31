@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| **Feature** | Bash CLI guards: `sa-mermaid-only` and `doc-cli-guard` |
+| **Feature** | Bash CLI guards: `sa-mermaid-only`, `consistency-check-only`, and `doc-cli-guard` |
 | **Parent feature** | spec-hooks-platform.md |
 | **Sub-features** | None |
 | **Requirement refs** | BR-006, UR-021, FR-092, FR-093, FR-094, FR-198, NFR-009, UR-082, FR-384, FR-385, FR-386, NFR-052, NFR-053 |
@@ -15,7 +15,10 @@ Status values: Draft, Review, Approved, Implemented.
 
 ## Description
 
-Two PreToolUse guards limit Bash commands to safe forms. `sa-mermaid-only` limits the `solutions-architect` agent's Bash tool to mermaid-cli with a fixed flag list and paths under `specs/`, so a spec author cannot run other commands or write diagram output into auto-loaded or hidden files. `doc-cli-guard` limits the documentation CLIs `firecrawl` and `ctx7`, for every agent and the main session, to read-only forms, because the skills' `allowed-tools` wildcards would also match output flags and shell operators (`impl/doc-cli-guard.js:4-5`). Both run on the platform in spec-hooks-platform.md and fail open. This spec describes the behavior at commit 4803a0d, which assist-plugin 1.11.1 (commit 41034c1) keeps at every cited line (read 2026-10-16). The change log at the end records the 1.12.0 (PLANNED) changes: absolute `mmdc` paths under the git root (FR-093), PowerShell coverage of `doc-cli-guard` (FR-094), and program-name detection with package runners and Windows names (FR-198).
+Three PreToolUse guards limit Bash commands to safe forms.
+`sa-mermaid-only` limits the `solutions-architect` agent's Bash tool to three forms: mermaid-cli with a fixed flag list and paths under `specs/`, the consistency check, and a read-only search. A spec author cannot run other commands or write diagram output into auto-loaded or hidden files.
+`consistency-check-only` limits the four planning-chain editors to the consistency check and the read-only search, plus the mermaid forms for `solutions-architect`.
+`doc-cli-guard` limits the documentation CLIs `firecrawl` and `ctx7`, for every agent and the main session, to read-only forms, because the skills' `allowed-tools` wildcards would also match output flags and shell operators (`impl/doc-cli-guard.js:4-5`). All three run on the platform in spec-hooks-platform.md; `consistency-check-only` fails closed (NFR-052) and the other two fail open. This spec describes the behavior at commit 4803a0d, which assist-plugin 1.11.1 (commit 41034c1) keeps at every cited line (read 2026-10-16). The change log at the end records the 1.12.0 (PLANNED) changes: absolute `mmdc` paths under the git root (FR-093), PowerShell coverage of `doc-cli-guard` (FR-094), and program-name detection with package runners and Windows names (FR-198).
 
 Related requirements in other areas: FR-085 (Area A, `solutions-architect` renders diagrams with `mmdc` and never installs it) and FR-167 (Area C, the `code` skill's `ctx7` and `firecrawl` command shapes).
 
@@ -29,9 +32,12 @@ Related requirements in other areas: FR-085 (Area A, `solutions-architect` rende
 
 | Data | Source | Type | Notes |
 |---|---|---|---|
-| `tool_name` | Hook input | string | Both guards act only on `Bash`; any other value is allowed with no output |
+| `tool_name` | Hook input | string | Each of the three guards acts only on `Bash`; any other value is allowed with no output |
 | `tool_input.command` | Hook input | string | Missing or null is treated as the empty string |
-| `agent_type` | Hook input | string | Used by `sa-mermaid-only` only; missing or null is the empty string |
+| `agent_type` | Hook input | string | Used by `sa-mermaid-only` and `consistency-check-only`; missing or null is the empty string |
+| `cwd` | Hook input | string | The start of the git-root walk, for an absolute mermaid path and for a read-only search; the base of a relative `grep` path (Requirement: Read-only search form, rule 8) |
+| `CLAUDE_PROJECT_DIR`, `CLAUDE_CONFIG_DIR` | Environment | string | Where rule 8 looks for the project and user settings; an empty value counts as unset |
+| Claude settings files | Disk | JSON | Read by rule 8 only, for the `permissions.deny` list; hostile data, never executed or quoted |
 
 ## Preconditions
 
@@ -50,7 +56,11 @@ flowchart TD
   S(["PreToolUse call"]) --> T{"tool_name"}
   T -->|Bash| SA{"sa-mermaid-only: agent_type is solutions-architect or ends in :solutions-architect?"}
   SA -->|no| SAOK["Allow, no output"]
-  SA -->|yes| M1{"Shell metacharacter in the command?"}
+  SA -->|yes| L0{"Command longer than 8192 characters?"}
+  L0 -->|yes| SADENY
+  L0 -->|no| M0{"Consistency-check form, or read-only search? A recursive grep, or one with an operand that is no regular file, is no permitted search under a Read deny rule"}
+  M0 -->|yes| SAOK
+  M0 -->|no| M1{"Shell metacharacter in the command?"}
   M1 -->|yes| SADENY["Deny with the fixed reason and the install command"]
   M1 -->|no| M2{"Exactly which mmdc, where mmdc, or mmdc --version?"}
   M2 -->|yes| SAOK
@@ -59,6 +69,13 @@ flowchart TD
   M3 -->|yes| M4{"Every -i and -o value: relative under specs/ or dir/specs/; PLANNED 1.12.0: or absolute under git root/specs/ or git root/dir/specs/, git root found by a .git walk from the input cwd"}
   M4 -->|yes| SAOK
   M4 -->|"no, or absolute with no git root"| SADENY
+  T -->|Bash| CC{"consistency-check-only: agent_type is one of the four planning-chain editors?"}
+  CC -->|no| CCOK["Allow, no output"]
+  CC -->|yes| CL{"Command longer than 8192 characters?"}
+  CL -->|yes| CCDENY
+  CL -->|no| CF{"Consistency-check form, read-only search (same Read deny rule limit), or, for solutions-architect, a mermaid form?"}
+  CF -->|yes| CCOK
+  CF -->|"no, or evaluation error"| CCDENY["Deny with the fixed reason"]
   T -->|"Bash; PLANNED 1.12.0: PowerShell too"| D0["doc-cli-guard: PLANNED: split at ; && || | and line breaks outside quotes and heredoc bodies, with lex, PowerShell also at braces; per part, resolved words and raw words; skip VAR=value words and wrappers; PLANNED: shell keywords and a PowerShell assignment; PLANNED FR-198: package runners and the PowerShell call operator"]
   D0 --> D1{"Any part assigns an endpoint variable before its program, on either word list? PLANNED: or a part starts with a PowerShell env: assignment, any case, spaces around ="}
   D1 -->|yes| DDENY["Deny with the rule's reason"]
@@ -71,7 +88,7 @@ flowchart TD
   D4 -->|no| DOK
 ```
 
-**Note:** PNG rendering requires mermaid-cli with its headless browser, which is missing on this machine (see spec-hooks-platform.md). Render with `mmdc -i specs/spec-hooks-bash-guards-flow.mmd -o specs/spec-hooks-bash-guards-flow.png` once it is installed.
+![Bash guards data flow](spec-hooks-bash-guards-flow.png)
 
 ### Requirement: Mermaid guard scope
 
@@ -101,10 +118,10 @@ The `sa-mermaid-only` hook SHALL judge only Bash calls whose `agent_type` matche
 
 ### Requirement: Mermaid guard command forms
 
-The `sa-mermaid-only` hook SHALL allow a judged command only when, after trimming, it equals `which mmdc`, `where mmdc`, or `mmdc --version`, or its first word is exactly `mmdc` and every following word is an allowed flag followed by one valid value.
+The `sa-mermaid-only` hook SHALL allow a judged command only when it has one of three forms: a mermaid form (after trimming, it equals `which mmdc`, `where mmdc`, or `mmdc --version`, or its first word is exactly `mmdc` and every following word is an allowed flag followed by one valid value), the check form that Requirement: Consistency-check command allowlist defines, or a search that Requirement: Read-only search form accepts.
 
-**Requirement refs:** FR-092, UR-021
-**Status:** Built
+**Requirement refs:** FR-092, FR-385, UR-021
+**Status:** Built for the mermaid and check forms; PLANNED (1.20.1): the search
 **Source:** `hooks/impl/sa-mermaid-only.js:20-34`, `:43-53`, `:64-94`
 
 Allowed flags and value rules:
@@ -148,6 +165,18 @@ A long flag may carry its value as `--flag=value`; a short flag may not (`-i=x` 
 - **WHEN** the hook evaluates it
 - **THEN** the hook SHALL deny it, because the first word is not exactly `mmdc`
 
+#### Scenario: Check form allowed for solutions-architect
+
+- **GIVEN** `solutions-architect` runs `node /abs/plugins/assist-plugin/scripts/check-requirements-consistency.js docs/requirements`
+- **WHEN** `sa-mermaid-only` judges the call
+- **THEN** the hook SHALL allow it
+
+#### Scenario: Command of no permitted form
+
+- **GIVEN** `solutions-architect` runs `rm -rf build`
+- **WHEN** `sa-mermaid-only` judges the call
+- **THEN** the hook SHALL deny it
+
 ### Requirement: Mermaid guard paths
 
 The `sa-mermaid-only` hook SHALL accept an `-i` or `-o` value only when it is a relative path whose first or second segment is `specs`, with at least one segment after `specs`, no empty segment, and no segment that starts with a dot, and whose last segment has the required extension, compared without regard to case.
@@ -190,7 +219,9 @@ A value starting with `-` or `/`, or with a drive letter (`C:`), is rejected. Be
 
 ### Requirement: Mermaid guard metacharacters and quotes
 
-The `sa-mermaid-only` hook SHALL deny a judged command that holds any of these characters, before any other check: `;`, `&`, `|`, a backtick, `<`, `>`, `$`, `{`, `\`, `*`, `?`, `[`, `]`, `(`, `)`, `~`, `!`, a newline, or a carriage return.
+The `sa-mermaid-only` hook SHALL accept no judged command as a mermaid form or as the check form when the command holds any of these characters, quoted or not: `;`, `&`, `|`, a backtick, `<`, `>`, `$`, `{`, `\`, `*`, `?`, `[`, `]`, `(`, `)`, `~`, `!`, a newline, or a carriage return.
+
+A read-only search is judged by the word rules of Requirement: Read-only search form instead, because its quoted patterns and its pipes need some of these characters.
 
 **Requirement refs:** FR-093, UR-021
 **Status:** Built
@@ -216,13 +247,14 @@ The `sa-mermaid-only` hook SHALL deny a judged command that holds any of these c
 
 ### Requirement: Mermaid guard deny reason
 
-The `sa-mermaid-only` hook SHALL give every denial the same fixed reason, which names the allowed flags and paths and the install command.
+The `sa-mermaid-only` hook SHALL give every denial the same fixed reason, which names the allowed mermaid flags and paths, the check form, the read-only search with one example, the limit a Read deny rule puts on `grep`, and the install command.
 
-**Requirement refs:** FR-092, UR-021
-**Status:** Built; PLANNED (1.12.0): the reason names the absolute path form (Change Log 2026-10-16, MODIFIED)
-**Source:** `hooks/impl/sa-mermaid-only.js:37-40`
+**Requirement refs:** FR-092, FR-385, UR-021
+**Status:** Built; PLANNED (1.20.1): the reason names the read-only search and its limit under a Read deny rule
+**Source:** `hooks/impl/sa-mermaid-only.js:20-25`
 
-The reason text is: "solutions-architect may only run mermaid-cli (mmdc) with -i/-o/-t/-b/-w/-H/-s, a .mmd input, and a .svg, .png, or .pdf output, both under specs/ or <dir>/specs/ (relative, no .., no segment starting with a dot). If mmdc is missing, show the user: npm install -g @mermaid-js/mermaid-cli"
+The search sentence goes before the install sentence, which stays last.
+The limit sentence follows the search sentence and says that under a Read deny rule `grep` takes only named regular files and no `-r`, and that `find` lists them; without it the example would repeat a command the guard just denied.
 
 #### Scenario: Reason names the install command
 
@@ -235,6 +267,247 @@ The reason text is: "solutions-architect may only run mermaid-cli (mmdc) with -i
 - **GIVEN** any denied command
 - **WHEN** the hook returns
 - **THEN** the output SHALL carry no `updatedInput`
+
+### Requirement: Judged command length
+
+The `sa-mermaid-only` and `consistency-check-only` hooks SHALL deny a judged call whose command is longer than 8192 characters before they parse the command.
+
+**Requirement refs:** FR-385, NFR-052
+**Status:** PLANNED (1.20.1)
+**Source:** FR-NFR-harness-governance.md FR-385 (section 2.155); `hooks/lib/mermaid-command.js:38-40`, `hooks/impl/sa-mermaid-only.js:37-38`, `hooks/impl/consistency-check-only.js:47-48`
+
+The limit applies to every form, the check and mermaid forms included.
+The length is that of the command as received, spaces at its ends included, in UTF-16 code units (JavaScript `length`).
+The limit bounds the parsing work, because `sa-mermaid-only` lets a command run when the hook passes its timeout (Error handling).
+8192 is the drafter's value, to confirm at document sign-off (FR-385 Origin).
+
+#### Scenario: Command at the limit
+
+- **GIVEN** the permitted search `grep -n 'x' specs/a.md`, padded with trailing spaces to 8192 characters, a `cwd` with a git root, and either `specs/a.md` as an existing regular file or no Read deny rule and no unreadable settings file, each settings file being at most 1,048,576 bytes
+- **WHEN** each hook judges the call of an editor it judges
+- **THEN** no hook SHALL deny it
+
+#### Scenario: Command over the limit
+
+- **GIVEN** the same command padded to 8193 characters, and the same `cwd`, file, and settings
+- **WHEN** each hook judges the call of an editor it judges
+- **THEN** each hook SHALL deny it with its fixed reason, before any form is parsed
+
+### Requirement: Read-only search form
+
+The `sa-mermaid-only` and `consistency-check-only` hooks SHALL allow a judged call whose command is a read-only search under the rules below, and SHALL deny a `grep` or `find` command that breaks any of them.
+
+**Requirement refs:** FR-384, FR-385, NFR-052, UR-082
+**Status:** PLANNED (1.20.1)
+**Source:** FR-NFR-harness-governance.md FR-385 (section 2.155), KL-22, KL-24, KL-25, KL-26; `decisions/20261231-09-editor-agents-get-read-only-search.md`; `decisions/20261231-12-recursive-search-denied-under-read-deny-rules.md`
+
+Both hooks call one predicate in `hooks/lib/`, so they give `solutions-architect` the same answer.
+The predicate reads the command and the hook input's `cwd`, and rule 8 also reads file types and settings files.
+
+1. **Words.** The predicate trims spaces, tabs, and line breaks from both ends, denies a command that still holds a newline, a carriage return, or a NUL, and splits the rest in one left-to-right pass:
+
+   | Context | Accepted | Denied |
+   |---|---|---|
+   | Unquoted | ASCII letters and digits, and `_`, `.`, `/`, `-`, `=`, `:`, `,`, `+`, `@`, `%`; a space or tab ends a word; a vertical bar ends a stage | Every other character, so tilde, braces, globs, `$`, backtick, backslash, `!`, `#`, `^`, `;`, `&`, `<`, `>`, and parentheses; a word that starts with an unquoted `=` |
+   | In single quotes | Every character up to the closing quote | A missing closing quote |
+   | In double quotes | Every other character up to the closing quote | `$`, backtick, backslash, `!`; a missing closing quote |
+
+   Adjacent quoted and unquoted pieces form one word, as in the shell, and every later rule judges the joined word: `'-delete'` and `-del'ete'` are both the flag `-delete`.
+2. **Stages.** The first word of the first stage is exactly `grep` or `find`. The first word of each later stage is exactly `head`, `sort`, or `wc`. An empty stage denies the command.
+3. **Flags.** A word that starts with `-` is a flag, quoted or not, unless it is the value of the flag before it. It must match a row for its program in full; `--` and a lone `-` match none.
+
+   | Program | Allowed flags |
+   |---|---|
+   | `grep`, no value | `-` followed by one or more of `r i n l L c w x o h H v s q F E G I`; `--color=never` |
+   | `grep`, number | `-A`, `-B`, `-C`, `-m`, with 1 to 6 digits, not all of them zero, attached or as the next word |
+   | `grep`, pattern | `-e`, with the pattern as the next word |
+   | `grep`, glob | `--include=`, `--exclude=`, `--exclude-dir=`, with the glob attached |
+   | `find`, no value | `-not`, `-a`, `-o`, `-prune`, `-print` |
+   | `find`, pattern | `-name`, `-iname`, `-path`, `-ipath`, with the pattern as the next word |
+   | `find`, fixed value | `-type` with `f`, `d`, or `l`; `-maxdepth`, `-mindepth` with 1 to 6 digits; each as the next word |
+   | `head` | `-n` with 1 to 6 digits, attached or as the next word; `-` followed by 1 to 6 digits |
+   | `sort` | `-` followed by one or more of `b d f g h i n r s u V`; `-k` with a value that matches `^[0-9]{1,3}(\.[0-9]{1,3})?[bdfginr]*(,[0-9]{1,3}(\.[0-9]{1,3})?[bdfginr]*)?$` (such as `2` or `1.2nr,3`), attached or as the next word; `-t` with one character as the next word |
+   | `wc` | `-` followed by one or more of `l w c m` |
+
+   No listed flag takes a path, reads a file, writes a file, runs a program, or follows symlinks. A path-taking flag added later must meet rule 6.
+   A zero value (`0`, `00`) of a `grep` number flag is denied, because the native build's `grep` reads `-m0` as no limit and omits the `--` separators of `-A0`, `-B0`, and `-C0` (`hooks/lib/search-command.js:64`).
+4. **Patterns.** Every character of a `grep` pattern, a `find` pattern, or a glob value comes from single quotes, and the value is not empty.
+5. **Operands.** An operand is a word that is neither a flag nor a flag's value. With no `-e`, the first `grep` operand is the pattern and the others are paths. With an `-e`, every operand is a path, and an `-e` that follows an operand denies the command, because a `grep` that stops reading flags at the first operand would take that operand as the pattern. Each `find` operand is a path, except the quoted grouping words `(`, `)`, and `!`. `grep` and `find` each need at least one path. `head`, `sort`, and `wc` take no operand, so they read standard input only.
+6. **Paths.** A path is not empty, holds no backslash, and has no `..` segment. An absolute path (by the string rule of Requirement: Mermaid guard paths) equals the git root or starts with the git root followed by `/`, compared as rule 4 of that Requirement's Change Log 2026-10-16 entry states. A path that starts with a drive letter and is not absolute is denied. Symlinks are not resolved (KL-24).
+7. **Git root.** The root is `findGitRoot(cwd)` from `hooks/lib/git-root.js`, called at most once per call and only after rules 1 to 5 pass. A `cwd` that is missing or not absolute, or a walk that finds nothing, denies every search. `options.findGitRoot` replaces the walk in tests and in the health check.
+8. **Read deny rules.** A `grep` that passes rules 1 to 7 is broad when one of its short flag words (`grep`, no value, in rule 3; not `--color=never`) holds `r`, or when any of its paths is not an existing regular file.
+   The predicate denies a broad `grep` while a Read deny rule applies.
+   - **File test.** The predicate runs `lstat` on each path, a relative one resolved against `cwd`. A folder, a symlink, a missing path, and an `lstat` error are each not a regular file. Only the path itself is tested, so a symlinked folder above it is not seen (KL-24).
+   - **Rule.** A Read deny rule is an entry of `permissions.deny` that is `Read` or starts with `Read(`, compared with case. Any such entry counts, whatever path it names.
+   - **Settings files.** One rule in any of these files applies:
+
+     | Scope | Files |
+     |---|---|
+     | Project | `.claude/settings.json` and `.claude/settings.local.json`, at `CLAUDE_PROJECT_DIR` (at `cwd` when it is unset) and at the git root of rule 7 |
+     | User | `settings.json` in `CLAUDE_CONFIG_DIR`, or in `~/.claude` when it is unset |
+     | Managed | `managed-settings.json` in the managed folder below, and every file directly in the optional `managed-settings.d/` folder beside it |
+
+     | OS | Managed folder |
+     |---|---|
+     | macOS | `/Library/Application Support/ClaudeCode/` |
+     | Linux and WSL | `/etc/claude-code/` |
+     | Windows | `C:\Program Files\ClaudeCode\` |
+
+     Source of the managed files and folders: `https://code.claude.com/docs/en/managed-settings`, fetched 2026-12-31.
+     Claude Code follows a managed settings file that is a symlink, so the lookup reads every settings file through a link; the `lstat` test above applies to `grep` paths only.
+   - **Unreadable counts as a rule.** A file is absent only when nothing is at its path, and an absent file holds no rule. A file that exists and cannot be read as a regular file (after links are followed) or parsed as JSON denies a broad `grep`, as a rule does. A file with no `permissions` key, or whose `permissions` has no `deny` key, holds no rule. These also deny a broad `grep`: a file whose top level is not a JSON object, a `permissions` key that is present and not a JSON object, a `deny` key that is present and not an array, a `managed-settings.d/` folder that exists and cannot be listed, a `CLAUDE_PROJECT_DIR` or `CLAUDE_CONFIG_DIR` that is not absolute, and a home folder that cannot be found.
+     A settings file larger than 1 MiB (1,048,576 bytes, after links are followed) also counts as unreadable and denies a broad `grep`, whatever it holds.
+     1 MiB is the drafter's value, to confirm at document sign-off (FR-385 Origin).
+   - **Not read.** A rule from one of these sources is not seen (KL-26): the command line, server-managed settings, the macOS `com.anthropic.claudecode` preferences, the Windows HKLM and HKCU registry values, and the Windows policy that a WSL session inherits (`wslInheritsWindowsSettings`).
+   - **Not affected.** A `grep` that is not broad, a `find`, the check form, and a mermaid form cause no settings read and stay permitted.
+   - **Test options.** `options.isRegularFile` and `options.readDenyRuleApplies` replace the file test and the settings lookup. `options.managedDir` replaces the managed folder in tests of the lookup.
+   - **Self-tests.** The health-check self-test of each of the two guards passes both stubs with every search case and never reads the real settings of the user, the project, or the machine. A search case without both stubs throws in the self-test wrapper, as a case without its `findGitRoot` stub does. A real Read deny rule would otherwise turn a permitted case into a false deny, and the health check disables a guard on a false deny (FR-091).
+
+The search boundary stays the git root, wherever the settings are read.
+The native build runs `grep` and `find` as shell functions over `ugrep` and `bfs`, so the lists hold only flags meant to have one read-only meaning there and in the GNU and BSD tools.
+That meaning is untested in this spec: before release the build runs each listed flag through the native build's functions and drops a flag that fails or means something else.
+On a native build `grep` skips git-ignored files, so an editor that needs one lists it with `find` and opens it with Read.
+
+#### Scenario: Permitted searches
+
+- **GIVEN** each planning-chain editor, a git root `/r`, `cwd` `/r`, no Read deny rule and no unreadable file among the settings of rule 8, each settings file at most 1,048,576 bytes, and each command below as its own case
+- **WHEN** `consistency-check-only` judges the call, and `sa-mermaid-only` too for `solutions-architect`
+- **THEN** no hook SHALL deny it
+
+```text
+grep -rn 'FR-385' specs docs/requirements | head -n 20
+grep -rnE 'SHALL|MUST$' specs
+grep -rn --include='*.md' -e 'FR-384' -e '-exec' specs | sort -u | wc -l
+grep -n -A3 'Known limitations' "specs/my dir/a.md"
+grep -c 'x' /r/specs/a.md
+find specs -maxdepth 1 -type f -name 'spec-*.md' | sort | head -5
+find . '(' -name '*.md' -o -name '*.json' ')' -not -path './node_modules/*'
+```
+
+#### Scenario: Denied searches
+
+- **GIVEN** the same editors, git root, and settings, and each command below as its own case
+- **WHEN** the same hooks judge the call
+- **THEN** each hook SHALL deny it
+
+| Deny class | Command |
+|---|---|
+| Unquoted tilde | `grep -rn 'x' ~/specs` |
+| Unquoted brace | `grep -rn 'x' {specs,docs}` |
+| Unquoted glob | `grep -n 'x' specs/*.md` |
+| Unquoted backslash | `grep -rn 'x' spec\s` |
+| Unquoted variable | `grep -rn 'x' $HOME` |
+| Variable in double quotes | `grep -rn 'x' "$HOME"` |
+| Substitution in double quotes | `grep -rn 'x' "$(pwd)"` |
+| Pattern not in single quotes | `grep -rn "x" specs` |
+| Unclosed quote | `grep -rn 'x specs` |
+| Quoted flag | `find specs '-delete'` |
+| Flag split by quotes | `find specs -del'ete'` |
+| Flag that runs a program | `find specs -exec cat '{}' '+'` |
+| `ugrep` flag that runs a program | `grep -rn --filter='*:cat' 'x' specs` |
+| Flag that follows symlinks | `grep -Rn 'x' specs` |
+| Patterns from a file | `grep -rn -f p.txt specs` |
+| Start points from a file | `find -files0-from list.txt` |
+| Path as a flag value | `find specs -newer /etc/hostname` |
+| Path as an attached flag value | `grep -rn --exclude-from=/etc/hostname 'x' specs` |
+| `-e` makes the operand a path | `grep -rn -e 'x' /etc/hostname` |
+| `-e` after an operand | `grep -rn specs -e 'x'` |
+| Climbing path | `grep -rn 'x' specs/../../other` |
+| Absolute path outside the project | `grep -rn 'x' /etc` |
+| Sibling that shares the root's prefix | `grep -rn 'x' /r-other/specs` |
+| No path | `grep -rn 'x'` |
+| Program given by path | `/usr/bin/grep -rn 'x' specs` |
+| Zero context, attached | `grep -n -A0 'x' specs/a.md` |
+| Zero limit, next word | `grep -n -m 00 'x' specs/a.md` |
+
+These denied cases hold a pipe, a redirection, or a chain:
+
+```text
+grep -rn 'x' specs | head -n 5 README.md
+grep -rn 'x' specs | sort -o out.txt
+grep -rn 'x' specs | sort --compress-program=sh
+find specs -type f | wc --files0-from=list.txt
+find specs -type f | sort --files0-from=list.txt
+find specs -type f | xargs cat
+grep -rn 'x' specs || ls
+grep -rn 'x' specs && ls
+grep -rn 'x' specs > out.txt
+```
+
+#### Scenario: Newline inside a search
+
+- **GIVEN** an editor's command `grep -rn 'x' specs`, a newline, and `ls`
+- **WHEN** the hooks judge the call
+- **THEN** each hook SHALL deny it
+
+#### Scenario: Search with no git root
+
+- **GIVEN** an editor whose `cwd` has no `.git` entry in it or above it
+- **WHEN** it runs `grep -rn 'x' specs`
+- **THEN** each hook SHALL deny it
+
+#### Scenario: Broad grep under a Read deny rule
+
+- **GIVEN** a project whose `.claude/settings.json` holds the deny entry `Read(./secrets/**)`, a regular file `specs/a.md`, a symlink `specs/link.md` to it, and each command below as its own case
+- **WHEN** `consistency-check-only` judges an editor's call, and `sa-mermaid-only` too for `solutions-architect`
+- **THEN** each hook SHALL deny it
+
+| Case | Command |
+|---|---|
+| Recursive flag on a folder | `grep -rn 'x' specs` |
+| Recursive flag on a regular file | `grep -rn 'x' specs/a.md` |
+| Folder, no recursive flag | `grep -n 'x' specs` |
+| Symlink | `grep -n 'x' specs/link.md` |
+| Missing file beside a regular one | `grep -n 'x' specs/a.md specs/none.md` |
+
+#### Scenario: Other forms under a Read deny rule
+
+- **GIVEN** the same project, and each of `grep -n 'x' specs/a.md | head -n 5`, `find specs -type f`, and the check form as its own case
+- **WHEN** the same hooks judge the call
+- **THEN** no hook SHALL deny it
+
+#### Scenario: Deny entries that are no Read rule
+
+- **GIVEN** one settings file, with each of these contents as its own case, and no other settings file: only the deny entries `Edit(./secrets/**)`, `Bash(rm *)`, and `ReadMcpResourceTool`; `{}`; `{"permissions": {"allow": []}}`
+- **WHEN** an editor runs `grep -rn 'x' specs`
+- **THEN** no hook SHALL deny it
+
+#### Scenario: Each settings file counts
+
+- **GIVEN** the deny entry `Read` in one settings file only, with each of these places as its own case: `settings.json` and `settings.local.json` at `CLAUDE_PROJECT_DIR`, the same two at the git root, the same two at `cwd` with `CLAUDE_PROJECT_DIR` unset, `settings.json` in `CLAUDE_CONFIG_DIR`, `settings.json` in `~/.claude` with `CLAUDE_CONFIG_DIR` unset, `managed-settings.json`, the same file as a symlink to a regular file, and a file in `managed-settings.d/`
+- **WHEN** an editor runs `grep -rn 'x' specs`
+- **THEN** each hook SHALL deny it
+
+#### Scenario: Rule in the enclosing project of a submodule
+
+- **GIVEN** `CLAUDE_PROJECT_DIR` is a repository whose settings hold a Read deny rule, and `cwd` is in a submodule whose git root holds none
+- **WHEN** an editor runs `grep -rn 'x' specs`
+- **THEN** each hook SHALL deny it
+
+#### Scenario: Unreadable settings file
+
+- **GIVEN** no Read deny rule, and one settings file of rule 8 that is, each as its own case, invalid JSON, a folder, a file with no read permission, a dangling symlink, or `{"permissions": {"deny": "Read"}}`
+- **WHEN** an editor runs `grep -rn 'x' specs`, and then `grep -n 'x' specs/a.md` on a regular file
+- **THEN** each hook SHALL deny the first and SHALL NOT deny the second
+
+#### Scenario: Oversized settings file
+
+- **GIVEN** no Read deny rule, and one settings file of rule 8 that holds `{}` padded with trailing spaces, to 1,048,577 bytes and, as a second case, to 1,048,576 bytes
+- **WHEN** an editor runs `grep -rn 'x' specs`
+- **THEN** each hook SHALL deny it in the first case and SHALL NOT deny it in the second
+
+#### Scenario: Self-test under a user's Read deny rule
+
+- **GIVEN** a user whose real `~/.claude/settings.json` holds the deny entry `Read`, and, as a second case, one whose file is invalid JSON
+- **WHEN** the health check self-tests `sa-mermaid-only` and `consistency-check-only`, permitted recursive `grep` cases included
+- **THEN** every case SHALL give its expected result, and the health check SHALL add neither guard to `hooks-disabled.json`
+
+#### Scenario: Regression tests
+
+- **GIVEN** the tests of this Requirement, which use synthetic commands, temporary folders, and the stubs of rules 7 and 8
+- **WHEN** they run against commit f54b29a
+- **THEN** every permitted-search case SHALL fail, because both guards deny every search there
+- **AND** the denied cases SHALL call the shared predicate directly as well as each guard, so they fail there for want of the module
 
 ### Requirement: Documentation CLI program detection
 
@@ -331,7 +604,7 @@ R6  <p>: -o, --output, --base-url, and --api-url are not allowed
 
 | Input | Transformation | Output | Notes |
 |---|---|---|---|
-| `tool_input.command` | Trim; split into words honoring whole-word quotes | Word list or "rejected" | A quote inside a bare word rejects the command in both guards |
+| `tool_input.command` | Trim; split into words honoring whole-word quotes | Word list or "rejected" | A quote inside a bare word rejects a mermaid form, the check form, and a documentation CLI command; a read-only search splits by its own word rule (Requirement: Read-only search form, rule 1) |
 | Word list (`doc-cli-guard`) | Skip assignments and wrappers | Program index plus an endpoint-assignment flag | `lib/shell-program.js` |
 
 ## Output / Outcome
@@ -345,8 +618,9 @@ R6  <p>: -o, --output, --base-url, and --api-url are not allowed
 
 | Error condition | Handling strategy | Outcome |
 |---|---|---|
-| Malformed hook input, throw, timeout, old Node | Platform failure path | `systemMessage` warning; the command runs unchecked |
+| Malformed hook input, throw, timeout, old Node | Platform failure path | `systemMessage` warning; the command runs unchecked. Exception: `consistency-check-only` denies a judged editor's call on a throw or a timeout after the input was parsed (NFR-052) |
 | Guard listed in `hooks-disabled.json` | Platform disabled path | Warning on every call; the command runs unchecked |
+| A settings file of a broad `grep` exists and cannot be read or parsed, or is larger than 1 MiB | Counted as a Read deny rule (Requirement: Read-only search form, rule 8) | Both editor guards deny the `grep`; every other form stays permitted |
 | Command is not a string | Treated as the empty string | `sa-mermaid-only` denies a judged empty command (it is not `mmdc`); `doc-cli-guard` allows it |
 
 ## Events emitted
@@ -363,14 +637,28 @@ R6  <p>: -o, --output, --base-url, and --api-url are not allowed
 
 ## Sub-feature breakdown
 
-Not applicable: both guards are leaf features of spec-hooks-platform.md.
+Not applicable: the three guards are leaf features of spec-hooks-platform.md.
 
 ## Performance considerations
 
 | Concern | Target | Approach |
 |---|---|---|
-| Latency | Finish within the 5 s registration (NFR-007) | No file or network I/O; one pass over the command words. PLANNED (1.12.0): `sa-mermaid-only` walks for `.git` once, only for a command with an absolute `-i` or `-o` value |
-| Self-test coverage | Fixed allow and deny cases pass (FR-118) | 10 allow and 14 deny cases for `doc-cli-guard` (`impl/health-check.js:803-834`), 10 allow and 19 deny cases for `sa-mermaid-only` (`:841-877`), at 1.11.1 |
+| Latency | Finish within the 5 s registration (NFR-007) | No file or network I/O; one pass over the command words. PLANNED (1.12.0): `sa-mermaid-only` walks for `.git` once, only for a command with an absolute `-i` or `-o` value. PLANNED (1.20.1): both editor guards walk once for a command that passes the word, flag, and operand rules of a read-only search; they run `lstat` on the paths of a `grep` that has no recursive flag, and read the settings files of rule 8 only for a broad `grep`; a command over 8192 characters is denied unparsed |
+| Self-test coverage | Fixed allow and deny cases pass (FR-118) | 10 allow and 14 deny cases for `doc-cli-guard` (`impl/health-check.js:803-834`), 10 allow and 19 deny cases for `sa-mermaid-only` (`:841-877`), at 1.11.1. PLANNED (1.20.1): the self-test of each editor guard gains permitted and denied search cases (spec-hooks-health-check.md, Change Log 2026-12-30) |
+
+## Known limitations
+
+The feature names guard hooks, so FR-343 (case b) applies.
+KL-22 and KL-24 to KL-26 restate their entries in FR-NFR-harness-governance.md; the SKL rows are limits this spec accepts.
+
+| ID | Class | Anchor | Known limitation | Why accepted |
+|---|---|---|---|---|
+| KL-22 | CWE-78 | | `consistency-check-only` keeps the generic limits of the plugin's Bash hooks: a command built from a variable, a command string run by another program, unresolved symlinks, and PowerShell write verbs. Exception: a read-only search that holds a variable is denied, inside double quotes too | As KL-22 |
+| KL-24 | CWE-59 | | A symlink inside the project that points outside it lets a search read outside the project | As KL-24 |
+| KL-25 | CWE-200 | | A `grep` that names a Read-denied file directly is not denied | As KL-25 |
+| KL-26 | CWE-863 | | A Read deny rule from a source the hook cannot read as a file, such as the command line or a managed policy not delivered as a file, is not seen | As KL-26, to confirm at document sign-off |
+| SKL-41 | CWE-778 | | A shell search of a path tagged `student-record` or `PHI` leaves no `data-access` record, because `data-access-log` judges the file tools and not `Bash`; the audit log records the Bash call without its command | Parsing paths out of shell commands for a log is out of scope for this fix. A search can read a file that a Read deny rule hides from the Read tool, so rule 8 denies a broad `grep` under such a rule; a `grep` that names the file stays permitted (KL-25) |
+| SKL-42 | search-needs-git-root | | In a project with no git root every editor search is denied, so an editor there has the Read tool only | FR-385 sets the git root as the project boundary; with none, no boundary can be checked, and denying is the safe side |
 
 ## Traceability
 
@@ -381,7 +669,8 @@ Not applicable: both guards are leaf features of spec-hooks-platform.md.
 | FR-092 | Requirement: Mermaid guard scope; Requirement: Mermaid guard command forms; Requirement: Mermaid guard deny reason | Lookup, full render, download, and unknown-flag scenarios |
 | FR-093 | Requirement: Mermaid guard paths; Requirement: Mermaid guard metacharacters and quotes; Requirement: Mermaid guard scope | `CLAUDE.md` output, hidden path, chained command, other-agent scenarios |
 | FR-094 | Requirement: Documentation CLI program detection; Requirement: Documentation CLI denial rules | Output flag, plain lookup, substitution, and credential scenarios |
-| NFR-009 | Error handling | Platform failure-path tests run against both guards |
+| FR-384, FR-385 | Requirement: Read-only search form; Requirement: Judged command length; Requirement: Mermaid guard command forms; Requirement: Mermaid guard deny reason | Permitted-searches, denied-searches, newline, no-git-root, broad-grep, other-forms, no-Read-rule, each-settings-file, enclosing-project, unreadable-settings, oversized-settings, self-test-isolation, at-the-limit, over-the-limit, check-form, and no-permitted-form scenarios, on both editor guards |
+| NFR-009 | Error handling | Platform failure-path tests run against each of the three guards |
 
 ## Change Log: 2026-10-16
 
@@ -983,25 +1272,25 @@ None.
 
 ## Change Log: 2026-12-30
 
-**Source:** FR-NFR-harness-governance.md v1.7 (2026-12-30, Draft; Group B extension 3, mechanical consistency in the review-fix loop): FR-384 (section 2.154, the scoped editor Bash grant), FR-385 (section 2.155, one permitted command form and the fail-closed allowlist hook), FR-386 (section 2.156, `developer-tester` holds no Bash), NFR-052 (section 3.10, the hook fails closed), NFR-053 (section 3.10, the check writes no file); `decisions/20261230-01-scoped-editor-bash-grant-and-fail-closed-consistency-hook.md`; plan `.agent/main-plan/plan-review-gate-consistency-20261230-0626.md`. This spec received a delta, so its Status returns to `Review` (delta rule 6, no same-turn approval). The scripts the grant runs are specified in spec-requirements-consistency-check.md; the agent frontmatter grants are in spec-orchestration-agents.md.
+**Source:** FR-NFR-harness-governance.md v1.7 (2026-12-30, Draft; Group B extension 3, mechanical consistency in the review-fix loop): FR-384 (section 2.154, the scoped editor Bash grant), FR-385 (section 2.155, the permitted command forms and the fail-closed allowlist hook), FR-386 (section 2.156, `developer-tester` holds no Bash), NFR-052 (section 3.10, the hook fails closed), NFR-053 (section 3.10, the check writes no file); `decisions/20261230-01-scoped-editor-bash-grant-and-fail-closed-consistency-hook.md`; plan `.agent/main-plan/plan-review-gate-consistency-20261230-0626.md`. This spec received a delta, so its Status returns to `Review` (delta rule 6, no same-turn approval). The scripts the grant runs are specified in spec-requirements-consistency-check.md; the agent frontmatter grants are in spec-orchestration-agents.md.
 
-Composition of the two Bash guards on the four planning-chain editors (`requirements-gatherer`, `solutions-architect`, `task-planner`, `planner`), under Claude Code's deny-wins PreToolUse rule: a new guard `consistency-check-only` judges all four editors and permits the one consistency-check command form, and for `solutions-architect` also permits the mermaid command forms so both pass (FR-385's IF clause); `sa-mermaid-only` is amended to also permit the check form for `solutions-architect`, so neither guard denies a legitimate call. The new guard fails closed (NFR-052); `sa-mermaid-only` keeps its platform fail-open posture, and the new guard supplies the NFR-052 guarantee for all four editors including `solutions-architect`. `developer-tester` receives no Bash grant and is judged by neither guard for this feature (FR-386).
+Composition of the two Bash guards on the four planning-chain editors (`requirements-gatherer`, `solutions-architect`, `task-planner`, `planner`), under Claude Code's deny-wins PreToolUse rule: a new guard `consistency-check-only` judges all four editors and permits the consistency-check command form and the read-only search (Requirement: Read-only search form), and for `solutions-architect` also permits the mermaid command forms (FR-385's IF clause); `sa-mermaid-only` permits the same three families for `solutions-architect`, so neither guard denies a legitimate call. The new guard fails closed (NFR-052); `sa-mermaid-only` keeps its platform fail-open posture, and the new guard supplies the NFR-052 guarantee for all four editors including `solutions-architect`. `developer-tester` receives no Bash grant and is judged by neither guard for this feature (FR-386).
 
 ### ADDED Requirements
 
 #### Requirement: Consistency-check command allowlist
 
-The `consistency-check-only` hook SHALL judge a Bash call only when its `agent_type` matches `(^|:)requirements-gatherer$`, `(^|:)solutions-architect$`, `(^|:)task-planner$`, or `(^|:)planner$`, and SHALL allow every other call with no output; for a judged editor it SHALL allow a call only when, after trimming, the command holds none of the metacharacters that Requirement: Mermaid guard metacharacters and quotes lists, its first word is exactly `node`, its second word equals the resolved plugin script path `${CLAUDE_PLUGIN_ROOT}/scripts/check-requirements-consistency.js` (by the string rule `sa-mermaid-only` uses), and the words after the script path are exactly one positional value that does not start with `-` (the file or directory to check) plus at most one `--retired-terms` flag (written `--retired-terms=<value>` or `--retired-terms` followed by one value that does not start with `-`), a second bare positional denying the call, with a word wrapped whole in single or double quotes allowed and a quote inside a bare word denying the call; for `solutions-architect` it SHALL also allow a call that `sa-mermaid-only`'s allow predicate accepts; and it SHALL deny every other judged call, deny a call when the plugin root `${CLAUDE_PLUGIN_ROOT}` cannot be resolved, and fail closed (NFR-052).
+The `consistency-check-only` hook SHALL judge a Bash call only when its `agent_type` matches `(^|:)requirements-gatherer$`, `(^|:)solutions-architect$`, `(^|:)task-planner$`, or `(^|:)planner$`, and SHALL allow every other call with no output; for a judged editor it SHALL allow a read-only search (Requirement: Read-only search form) and otherwise SHALL allow a call only when, after trimming, the command holds none of the metacharacters that Requirement: Mermaid guard metacharacters and quotes lists, its first word is exactly `node`, its second word equals the resolved plugin script path `${CLAUDE_PLUGIN_ROOT}/scripts/check-requirements-consistency.js` (by the string rule `sa-mermaid-only` uses), and the words after the script path are exactly one positional value that does not start with `-` (the file or directory to check) plus at most one `--retired-terms` flag (written `--retired-terms=<value>` or `--retired-terms` followed by one value that does not start with `-`), a second bare positional denying the call, with a word wrapped whole in single or double quotes allowed and a quote inside a bare word denying the call; for `solutions-architect` it SHALL also allow a call that `sa-mermaid-only`'s allow predicate accepts; and it SHALL deny every other judged call, deny a call when the plugin root `${CLAUDE_PLUGIN_ROOT}` cannot be resolved, and fail closed (NFR-052).
 
 **Requirement refs:** FR-384, FR-385, FR-386, NFR-052, UR-082 | **Status:** Draft | **Source:** FR-NFR-harness-governance.md FR-384 (section 2.154), FR-385 (section 2.155), NFR-052 (section 3.10); `decisions/20261230-01-scoped-editor-bash-grant-and-fail-closed-consistency-hook.md`; the `sa-mermaid-only` model (FR-093)
 
 Rules:
 1. **Scope.** The hook judges only the four planning-chain editor agent types and allows every other agent and the main session with no output, so it changes no other agent's Bash (FR-385). `developer-tester` is not among them and holds no Bash grant (FR-386).
-2. **One permitted form.** The metacharacter set of Requirement: Mermaid guard metacharacters and quotes is checked first; it holds `;`, `&`, `|`, a backtick, `<`, `>`, `$`, `{`, `\`, `*`, `?`, `[`, `]`, `(`, `)`, `~`, `!`, a newline, and a carriage return, so command chaining, redirection, and command substitution are denied before any other check. The first word must be exactly `node` (not a path), and the second word must equal the resolved plugin script path `${CLAUDE_PLUGIN_ROOT}/scripts/check-requirements-consistency.js` (decision 01), so the grant runs that one plugin script only; the hook denies the call and fails closed when `${CLAUDE_PLUGIN_ROOT}` cannot be resolved.
+2. **Check form.** For this form the metacharacter set of Requirement: Mermaid guard metacharacters and quotes is checked first; it holds `;`, `&`, `|`, a backtick, `<`, `>`, `$`, `{`, `\`, `*`, `?`, `[`, `]`, `(`, `)`, `~`, `!`, a newline, and a carriage return, so command chaining, redirection, and command substitution are denied before any other check. The first word must be exactly `node` (not a path), and the second word must equal the resolved plugin script path `${CLAUDE_PLUGIN_ROOT}/scripts/check-requirements-consistency.js` (decision 01), so the grant runs no plugin script but that one; the hook denies the call and fails closed when `${CLAUDE_PLUGIN_ROOT}` cannot be resolved.
 3. **Argument allowlist.** After the script path the hook admits exactly one positional value that does not start with `-` (the file or directory to check) and at most one `--retired-terms` flag, written `--retired-terms=<value>` or `--retired-terms` followed by one value that does not start with `-`. A second bare positional denies the call. The positional and flag values are constrained only by the metacharacter and whole-word-quote rules; the exact script-path pin of rule 2 binds the run to the genuine plugin script, which treats its inputs as hostile data and writes no file (NFR-053).
 4. **solutions-architect also keeps mermaid.** For `solutions-architect` the hook additionally allows any command `sa-mermaid-only`'s allow predicate accepts, so the check form and the mermaid forms both pass (FR-385's IF clause). The predicate is shared from `hooks/lib/` rather than reimplemented (design choice for sign-off, item 1 below).
 5. **Fail closed.** When the hook cannot evaluate a judged call because of an error or timeout, it denies the call (NFR-052), the fail-closed exception pattern of NFR-028; a call it does not judge is unaffected.
-6. **Deny reason and no rewrite.** Every denial carries one fixed reason that names the one permitted command form and says the grant runs the consistency check only, and the output carries no `updatedInput`.
+6. **Deny reason and no rewrite.** Every denial carries one fixed reason that names the check form, the read-only search with one example, and the limit a Read deny rule puts on `grep` (Requirement: Mermaid guard deny reason) and says the grant runs nothing else, and the output carries no `updatedInput`.
 
 #### Scenario: Permitted check form
 
@@ -1053,29 +1342,8 @@ Rules:
 
 ### MODIFIED Requirements
 
-#### Requirement: Mermaid guard command forms
-
-**Was:** The `sa-mermaid-only` hook SHALL allow a judged command only when, after trimming, it equals `which mmdc`, `where mmdc`, or `mmdc --version`, or its first word is exactly `mmdc` and every following word is an allowed flag followed by one valid value.
-
-**Now:** The `sa-mermaid-only` hook SHALL allow a judged command when, after trimming, it equals `which mmdc`, `where mmdc`, or `mmdc --version`, or its first word is exactly `mmdc` and every following word is an allowed flag followed by one valid value, or it is the one consistency-check command form (first word exactly `node`, second word equal to the resolved plugin script path `${CLAUDE_PLUGIN_ROOT}/scripts/check-requirements-consistency.js`, the words after it exactly one positional value that does not start with `-` plus at most one `--retired-terms` flag written `--retired-terms=<value>` or `--retired-terms` followed by one such value, a second bare positional denying the call), checked under the same metacharacter and whole-word-quote rules, and this guard too denies the check form when the plugin root cannot be resolved.
-
-**Reason:** FR-385's IF clause requires `solutions-architect`'s mermaid forms and the check form both to pass; the interaction table of FR-NFR-harness-governance.md (extension 3) amends `sa-mermaid-only` so the check command form is allowed beside the mermaid forms. Because both Bash guards run on `solutions-architect` under deny-wins, `sa-mermaid-only` must not deny the check form while `consistency-check-only` allows it.
-
-**Status:** Draft
-
-##### Scenario: Check form allowed for solutions-architect
-
-- **GIVEN** `solutions-architect` runs `node /abs/plugins/assist-plugin/scripts/check-requirements-consistency.js docs/requirements`
-- **WHEN** `sa-mermaid-only` judges the call
-- **THEN** the hook SHALL allow it, so the call is not denied by this guard
-
-##### Scenario: Non-mermaid, non-check command still denied
-
-- **GIVEN** `solutions-architect` runs `rm -rf build`
-- **WHEN** `sa-mermaid-only` judges the call
-- **THEN** the hook SHALL deny it, because it is neither a mermaid form nor the check form
-
-The scenarios Lookup command, Full render command, Download form, Unknown flag, and Program given by path are unchanged for the mermaid forms.
+Requirement: Mermaid guard command forms, in the main body, holds the current forms of `sa-mermaid-only`.
+Because both Bash guards run on `solutions-architect` under deny-wins, each form one guard allows is allowed by the other (FR-385's IF clause).
 
 ### REMOVED Requirements
 
@@ -1094,7 +1362,7 @@ These fill gaps the requirements leave open; each needs the user's sign-off at t
 | Requirement | Spec section | Verified by |
 |---|---|---|
 | FR-384 | Change Log 2026-12-30: Requirement: Consistency-check command allowlist | Permitted check form and retired-terms scenarios |
-| FR-385 | Change Log 2026-12-30: Requirement: Consistency-check command allowlist; MODIFIED Requirement: Mermaid guard command forms | Chained-command, another-program, and both-guard scenarios |
+| FR-385 | Change Log 2026-12-30: Requirement: Consistency-check command allowlist; main body: Requirement: Mermaid guard command forms; Requirement: Read-only search form | Chained-command, another-program, and both-guard scenarios |
 | FR-386 | Change Log 2026-12-30: Requirement: Consistency-check command allowlist, rule 1 | Other-agent scenario; `developer-tester` holds no Bash (spec-orchestration-agents.md) |
 | NFR-052 | Change Log 2026-12-30: Requirement: Consistency-check command allowlist, rule 5 | Evaluation-error scenario |
 | NFR-053 | Change Log 2026-12-30: Requirement: Consistency-check command allowlist, rule 3 | The script writes no file (spec-requirements-consistency-check.md) |

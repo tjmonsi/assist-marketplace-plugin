@@ -1,6 +1,6 @@
 {
   "project_name": "assist-plugin Harness Governance",
-  "version": "1.8",
+  "version": "1.10",
   "date": "2026-12-31",
   "status": "review",
   "requirements": [
@@ -5283,7 +5283,7 @@
       "id": "FR-384",
       "status": "draft",
       "type": "functional",
-      "text": "The planning-chain editor agents MUST be able to run the consistency check in the fix loop through a scoped Bash grant that permits that check only. The grant honors NFR-027 (no new unscoped Bash grant) and NFR-013 in FR-NFR-assist-plugin.md (scoped grants). The editors are the planning-chain editors that run the consistency check in the fix loop: requirements-gatherer, solutions-architect, task-planner, and planner. developer-tester MUST NOT be one. The spec finalizes the exact list and the argument allowlist.",
+      "text": "The planning-chain editor agents MUST be able to run the consistency check in the fix loop through a scoped Bash grant that permits only that check and a read-only search (FR-385). The search is in the grant because a session on a native Claude Code build gives an agent that holds Bash no Grep or Glob tool. The grant honors NFR-027 (no new unscoped Bash grant) and NFR-013 in FR-NFR-assist-plugin.md (scoped grants). The editors are the planning-chain editors that run the consistency check in the fix loop: requirements-gatherer, solutions-architect, task-planner, and planner. developer-tester MUST NOT be one. The spec finalizes the exact list and the argument allowlist.",
       "priority": "must",
       "category": null,
       "stakeholder": null,
@@ -5309,7 +5309,7 @@
       "id": "FR-385",
       "status": "draft",
       "type": "functional",
-      "text": "A PreToolUse Bash hook MUST permit the granted editors one fixed command form of the consistency check and MUST deny every other use of that grant. The form is node <plugin>/scripts/check-requirements-consistency.js with a fixed argument allowlist. The hook MUST deny command chaining, redirection, and command substitution, and it fails closed (NFR-052). The hook follows the sa-mermaid-only model and judges only the granted editors, so it changes no other agent's Bash and not the main session's. IF solutions-architect is a named editor, THEN its existing mermaid command forms and the check form MUST both pass.",
+      "text": "A PreToolUse Bash hook MUST permit the granted editors one fixed command form of the consistency check and a read-only search, and MUST deny every other use of that grant. The check form is node <plugin>/scripts/check-requirements-consistency.js with a fixed argument allowlist. The read-only search is grep or find under these limits: only listed flags, never -R, -f, -exec, -delete, or another flag that writes or runs a program; patterns in single quotes; paths inside the project, with no .., where the project is the git root found from the hook input's working directory, and with no git root every search is denied; a pattern given by -e leaves every operand a path; pipes only into the filter commands head, sort, and wc, each under its own flag allowlist; sort MUST NOT write a file or run a program; a filter command takes no file operand and reads standard input only; no listed flag reads names, patterns, or start points from a file, the files0-from forms included; a path given as a flag value meets the path limit. The hook judges words as the program receives them. It MUST deny a search that holds a variable or substitution, unquoted or inside double quotes, or an unquoted tilde, brace, glob, backslash, or newline, and it judges a quoted word that starts with - as a flag. KL-22 does not permit a variable in a search path. Flags are judged for the grep and find that the shell actually runs, which on native builds are wrappers over ugrep and bfs, so only listed flags pass. The spec finalizes the flag allowlists. The hook MUST deny command chaining, redirection, command substitution, and every other pipe, and it fails closed (NFR-052). The hook does not resolve symlinks (KL-24). The hook follows the sa-mermaid-only model and judges only the granted editors, so it changes no other agent's Bash and not the main session's. IF solutions-architect is a named editor, THEN both this hook and the sa-mermaid-only hook MUST allow its existing mermaid command forms, the check form, and the read-only search, subject to the Read deny rule denial below, which sa-mermaid-only applies too. The hook MUST deny a granted editor's command longer than 8192 characters before it parses the command. WHEN the Claude settings that apply to the project hold any Read deny rule, the hook MUST deny a granted editor's grep that has a recursive flag or a path operand that is not an existing regular file (a symlink does not count as one), failing closed. A Read deny rule is a permissions.deny entry that is Read or starts with Read(. The settings files that count are .claude/settings.json and .claude/settings.local.json, the user's settings under CLAUDE_CONFIG_DIR or ~/.claude, and managed settings (the spec finalizes their file locations). The hook MUST read the two .claude/ files both at CLAUDE_PROJECT_DIR (the working directory when it is unset) and at the git root, and a rule in either applies. Where the settings are read does not change the search boundary, which stays the git root. WHEN a settings file that counts exists and cannot be read or parsed, the hook MUST apply the same denial. A settings file larger than 1 MiB (1,048,576 bytes) counts as unreadable: the hook MUST take a Read deny rule to apply and MUST apply the same denial. A grep without a recursive flag whose path operands are all existing regular files, find (which reads no file contents), and the consistency check stay permitted under this rule.",
       "priority": "must",
       "category": null,
       "stakeholder": null,
@@ -5317,6 +5317,60 @@
         "UR-082"
       ],
       "scenarios": [
+        {
+          "name": "Directory operand under a Read deny rule",
+          "given": "a project whose applying settings hold a Read deny rule",
+          "when": "a named editor runs grep with no recursive flag on a directory",
+          "then": "the hook MUST deny it"
+        },
+        {
+          "name": "Symlink operand under a Read deny rule",
+          "given": "a project whose applying settings hold a Read deny rule",
+          "when": "a named editor runs grep with no recursive flag on a symlink",
+          "then": "the hook MUST deny it"
+        },
+        {
+          "name": "Rule in the enclosing project of a submodule",
+          "given": "CLAUDE_PROJECT_DIR is a repository whose settings hold a Read deny rule, and the working directory is in a submodule whose git root holds none",
+          "when": "a named editor runs a recursive grep",
+          "then": "the hook MUST deny it"
+        },
+        {
+          "name": "Recursive search under a Read deny rule",
+          "given": "a project whose applying settings hold a Read deny rule",
+          "when": "a named editor runs a recursive grep",
+          "then": "the hook MUST deny it"
+        },
+        {
+          "name": "Recursive search with no Read deny rule",
+          "given": "applying settings files that are each at most 1,048,576 bytes, can all be read and parsed, and hold no Read deny rule",
+          "when": "a named editor runs a recursive grep that meets the other limits",
+          "then": "the hook MUST NOT deny it"
+        },
+        {
+          "name": "Other forms under a Read deny rule",
+          "given": "a project whose applying settings hold a Read deny rule",
+          "when": "a named editor runs a non-recursive grep whose path operands are all existing regular files, a find, or the consistency check, each within the other limits",
+          "then": "the hook MUST NOT deny it"
+        },
+        {
+          "name": "Unreadable settings file",
+          "given": "an existing settings file that counts and cannot be read or parsed",
+          "when": "a named editor runs a recursive grep",
+          "then": "the hook MUST deny it"
+        },
+        {
+          "name": "Oversized settings file",
+          "given": "an existing settings file that counts, is larger than 1,048,576 bytes, and holds no Read deny rule",
+          "when": "a named editor runs a recursive grep",
+          "then": "the hook MUST deny it"
+        },
+        {
+          "name": "Over-long command",
+          "given": "a named editor whose command is longer than 8192 characters",
+          "when": "the hook judges the call",
+          "then": "the hook MUST deny it before it parses the command"
+        },
         {
           "name": "Permitted form",
           "given": "a named editor that runs the check with allowed arguments",
@@ -5326,6 +5380,54 @@
         {
           "name": "Chained command",
           "given": "a named editor that runs the check followed by && and a second command",
+          "when": "the hook judges the call",
+          "then": "the hook MUST deny it"
+        },
+        {
+          "name": "Read-only search",
+          "given": "no applying settings file holds a Read deny rule or is unreadable, and a named editor that runs grep with listed flags, a single-quoted pattern, and a path inside the project, piped into head",
+          "when": "the hook judges the call",
+          "then": "the hook MUST NOT deny it"
+        },
+        {
+          "name": "Search that writes, runs a program, or leaves the project",
+          "given": "a named editor that runs find with -exec, a search piped into sort -o, or grep on a path that holds ..",
+          "when": "the hook judges the call",
+          "then": "the hook MUST deny it"
+        },
+        {
+          "name": "Filter with a file operand",
+          "given": "a named editor that pipes a search into head and names a file for head to read",
+          "when": "the hook judges the call",
+          "then": "the hook MUST deny it"
+        },
+        {
+          "name": "Absolute path outside the project",
+          "given": "a named editor that runs grep on an absolute path outside the project",
+          "when": "the hook judges the call",
+          "then": "the hook MUST deny it"
+        },
+        {
+          "name": "Unquoted expansion",
+          "given": "a named editor that runs grep with an unquoted variable as its path",
+          "when": "the hook judges the call",
+          "then": "the hook MUST deny it"
+        },
+        {
+          "name": "Double-quoted variable",
+          "given": "a named editor that runs grep with a double-quoted variable as its path",
+          "when": "the hook judges the call",
+          "then": "the hook MUST deny it"
+        },
+        {
+          "name": "Pattern given by -e",
+          "given": "a named editor that runs grep with -e and a pattern, followed by one operand outside the project",
+          "when": "the hook judges the call",
+          "then": "the hook MUST judge the operand as a path and deny the call"
+        },
+        {
+          "name": "Quoted flag",
+          "given": "a named editor that runs find with '-delete' in quotes",
           "when": "the hook judges the call",
           "then": "the hook MUST deny it"
         }
@@ -5618,7 +5720,7 @@
       "id": "FR-396",
       "status": "draft",
       "type": "functional",
-      "text": "The plugin MUST provide scripts/check-spec-consistency.js, an advisory script that runs mechanical checks on a spec or design document. The script MUST check that every cited requirement id exists, on every run. The script MUST resolve its configuration, including the location of the requirements JSON and the set of valid requirement ids, from its own plugin location (mirroring FR-376). It MUST run each of these checks when the spec holds its marker, and MUST report the check as skipped when the marker is absent: a Decided mark on a spec line against the requirement's status in the requirements JSON; a closed question shown as open or Suggested; numeric limits against a registry that the spec declares; an enumeration declared once and listed wherever it recurs. It MUST print one line per mismatch, MUST exit 0 when it ran and 2 on an operational error, MUST NOT exit 1, and MUST NOT write a file. It MUST ship with tests.",
+      "text": "The plugin MUST provide scripts/check-spec-consistency.js, an advisory script that runs mechanical checks on a spec or design document. The script MUST check that every cited requirement id exists, on every run. The script MUST take its requirement sets, and so the set of valid requirement ids, from the project of the checked document. It MUST accept that project's root as an argument, which /do passes, and MUST use the nearest git root above the document only when no root is given. With neither a given root nor a git root, it MUST report that the check is not run and exit 2. It MUST read the sets in docs/requirements/ and the root-level BRD-*, URD-*, FR-NFR-*, and requirements-*.json files, grouped by name. For one set name, it MUST use the JSON over the Markdown and docs/requirements/ over a root-level file, and it MUST ignore a JSON file that lacks the projection's shape. When it finds no set, it MUST report that the check is not run and exit 2, and it MUST NOT fall back to the plugin's own sets. The script MUST limit requirement set files to 64, counting every file that matches a set name in both folders before JSON is preferred, and to 20 MiB in total, where a file over the per-file size cap (the spec finalizes its value) is skipped and not counted in the 20 MiB. Over either limit it MUST report that the check is not run and exit 2. It MUST resolve its vocabulary and marker configuration from beside the script. No editor agent is required to write a marker. It MUST run each of these checks when the spec holds its marker, and MUST report the check as skipped when the marker is absent: a Decided mark on a spec line against the requirement's status in the requirements JSON; a closed question shown as open or Suggested; numeric limits against a registry that the spec declares; an enumeration declared once and listed wherever it recurs. It MUST print one line per mismatch, MUST exit 0 when it ran and 2 on an operational error, MUST NOT exit 1, and MUST NOT write a file. It MUST ship with tests.",
       "priority": "must",
       "category": null,
       "stakeholder": null,
@@ -5627,6 +5729,36 @@
         "UR-090"
       ],
       "scenarios": [
+        {
+          "name": "Submodule spec",
+          "given": "a spec in a submodule that cites a requirement of the enclosing repository, and /do passes the enclosing repository's root",
+          "when": "the script runs",
+          "then": "it MUST find the cited id in the enclosing repository's sets"
+        },
+        {
+          "name": "Installed plugin checks another project",
+          "given": "an installed plugin and a spec in a project that holds its own requirements set",
+          "when": "the script runs",
+          "then": "it MUST check the cited ids against that project's sets"
+        },
+        {
+          "name": "No requirements set",
+          "given": "a spec in a project with no requirements set in docs/requirements/ or at its root",
+          "when": "the script runs",
+          "then": "it MUST report that the check is not run and exit 2"
+        },
+        {
+          "name": "Too many requirement set files",
+          "given": "more than 64 files that match a set name in both folders, counted before JSON is preferred",
+          "when": "the script runs",
+          "then": "it MUST report that the check is not run and exit 2"
+        },
+        {
+          "name": "Requirement sets too large",
+          "given": "requirement set files within the per-file size cap that total more than 20 MiB, where a file over the per-file cap is skipped and not counted",
+          "when": "the script runs",
+          "then": "it MUST report that the check is not run and exit 2"
+        },
         {
           "name": "Unknown requirement id",
           "given": "a spec with no optional marker that cites a requirement id that does not exist",
@@ -5651,7 +5783,7 @@
       "id": "FR-397",
       "status": "draft",
       "type": "functional",
-      "text": "/do MUST run the spec consistency check and give its result to each reviewer as a \"spec checks\" line that reads passed, failed, or not run. Only /do runs the check. /do MUST run it at the planning gate on a spec or design document before the first review pass and after every fix pass. The result MUST NOT block a step, MUST NOT clear the gate, and MUST NOT count as an approval or a return. The line MUST read not run when the script exited 2 or did not run. The prompt MUST carry the mismatch lines and the skipped checks as data, and a skipped check MUST NOT read as passed.",
+      "text": "/do MUST run the spec consistency check and give its result to each reviewer as a \"spec checks\" line that reads passed, failed, or not run. Only /do runs the check. /do MUST pass its resolved project root to the script (FR-396). /do MUST run it at the planning gate on a spec or design document before the first review pass and after every fix pass. The result MUST NOT block a step, MUST NOT clear the gate, and MUST NOT count as an approval or a return. The line MUST read not run when the script exited 2 or did not run. The prompt MUST carry the mismatch lines and the skipped checks as data, and a skipped check MUST NOT read as passed.",
       "priority": "must",
       "category": null,
       "stakeholder": null,
@@ -5670,6 +5802,33 @@
           "given": "a check that exited 2",
           "when": "/do writes the reviewer prompt",
           "then": "the line MUST read not run"
+        }
+      ]
+    },
+    {
+      "id": "FR-398",
+      "status": "draft",
+      "type": "functional",
+      "text": "Every search that /do performs MUST have a fallback for a session without the Grep and Glob tools. The searches include the class search (FR-379), decision lookups, checklist identifier lookup, document discovery, the steering-file listing for the change check, the known-limitation row read at DocSignOff, the acceptance-criterion reference lookup, the directory expansion for the revision digest, and the findings-file listing before removal. Each fallback MUST keep the output limit of the search it replaces (for example, only the matched cells). A search term taken from reviewer or document text MUST NOT reach a shell command line. In the fallback, only the main session writes such terms to a file, and the search reads that file with fixed-string matching. The terms in that file are non-empty, one per line. This requirement applies to a PR review run too.",
+      "priority": "must",
+      "category": null,
+      "stakeholder": null,
+      "traces_to": [
+        "UR-082",
+        "UR-090"
+      ],
+      "scenarios": [
+        {
+          "name": "Session without the search tools",
+          "given": "a /do session with no Grep or Glob tool",
+          "when": "/do reaches one of its searches",
+          "then": "it MUST run the search through the fallback"
+        },
+        {
+          "name": "Hostile search term",
+          "given": "a class term from a reviewer finding that holds shell metacharacters",
+          "when": "/do searches for it without the Grep tool",
+          "then": "the term MUST go to a file that is read with fixed-string matching, and no part of it MUST appear on a command line"
         }
       ]
     },
@@ -7475,7 +7634,7 @@
         "UR-082",
         "BR-024"
       ],
-      "verified_by": "Permitted form; Chained command"
+      "verified_by": "Directory operand under a Read deny rule; Symlink operand under a Read deny rule; Rule in the enclosing project of a submodule; Recursive search under a Read deny rule; Recursive search with no Read deny rule; Other forms under a Read deny rule; Unreadable settings file; Oversized settings file; Over-long command; Permitted form; Chained command; Read-only search; Search that writes, runs a program, or leaves the project; Filter with a file operand; Absolute path outside the project; Unquoted expansion; Double-quoted variable; Pattern given by -e; Quoted flag"
     },
     {
       "requirement_id": "FR-386",
@@ -7572,7 +7731,7 @@
         "UR-090",
         "BR-024"
       ],
-      "verified_by": "Unknown requirement id; Status mark differs; Unreadable input"
+      "verified_by": "Submodule spec; Installed plugin checks another project; No requirements set; Too many requirement set files; Requirement sets too large; Unknown requirement id; Status mark differs; Unreadable input"
     },
     {
       "requirement_id": "FR-397",
@@ -7581,6 +7740,15 @@
         "BR-024"
       ],
       "verified_by": "Mismatches reported; Check could not run"
+    },
+    {
+      "requirement_id": "FR-398",
+      "traces_to": [
+        "UR-082",
+        "UR-090",
+        "BR-024"
+      ],
+      "verified_by": "Session without the search tools; Hostile search term"
     },
     {
       "requirement_id": "NFR-029",

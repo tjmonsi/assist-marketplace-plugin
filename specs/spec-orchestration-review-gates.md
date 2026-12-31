@@ -7,7 +7,7 @@
 | **Feature** | `/do` review gates, fix phase, and merge signatures |
 | **Parent feature** | spec-orchestration.md |
 | **Sub-features** | None |
-| **Requirement refs** | BR-005, BR-006, UR-013, UR-014, UR-061, UR-063, UR-064, FR-054, FR-055, FR-056, FR-057, FR-058, FR-059, FR-060, FR-061, FR-193, FR-195, FR-199, FR-218, FR-221, FR-222, NFR-010, NFR-011, NFR-012, NFR-024, NFR-026, NFR-036, UR-087, UR-088, UR-090, UC-006, FR-330, FR-331, FR-332, FR-333, FR-335, FR-337, FR-338, FR-339, FR-340, FR-347, FR-348, NFR-049, SC-030, BR-025, UR-091, UR-093, UR-094, FR-148, FR-351, FR-352, FR-354, FR-355, FR-356, FR-357, FR-358, FR-359, FR-360, FR-370, FR-371, NFR-041, SC-031, SC-033, UR-082, FR-377, FR-378, FR-379, FR-380, FR-381, FR-389, NFR-054, UR-083, UR-089, FR-300, FR-343, FR-390, FR-391, FR-393, FR-394, FR-395, FR-396, FR-397 |
+| **Requirement refs** | BR-005, BR-006, UR-013, UR-014, UR-061, UR-063, UR-064, FR-054, FR-055, FR-056, FR-057, FR-058, FR-059, FR-060, FR-061, FR-193, FR-195, FR-199, FR-218, FR-221, FR-222, NFR-010, NFR-011, NFR-012, NFR-024, NFR-026, NFR-036, UR-087, UR-088, UR-090, UC-006, FR-330, FR-331, FR-332, FR-333, FR-335, FR-337, FR-338, FR-339, FR-340, FR-347, FR-348, NFR-049, SC-030, BR-025, UR-091, UR-093, UR-094, FR-148, FR-351, FR-352, FR-354, FR-355, FR-356, FR-357, FR-358, FR-359, FR-360, FR-370, FR-371, NFR-041, SC-031, SC-033, UR-082, FR-377, FR-378, FR-379, FR-380, FR-381, FR-389, NFR-054, UR-083, UR-089, FR-300, FR-343, FR-390, FR-391, FR-393, FR-394, FR-395, FR-396, FR-397, FR-398 |
 | **Feature type** | Functionality |
 | **Status** | Review |
 
@@ -1438,7 +1438,7 @@ Each mismatch line reaches the fix agent as data (NFR-054), carried as a require
 
 #### Requirement 35: Expand a finding's class by search before the fix pass
 
-Before a fix pass the `/do` skill SHALL search the step's Writes for each finding's class terms, SHALL add each site inside the Writes and feature scope to the required-sites list with a `file:line` citation for the reviewer to confirm, and SHALL report a searched site outside the Writes or feature scope without sending it to a fix.
+Before a fix pass the `/do` skill SHALL search the step's Writes for each finding's class terms (with the Grep tool, or the fallback of Requirement 46), SHALL add each site inside the Writes and feature scope to the required-sites list with a `file:line` citation for the reviewer to confirm, and SHALL report a searched site outside the Writes or feature scope without sending it to a fix.
 
 **Requirement refs:** FR-379, FR-347, UR-090 | **Status:** Draft | **Changes:** `skills/do/references/fix-phase-rules.md`; `skills/do/references/change-check.md`
 
@@ -1561,7 +1561,7 @@ Requirement numbers in the table are those of this entry.
 
 ## Change Log: 2026-12-31
 
-**Source:** FR-NFR-harness-governance.md v1.8 (2026-12-31, Draft; Group B extension 4, planning review gate coverage): FR-390 (section 2.160), FR-391 (2.161), FR-393 (2.163), FR-394 (2.164), FR-395 (2.165), FR-397 (2.167), and the FR-300 and FR-343 amendments (sections 2.83, 2.113), with NFR-054 (section 3.10); `decisions/20261231-01-unanchored-confirming-approval-at-planning-gate.md`, `decisions/20261231-02-document-reviewer-runs-planning-gate-design-pass.md`, `decisions/20261231-03-superseded-text-convention-gate-prompt-field.md`, `decisions/20261231-04-spec-consistency-script-and-reviewer-skipped-honesty.md`; `docs/rca/rca-review-gate-spec-misses-20261231.md` (causes C1, C2, C3, C4, C6, C7, C10). This spec received a delta, so its Status stays `Review` (delta rule 6, no same-turn approval). The reviewer-side of the confirming review, the re-review-never-narrows rule, and the FR-300 design-pass reviewer are in spec-reviewer-machinery.md (Change Log 2026-12-31); the confirming-review prompt construction and the spec-check diff/field hand-off are in spec-orchestration-dispatch.md (Change Log 2026-12-31); the spec consistency script is in spec-spec-consistency-check.md; the reviewer `skipped`-field honesty is in spec-orchestration-agents.md (Change Log 2026-12-31).
+**Source:** FR-NFR-harness-governance.md v1.8 (2026-12-31, Draft; Group B extension 4, planning review gate coverage): FR-390 (section 2.160), FR-391 (2.161), FR-393 (2.163), FR-394 (2.164), FR-395 (2.165), FR-397 (2.167), FR-398 (2.168, v1.9, per `decisions/20261231-09-editor-agents-get-read-only-search.md`), and the FR-300 and FR-343 amendments (sections 2.83, 2.113), with NFR-054 (section 3.10); `decisions/20261231-01-unanchored-confirming-approval-at-planning-gate.md`, `decisions/20261231-02-document-reviewer-runs-planning-gate-design-pass.md`, `decisions/20261231-03-superseded-text-convention-gate-prompt-field.md`, `decisions/20261231-04-spec-consistency-script-and-reviewer-skipped-honesty.md`; `docs/rca/rca-review-gate-spec-misses-20261231.md` (causes C1, C2, C3, C4, C6, C7, C10). This spec received a delta, so its Status stays `Review` (delta rule 6, no same-turn approval). The reviewer-side of the confirming review, the re-review-never-narrows rule, and the FR-300 design-pass reviewer are in spec-reviewer-machinery.md (Change Log 2026-12-31); the confirming-review prompt construction and the spec-check diff/field hand-off are in spec-orchestration-dispatch.md (Change Log 2026-12-31); the spec consistency script is in spec-spec-consistency-check.md; the reviewer `skipped`-field honesty is in spec-orchestration-agents.md (Change Log 2026-12-31).
 
 The two-approval rule, the cap of 10, and the four non-negotiable gates stay unchanged: FR-390 tightens the Planning Document Review gate (one of the two approvals must be unanchored; no relaxation), and the spec consistency check is advisory like the requirements check (FR-377).
 
@@ -1708,7 +1708,7 @@ RCA cause C4 is that the superseded-text convention was never recorded in writin
 
 #### Requirement 44: Run the spec consistency check and give each reviewer a spec checks line
 
-At the Planning Document Review gate on a spec or design document, the `/do` skill SHALL run the spec consistency check (spec-spec-consistency-check.md) before the first review pass and after every fix pass, SHALL give each reviewer a "spec checks" line that reads passed, failed, or not run, SHALL read not run when the script exited 2 or did not run, and SHALL NOT let the result block the step, clear the gate, or count as an approval or a return. (FR-397, FR-396, NFR-054; `decisions/20261231-04-spec-consistency-script-and-reviewer-skipped-honesty.md`)
+At the Planning Document Review gate on a spec or design document, the `/do` skill SHALL run the spec consistency check (spec-spec-consistency-check.md) before the first review pass and after every fix pass, SHALL pass its resolved project root as `--root '<root>'` on each run, SHALL give each reviewer a "spec checks" line that reads passed, failed, or not run, SHALL read not run when the script exited 2 or did not run, and SHALL NOT let the result block the step, clear the gate, or count as an approval or a return. (FR-397, FR-396, NFR-054; `decisions/20261231-04-spec-consistency-script-and-reviewer-skipped-honesty.md`)
 
 **Requirement refs:** FR-397, FR-396, NFR-054, UR-082 | **Status:** Draft | **Changes:** `skills/do/references/review-protocol.md` (the gate's pre-dispatch step, beside the requirements "mechanical checks" line of Requirement 34); `skills/do/references/dispatch.md`
 
@@ -1733,6 +1733,12 @@ The prompt carries the mismatch lines and the skipped checks as data (NFR-054), 
 - **WHEN** `/do` prepares the first dispatch and, later, a re-review after a fix pass
 - **THEN** `/do` SHALL run the spec check before each of those dispatches
 
+##### Scenario: Spec in a submodule [FR-397]
+
+- **GIVEN** a spec under `<root>/<submodule>/specs/`
+- **WHEN** `/do` runs the spec check on it
+- **THEN** the command SHALL carry `--root` with `/do`'s `<root>`, not the submodule's folder
+
 #### Requirement 45: Pass the OWASP for LLM trigger-path source in the gate prompt
 
 At a planning gate that reviews a feature on an OWASP for LLM gate trigger path, the `/do` skill SHALL state both FR-343 cases in the gate prompt in words with the id FR-343 as a label, and WHEN the repository has no `CLAUDE.md` SHALL pass the absolute path of `rules/llm-security-checklist.md` as the case (a) trigger-path source. (FR-343; `decisions/20261231-04-spec-consistency-script-and-reviewer-skipped-honesty.md`)
@@ -1754,6 +1760,176 @@ RCA cause C3 is that the prompt pointed at a repository `CLAUDE.md` that this re
 - **WHEN** `/do` writes the gate prompt
 - **THEN** the prompt SHALL state both cases and MAY take the case (a) trigger paths from the repository `CLAUDE.md`
 
+#### Requirement 46: Search without the Grep and Glob tools
+
+When the session holds no Grep or no Glob tool, the `/do` skill SHALL run each search that needs the missing tool through the fallback below, in a `/do` run and in a PR review run, and SHALL NOT put a search term taken from reviewer or document text on a command line. (FR-398; `decisions/20261231-09-editor-agents-get-read-only-search.md`)
+
+**Requirement refs:** FR-398, FR-379, UR-082, UR-090 | **Status:** PLANNED (1.20.1) | **Changes:** `skills/do/references/search-fallback.md` (new, the one statement of the rules and the table); one pointer to it at each search in `skills/do/SKILL.md` and in `fix-phase-rules.md`, `review-protocol.md`, `dispatch.md`, `decision-records.md`, `pr-review-flow.md`, and `routing-with-discovery.md` under `skills/do/references/`
+
+Text of any `/do` spec that names the Grep or Glob tool for a `/do` search means that tool or this fallback.
+
+1. **Choice.** `/do` checks its tool list once per run and keeps the choice, so two revision digests of one gate expand a folder the same way.
+2. **Programs.** Every `grep` and `find` runs as `command grep` and `command find`; the `test` and `awk` rows run as written. `command` skips the shell functions of the native build, whose `grep` skips git-ignored files, so a search reads `.agent/` and every other ignored path. A bare `grep` or `find` is never used.
+3. **Paths.** Each path operand is absolute, under `<root>` (the plugin's own checklist files and plugin folders excepted), and quoted by the Quoting rule of `skills/do/SKILL.md` (single quotes, each `'` written as `'\''`). In a `grep` command `--` comes before the paths.
+4. **Terms.** The main session writes the terms with the Write tool to one scratch file, one term per line: a term with a line break is split at the break, and a term that is empty or only white space is dropped. With no term left, no search runs and the result is "no match". The search reads the file with `-F -f '<terms file>'`. The file is in the session scratchpad; with no scratchpad it is in `<root>/.agent/review/`, written behind the findings artifact's symlink guard. Its name is `terms-<step-id>.lst` in both places, because `prose-gate` judges a `.txt` file as prose and could deny a term. `/do` removes it by exact name after the search. The Grep tool takes the same terms as a tool argument and needs no file.
+   - A search outside a step takes the fixed token `run` in place of `<step-id>` (`terms-run.lst`); `/do` never builds the name from reviewer or document text.
+   - The two `Feature:` searches match whole lines (`-x`), so the file they read holds each term twice, once plain and once with a trailing carriage return, and a CRLF file matches.
+   - `/do` writes the plain term with the Write tool, then makes the doubled file with this fixed command, so no carriage return is typed and no term reaches the command line: `rm -f -- '<crlf terms file>' && awk '{print; print $0 "\r"}' '<terms file>' > '<crlf terms file>'`.
+   - `<crlf terms file>` is `terms-<step-id>-crlf.lst` (`terms-run-crlf.lst` outside a step) in the same folder, behind the same guard, and `/do` removes both files by exact name.
+5. **Fixed text.** A pattern on a command line is one the skill files state, is a Writes glob of the approved plan (quoted as rule 3 says), or is built from a date, a step id, or a requirement id that passed its form check, or from a line number that `grep -n` printed.
+6. **Outcome.** `grep` exit 1 means no match. Exit 2 or above, a `find` error on a folder that exists, or a truncated Bash result means the search did not run: `/do` says so and never reads it as "no match". A folder that does not exist holds no file, and `/do` leaves it out of the command (`test -d`).
+7. **Writes entries of the class search.** `/do` turns each entry, without a trailing `/`, into `grep` operands by the first line that fits:
+   - `project`: `<root>`. The command then also takes `--exclude-dir=.agent` and `--exclude-dir=node_modules`, each left out when a Writes entry names that folder.
+   - An entry that has a `..` segment, is outside `<root>`, or is a symlink (`test -L`, on the entry or on the folder before its final `/**`): no operand.
+   - An entry that exists as written (`test -e`), even one that holds glob characters: that path. `grep -r` reads a folder at every depth.
+   - An entry that ends in `/**`, when the folder before it exists as written: that folder.
+   - A brace form: one entry for each alternative, each read by these lines again.
+   - Any other glob: the files that `command find '<fixed prefix>' -type f -path '<root>/<glob>' -not -path '*/.git/*' -not -path '<root>/.agent/*' -not -path '<root>/*/.agent/*' -not -path '<root>/node_modules/*' -not -path '<root>/*/node_modules/*'` prints, with no depth limit and with each `**/` of the glob replaced by `*`.
+     The `.agent` pair of `-not -path` values is left out when a Writes entry names `.agent`, and the `node_modules` pair when one names `node_modules`.
+     The fixed prefix is the folder before the first segment that holds a glob character, and a glob character in `<root>` takes a backslash inside each `-path` value.
+     `find` lets `*` match no character or cross a folder, so the one pattern covers each `**/` with or without a folder in its place, and `/do` drops a printed path that the Writes glob does not match.
+
+   An entry that gives no operand is reported in the step's Review field as not searched, never as "no match". When no operand is left, no `grep` runs, because `grep -r` without one reads the current folder.
+
+| Search | Fallback command | Output, as with the tool |
+|---|---|---|
+| Class search (FR-379) | `command grep -rnoHIF --exclude-dir=.git --exclude='terms-<step-id>.lst' -f '<terms file>' -- '<operand>' '<operand>'`, with the operands and the added `--exclude-dir` flags of rule 7 | Path, line, and matched term |
+| Records of a feature | `command grep -rlxF -f '<crlf terms file>' -- '<root>/decisions'` with the term `Feature: <feature-slug>` (rule 4, doubled file), then `command grep -nE '^(Feature\|Class\|Anchor\|Supersedes):' -- '<file>'`. Legacy log, only when `test -f '<root>/DECISIONS.md'` exits 0: `command grep -noxF -f '<crlf terms file>' -- '<root>/DECISIONS.md'` for the matched lines; on a match, `command grep -noE '^## [0-9]{4}-[0-9]{2}-[0-9]{2}: ' -- '<root>/DECISIONS.md'` for the line where each entry starts; then, for each entry that holds a matched line, `awk 'NR==<A> \|\| (NR><A> && NR<=<B> && /^(Feature\|Class\|Anchor\|Supersedes):/)' '<root>/DECISIONS.md'`, where `<A>` is the entry's heading line and `<B>` the line before the next heading (for the last entry, without `NR<=<B> &&`) | File names, then the field lines. Legacy log: line numbers with the term or the heading date, then the heading and the field lines of the matched entries only |
+| Decision layout and next number | `test -f '<root>/decisions/index.md'`; `command find '<root>/decisions' -maxdepth 1 -name '<YYYYMMDD>-*.md'` | File names |
+| Root notes | Only when `test -f '<file>'` exits 0: `command grep -cE '<title pattern>' -- '<file>'`, with `[[:space:]]*$` for the `\r?$` of the tool pattern | A count; an absent file counts as 0 |
+| Checklist identifiers | `command grep -oE '^\\|[[:space:]]*[A-Z]{2,4}-[0-9]{2}[[:space:]]*\\|' -- '<checklist>'` | The identifier cells |
+| Document discovery | One command for each document type, so one `ls -td` call orders all its paths. Requirements: `command find '<root>/docs/requirements' '<root>' -maxdepth 1 -type f '(' -name 'BRD-*.md' -o -name 'URD-*.md' -o -name 'FR-NFR-*.md' -o -name 'requirements-*.json' ')' -exec ls -td -- '{}' +`. Task plans: the same with `'<root>/docs/task-plans' '<root>'` and `-name 'task-plan-*.md'`. Specs: `command find '<root>' -mindepth 2 -maxdepth 3 -type f -name 'spec-*.md' -path '*/specs/spec-*.md' -exec ls -td -- '{}' +`. `test -f` for `DECISIONS.md` | Paths of the type, newest first across its folders, then the cap of 20 |
+| Steering files of the change check | `command find '<root>/.claude' -maxdepth 1 -name 'settings*.json'`, and `test -f` for each fixed name | File names |
+| Known limitations rows at DocSignOff | One fixed `awk` program over the file: in a table whose first two header cells are ID and Class, it prints for each row the line number, the ID and Class cells, and the third cell only when its header is Anchor; an escaped bar (`\\|`) in a cell prints as `?` | Those cells only, never the Known limitation or Why accepted text |
+| Acceptance-criterion references | `command grep -nE '^#{3,6} Scenario\|^\*\*Requirement refs:\*\*' -- '<spec>'` | Line numbers and headings; the prompt carries `path:line` only |
+| Folder expansion for the revision digest | `command find '<folder>' -name .git -prune -o -type f -print` | Paths |
+| Findings and diff files before removal | `command find '<root>/.agent/review' -maxdepth 1 '(' -name 'findings-<step-id>-*.md' -o -name 'diff-<step-id>-*.diff' ')'` | File names; the symlink guard and removal by exact name follow |
+| Plugin and agent discovery | `command find '<plugins folder>' -type f` with `-path '*/skills/*/SKILL.md'` or `-path '*/agents/*.md'` | Paths |
+
+In the table `\|` stands for one vertical bar and `\\|` for a backslash and a vertical bar, because a bare bar ends a Markdown cell.
+A search with no row takes the `find` form for names and the `grep` form for content, under rules 1 to 6.
+In a CRLF file a printed line ends in a carriage return; `/do` drops it before it compares or checks a field value.
+
+##### Scenario: Match two folders below a recursive entry [FR-398]
+
+- **GIVEN** the Writes entry `hooks/**` and a class term that occurs only in `hooks/lib/deep/a.js`
+- **WHEN** `/do` runs the class search through the fallback
+- **THEN** the output SHALL name `hooks/lib/deep/a.js` with the line of the match
+
+##### Scenario: Glob and brace entries [FR-398]
+
+- **GIVEN** the Writes entry `src/**/{a,b}.js`, and a class term that occurs in `src/a.js` and in `src/x/y/b.js`
+- **WHEN** `/do` runs the class search through the fallback
+- **THEN** the output SHALL name both files
+
+##### Scenario: Glob with two recursive parts [FR-398]
+
+- **GIVEN** the Writes entry `src/**/lib/**/*.js`, and a class term that occurs in `src/lib/x/a.js`, in `src/x/lib/b.js`, and in `src/mylib/c.js`
+- **WHEN** `/do` runs the class search through the fallback
+- **THEN** the output SHALL name `src/lib/x/a.js` and `src/x/lib/b.js`, and SHALL NOT name `src/mylib/c.js`
+
+##### Scenario: Project entry [FR-398]
+
+- **GIVEN** the one Writes entry `project`, and a class term that occurs in `src/a.js`, `.agent/review/b.md`, and `node_modules/c/d.js`
+- **WHEN** `/do` runs the class search through the fallback
+- **THEN** the output SHALL name only `src/a.js`; with `.agent/review/**` as a second entry it SHALL also name `.agent/review/b.md`
+
+##### Scenario: Entry that exists as written [FR-398]
+
+- **GIVEN** the Writes entry `app/[id]/page.js`, and a class term that occurs in that file
+- **WHEN** `/do` runs the class search through the fallback
+- **THEN** the output SHALL name `app/[id]/page.js`
+
+##### Scenario: No operand left [FR-398]
+
+- **GIVEN** Writes entries that are only `../other/a.js`, `/etc/hosts`, and a symlink `link` in the project
+- **WHEN** `/do` reaches the class search through the fallback
+- **THEN** no `grep` SHALL run, and `/do` SHALL report each of the three as not searched
+
+##### Scenario: Legacy log with entries of two features [FR-398]
+
+- **GIVEN** a `DECISIONS.md` that holds one known-limitation entry of the plan's feature and one of another feature
+- **WHEN** `/do` reads the feature's records through the fallback
+- **THEN** the output SHALL hold the heading and the field lines of the first entry, and no title, field line, or `Reason:` text of the second
+
+##### Scenario: Entry that matches no file [FR-398]
+
+- **GIVEN** the Writes entries `hooks/**` and `gone/*.md`, and no file that matches the second
+- **WHEN** `/do` runs the class search through the fallback
+- **THEN** `/do` SHALL search `hooks/` and SHALL report `gone/*.md` as not searched
+
+##### Scenario: Newest documents across folders [FR-398]
+
+- **GIVEN** 15 requirements documents in `docs/requirements/` and 15 newer ones at the root
+- **WHEN** `/do` lists the requirements through the fallback
+- **THEN** the 20 paths it passes on SHALL be the 15 at the root and the 5 newest in `docs/requirements/`
+
+##### Scenario: Session without the search tools [FR-398]
+
+- **GIVEN** a `/do` session with no Grep and no Glob tool
+- **WHEN** `/do` reaches any search of the table
+- **THEN** it SHALL run that row's fallback and SHALL print no more than the row's output
+
+##### Scenario: Hostile search term [FR-398]
+
+- **GIVEN** a class term that holds `'; rm -rf x; $(id)` in a session with no Grep tool
+- **WHEN** `/do` runs the class search
+- **THEN** the term SHALL be a line of the terms file, and no part of it SHALL appear in a Bash command
+
+##### Scenario: Empty term [FR-398]
+
+- **GIVEN** the class terms `CWE-79`, an empty string, and two spaces
+- **WHEN** `/do` writes the terms file
+- **THEN** the file SHALL hold the one line `CWE-79`
+
+##### Scenario: Git-ignored path [FR-398]
+
+- **GIVEN** a git repository that ignores `.agent/` and holds a findings file of the step there
+- **WHEN** the listing before removal runs through the fallback
+- **THEN** the output SHALL name that file
+
+##### Scenario: Root path with a quote [FR-398]
+
+- **GIVEN** a project folder named `it's here`
+- **WHEN** `/do` builds a fallback command
+- **THEN** the path SHALL be written `'.../it'\''s here/...'` and the command SHALL read that folder
+
+##### Scenario: Search error is not "no match" [FR-398]
+
+- **GIVEN** a fallback `grep` that exits 2
+- **WHEN** `/do` reads the result
+- **THEN** `/do` SHALL report that the search did not run
+
+##### Scenario: Whole-line feature match in a CRLF file [FR-398]
+
+- **GIVEN** the feature slug `auth`, a CRLF decision file with the line `Feature: auth`, and another decision file with the line `Feature: auth-ui`
+- **WHEN** `/do` reads the feature's records through the fallback
+- **THEN** the output SHALL name only the first file, and each field value `/do` checks SHALL hold no carriage return
+
+##### Scenario: Terms file inside a searched folder [FR-398]
+
+- **GIVEN** a session with no scratchpad and the Writes entry `.agent/review/**`
+- **WHEN** `/do` runs the class search through the fallback
+- **THEN** the output SHALL NOT name `terms-<step-id>.lst`
+
+##### Scenario: Glob listing skips tool folders [FR-398]
+
+- **GIVEN** the one Writes entry `**/*.js`, and a class term that occurs in `src/a.js`, `.agent/b.js`, and `node_modules/c/d.js`
+- **WHEN** `/do` runs the class search through the fallback
+- **THEN** the output SHALL name only `src/a.js`
+
+##### Scenario: Escaped bar in a known limitations cell [FR-398]
+
+- **GIVEN** a known limitations row whose Class cell reads `a\|b`
+- **WHEN** `/do` reads the rows at DocSignOff through the fallback
+- **THEN** the printed Class cell SHALL read `a?b`
+
+##### Scenario: Regression tests [FR-398]
+
+- **GIVEN** wording tests that look for the fallback at each search of the table, and tests that run the table's commands on a synthetic project
+- **WHEN** they run against commit f54b29a
+- **THEN** each SHALL fail, because no fallback exists there
+
 ### MODIFIED Requirements
 
 None. The confirming review of Requirement 30 (FR-359) is unanchored at the Planning Document Review gate per Requirement 39; the cap choices and pass rules of Requirement 30 are unchanged.
@@ -1771,7 +1947,8 @@ None.
 | FR-393 | Change Log 2026-12-31: Requirement 41 | In-scope-entry-carried and excluded-entry scenarios |
 | FR-394 | Change Log 2026-12-31: Requirement 42 | Result-recorded and loopGuard-did-not-run scenarios |
 | FR-395 | Change Log 2026-12-31: Requirement 43 | Text-named-in-the-Change-Log, text-contradicted-and-not-named, and first-pass-carries-the-field scenarios |
-| FR-397, FR-396 | Change Log 2026-12-31: Requirement 44 | Mismatches-reported, check-could-not-run, and before-and-after-fix scenarios |
+| FR-397, FR-396 | Change Log 2026-12-31: Requirement 44 | Mismatches-reported, check-could-not-run, before-and-after-fix, and submodule scenarios |
+| FR-398 | Change Log 2026-12-31: Requirement 46 | Recursive-entry, glob-and-brace, two-recursive-parts, project-entry, exists-as-written, no-operand-left, legacy-log, unmatched-entry, newest-across-folders, session-without-tools, hostile-term, empty-term, git-ignored-path, quoted-root, search-error, whole-line-CRLF, terms-file-excluded, tool-folders-skipped, escaped-bar, and regression scenarios |
 | FR-343 | Change Log 2026-12-31: Requirement 45 | No-repository-CLAUDE.md and repository-CLAUDE.md-present scenarios |
 | NFR-054 | Change Log 2026-12-31: Requirements 41, 43, 44 | The carried sites, the superseded-text field, and the spec-check lines reach an agent inside the untrusted-data wrapper |
 

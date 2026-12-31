@@ -2103,6 +2103,70 @@ function checkCall(command, agent) {
   return input;
 }
 
+// [FR-385] [NFR-052] Search cases carry a cwd and stubs for the git root (`root`; null: no git root), the file test,
+// and the Read deny rule lookup, so no case walks the disk, tests a real file, or reads real settings.
+const SEARCH_ROOT = "/assist-selftest/project";
+
+function searchCall(command, agent, { root = SEARCH_ROOT, regularFile = true, denyRule = false, label } = {}) {
+  const input = checkCall(command, agent);
+  input.cwd = SEARCH_ROOT;
+  input.findGitRoot = () => root;
+  input.isRegularFile = () => regularFile;
+  input.readDenyRuleApplies = () => denyRule;
+  if (label !== undefined) input.label = label;
+  return input;
+}
+
+const SEARCH_STUBS = ["findGitRoot", "isRegularFile", "readDenyRuleApplies"];
+
+// [FR-385] [NFR-035] The options an editor-guard wrapper passes to evaluate. Throws for a case that lacks a stub it
+// needs: findGitRoot for any case with a cwd, all three for a grep or find case.
+function editorOptions(name, input) {
+  const command = input.tool_input && input.tool_input.command;
+  const needed = /^\s*(grep|find)\s/.test(command) ? SEARCH_STUBS : input.cwd !== undefined ? ["findGitRoot"] : [];
+  const missing = needed.find((stub) => typeof input[stub] !== "function");
+  if (missing !== undefined) throw new Error(`${name} case "${describeCase(input)}" has no ${missing} function`);
+  const { pluginRoot, findGitRoot, isRegularFile, readDenyRuleApplies } = input;
+  return { pluginRoot, findGitRoot, isRegularFile, readDenyRuleApplies };
+}
+
+const SEARCH_ALLOW = [
+  "grep -rn 'FR-385' specs docs/requirements | head -n 20",
+  "grep -rn --include='*.md' -e 'FR-384' -e '-exec' specs | sort -u | wc -l",
+  "find . '(' -name '*.md' -o -name '*.json' ')' -not -path './node_modules/*'",
+];
+
+const SEARCH_DENY = [
+  "grep -rn 'x' $HOME",
+  "grep -rn 'x' \"$HOME\"",
+  "grep -rn \"x\" specs",
+  "grep -Rn 'x' specs",
+  "find specs '-delete'",
+  "grep -rn 'x' /etc",
+  "grep -rn 'x' specs | head -n 5 README.md",
+];
+
+// A search command padded with spaces to `length` characters. String.prototype.padEnd is newer than Node 6 [NFR-017].
+function longSearchCommand(length) {
+  const command = "grep -n 'x' specs/a.md";
+  return command + " ".repeat(length - command.length);
+}
+
+// The search cases of one editor guard: the lists above, a search in a project with no git root, a folder search under
+// a Read deny rule, a zero flag value, and a command over the length limit.
+function searchCases(agent) {
+  return {
+    allow: SEARCH_ALLOW.map((command) => searchCall(command, agent)),
+    deny: [
+      ...SEARCH_DENY.map((command) => searchCall(command, agent)),
+      searchCall("grep -rn 'x' specs", agent, { root: null }),
+      searchCall("grep -n 'x' specs", agent, { regularFile: false, denyRule: true, label: "folder grep under a Read deny rule" }),
+      searchCall("grep -n -A0 'x' specs/a.md", agent),
+      searchCall(longSearchCommand(8193), agent, { label: "grep command of 8193 characters" }),
+    ],
+  };
+}
+
 // Fixed self-test cases (command text here is test data, never user input).
 const GUARDS = [
   {
@@ -2155,7 +2219,7 @@ const GUARDS = [
   {
     // [FR-385] [NFR-052] Security-critical guard: a false deny disables it, and a missed deny reports weak protection.
     name: consistencyCheckOnly.NAME,
-    evaluate: (input) => consistencyCheckOnly.evaluate(input, { pluginRoot: input.pluginRoot }),
+    evaluate: (input) => consistencyCheckOnly.evaluate(input, editorOptions(consistencyCheckOnly.NAME, input)),
     allow: [
       checkCall(`${CHECK_COMMAND} docs/requirements`, "requirements-gatherer"),
       checkCall(`${CHECK_COMMAND} docs/requirements --retired-terms rules/terms.txt`, "planner"),
@@ -2164,6 +2228,7 @@ const GUARDS = [
       checkCall("mmdc -i specs/a.mmd -o specs/a.png", SOLUTIONS_ARCHITECT),
       checkCall("node x.js", "developer"),
       checkCall("rm -rf build"),
+      ...searchCases("planner").allow,
     ],
     deny: [
       checkCall(`${CHECK_COMMAND} docs/requirements && rm -rf x`, "task-planner"),
@@ -2174,6 +2239,7 @@ const GUARDS = [
       checkCall(`${CHECK_COMMAND} --require=x docs`, "planner"),
       checkCall("mmdc --version", "planner"),
       checkCall("rm -rf build", SOLUTIONS_ARCHITECT),
+      ...searchCases("planner").deny,
     ],
   },
   {
@@ -2184,14 +2250,8 @@ const GUARDS = [
   },
   {
     name: saMermaidOnly.NAME,
-    evaluate: (input) => {
-      // [FR-093] A case with a cwd needs a findGitRoot stub, or the guard would walk the real file system. The throw
-      // lists the case under "case threw"; it fails the self-test and never disables the guard.
-      if (input.cwd !== undefined && typeof input.findGitRoot !== "function") {
-        throw new Error(`sa-mermaid-only case "${describeCase(input)}" has a cwd but no findGitRoot function`);
-      }
-      return saMermaidOnly.evaluate(input, { findGitRoot: input.findGitRoot, pluginRoot: input.pluginRoot });
-    },
+    // [FR-093] A missing stub lists the case under "case threw"; it fails the self-test and never disables the guard.
+    evaluate: (input) => saMermaidOnly.evaluate(input, editorOptions(saMermaidOnly.NAME, input)),
     allow: [
       checkCall(`${CHECK_COMMAND} docs/requirements`, SOLUTIONS_ARCHITECT),
       bash("which mmdc", SOLUTIONS_ARCHITECT),
@@ -2210,6 +2270,7 @@ const GUARDS = [
       mermaid("mmdc -i c:/proj/specs/a.mmd -o C:/proj/specs/a.pdf", "C:/proj", "C:\\proj"),
       mermaid("mmdc -i specs/a.mmd -o specs/a.png", "/assist-selftest/nogit", null),
       mermaid(`mmdc -i ${MERMAID_ROOT}/backend/specs/a.mmd -o ${MERMAID_ROOT}/backend/specs/a.png`, `${MERMAID_ROOT}/src`, MERMAID_ROOT),
+      ...searchCases(SOLUTIONS_ARCHITECT).allow,
     ],
     deny: [
       bash("mmdc -i specs/x.md -o CLAUDE.md", SOLUTIONS_ARCHITECT),
@@ -2240,6 +2301,7 @@ const GUARDS = [
       mermaid(`mmdc -i ${MERMAID_ROOT}/specs/a.mmd -o ${MERMAID_ROOT}/specs/`, MERMAID_ROOT, MERMAID_ROOT),
       mermaid(`mmdc -i ${MERMAID_ROOT}/a/b/specs/a.mmd -o ${MERMAID_ROOT}/specs/a.png`, MERMAID_ROOT, MERMAID_ROOT),
       mermaid(`mmdc -i ${MERMAID_ROOT}/backend/.cache/specs/a.mmd -o ${MERMAID_ROOT}/backend/specs/a.png`, MERMAID_ROOT, MERMAID_ROOT),
+      ...searchCases(SOLUTIONS_ARCHITECT).deny,
     ],
   },
   {

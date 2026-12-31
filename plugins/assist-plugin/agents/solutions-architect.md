@@ -37,7 +37,7 @@ Use the `spec-from-requirements` skill's classify-first templates and delta mode
 
 **Model:** Opus  
 **Effort:** high  
-**Tools:** Read, Write, Edit, Grep, Glob, LSP, Bash (mermaid-cli and the consistency check only, enforced by hooks/sa-mermaid-only.js and hooks/consistency-check-only.js; the check is the one fixed `node <plugin root>/scripts/check-requirements-consistency.js <path> [--retired-terms <file>]` command, and it widens no write scope)
+**Tools:** Read, Write, Edit, Grep, Glob, LSP, Bash (mermaid-cli, the consistency check, and a read-only search only, enforced by hooks/sa-mermaid-only.js and hooks/consistency-check-only.js; the check is the one fixed `node <plugin root>/scripts/check-requirements-consistency.js <path> [--retired-terms <file>]` command; a read-only search is `grep` or `find`, patterns in single quotes, paths inside the project, pipes into `head`, `sort`, and `wc` only; the grant widens no write scope)
 
 **When to route here:**
 - "Design the API for X"

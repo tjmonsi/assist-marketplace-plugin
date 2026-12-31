@@ -175,3 +175,7 @@ Each decision file is written once and never modified; a correction is a new fil
 | [20261231-06-confirming-review-withdrawal-recorded-by-do](20261231-06-confirming-review-withdrawal-recorded-by-do.md) | 2026-12-31 | The confirming review's withdrawal is recorded by /do, not the reviewer | new |
 | [20261231-07-fr390-confirming-review-drops-inert-finding-marks](20261231-07-fr390-confirming-review-drops-inert-finding-marks.md) | 2026-12-31 | The FR-390 confirming review carries no finding-marks block; /do's carve-out is the sole mechanism | new |
 | [20261231-08-fr390-clean-first-pass-keeps-forced-confirming-review](20261231-08-fr390-clean-first-pass-keeps-forced-confirming-review.md) | 2026-12-31 | The FR-390 clean-first-pass reading keeps the forced confirming review | new |
+| [20261231-09-editor-agents-get-read-only-search](20261231-09-editor-agents-get-read-only-search.md) | 2026-12-31 | Editor agents keep Bash and get a read-only search form | new |
+| [20261231-10-spec-check-reads-the-checked-project](20261231-10-spec-check-reads-the-checked-project.md) | 2026-12-31 | The spec consistency check reads the checked project's requirements | new |
+| [20261231-11-spec-check-root-is-passed-by-do](20261231-11-spec-check-root-is-passed-by-do.md) | 2026-12-31 | /do passes its project root to the spec check | new |
+| [20261231-12-recursive-search-denied-under-read-deny-rules](20261231-12-recursive-search-denied-under-read-deny-rules.md) | 2026-12-31 | Editor recursive searches are denied when Read deny rules exist | new |

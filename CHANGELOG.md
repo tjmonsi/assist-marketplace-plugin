@@ -2,6 +2,35 @@
 
 All notable changes to assist-plugin-marketplace are documented in this file.
 
+## [1.20.1] - 2026-12-31
+
+### Added
+
+- A read-only search for the four planning-chain editor agents (`requirements-gatherer`, `solutions-architect`, `task-planner`, `planner`): a fixed `grep` or `find` form, piped only into `head`, `sort`, or `wc`, on paths inside the project's git root. `consistency-check-only` and `sa-mermaid-only` allow it beside the consistency check (and `mmdc` for `solutions-architect`), and the health check self-tests it.
+- A search fallback in `/do` (`skills/do/references/search-fallback.md`) for a session without the Grep or Glob tool. A search that fails is reported as not run, never as no match.
+
+### Changed
+
+- `scripts/check-spec-consistency.js` reads the requirements sets of the checked project, root-level files included, and no longer exits 2 only because the project is not this plugin. `/do` passes its project root with `--root`; without it the script uses the nearest git root above the document.
+- The spec check exits 2 over 64 requirements files or 20 MiB (20,971,520 bytes) in total, and skips a set with a file over 5 MiB (5,242,880 bytes).
+- A `spec-check` limit value is at most 100 characters and an enumeration at most 500 distinct members; over either, the check reports `malformed-marker`.
+
+### Security
+
+- When the Claude settings that apply to the project hold a Read deny rule, or a settings file cannot be checked (for example unreadable, or over 1 MiB, 1,048,576 bytes), the editor guards deny a broad `grep` (recursive, or on a path that is not a regular file).
+- The editor guards deny a command over 8192 characters.
+- The `planner` agent now has an "Untrusted input" section like the other editor agents.
+- The parsers of `check-spec-consistency.js` and `check-requirements-consistency.js` no longer have quadratic paths on hostile files, and printed ids and tokens are cut to 60 characters.
+
+### Known limitations
+
+- A symlink inside the project that points outside it lets a search read outside the project (KL-24).
+- A `grep` that names a Read-denied file directly is not denied (KL-25).
+- A Read deny rule from a source the hook cannot read as a file, such as the command line or a managed policy not delivered as a file, is not seen (KL-26).
+- A shell search of a path tagged `student-record` or `PHI` leaves no `data-access` record (SKL-41).
+- In a project with no git root every editor search is denied, so an editor there has the Read tool only (SKL-42).
+- `check-requirements-consistency.js` has no file-size cap; very large crafted range lists stay slow (time grows linearly).
+
 ## [1.20.0] - 2026-12-31
 
 ### Added

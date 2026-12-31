@@ -115,7 +115,7 @@ Each id resolves to the requirement title in `docs/requirements/FR-NFR-harness-g
 - CTL-321: Advisory document-budget gate (FR-321), with the hook form (FR-322) and its latency budget (NFR-043)
 - CTL-327: DECISIONS.md per-decision layout, with the frozen log (NFR-047)
 - CTL-328: Decisions directory protected from subagents
-- CTL-384: Scoped Bash grant for planning-chain editors (FR-384), with one permitted command form (FR-385) and LSP for editor agents (FR-386)
+- CTL-384: Scoped Bash grant for planning-chain editors (FR-384), with the permitted command forms (FR-385) and LSP for editor agents (FR-386)
 
 ## Per-regulation status
 

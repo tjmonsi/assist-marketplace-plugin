@@ -64,9 +64,8 @@ function areAllowedArguments(args) {
 }
 
 function isConsistencyCheck(command, options) {
-  if (typeof command !== "string") return false;
-  // Trim only what the shell also ignores; a wider trim() would drop characters the shell keeps in a word.
-  const cmd = command.replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, "");
+  if (typeof command !== "string" || command.length > mermaid.MAX_COMMAND_LENGTH) return false;
+  const cmd = mermaid.trimShell(command);
   if (mermaid.UNSAFE_CHARACTERS.test(cmd)) return false;
   const tokens = words(cmd);
   const pinned = scriptPath(options);

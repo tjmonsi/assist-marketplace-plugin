@@ -1,9 +1,9 @@
 ## assist-plugin Harness Governance: Functional and Non-Functional Requirements
 
-**Version:** 1.8
+**Version:** 1.10
 **Date:** 2026-12-31
 **Author:** [Author]
-**Status:** Approved (Themes 1 to 6; Theme 5 / Group A carries OQ-14 and OQ-15 as provisionally settled operational items, 2026-11-26). FR-330 to FR-350, NFR-048, and NFR-049 (Group B, feature-scoped review gates) are Draft until the document chain is signed off; FR-341 and FR-342 (PR review) are Deferred to a follow-up request. FR-300 and FR-308 are changed in version 1.5 (see the revision history file). FR-351 to FR-374, NFR-050, NFR-051, and the restated NFR-041 (Group B extension 2, lane reviewers, document reviewer, and PR size limit) are Draft until the document chain is signed off; FR-291 and FR-292 are superseded in part by FR-354 and FR-356, FR-218 by FR-359, FR-289 is amended by FR-370, and FR-341 and FR-342 are narrowed by FR-353 and FR-368, all in version 1.6. FR-375 to FR-389 and NFR-052 to NFR-054 (Group B extension 3, mechanical consistency in the review-fix loop) are Draft until the document chain is signed off, and FR-347 is amended by FR-379 in version 1.7. FR-390 to FR-397 (Group B extension 4, planning review gate coverage) and the 1.8 amendments to FR-295, FR-298, FR-300, FR-343, FR-359, FR-381, NFR-053, and NFR-054 are Draft until the document chain is signed off
+**Status:** Approved (Themes 1 to 6; Theme 5 / Group A carries OQ-14 and OQ-15 as provisionally settled operational items, 2026-11-26). FR-330 to FR-350, NFR-048, and NFR-049 (Group B, feature-scoped review gates) are Draft until the document chain is signed off; FR-341 and FR-342 (PR review) are Deferred to a follow-up request. FR-300 and FR-308 are changed in version 1.5 (see the revision history file). FR-351 to FR-374, NFR-050, NFR-051, and the restated NFR-041 (Group B extension 2, lane reviewers, document reviewer, and PR size limit) are Draft until the document chain is signed off; FR-291 and FR-292 are superseded in part by FR-354 and FR-356, FR-218 by FR-359, FR-289 is amended by FR-370, and FR-341 and FR-342 are narrowed by FR-353 and FR-368, all in version 1.6. FR-375 to FR-389 and NFR-052 to NFR-054 (Group B extension 3, mechanical consistency in the review-fix loop) are Draft until the document chain is signed off, and FR-347 is amended by FR-379 in version 1.7. FR-390 to FR-397 (Group B extension 4, planning review gate coverage) and the 1.8 amendments to FR-295, FR-298, FR-300, FR-343, FR-359, FR-381, NFR-053, and NFR-054 are Draft until the document chain is signed off. FR-398 and the 1.9 amendments to FR-384, FR-385, and FR-396 are Draft until the document chain is signed off. The 1.10 amendments to FR-385 and FR-396 are Draft until the document chain is signed off
 
 ---
 
@@ -14,6 +14,7 @@
 **Relationship to URD:** This document derives from `URD-harness-governance.md`. Every functional requirement traces to at least one user requirement. IDs continue `FR-NFR-assist-plugin.md` (FR-200 to FR-213, NFR-001 to NFR-025 are taken there; FR-250 to FR-253 are also taken there, so the IDs added in 1.4 start at FR-254 and NFR-037 and leave FR-250 to FR-253 untouched). FR-317 to FR-329 and NFR-043 to NFR-047 are also taken there, so the IDs added in 1.5 start at FR-330 and NFR-048. The IDs added in 1.6 continue after FR-350 and NFR-049, so they start at FR-351 and NFR-050.
 The IDs added in 1.7 continue after FR-374 and NFR-051, so they start at FR-375 and NFR-052.
 The IDs added in 1.8 continue after FR-389, so they start at FR-390.
+The ID added in 1.9 continues after FR-397, so it is FR-398.
 
 **Relationship to BRD:** Non-functional requirements trace to business requirements in `BRD-harness-governance.md` when they originate from compliance or policy.
 
@@ -178,8 +179,8 @@ The IDs added in 1.8 continue after FR-389, so they start at FR-390.
 | FR-381 | `/do` MUST write the last fix pass's diff to a file and pass its path to the re-review prompt inside the untrusted-data wrapper. | UR-082, UR-083 | Must | 2.151 |
 | FR-382 | The plugin MUST provide `scripts/render-requirements.js`, which generates the requirements JSON projection from the Markdown source. | UR-082 | Must | 2.152 |
 | FR-383 | `/do` MUST run the renderer as a named generated-file exception, and no agent MUST edit the requirements JSON by hand. | UR-082 | Must | 2.153 |
-| FR-384 | The planning-chain editor agents MUST be able to run the consistency check in the fix loop through a scoped Bash grant that permits that check only. | UR-082 | Must | 2.154 |
-| FR-385 | A PreToolUse Bash hook MUST permit the granted editors one fixed command form of the consistency check and MUST deny every other use of that grant. | UR-082 | Must | 2.155 |
+| FR-384 | The planning-chain editor agents MUST be able to run the consistency check in the fix loop through a scoped Bash grant that permits only that check and a read-only search. | UR-082 | Must | 2.154 |
+| FR-385 | A PreToolUse Bash hook MUST permit the granted editors one fixed command form of the consistency check and a read-only search, and MUST deny every other use of that grant. | UR-082 | Must | 2.155 |
 | FR-386 | The agents `devops`, `worker`, `general-purpose`, `requirements-gatherer`, `solutions-architect`, `planner`, and `task-planner` MUST hold the LSP tool, and `developer-tester` MUST NOT hold LSP or Bash. | UR-082 | Must | 2.156 |
 | FR-387 | The `gather-requirements` skill MUST state a cross-cutting rule once, in its owning requirement, and MUST make other rows refer to it by ID. | UR-090 | Must | 2.157 |
 | FR-388 | The requirements document checklist MUST hold one item for Markdown and JSON mirroring and one item that a fact stated in several rows has one status everywhere. | UR-081, UR-090 | Must | 2.158 |
@@ -192,10 +193,12 @@ The IDs added in 1.8 continue after FR-389, so they start at FR-390.
 | FR-395 | Every gate prompt for a spec or design document, the first pass included, MUST carry the superseded-text rule in its own field. | UR-082 | Must | 2.165 |
 | FR-396 | The plugin MUST provide `scripts/check-spec-consistency.js`, an advisory script that runs mechanical checks on a spec or design document. | UR-082, UR-090 | Must | 2.166 |
 | FR-397 | `/do` MUST run the spec consistency check and give its result to each reviewer as a "spec checks" line that reads passed, failed, or not run. | UR-082 | Must | 2.167 |
+| FR-398 | Every search that `/do` performs MUST have a fallback for a session without the Grep and Glob tools. | UR-082, UR-090 | Must | 2.168 |
 
 Acceptance criteria are the scenarios below, in GIVEN/WHEN/THEN form. FR-254 to FR-287 (sections 2.37 to 2.70) are Group A. FR-288 to FR-316 (sections 2.71 to 2.99) are Group B. Group A and Group B are Approved (2026-11-26). FR-330 to FR-350 (sections 2.100 to 2.120) are the Group B extension and are Draft, as are NFR-048 and NFR-049; FR-341 and FR-342 are Deferred. The terms and the applicability of FR-330 to FR-350 are defined once in "Definitions and applicability" before section 2.100. FR-351 to FR-374 (sections 2.121 to 2.144) are Group B extension 2 (version 1.6, lane reviewers, document reviewer, and PR size limit) and are Draft, as are NFR-050, NFR-051, and the restated NFR-041.
 FR-375 to FR-389 (sections 2.145 to 2.159) and NFR-052 to NFR-054 are Group B extension 3 (version 1.7, mechanical consistency in the review-fix loop) and are Draft.
 FR-390 to FR-397 (sections 2.160 to 2.167) are Group B extension 4 (version 1.8, planning review gate coverage) and are Draft.
+FR-398 (section 2.168) is added in version 1.9 (search in sessions without the Grep and Glob tools) and is Draft.
 
 #### Theme 1: Harness security
 
@@ -2483,7 +2486,7 @@ Each term below is defined once. FR-330 to FR-350, NFR-048, and NFR-049 use the 
 | Out-of-scope security finding | A security finding that is outside feature scope |
 | Class | The value of a finding's Class field: a CWE identifier when the finding carries one, otherwise the checklist rule identifier or LLM checklist identifier of the item the finding was raised from, otherwise a free label. A free-label class is 1 to 6 lowercase words joined by hyphens, at most 60 characters, and any other form is returned for correction. A section entry's Class follows the same order for the route the entry states. Values compare as exact text |
 | Location anchor | The file path plus one identifier. In code the identifier is the enclosing declared symbol name. In a document it is the id of the nearest heading that carries one (`FR-`, `NFR-`, `SPEC-`, `UR-`, `KL-`, and so on), else that heading's section number, else nothing. An identifier that is not one token of ASCII letters (A-Z, a-z), digits, and `_ $ . : -`, up to 100 characters, is dropped. Heading prose is never part of an anchor. The path part is a project-relative path with forward slashes, at most 512 characters, written with only ASCII letters (A-Z, a-z), digits, and the other characters of the set stated at `plugins/assist-plugin/rules/known-limitations-section.md:4`, with no `..` segment and no empty segment (a double slash), and the project root is written as a single dot. When the file path holds a character outside that set, the path part is the nearest parent directory whose path fits. The anchor is the path, then one space, then the identifier; with no identifier it is the path alone. The line number is a hint and is no part of a match |
-| Known limitations entry id | `KL-` or `SKL-` followed by one or more digits. It covers `KL-1` to `KL-23` of this document and the template rows |
+| Known limitations entry id | `KL-` or `SKL-` followed by one or more digits. It covers `KL-1` to `KL-26` of this document and the template rows |
 | Known limitation | An accepted bypass route or defect, held in one of two sources: an entry of the "Known limitations" section of the section source (a section entry), or a known-limitation record. A section entry names a Class (in the Class vocabulary above, chosen in the same order as a finding's Class) and MAY name a location anchor; an entry without a Class suppresses nothing |
 | Section source | The requirements and the spec that the plan names, as chain outputs or as reused documents under Documents found, both approved at DocSignOff. A plan with spec-first waived, and a non-build plan, has no section source and reads records only |
 | Known-limitation record | One record that the orchestrator writes after the user answers known limitation. It carries the feature slug, the class, the location anchor, the reason, and the plan path. The reason is the orchestrator's wording of the user's answer plus the finding's `file:line`, never reviewer text. The layout rule of `plugins/assist-plugin/skills/do/references/decision-records.md` applies: a per-decision file under `decisions/` when `decisions/index.md` exists or `DECISIONS.md` does not, otherwise an entry appended to `DECISIONS.md` |
@@ -4213,7 +4216,7 @@ These requirements apply to `/do` runs and not to a PR review run.
 | Snapshot and hunk rejection for chain writes | FR-320 in `FR-NFR-assist-plugin.md` | extends | FR-380 | Snapshots cover every fix pass, and a listed instance with no hunk is reported; the hunk rejection is unchanged |
 | Change check of `git status` and steering-file hashes | FR-032 and FR-192 in `FR-NFR-assist-plugin.md` | amends | FR-383 | The JSON that the renderer writes is an expected change |
 | Task-planner tool set | FR-319 in `FR-NFR-assist-plugin.md` | amends | FR-384, FR-386 | LSP is added, and a scoped Bash grant is added where FR-384 names the agent |
-| `sa-mermaid-only` Bash limit | FR-093 in `FR-NFR-assist-plugin.md` | amends, only if `solutions-architect` is a named editor | FR-385 | The check command form is allowed beside the mermaid forms |
+| `sa-mermaid-only` Bash limit | FR-092 and FR-093 in `FR-NFR-assist-plugin.md` | amends, only if `solutions-architect` is a named editor | FR-385 | The check command form and the read-only search are allowed beside the mermaid forms |
 | Examined-path rule | FR-303 (section 2.86) | unchanged | FR-381 | The diff file does not reduce what a reviewer must examine |
 | Feature scope and the "Out of scope" Writes check | FR-330, FR-331 | unchanged | FR-378, FR-379 | A site outside the Writes or feature scope is reported and never fixed |
 
@@ -4420,14 +4423,15 @@ The change check MUST attribute the JSON write to `/do` and MUST NOT flag it as 
 
 #### 2.154 FR-384: Scoped Bash grant for planning-chain editors
 
-**Statement:** The planning-chain editor agents MUST be able to run the consistency check in the fix loop through a scoped Bash grant that permits that check only.
+**Statement:** The planning-chain editor agents MUST be able to run the consistency check in the fix loop through a scoped Bash grant that permits only that check and a read-only search (FR-385).
+The search is in the grant because a session on a native Claude Code build gives an agent that holds Bash no Grep or Glob tool.
 The grant honors NFR-027 (no new unscoped `Bash` grant) and NFR-013 in `FR-NFR-assist-plugin.md` (scoped grants).
 The editors are the planning-chain editors that run the consistency check in the fix loop: `requirements-gatherer`, `solutions-architect`, `task-planner`, and `planner`.
 `developer-tester` MUST NOT be one.
 The spec finalizes the exact list and the argument allowlist.
 **Traces to:** UR-082
 **Priority:** Must
-**Origin:** Settled by the user. The editing agent could not see its own mismatches (RCA "Root cause"). Source: `decisions/20261230-01-scoped-editor-bash-grant-and-fail-closed-consistency-hook.md`.
+**Origin:** Settled by the user. The editing agent could not see its own mismatches (RCA "Root cause"). Source: `decisions/20261230-01-scoped-editor-bash-grant-and-fail-closed-consistency-hook.md`; the search is added by `decisions/20261231-09-editor-agents-get-read-only-search.md`.
 
 ##### Scenario: Editor checks its fix
 
@@ -4441,16 +4445,98 @@ The spec finalizes the exact list and the argument allowlist.
 - **WHEN** its `tools:` frontmatter is read
 - **THEN** it MUST hold no Bash grant
 
-#### 2.155 FR-385: One permitted command form
+#### 2.155 FR-385: Permitted command forms
 
-**Statement:** A PreToolUse Bash hook MUST permit the granted editors one fixed command form of the consistency check and MUST deny every other use of that grant.
-The form is `node <plugin>/scripts/check-requirements-consistency.js` with a fixed argument allowlist.
-The hook MUST deny command chaining, redirection, and command substitution, and it fails closed (NFR-052).
+**Statement:** A PreToolUse Bash hook MUST permit the granted editors one fixed command form of the consistency check and a read-only search, and MUST deny every other use of that grant.
+The check form is `node <plugin>/scripts/check-requirements-consistency.js` with a fixed argument allowlist.
+The read-only search is `grep` or `find` under these limits:
+
+- only listed flags, never `-R`, `-f`, `-exec`, `-delete`, or another flag that writes or runs a program;
+- patterns in single quotes;
+- paths inside the project, with no `..`, where the project is the git root found from the hook input's working directory, and with no git root every search is denied;
+- a pattern given by `-e` leaves every operand a path;
+- pipes only into the filter commands `head`, `sort`, and `wc`, each under its own flag allowlist; `sort` MUST NOT write a file or run a program;
+- a filter command takes no file operand and reads standard input only;
+- no listed flag reads names, patterns, or start points from a file, the `files0-from` forms included;
+- a path given as a flag value meets the path limit.
+
+The hook judges words as the program receives them.
+It MUST deny a search that holds a variable or substitution, unquoted or inside double quotes, or an unquoted tilde, brace, glob, backslash, or newline, and it judges a quoted word that starts with `-` as a flag.
+KL-22 does not permit a variable in a search path.
+Flags are judged for the `grep` and `find` that the shell actually runs, which on native builds are wrappers over `ugrep` and `bfs`, so only listed flags pass.
+The spec finalizes the flag allowlists.
+The hook MUST deny command chaining, redirection, command substitution, and every other pipe, and it fails closed (NFR-052).
+The hook does not resolve symlinks (KL-24).
 The hook follows the `sa-mermaid-only` model and judges only the granted editors, so it changes no other agent's Bash and not the main session's.
-IF `solutions-architect` is a named editor, THEN its existing mermaid command forms and the check form MUST both pass.
+IF `solutions-architect` is a named editor, THEN both this hook and the `sa-mermaid-only` hook MUST allow its existing mermaid command forms, the check form, and the read-only search, subject to the Read deny rule denial below, which `sa-mermaid-only` applies too.
+The hook MUST deny a granted editor's command longer than 8192 characters before it parses the command.
+WHEN the Claude settings that apply to the project hold any Read deny rule, the hook MUST deny a granted editor's `grep` that has a recursive flag or a path operand that is not an existing regular file (a symlink does not count as one), failing closed.
+A Read deny rule is a `permissions.deny` entry that is `Read` or starts with `Read(`.
+The settings files that count are `.claude/settings.json` and `.claude/settings.local.json`, the user's settings under `CLAUDE_CONFIG_DIR` or `~/.claude`, and managed settings (the spec finalizes their file locations).
+The hook MUST read the two `.claude/` files both at `CLAUDE_PROJECT_DIR` (the working directory when it is unset) and at the git root, and a rule in either applies.
+Where the settings are read does not change the search boundary, which stays the git root.
+WHEN a settings file that counts exists and cannot be read or parsed, the hook MUST apply the same denial.
+A settings file larger than 1 MiB (1,048,576 bytes) counts as unreadable: the hook MUST take a Read deny rule to apply and MUST apply the same denial.
+A `grep` without a recursive flag whose path operands are all existing regular files, `find` (which reads no file contents), and the consistency check stay permitted under this rule.
 **Traces to:** UR-082
 **Priority:** Must
-**Origin:** Settled by the user. Source: `decisions/20261230-01-scoped-editor-bash-grant-and-fail-closed-consistency-hook.md`.
+**Origin:** Settled by the user. Source: `decisions/20261230-01-scoped-editor-bash-grant-and-fail-closed-consistency-hook.md` and `decisions/20261231-09-editor-agents-get-read-only-search.md`; the deny-rule change is set by `decisions/20261231-12-recursive-search-denied-under-read-deny-rules.md`.
+The 8192-character limit is not a user decision: it is the drafter's value from the code review, to bound parsing work, to confirm at document sign-off.
+The 1 MiB settings-file limit is not a user decision either: it is the drafter's value, to confirm at document sign-off.
+
+##### Scenario: Directory operand under a Read deny rule
+
+- **GIVEN** a project whose applying settings hold a Read deny rule
+- **WHEN** a named editor runs `grep` with no recursive flag on a directory
+- **THEN** the hook MUST deny it
+
+##### Scenario: Symlink operand under a Read deny rule
+
+- **GIVEN** a project whose applying settings hold a Read deny rule
+- **WHEN** a named editor runs `grep` with no recursive flag on a symlink
+- **THEN** the hook MUST deny it
+
+##### Scenario: Rule in the enclosing project of a submodule
+
+- **GIVEN** `CLAUDE_PROJECT_DIR` is a repository whose settings hold a Read deny rule, and the working directory is in a submodule whose git root holds none
+- **WHEN** a named editor runs a recursive `grep`
+- **THEN** the hook MUST deny it
+
+##### Scenario: Recursive search under a Read deny rule
+
+- **GIVEN** a project whose applying settings hold a Read deny rule
+- **WHEN** a named editor runs a recursive `grep`
+- **THEN** the hook MUST deny it
+
+##### Scenario: Recursive search with no Read deny rule
+
+- **GIVEN** applying settings files that are each at most 1,048,576 bytes, can all be read and parsed, and hold no Read deny rule
+- **WHEN** a named editor runs a recursive `grep` that meets the other limits
+- **THEN** the hook MUST NOT deny it
+
+##### Scenario: Other forms under a Read deny rule
+
+- **GIVEN** a project whose applying settings hold a Read deny rule
+- **WHEN** a named editor runs a non-recursive `grep` whose path operands are all existing regular files, a `find`, or the consistency check, each within the other limits
+- **THEN** the hook MUST NOT deny it
+
+##### Scenario: Unreadable settings file
+
+- **GIVEN** an existing settings file that counts and cannot be read or parsed
+- **WHEN** a named editor runs a recursive `grep`
+- **THEN** the hook MUST deny it
+
+##### Scenario: Oversized settings file
+
+- **GIVEN** an existing settings file that counts, is larger than 1,048,576 bytes, and holds no Read deny rule
+- **WHEN** a named editor runs a recursive `grep`
+- **THEN** the hook MUST deny it
+
+##### Scenario: Over-long command
+
+- **GIVEN** a named editor whose command is longer than 8192 characters
+- **WHEN** the hook judges the call
+- **THEN** the hook MUST deny it before it parses the command
 
 ##### Scenario: Permitted form
 
@@ -4461,6 +4547,54 @@ IF `solutions-architect` is a named editor, THEN its existing mermaid command fo
 ##### Scenario: Chained command
 
 - **GIVEN** a named editor that runs the check followed by `&&` and a second command
+- **WHEN** the hook judges the call
+- **THEN** the hook MUST deny it
+
+##### Scenario: Read-only search
+
+- **GIVEN** no applying settings file holds a Read deny rule or is unreadable, and a named editor that runs `grep` with listed flags, a single-quoted pattern, and a path inside the project, piped into `head`
+- **WHEN** the hook judges the call
+- **THEN** the hook MUST NOT deny it
+
+##### Scenario: Search that writes, runs a program, or leaves the project
+
+- **GIVEN** a named editor that runs `find` with `-exec`, a search piped into `sort -o`, or `grep` on a path that holds `..`
+- **WHEN** the hook judges the call
+- **THEN** the hook MUST deny it
+
+##### Scenario: Filter with a file operand
+
+- **GIVEN** a named editor that pipes a search into `head` and names a file for `head` to read
+- **WHEN** the hook judges the call
+- **THEN** the hook MUST deny it
+
+##### Scenario: Absolute path outside the project
+
+- **GIVEN** a named editor that runs `grep` on an absolute path outside the project
+- **WHEN** the hook judges the call
+- **THEN** the hook MUST deny it
+
+##### Scenario: Unquoted expansion
+
+- **GIVEN** a named editor that runs `grep` with an unquoted variable as its path
+- **WHEN** the hook judges the call
+- **THEN** the hook MUST deny it
+
+##### Scenario: Double-quoted variable
+
+- **GIVEN** a named editor that runs `grep` with a double-quoted variable as its path
+- **WHEN** the hook judges the call
+- **THEN** the hook MUST deny it
+
+##### Scenario: Pattern given by -e
+
+- **GIVEN** a named editor that runs `grep` with `-e` and a pattern, followed by one operand outside the project
+- **WHEN** the hook judges the call
+- **THEN** the hook MUST judge the operand as a path and deny the call
+
+##### Scenario: Quoted flag
+
+- **GIVEN** a named editor that runs `find` with `'-delete'` in quotes
 - **WHEN** the hook judges the call
 - **THEN** the hook MUST deny it
 
@@ -4731,7 +4865,16 @@ The disputed-point requirement (FR-389) is unchanged.
 
 **Statement:** The plugin MUST provide `scripts/check-spec-consistency.js`, an advisory script that runs mechanical checks on a spec or design document.
 The script MUST check that every cited requirement id exists, on every run.
-The script MUST resolve its configuration, including the location of the requirements JSON and the set of valid requirement ids, from its own plugin location (mirroring FR-376).
+The script MUST take its requirement sets, and so the set of valid requirement ids, from the project of the checked document.
+It MUST accept that project's root as an argument, which `/do` passes, and MUST use the nearest git root above the document only when no root is given.
+With neither a given root nor a git root, it MUST report that the check is not run and exit 2.
+It MUST read the sets in `docs/requirements/` and the root-level `BRD-*`, `URD-*`, `FR-NFR-*`, and `requirements-*.json` files, grouped by name.
+For one set name, it MUST use the JSON over the Markdown and `docs/requirements/` over a root-level file, and it MUST ignore a JSON file that lacks the projection's shape.
+When it finds no set, it MUST report that the check is not run and exit 2, and it MUST NOT fall back to the plugin's own sets.
+The script MUST limit requirement set files to 64, counting every file that matches a set name in both folders before JSON is preferred, and to 20 MiB in total, where a file over the per-file size cap (the spec finalizes its value) is skipped and not counted in the 20 MiB.
+Over either limit it MUST report that the check is not run and exit 2.
+It MUST resolve its vocabulary and marker configuration from beside the script.
+No editor agent is required to write a marker.
 It MUST run each of these checks when the spec holds its marker, and MUST report the check as skipped when the marker is absent:
 
 - a Decided mark on a spec line against the requirement's status in the requirements JSON;
@@ -4743,7 +4886,38 @@ It MUST print one line per mismatch, MUST exit 0 when it ran and 2 on an operati
 It MUST ship with tests.
 **Traces to:** UR-082, UR-090
 **Priority:** Must
-**Origin:** Settled by the user. RCA cause C6. The contract is that of the requirements check (FR-376). Source: `decisions/20261231-04-spec-consistency-script-and-reviewer-skipped-honesty.md`.
+**Origin:** Settled by the user. RCA cause C6. The contract is that of the requirements check (FR-376). Source: `decisions/20261231-04-spec-consistency-script-and-reviewer-skipped-honesty.md`; the source of the requirement sets is set by `decisions/20261231-10-spec-check-reads-the-checked-project.md`, narrowed by `decisions/20261231-11-spec-check-root-is-passed-by-do.md`.
+The 64-file and 20 MiB limits are not user decisions: they are the drafter's values from the code review, to bound parsing work, to confirm at document sign-off.
+
+##### Scenario: Submodule spec
+
+- **GIVEN** a spec in a submodule that cites a requirement of the enclosing repository, and `/do` passes the enclosing repository's root
+- **WHEN** the script runs
+- **THEN** it MUST find the cited id in the enclosing repository's sets
+
+##### Scenario: Installed plugin checks another project
+
+- **GIVEN** an installed plugin and a spec in a project that holds its own requirements set
+- **WHEN** the script runs
+- **THEN** it MUST check the cited ids against that project's sets
+
+##### Scenario: No requirements set
+
+- **GIVEN** a spec in a project with no requirements set in `docs/requirements/` or at its root
+- **WHEN** the script runs
+- **THEN** it MUST report that the check is not run and exit 2
+
+##### Scenario: Too many requirement set files
+
+- **GIVEN** more than 64 files that match a set name in both folders, counted before JSON is preferred
+- **WHEN** the script runs
+- **THEN** it MUST report that the check is not run and exit 2
+
+##### Scenario: Requirement sets too large
+
+- **GIVEN** requirement set files within the per-file size cap that total more than 20 MiB, where a file over the per-file cap is skipped and not counted
+- **WHEN** the script runs
+- **THEN** it MUST report that the check is not run and exit 2
 
 ##### Scenario: Unknown requirement id
 
@@ -4767,6 +4941,7 @@ It MUST ship with tests.
 
 **Statement:** `/do` MUST run the spec consistency check and give its result to each reviewer as a "spec checks" line that reads passed, failed, or not run.
 Only `/do` runs the check.
+`/do` MUST pass its resolved project root to the script (FR-396).
 `/do` MUST run it at the planning gate on a spec or design document before the first review pass and after every fix pass.
 The result MUST NOT block a step, MUST NOT clear the gate, and MUST NOT count as an approval or a return.
 The line MUST read not run when the script exited 2 or did not run.
@@ -4786,6 +4961,31 @@ The prompt MUST carry the mismatch lines and the skipped checks as data, and a s
 - **GIVEN** a check that exited 2
 - **WHEN** `/do` writes the reviewer prompt
 - **THEN** the line MUST read not run
+
+#### 2.168 FR-398: /do searches without the Grep and Glob tools
+
+**Statement:** Every search that `/do` performs MUST have a fallback for a session without the Grep and Glob tools.
+The searches include the class search (FR-379), decision lookups, checklist identifier lookup, document discovery, the steering-file listing for the change check, the known-limitation row read at DocSignOff, the acceptance-criterion reference lookup, the directory expansion for the revision digest, and the findings-file listing before removal.
+Each fallback MUST keep the output limit of the search it replaces (for example, only the matched cells).
+A search term taken from reviewer or document text MUST NOT reach a shell command line.
+In the fallback, only the main session writes such terms to a file, and the search reads that file with fixed-string matching.
+The terms in that file are non-empty, one per line.
+This requirement applies to a PR review run too.
+**Traces to:** UR-082, UR-090
+**Priority:** Must
+**Origin:** Settled by the user. A session on a native Claude Code build can lack both tools. Source: `decisions/20261231-09-editor-agents-get-read-only-search.md`.
+
+##### Scenario: Session without the search tools
+
+- **GIVEN** a `/do` session with no Grep or Glob tool
+- **WHEN** `/do` reaches one of its searches
+- **THEN** it MUST run the search through the fallback
+
+##### Scenario: Hostile search term
+
+- **GIVEN** a class term from a reviewer finding that holds shell metacharacters
+- **WHEN** `/do` searches for it without the Grep tool
+- **THEN** the term MUST go to a file that is read with fixed-string matching, and no part of it MUST appear on a command line
 
 ### 3. Non-functional requirements
 
@@ -5056,6 +5256,8 @@ The prompt MUST carry the mismatch lines and the skipped checks as data, and a s
 - Group B extension 2 (Draft, 1.6): FR-351 to FR-374, NFR-050, NFR-051, and the restated NFR-041, lane agents, parallel review at the Code Review gate and in a PR review run, merged verdicts, the PR review run states and inline line change requests, the cap choices of the capped `/do` gates, the document reviewer with per-type checklists, the PR size limit, and the four new agents' model and effort.
 - Group B extension 3 (Draft, 1.7): FR-375 to FR-389 and NFR-052 to NFR-054, the requirements consistency check, its use by `/do` and reviewers, class search, the two-way diff check, the diff file, the JSON renderer, the scoped editor grant and its hook, LSP grants, and the authoring and checklist rules.
 - Group B extension 4 (Draft, 1.8): FR-390 to FR-397 and the 1.8 amendments to FR-295, FR-298, FR-299, FR-300, FR-343, FR-359, FR-381, NFR-053, and NFR-054: the confirming review at the planning gate, whole-set re-reviews, unread-rule reporting, left-unchanged carry-forward, the `loopGuard` record, the superseded-text rule, and the spec consistency check.
+- Version 1.9 (Draft): FR-398 and the 1.9 amendments to FR-384, FR-385, and FR-396: the editors' read-only search, the `/do` search fallback, and the spec check reading the checked project's requirement sets.
+- Version 1.10 (Draft): the amendments to FR-385 and FR-396: the recursive-search and directory-operand denial under Read deny rules, the command length limit, and the spec check's limits on requirement set files and bytes.
 
 #### Out of scope (system exclusions)
 
@@ -5190,11 +5392,14 @@ Group B extension 2 edits `agents/`, `skills/`, and `rules/` and touches the PR-
 #### Known limitations of the scoped editor grant (FR-343)
 
 Group B extension 3 adds a guard hook, so FR-343 applies to it.
-The entry continues the ids above and names no anchor.
+The entries continue the ids above and name no anchor.
 
 | ID | Class | Known limitation | Why accepted |
 |----|-------|------------------|--------------|
-| KL-22 | CWE-78 | The hook of FR-385 keeps the generic limits of the plugin's Bash hooks: a command built from a variable, a command string run by another program, unresolved symlinks, and PowerShell write verbs | The user weighed these against a raw Bash grant and accepted them in `decisions/20261230-01-scoped-editor-bash-grant-and-fail-closed-consistency-hook.md` |
+| KL-22 | CWE-78 | The hook of FR-385 keeps the generic limits of the plugin's Bash hooks: a command built from a variable, a command string run by another program, unresolved symlinks, and PowerShell write verbs. Exception: in a read-only search the hook denies a variable, inside double quotes too (FR-385) | The user weighed these against a raw Bash grant and accepted them in `decisions/20261230-01-scoped-editor-bash-grant-and-fail-closed-consistency-hook.md` |
+| KL-24 | CWE-59 | The hook of FR-385 does not resolve symlinks in a search path, so a symlink inside the project that points outside it lets a search read outside the project | The user settled that symlinks are not resolved and recorded as a known limitation; `decisions/20261230-01-scoped-editor-bash-grant-and-fail-closed-consistency-hook.md` lists unresolved symlinks for this hook |
+| KL-25 | CWE-200 | The hook of FR-385 does not deny a `grep` that names a Read-denied file directly | The user accepted it in `decisions/20261231-12-recursive-search-denied-under-read-deny-rules.md`: a search that names a file stays allowed |
+| KL-26 | CWE-863 | The hook of FR-385 does not see a Read deny rule from a source it cannot read as a file, such as the command line or a managed policy that is not delivered as a file | The hook judges settings files only. To confirm at document sign-off |
 
 #### Known limitations of the planning review gate coverage (FR-343)
 
@@ -5258,6 +5463,7 @@ The entry continues the ids above and names no anchor.
 | BR-024 | UR-082 | FR-390, FR-391, FR-393, FR-394, FR-395, FR-396, FR-397 | NFR-053, NFR-054 | Draft (Group B extension 4) |
 | BR-019, BR-024 | UR-083 | FR-390, FR-391, FR-392 | | Draft (Group B extension 4) |
 | BR-024 | UR-090 | FR-393, FR-396 | | Draft (Group B extension 4) |
+| BR-024 | UR-082, UR-090 | FR-398 | | Draft (1.9) |
 
 No orphans. No BR is a dead end. NFR-029 to NFR-036 trace to BR or FR as their origin requires; NFR-037 to NFR-042 trace to BR-023, BR-024, or the FR named in their row. NFR-048 and NFR-049 trace to BR-024 and the FR named in their row: NFR-048 traces to FR-330 and FR-349 (UR-087 and UR-082 rows), NFR-049 to FR-332, FR-333, and FR-339 (UR-087 and UR-088 rows). NFR-050 and NFR-051 trace to BR-025 and the FR named in their row: NFR-050 to FR-351 and FR-360, NFR-051 to FR-353 and FR-360. NFR-041 gains FR-356 and FR-360 and is restated in 1.6. NFR-052 to NFR-054 trace to BR-018 (NFR-054 also to BR-024) and the FRs named in their rows: NFR-052 to FR-385, NFR-053 to FR-375, FR-384, and FR-396, NFR-054 to FR-378, FR-379, FR-381, FR-389, FR-393, and FR-397.
 

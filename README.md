@@ -25,7 +25,12 @@ Then use the `/do` orchestrator:
 
 ## What's Inside
 
-### assist-plugin v1.20.0
+### assist-plugin v1.20.1
+
+- The planning editors with `Bash` (`requirements-gatherer`, `solutions-architect`, `task-planner`, `planner`) can run a read-only `grep` or `find` search; when the session has no Grep or Glob tool, `/do` searches through the commands in `skills/do/references/search-fallback.md`
+- The spec consistency check reads the checked project's requirements, so it runs from an installed plugin
+- Both consistency checks no longer take quadratic time on hostile files and cut printed ids and tokens to 60 characters
+- Accepted search limits: KL-24, KL-25, KL-26, SKL-41, SKL-42 in [specs/spec-hooks-bash-guards.md](specs/spec-hooks-bash-guards.md)
 
 **18 user-invocable skills:**
 - `do`: Task orchestration and routing; a build request gets requirements, a spec, and a task plan approved first
@@ -262,7 +267,7 @@ for t in git node npm uv python3 gh bkt ctx7 firecrawl mmdc docker pwsh promptfo
 
 ## Hook health
 
-The three Bash guards (`sa-mermaid-only`, `doc-cli-guard`, `commit-attribution-guard`) and the `prose-gate` block a tool call only when they positively match a prohibited form. The `pr-post-ask` guard never blocks: it asks first (see [PR posting prompt](#pr-posting-prompt)). Any hook failure (crash, bad input, timeout, `node` missing, Node older than 6, a guard disabled after a failed self-test) lets the command run and shows a one-line warning; hooks never exit with status 2. A SessionStart self-test runs each guard, the injection filter, the prose hooks, and the FSA hooks against fixed allow and deny cases and prints a notice only when something is wrong. Run `/assist-plugin:health` for the full report: Node version, self-test results, recent hook failures (`hook-health.jsonl` in the plugin data directory, no command text), subagent reports with terminal-block problems (`fsa-log.jsonl`), disabled guards, and Claude Code's attribution setting (see [Commit attribution](#commit-attribution)). `/assist-plugin:health --clear` empties the failure log after showing it.
+The three Bash guards (`sa-mermaid-only`, `doc-cli-guard`, `commit-attribution-guard`) and the `prose-gate` block a tool call only when they positively match a prohibited form. The `pr-post-ask` guard never blocks: it asks first (see [PR posting prompt](#pr-posting-prompt)). Any hook failure (crash, bad input, timeout, `node` missing, Node older than 6, a guard disabled after a failed self-test) lets the command run and shows a one-line warning; hooks never exit with status 2. The security-critical guards are the exception: they deny their guarded class on an error or timeout after the input was read; bad input, `node` missing, Node older than 6, and a disabled guard still let the command run (see the [Hook Fail-Open Rule](plugins/assist-plugin/rules/assist-plugin-rule.md#hook-fail-open-rule)). One of them, `consistency-check-only`, limits the planning editors' `Bash` calls to the consistency check, a read-only search, and, for `solutions-architect`, `mmdc`. A SessionStart self-test runs each guard, the injection filter, the prose hooks, and the FSA hooks against fixed allow and deny cases and prints a notice only when something is wrong. Run `/assist-plugin:health` for the full report: Node version, self-test results, recent hook failures (`hook-health.jsonl` in the plugin data directory, no command text), subagent reports with terminal-block problems (`fsa-log.jsonl`), disabled guards, and Claude Code's attribution setting (see [Commit attribution](#commit-attribution)). `/assist-plugin:health --clear` empties the failure log after showing it.
 
 ### Injection filter
 
@@ -365,7 +370,7 @@ assist-marketplace-plugin/
 │       ├── skills/ (22 skills: 18 user-invocable, 4 internal)
 │       ├── hooks/ (fail-open guards, injection filter, prose hooks, and health check)
 │       │   ├── hooks.json (hook registration)
-│       │   ├── sa-mermaid-only.js (entry: restricts solutions-architect Bash to mmdc, .mmd input and .svg, .png, or .pdf output under specs/, as a relative path or an absolute path under the git root)
+│       │   ├── sa-mermaid-only.js (entry: restricts solutions-architect Bash to mmdc, .mmd input and .svg, .png, or .pdf output under specs/, as a relative path or an absolute path under the git root, plus the consistency check and a read-only search)
 │       │   ├── doc-cli-guard.js (entry: guards firecrawl and ctx7 commands)
 │       │   ├── pr-post-ask.js (entry: asks before PR posting commands)
 │       │   ├── commit-attribution-guard.js (entry: denies AI attribution lines in commit messages and PR bodies)

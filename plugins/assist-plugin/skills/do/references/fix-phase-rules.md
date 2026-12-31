@@ -100,6 +100,7 @@ Each entry is a `file:line`, and each is an identified item under Rules 2 and 3.
 
 **Class search.** `/do` searches the step's Writes for each finding's class terms (its class name, and the identifiers and short terms the finding cites).
 It uses the Grep tool only, because the terms are reviewer text and reach no shell command.
+Without the Grep or Glob tool, use the "Class search (FR-379)" row of [search-fallback.md](search-fallback.md), which reads the terms from a file.
 
 - An in-scope site the finding does not list is added to the required-sites list with its `file:line`, marked `searched`.
   The reviewer confirms or rejects each searched site at the next review pass.

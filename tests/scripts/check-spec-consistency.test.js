@@ -4,12 +4,13 @@
 //
 // Sources: specs/spec-spec-consistency-check.md; FR-396, NFR-053, NFR-054, KL-23
 // (docs/requirements/FR-NFR-harness-governance.md); the data file
-// plugins/assist-plugin/scripts/spec-consistency.config.json (marker syntax and set declarations, task plan
+// plugins/assist-plugin/scripts/spec-consistency.config.json (marker syntax, task plan
 // docs/task-plans/task-plan-review-gate-spec-misses-20261231-0800.md, Step 1). The script runs as a child process;
 // its logic is never read.
 //
-// Fixtures: the plugin folder is copied into a temp tree with its own config and requirements set, because the
-// script resolves its configuration from its own location.
+// Fixtures: each tree is a synthetic project (a .git folder and docs/requirements/ with files named by the
+// requirements naming rule). The plugin folder is copied only for the cases that damage its configuration.
+// The nine requirements-set source scenarios are in check-spec-consistency-root.test.js.
 //
 // Traceability format: [AC-N | spec-spec-consistency-check | FR/NFR ids]. AC-N is the position of the Scenario
 // inside its Requirement. The spec carries no SPEC-NNN id, so it is cited by file name.
@@ -28,7 +29,6 @@ const path = require("node:path");
 const REPO = path.resolve(__dirname, "..", "..");
 const PLUGIN = path.join(REPO, "plugins", "assist-plugin");
 const REAL_CHECK = path.join(PLUGIN, "scripts", "check-spec-consistency.js");
-const SHIPPED_CONFIG = path.join(PLUGIN, "scripts", "spec-consistency.config.json");
 
 function tag(ac, ids) {
   return "[AC-" + ac + " | spec-spec-consistency-check | " + ids + "]";
@@ -62,21 +62,14 @@ const DEMO_JSON = {
   ],
 };
 
-const DEMO_SET = { name: "demo", json: "../../../docs/requirements/requirements-demo.json" };
-
-// options: sets (config requirementsSets), json (object, raw string, or null for no file), files {name: text}
+// options: json (object, raw string, or null for no file), files {name in docs/requirements: text},
+// copy (run a private copy of the plugin, so a case can damage its config)
 function makeTree(options) {
   const o = options || {};
   const root = makeTmp();
-  const plugin = path.join(root, "plugins", "assist-plugin");
-  fs.cpSync(PLUGIN, plugin, { recursive: true });
+  fs.mkdirSync(path.join(root, ".git"));
   const reqDir = path.join(root, "docs", "requirements");
   fs.mkdirSync(reqDir, { recursive: true });
-
-  const config = JSON.parse(fs.readFileSync(SHIPPED_CONFIG, "utf8"));
-  config.requirementsSets = o.sets || [DEMO_SET];
-  const configPath = path.join(plugin, "scripts", "spec-consistency.config.json");
-  fs.writeFileSync(configPath, JSON.stringify(config, null, 2));
 
   const json = o.json === undefined ? DEMO_JSON : o.json;
   if (json !== null) {
@@ -86,7 +79,15 @@ function makeTree(options) {
 
   const work = path.join(root, "work");
   fs.mkdirSync(work);
-  return { root, work, configPath, reqDir, check: path.join(plugin, "scripts", "check-spec-consistency.js") };
+  let check = REAL_CHECK;
+  let configPath;
+  if (o.copy) {
+    const plugin = path.join(makeTmp(), "assist-plugin");
+    fs.cpSync(PLUGIN, plugin, { recursive: true });
+    check = path.join(plugin, "scripts", "check-spec-consistency.js");
+    configPath = path.join(plugin, "scripts", "spec-consistency.config.json");
+  }
+  return { root, work, reqDir, check, configPath };
 }
 
 function run(script, args, cwd) {
@@ -188,8 +189,8 @@ test(tag(1, "FR-396") + " an empty document passes the id check and reports the 
   assert.strictEqual(new Set(r.skipped).size, 4, r.stdout);
 });
 
-test(tag(2, "FR-396") + " an id absent while a declared set is missing is uncertain, the set is named, and no mismatch is printed", () => {
-  const tree = makeTree({ sets: [DEMO_SET, { name: "ghostset", json: "../../../docs/requirements/none.json" }] });
+test(tag(2, "FR-396") + " an id absent while a set with no id is skipped is uncertain, the set is named, and no mismatch is printed", () => {
+  const tree = makeTree({ files: { "FR-NFR-ghostset.md": "No identifier is defined here.\n" } });
   const r = check(["Cites FR-999 and FR-001."], tree);
   assert.deepStrictEqual(r.mismatches, [], r.stdout);
   assert.match(r.stdout, /ghostset/);
@@ -198,22 +199,18 @@ test(tag(2, "FR-396") + " an id absent while a declared set is missing is uncert
 });
 
 test(tag(2, "FR-396, NFR-053") + " an unparseable set and an over-cap set are skipped and reported while another set is readable", () => {
-  const huge = '{"requirements":[],"pad":"' + "x".repeat(5 * 1024 * 1024 + 1) + '"}';
-  [["broken.json", "{not json"], ["huge.json", huge]].forEach(([file, text]) => {
-    const tree = makeTree({
-      sets: [DEMO_SET, { name: "badset", json: "../../../docs/requirements/" + file }],
-      files: { [file]: text },
-    });
+  const huge = '{"requirements":[{"id":"FR-700"}],"pad":"' + "x".repeat(5 * 1024 * 1024 + 1) + '"}';
+  ["{not json", huge].forEach((text) => {
+    const tree = makeTree({ files: { "requirements-badset.json": text } });
     const r = check(["Cites FR-999."], tree);
-    assert.deepStrictEqual(r.mismatches, [], file + ": " + r.stdout);
-    assert.match(r.stdout, /badset/, file);
-    assert.match(r.stdout, /uncertain/i, file);
+    assert.deepStrictEqual(r.mismatches, [], r.stdout);
+    assert.match(r.stdout, /badset/);
+    assert.match(r.stdout, /uncertain/i);
   });
 });
 
 test(tag(1, "FR-396") + " a Markdown-only set supplies ids from its requirement headers", () => {
   const tree = makeTree({
-    sets: [DEMO_SET, { name: "mdonly", markdown: ["../../../docs/requirements/FR-NFR-md.md"] }],
     files: {
       "FR-NFR-md.md": "#### 2.1 FR-050: Title\n\n**Statement:** The service SHALL answer.\n**Traces to:** UR-001\n**Priority:** Must\n",
     },
@@ -223,15 +220,15 @@ test(tag(1, "FR-396") + " a Markdown-only set supplies ids from its requirement 
   assert.ok(r.mismatches[0].includes("FR-999"), r.mismatches[0]);
 });
 
-test(tag(3, "FR-396") + " the valid id set comes from the script's own location, not from the working directory", () => {
+test(tag(3, "FR-396") + " the configuration comes from the script's own location, not from the checked project or the working directory", () => {
   const tree = makeTree();
-  const elsewhere = makeTmp();
-  const decoy = path.join(elsewhere, "docs", "requirements");
-  fs.mkdirSync(decoy, { recursive: true });
-  fs.writeFileSync(path.join(decoy, "requirements-demo.json"), JSON.stringify({ requirements: [{ id: "FR-999" }] }));
-  const file = path.join(elsewhere, "spec.md");
-  fs.writeFileSync(file, "Cites FR-001 and FR-999.\n");
-  [elsewhere, tree.work, os.tmpdir()].forEach((cwd) => {
+  ["scripts", "plugins/assist-plugin/scripts", "work"].forEach((dir) => {
+    fs.mkdirSync(path.join(tree.root, dir), { recursive: true });
+    fs.writeFileSync(path.join(tree.root, dir, "spec-consistency.config.json"), "{not json");
+  });
+  [tree.root, tree.work, os.tmpdir()].forEach((cwd) => {
+    const file = path.join(tree.work, "spec.md");
+    fs.writeFileSync(file, "Cites FR-001 and FR-999.\n");
     const r = run(tree.check, [file], cwd);
     assert.strictEqual(r.status, 0, r.stderr);
     assert.ok(r.lines.some((l) => l.includes("FR-999") && !/^skipped/.test(l)), cwd + ": " + r.stdout);
@@ -239,11 +236,12 @@ test(tag(3, "FR-396") + " the valid id set comes from the script's own location,
   });
 });
 
-test(tag(3, "FR-396") + " the shipped script and config run from an unrelated directory against this repository's sets", () => {
+test(tag(3, "FR-396") + " the shipped script run from an unrelated directory with --root reads that project's sets", () => {
+  const tree = makeTree({ json: { requirements: [{ id: "FR-901", status: "Decided" }, { id: "NFR-901", status: "Decided" }] } });
   const dir = makeTmp();
   const file = path.join(dir, "spec.md");
-  fs.writeFileSync(file, "Cites FR-396 and NFR-053.\n");
-  const r = run(REAL_CHECK, [file], dir);
+  fs.writeFileSync(file, "Cites FR-901 and NFR-901.\n");
+  const r = run(REAL_CHECK, ["--root", tree.root, file], dir);
   assert.strictEqual(r.status, 0, r.stderr);
   assert.deepStrictEqual(r.lines.filter((l) => !/^skipped/.test(l)), []);
 });
@@ -272,11 +270,24 @@ test(tag(1, "FR-396") + " a status whose first word is Decided matches the mark"
   assert.deepStrictEqual(check(["FR-001 FR-003 [Decided]"]).mismatches, []);
 });
 
+test(tag(2, "FR-396") + " two sets that disagree on a status give no mismatch for that id and name it in a skipped-check line", () => {
+  const other = { requirements: [{ id: "FR-001", status: "Open" }, { id: "FR-002", status: "Open" }] };
+  const tree = makeTree({
+    json: { requirements: [{ id: "FR-001", status: "Decided" }] },
+    files: { "requirements-other.json": JSON.stringify(other) },
+  });
+  const r = check(["FR-001 FR-002 [Decided]"], tree);
+  const mismatches = r.mismatches.filter((l) => l.includes(r.name + ":1"));
+  assert.strictEqual(mismatches.length, 1, r.stdout);
+  assert.ok(mismatches[0].includes("FR-002"), r.stdout);
+  assert.match(r.stdout, /^skipped check status-mark conflicting-status ids=FR-001$/m);
+});
+
 // ---------------------------------------------------------------------------
 // Closed question
 // ---------------------------------------------------------------------------
 
-test(tag(2, "FR-396") + " a marker on a Resolved, Settled, Closed, or Answered question gives one line each", () => {
+test(tag(3, "FR-396") + " a marker on a Resolved, Settled, Closed, or Answered question gives one line each", () => {
   ["OQ-1", "OQ-2", "OQ-3", "OQ-4"].forEach((oq) => {
     const r = check(["<!-- spec-check:open-question " + oq + " -->"]);
     assert.strictEqual(r.mismatches.length, 1, oq + ": " + r.stdout);
@@ -284,7 +295,7 @@ test(tag(2, "FR-396") + " a marker on a Resolved, Settled, Closed, or Answered q
   });
 });
 
-test(tag(2, "FR-396") + " a marker on a question the JSON still holds open gives no line", () => {
+test(tag(3, "FR-396") + " a marker on a question the JSON still holds open gives no line", () => {
   const r = check(["<!-- spec-check:open-question OQ-5 -->"]);
   assert.deepStrictEqual(r.mismatches, [], r.stdout);
   assert.strictEqual(r.skipped.length, 3, r.stdout);
@@ -297,7 +308,7 @@ test(tag(2, "FR-396") + " a marker on a question the JSON still holds open gives
 const LIMIT = "<!-- spec-check:limit cap = 10 -->";
 const USE = "<!-- spec-check:uses-limit cap -->";
 
-test(tag(3, "FR-396") + " a limit off the registry gives one line, with the use marker inline or on the line above", () => {
+test(tag(4, "FR-396") + " a limit off the registry gives one line, with the use marker inline or on the line above", () => {
   [[LIMIT, "The cap is 12. " + USE], [LIMIT, USE, "The cap is 12."], [LIMIT, "The cap is 100. " + USE]].forEach((doc) => {
     const r = check(doc);
     assert.strictEqual(r.mismatches.length, 1, doc.join(" / ") + ": " + r.stdout);
@@ -305,14 +316,14 @@ test(tag(3, "FR-396") + " a limit off the registry gives one line, with the use 
   });
 });
 
-test(tag(3, "FR-396") + " a matching limit gives no line, and backticks and bold are ignored", () => {
+test(tag(4, "FR-396") + " a matching limit gives no line, and backticks and bold are ignored", () => {
   ["The cap is 10. ", "The cap is `10`. ", "The cap is **10**. "].forEach((text) => {
     const r = check([LIMIT, text + USE]);
     assert.deepStrictEqual(r.mismatches, [], text + r.stdout);
   });
 });
 
-test(tag(3, "FR-396") + " an undeclared limit name and a conflicting second declaration are mismatches", () => {
+test(tag(4, "FR-396") + " an undeclared limit name and a conflicting second declaration are mismatches", () => {
   const undeclared = check([LIMIT, "The floor is 1. <!-- spec-check:uses-limit floor -->"]);
   assert.strictEqual(undeclared.mismatches.length, 1, undeclared.stdout);
   const twice = check([LIMIT, "<!-- spec-check:limit cap = 11 -->"]);
@@ -326,7 +337,7 @@ test(tag(3, "FR-396") + " an undeclared limit name and a conflicting second decl
 const ENUM = "<!-- spec-check:enum v = a, b, c -->";
 const USES = "<!-- spec-check:uses-enum v -->";
 
-test(tag(4, "FR-396") + " a recurrence with a missing or an extra member gives one line", () => {
+test(tag(5, "FR-396") + " a recurrence with a missing or an extra member gives one line", () => {
   ["`a`, `b`", "`a`, `b`, `c`, `d`", "`a`, `b`, `d`"].forEach((members) => {
     const r = check([ENUM, "Values: " + members + " " + USES]);
     assert.strictEqual(r.mismatches.length, 1, members + ": " + r.stdout);
@@ -334,17 +345,17 @@ test(tag(4, "FR-396") + " a recurrence with a missing or an extra member gives o
   });
 });
 
-test(tag(4, "FR-396") + " the same members in another order give no line, inline or as a list", () => {
+test(tag(5, "FR-396") + " the same members in another order give no line, inline or as a list", () => {
   assert.deepStrictEqual(check([ENUM, "Values: `c`, `a`, `b` " + USES]).mismatches, []);
   assert.deepStrictEqual(check([ENUM, "", USES, "- `b`: two", "- `c`: three", "- `a`: one"]).mismatches, []);
 });
 
-test(tag(4, "FR-396") + " a list under the recurrence marker that lacks a member gives one line", () => {
+test(tag(5, "FR-396") + " a list under the recurrence marker that lacks a member gives one line", () => {
   const r = check([ENUM, "", USES, "- `a`: one", "- `b`: two", "", "- `c`: after the block"]);
   assert.strictEqual(r.mismatches.length, 1, r.stdout);
 });
 
-test(tag(4, "FR-396") + " an undeclared enumeration name and a conflicting second declaration are mismatches", () => {
+test(tag(5, "FR-396") + " an undeclared enumeration name and a conflicting second declaration are mismatches", () => {
   const undeclared = check([ENUM, "Values: `a` <!-- spec-check:uses-enum w -->"]);
   assert.strictEqual(undeclared.mismatches.length, 1, undeclared.stdout);
   const twice = check([ENUM, "<!-- spec-check:enum v = a, b -->"]);
@@ -355,13 +366,13 @@ test(tag(4, "FR-396") + " an undeclared enumeration name and a conflicting secon
 // Marker absent, ignored markers
 // ---------------------------------------------------------------------------
 
-test(tag(5, "FR-396, KL-23") + " with no marker all four checks are reported skipped and the id check still runs", () => {
+test(tag(6, "FR-396, KL-23") + " with no marker all four checks are reported skipped and the id check still runs", () => {
   const r = check(["The cap is 12. FR-999."]);
   assert.strictEqual(new Set(r.skipped).size, 4, r.stdout);
   assert.strictEqual(r.mismatches.length, 1, r.stdout);
 });
 
-test(tag(5, "FR-396, KL-23") + " markers in a code fence or inline code, and unknown marker kinds, are ignored", () => {
+test(tag(6, "FR-396, KL-23") + " markers in a code fence or inline code, and unknown marker kinds, are ignored", () => {
   [
     ["```", "<!-- spec-check:open-question OQ-1 -->", LIMIT, ENUM, "```"],
     ["Write `<!-- spec-check:open-question OQ-1 -->` or `" + LIMIT + "` or `" + ENUM + "`."],
@@ -406,12 +417,13 @@ test(tag(3, "FR-396, NFR-053") + " an operational error exits 2: no argument, em
 });
 
 test(tag(3, "FR-396") + " a missing config, an unparseable config, or no readable set exits 2", () => {
-  const missing = makeTree();
+  const missing = makeTree({ copy: true });
   fs.rmSync(missing.configPath);
-  const broken = makeTree();
+  const broken = makeTree({ copy: true });
   fs.writeFileSync(broken.configPath, "{not json");
   const noSet = makeTree({ json: null });
-  [missing, broken, noSet].forEach((tree) => {
+  const onlyBad = makeTree({ json: "{not json" });
+  [missing, broken, noSet, onlyBad].forEach((tree) => {
     const file = path.join(tree.work, "spec.md");
     fs.writeFileSync(file, "Cites FR-001.\n");
     const r = run(tree.check, [file], tree.work);

@@ -452,7 +452,7 @@ None.
 
 ## Change Log: 2026-12-30
 
-**Source:** FR-NFR-harness-governance.md v1.7 (2026-12-30, Draft; Group B extension 3, mechanical consistency in the review-fix loop): FR-384 (section 2.154, the scoped editor Bash grant), FR-385 (section 2.155, the one permitted command form and the fail-closed allowlist hook), FR-386 (section 2.156, `developer-tester` holds no Bash), NFR-052 (section 3.10, the hook fails closed), NFR-053 (section 3.10, the check writes no file); `decisions/20261230-01-scoped-editor-bash-grant-and-fail-closed-consistency-hook.md`, `decisions/20261230-06-control-register-row-for-consistency-check-only-hook.md`, `decisions/20261230-08-control-register-spec-delta.md`; plan `.agent/main-plan/plan-review-gate-consistency-20261230-0626.md`.
+**Source:** FR-NFR-harness-governance.md v1.7 (2026-12-30, Draft; Group B extension 3, mechanical consistency in the review-fix loop): FR-384 (section 2.154, the scoped editor Bash grant), FR-385 (section 2.155, the permitted command forms, which are the consistency check and a read-only search, and the fail-closed allowlist hook), FR-386 (section 2.156, `developer-tester` holds no Bash), NFR-052 (section 3.10, the hook fails closed), NFR-053 (section 3.10, the check writes no file); `decisions/20261230-01-scoped-editor-bash-grant-and-fail-closed-consistency-hook.md`, `decisions/20261230-06-control-register-row-for-consistency-check-only-hook.md`, `decisions/20261230-08-control-register-spec-delta.md`; plan `.agent/main-plan/plan-review-gate-consistency-20261230-0626.md`.
 This spec already carries Status `Review`, so the delta leaves it at `Review` (delta rule 6, no same-turn approval).
 This entry admits one new register row, CTL-384, for the `consistency-check-only` fail-closed PreToolUse Bash-allowlist hook, a governance guard the plugin runs; the hook and its allowlist are specified in spec-hooks-bash-guards.md (Change Log 2026-12-30), and the editor Bash grants are in spec-orchestration-agents.md.
 The row set rises from 35 to 36.
@@ -470,13 +470,13 @@ The ASI mapping stays directional (NFR-033), as every ASI mapping in this regist
 
 ### Body text this entry supersedes (applied at the next fold)
 
-- Requirement: Control-ID row set and inclusion rule: the inclusion range extends to the Group B extension-3 control FR-384 (the scoped editor Bash grant), with FR-385 (the permitted command form enforced by the fail-closed allowlist hook) and FR-386 (`developer-tester` holds no Bash) on the same CTL-384 row, and NFR-052 (fail closed) and NFR-053 (the check writes no file) cited inside that row, so neither NFR is a row of its own; the row count rises from 35 to 36 and the Step 41 tests assert the extended set.
+- Requirement: Control-ID row set and inclusion rule: the inclusion range extends to the Group B extension-3 control FR-384 (the scoped editor Bash grant), with FR-385 (the permitted command forms enforced by the fail-closed allowlist hook) and FR-386 (`developer-tester` holds no Bash) on the same CTL-384 row, and NFR-052 (fail closed) and NFR-053 (the check writes no file) cited inside that row, so neither NFR is a row of its own; the row count rises from 35 to 36 and the Step 41 tests assert the extended set.
 
 ### ADDED Requirements
 
 #### Requirement: Consistency-check guard control row
 
-The register SHALL hold one row, CTL-384, for the `consistency-check-only` guard the plugin runs: the scoped editor Bash grant (FR-384), the one permitted command form enforced by the fail-closed allowlist hook (FR-385), and the exclusion of `developer-tester` from the grant (FR-386), with NFR-052 (fail closed) and NFR-053 (the check writes no file) cited inside the row rather than given rows of their own.
+The register SHALL hold one row, CTL-384, for the `consistency-check-only` guard the plugin runs: the scoped editor Bash grant (FR-384), the permitted command forms (the consistency check and a read-only search) enforced by the fail-closed allowlist hook (FR-385), and the exclusion of `developer-tester` from the grant (FR-386), with NFR-052 (fail closed) and NFR-053 (the check writes no file) cited inside the row rather than given rows of their own.
 
 **Requirement refs:** FR-235, FR-236, FR-384, FR-385, FR-386, NFR-052, NFR-053, UR-070 | **Status:** PLANNED | **Source:** FR-NFR-harness-governance.md v1.7, FR-384 (section 2.154), FR-385 (section 2.155), FR-386 (section 2.156), NFR-052 and NFR-053 (section 3.10); `decisions/20261230-06`, `decisions/20261230-08`
 

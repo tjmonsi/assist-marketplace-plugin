@@ -1607,6 +1607,8 @@ The rows are spec-only: the requirements hold no such entries.
 The `consistency-check-only` guard and its self-test shipped and are built at 1.19.0; this delta reconciles the spec to that build.
 This spec received a delta, so its Status stays `Review` (delta rule 6, no same-turn approval).
 As built, `hooks/impl/health-check.js` self-tests twenty-one hooks: it gained a `consistency-check-only` `GUARDS` entry (a guard, `deny === true`) with a 7-allow and 8-deny corpus, and the `sa-mermaid-only` corpus rose to 17 allow and 28 deny because `sa-mermaid-only` now also allows the one `check-requirements-consistency.js` command.
+Release 1.20.1 (PLANNED) adds read-only search cases to both corpora, because both guards then permit that search (FR-385; spec-hooks-bash-guards.md, Requirement: Read-only search form; `decisions/20261231-09-editor-agents-get-read-only-search.md`).
+The same release adds deny cases for a broad `grep` under a Read deny rule, a zero number-flag value, and an over-long command, and stubs the file test and the settings lookup of rule 8 (spec-hooks-bash-guards.md, Requirement: Read-only search form and Requirement: Judged command length; `decisions/20261231-12-recursive-search-denied-under-read-deny-rules.md`).
 
 ### Direct edits in this pass (no behavior change)
 
@@ -1615,7 +1617,7 @@ As built, `hooks/impl/health-check.js` self-tests twenty-one hooks: it gained a 
 ### Body text this entry supersedes (applied at the next fold)
 
 - Description and Algorithmic steps, node B of the flow diagram (inline and `spec-hooks-health-check-flow.mmd`): the hook count reads twenty-one, with the guard `consistency-check-only` named. The Change Log 2026-11-13 (Tranche 4) stages this count at twenty; at the fold it reads twenty-one. The `.mmd` source is not edited in this pass; the node text follows at the fold.
-- Requirement: Self-tests, the table: the `sa-mermaid-only` row reads 17 allow and 28 deny (the deny count is unchanged), and a new `consistency-check-only` row reads 7 allow and 8 deny.
+- Requirement: Self-tests, the table: the `sa-mermaid-only` row and a new `consistency-check-only` row read as the two rows below.
 
 ### ADDED Requirements
 
@@ -1627,39 +1629,70 @@ None.
 
 **Was:** (Change Log 2026-11-13 Tranche 4) The health check SHALL, in both modes, run each of the twenty hooks below against its fixed cases ... and `code-scan` runs as a report-only logging filter (advisory release) whose string-built SQL case is its record case and whose parameterized-query case is its no-record case, against a stub baseline sink and a stub rule-mode store that reads advisory.
 
-**Now:** The health check SHALL, in both modes, run each of the twenty-one hooks below against its fixed cases, calling the same `evaluate()` the hook runs, with no disk access for test files, a fixed `cwd`, and explicit allowlists, roots, git-root finders, file readers, and temp directories per case; the clauses of the Change Log 2026-11-13 (Tranche 4) statement are unchanged; and `consistency-check-only` runs as a guard whose commands off the one fixed shape are its deny list and whose fixed `node <plugin root>/scripts/check-requirements-consistency.js <path> [--retired-terms <file>]` commands are its allow list, against a temporary project root.
+**Now:** The health check SHALL, in both modes, run each of the twenty-one hooks below against its fixed cases, calling the same `evaluate()` the hook runs, with no disk access for test files, a fixed `cwd`, and explicit allowlists, roots, git-root finders, file readers, file tests, Read deny rule lookups, and temp directories per case; the clauses of the Change Log 2026-11-13 (Tranche 4) statement are unchanged; and `consistency-check-only` runs as a guard whose allow list holds the fixed `node <plugin root>/scripts/check-requirements-consistency.js <path> [--retired-terms <file>]` commands and permitted read-only searches, and whose deny list holds commands of neither form and searches that break a rule of the search form, against a temporary project root; and `sa-mermaid-only` holds permitted and rule-breaking searches in its allow and deny lists in the same way.
 
-**Reason:** NFR-035: each new guard or filter ships a self-test corpus with a known-safe and a known-prohibited case and reports through `/assist-plugin:health`. The review-gate-consistency build (1.19.0, FR-384, FR-385, FR-386) wires `consistency-check-only` into the self-test, the Wave 1 guard that pins the four planning-chain editor agents' Bash to the one fixed `node <plugin root>/scripts/check-requirements-consistency.js <path> [--retired-terms <file>]` command and fails closed (NFR-052). Each hook is one `GUARDS` entry, so a new hook is self-tested only when this requirement lists it (Requirement: Self-tests, the `pr-post-ask` entry, Change Log 2026-10-22). The same build extends the `sa-mermaid-only` allowlist to the one consistency-check command (the allowlist change is owned by spec-hooks-bash-guards.md), so its self-test corpus gains one allow case. This Now keeps the Change Log 2026-11-13 (Tranche 4) statement and adds one clause; it changes only the new `consistency-check-only` row and the `sa-mermaid-only` row, which no unfolded entry touches, so it does not overlap them.
+**Reason:** NFR-035: each new guard or filter ships a self-test corpus with a known-safe and a known-prohibited case and reports through `/assist-plugin:health`. The review-gate-consistency build (1.19.0, FR-384, FR-385, FR-386) wires `consistency-check-only` into the self-test, the Wave 1 guard that limits the four planning-chain editor agents' Bash to the fixed `node <plugin root>/scripts/check-requirements-consistency.js <path> [--retired-terms <file>]` command and, from 1.20.1, a read-only search, and fails closed (NFR-052). Each hook is one `GUARDS` entry, so a new hook is self-tested only when this requirement lists it (Requirement: Self-tests, the `pr-post-ask` entry, Change Log 2026-10-22). The same build extends the `sa-mermaid-only` allowlist to the one consistency-check command (the allowlist change is owned by spec-hooks-bash-guards.md), so its self-test corpus gains one allow case, and 1.20.1 adds the search cases to both corpora. This Now keeps the Change Log 2026-11-13 (Tranche 4) statement and adds one clause; it changes only the new `consistency-check-only` row and the `sa-mermaid-only` row, which no unfolded entry touches, so it does not overlap them.
 
-**Requirement refs:** NFR-035, FR-384, FR-385, FR-386, UR-018 | **Status:** Built (review-gate-consistency, 1.19.0) | **Source:** `hooks/impl/health-check.js` at the 1.19.0 build: the `consistency-check-only` `GUARDS` entry and its allow and deny corpora, and the `sa-mermaid-only` allow corpus (counts read from the built corpus)
+**Requirement refs:** NFR-035, FR-384, FR-385, FR-386, UR-018 | **Status:** Built (review-gate-consistency, 1.19.0); PLANNED (1.20.1): the search cases, the case counts below, the `findGitRoot` stub of the `consistency-check-only` wrapper, and the `isRegularFile` and `readDenyRuleApplies` stubs of both wrappers | **Source:** `hooks/impl/health-check.js` at the 1.19.0 build: the `consistency-check-only` `GUARDS` entry and its allow and deny corpora, and the `sa-mermaid-only` allow corpus (counts read from the built corpus)
 
 New row of the self-test table:
 
 | Hook | Kind | Allow cases (must not be flagged) | Deny cases (must be flagged) | Flagged means |
 |---|---|---|---|---|
-| `consistency-check-only` | guard | 7 | 8 | `deny === true`; the case runs against a temporary project root, and the guard fails closed (NFR-052) |
+| `consistency-check-only` | guard | at least 10 | at least 19 | `deny === true`; the case runs against a temporary project root, and the guard fails closed (NFR-052); a case with a `cwd` carries a `findGitRoot` stub, a search case also carries `isRegularFile` and `readDenyRuleApplies` stubs, and the wrapper throws for a case that lacks one of its stubs |
 
-Changed row (the deny count is unchanged):
+Changed row:
 
 | Hook | Kind | Allow cases (must not be flagged) | Deny cases (must be flagged) | Flagged means |
 |---|---|---|---|---|
-| `sa-mermaid-only` | guard | 17 | 28 | `deny === true`; a case with a `cwd` carries a `findGitRoot` stub, and the wrapper throws for one without it |
+| `sa-mermaid-only` | guard | at least 20 | at least 39 | `deny === true`; a case with a `cwd` carries a `findGitRoot` stub, a search case also carries `isRegularFile` and `readDenyRuleApplies` stubs, and the wrapper throws for a case that lacks one of its stubs |
 
 Rules:
-- Four of the 7 allow cases are the fixed `node <plugin root>/scripts/check-requirements-consistency.js <path>` command, with and without the `--retired-terms <file>` flag, each run by a planning-chain editor agent; the other 3 are pass-through allow cases the guard must not deny: a command from a non-editor agent and the mermaid form `sa-mermaid-only` permits for `solutions-architect`. The 8 deny cases are commands off that one fixed shape (another script or binary, an extra or unknown flag, a shell operator) run by a judged editor. The exact counts are read from the built corpus, as for every other row.
+- **Search cases, both guards (1.20.1).** Each allow corpus gains at least 3 permitted searches: one `grep` piped into a filter, one `grep` with `-e`, and one `find`. Each deny corpus gains at least 11 searches that break a rule: an unquoted variable, a variable in double quotes, a pattern not in single quotes, an unlisted flag, a quoted flag, a path outside the git root, a filter with a file operand, a search with no git root, and the three in the table below.
+  The commands come from the scenario lists of spec-hooks-bash-guards.md, Requirement: Read-only search form and Requirement: Judged command length.
+
+  | Deny case | Command | `isRegularFile` returns | `readDenyRuleApplies` returns |
+  |---|---|---|---|
+  | Folder under a Read deny rule | `grep -n 'x' specs` | false | true |
+  | Zero value | `grep -n -A0 'x' specs/a.md` | true | false |
+  | Over-long command | `grep -n 'x' specs/a.md`, padded with trailing spaces to 8193 characters | true | false |
+
+- **Search case stubs, both guards.** A search case is a case whose command starts with `grep` or `find`.
+  It carries a `cwd` and the three stubs `findGitRoot`, `isRegularFile`, and `readDenyRuleApplies`; the `findGitRoot` stub of the no-git-root case returns null.
+  In every search case but the folder case, `isRegularFile` returns true and `readDenyRuleApplies` returns false, so a deny comes from the rule the case names and not from a Read deny rule.
+  Both wrappers pass the three stubs to `evaluate` as options.
+- **Missing stub, both guards.** Each wrapper throws for a case that has a `cwd` and no function `findGitRoot`, and for a search case that lacks a function for any of the three stubs.
+  A mermaid case with a `cwd` needs `findGitRoot` only, because a mermaid form causes no file test and no settings read.
+  The case is listed under "case threw", so no self-test walks the disk, tests a real file, or reads the real settings of the user, the project, or the machine.
+  Without the stubs, a user's own Read deny rule would turn a permitted recursive `grep` into a false deny, and the health check would disable the guard (FR-091).
+- **Existing tests.** `tests/hooks/health-check-1-12-0.test.js:268-269`, `tests/hooks/health-check-pr-post-ask.test.js:401-402`, and `tests/hooks/health-check-search-cases.test.js:85-86` assert the corpus sizes of both guards exactly.
+  `developer-tester` changes all six lines to the new corpus sizes in the same change; otherwise all three files fail.
+- Four of the 7 allow cases of the 1.19.0 `consistency-check-only` corpus are the fixed `node <plugin root>/scripts/check-requirements-consistency.js <path>` command, with and without the `--retired-terms <file>` flag, each run by a planning-chain editor agent; the other 3 are pass-through allow cases the guard must not deny: a command from a non-editor agent and the mermaid form `sa-mermaid-only` permits for `solutions-architect`. Its 8 deny cases are commands of no permitted form (another script or binary, an extra or unknown flag, a shell operator) run by a judged editor. The exact counts are read from the built corpus, as for every other row.
 - `consistency-check-only` has no `filter` and no `reportOnly` flag, so `updateDisabled` and `buildProblems` treat it as a guard (Requirement: Auto-disable and re-enable), disabled on a false deny. The "never add" list of that requirement covers report-only hooks only and does not change for this guard, so Requirement: Auto-disable and re-enable needs no reword.
-- The `sa-mermaid-only` row gains one allow case, the one `check-requirements-consistency.js` command the hook now permits; the deny corpus is unchanged at 28, so the row reads 17 allow and 28 deny. This entry records only the self-test corpus count; the allowlist change is owned by spec-hooks-bash-guards.md.
+- The `sa-mermaid-only` corpus gained one allow case at 1.19.0, the one `check-requirements-consistency.js` command, which took it to 17 allow and 28 deny before the search cases. This entry records only the self-test corpus count; the allowlist change is owned by spec-hooks-bash-guards.md.
 - `/assist-plugin:health` lists `consistency-check-only` with a PASS or FAIL line, and the build passes `node plugins/assist-plugin/scripts/check-fsa-tables.js --check` and `node plugins/assist-plugin/scripts/sync-writing-standard.js --check` with exit 0 (NFR-035).
 
 ##### Scenario: Consistency-check guard self-test passes
 
 - **GIVEN** `consistency-check-only` gives the expected result on every case
 - **WHEN** the session starts, or the report runs
-- **THEN** the notice SHALL NOT name `consistency-check-only`, and the report SHALL show `  consistency-check-only: PASS (7 allow cases, 8 deny cases)`
+- **THEN** the notice SHALL NOT name `consistency-check-only`, and the report SHALL show `  consistency-check-only: PASS (<A> allow cases, <D> deny cases)`, where `<A>` and `<D>` are the sizes of its two corpora, at least 10 and at least 19
+
+##### Scenario: Search cases in both corpora
+
+- **GIVEN** the allow and deny corpora of `consistency-check-only` and `sa-mermaid-only`
+- **WHEN** the health check runs them
+- **THEN** no permitted search SHALL be flagged and every rule-breaking search SHALL be flagged, for both guards
+
+##### Scenario: Search case with a missing stub
+
+- **GIVEN** a search case of `consistency-check-only` or `sa-mermaid-only` with a `cwd` that lacks one function, with each of `findGitRoot`, `isRegularFile`, and `readDenyRuleApplies` as its own case
+- **WHEN** the self-test runs it
+- **THEN** the wrapper SHALL throw, and the case SHALL be listed under "case threw"
 
 ##### Scenario: Consistency-check guard denies a fixed command
 
-- **GIVEN** a defect makes `consistency-check-only` deny one of its 7 allow cases, and `CLAUDE_PLUGIN_DATA` is set
+- **GIVEN** a defect makes `consistency-check-only` deny one of its allow cases, and `CLAUDE_PLUGIN_DATA` is set
 - **WHEN** the health check runs
 - **THEN** it SHALL add `consistency-check-only` to `hooks-disabled.json` and report the false deny
 
@@ -1667,7 +1700,7 @@ Rules:
 
 - **GIVEN** the `sa-mermaid-only` allow corpus after the change
 - **WHEN** the health check runs the `sa-mermaid-only` allow cases
-- **THEN** the one `check-requirements-consistency.js` command SHALL NOT be flagged, and the row SHALL read 17 allow and 28 deny
+- **THEN** the one `check-requirements-consistency.js` command SHALL NOT be flagged
 
 The other scenarios of this requirement are unchanged.
 
@@ -1679,7 +1712,7 @@ None.
 
 | Requirement | Spec section | Verified by |
 |---|---|---|
-| NFR-035, FR-384, FR-385, FR-386 | Change Log 2026-12-30 (review-gate-consistency): Requirement: Self-tests | HEALTH report with a PASS line for `consistency-check-only` (7 allow, 8 deny) and `sa-mermaid-only` (17 allow, 28 deny); a false deny lists the guard in `hooks-disabled.json`; `check-fsa-tables.js --check` and `sync-writing-standard.js --check` exit 0 |
+| NFR-035, FR-384, FR-385, FR-386 | Change Log 2026-12-30 (review-gate-consistency): Requirement: Self-tests | HEALTH report with a PASS line for `consistency-check-only` (at least 10 allow, 19 deny) and `sa-mermaid-only` (at least 20 allow, 39 deny); the search-case and missing-stub scenarios; a false deny lists the guard in `hooks-disabled.json`; `check-fsa-tables.js --check` and `sync-writing-standard.js --check` exit 0 |
 
 ### Known limitations
 

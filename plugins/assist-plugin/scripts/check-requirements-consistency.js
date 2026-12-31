@@ -82,16 +82,35 @@ function shortPath(file) {
   return clean(relative && relative.indexOf("..") !== 0 && !path.isAbsolute(relative) ? relative : file);
 }
 
+// An id or token is cut before it is cleaned: one id can head very many lines, so no line may cost its whole length
+// [NFR-053]. clean() keeps the length, so the output is the same as cleaning first.
 function mismatch(out, id, check, file, line, token) {
-  let text = (id || "-") + " " + check + " " + shortPath(file) + ":" + line;
-  if (token !== undefined) text += " " + clean(token).slice(0, TOKEN_MAX);
-  if (out.indexOf(text) === -1) out.push(text);
+  let text = (id ? clean(String(id).slice(0, TOKEN_MAX)) : "-") + " " + check + " " + shortPath(file) + ":" + line;
+  if (token !== undefined) text += " " + clean(String(token).slice(0, TOKEN_MAX));
+  out.add(text);
 }
 
-// Line of the first "id": "<id>" in the JSON text, for a mismatch that only the JSON side can locate.
-function jsonLine(text, id) {
-  const at = text.search(new RegExp("\"id\"\\s*:\\s*\"" + id + "\""));
-  return at === -1 ? 1 : text.slice(0, at).split("\n").length;
+// Line of the first "id": "<id>" in the JSON text, for a mismatch that only the JSON side can locate. The text is read
+// once, on the first call, so many ids do not each rescan it [NFR-053].
+function jsonLines(text) {
+  let lines = null;
+  return function (id) {
+    if (lines === null) {
+      lines = new Map();
+      const pattern = new RegExp("\"id\"\\s*:\\s*\"(" + md.ID_SOURCE + ")\"", "g");
+      let line = 1;
+      let newline = text.indexOf("\n");
+      let match;
+      while ((match = pattern.exec(text)) !== null) {
+        while (newline !== -1 && newline < match.index) {
+          line++;
+          newline = text.indexOf("\n", newline + 1);
+        }
+        if (!lines.has(match[1])) lines.set(match[1], line);
+      }
+    }
+    return lines.get(id) || 1;
+  };
 }
 
 function sameIds(a, b) {
@@ -127,14 +146,15 @@ function compareJson(out, jsonFile, docs) {
     doc.items.forEach(function (item) { expected.set(item.id, { doc: doc, item: item }); });
   });
   const seen = new Set();
+  const jsonLine = jsonLines(text);
   data.requirements.forEach(function (actual) {
     const id = actual && typeof actual.id === "string" && new RegExp("^" + md.ID_SOURCE + "$").test(actual.id) ? actual.id : null;
     if (id === null) {
       mismatch(out, null, "id-invalid", jsonFile, 1);
     } else if (seen.has(id)) {
-      mismatch(out, id, "id-duplicate-in-json", jsonFile, jsonLine(text, id));
+      mismatch(out, id, "id-duplicate-in-json", jsonFile, jsonLine(id));
     } else if (!expected.has(id)) {
-      mismatch(out, id, "id-missing-in-markdown", jsonFile, jsonLine(text, id));
+      mismatch(out, id, "id-missing-in-markdown", jsonFile, jsonLine(id));
     } else {
       compareEntry(out, expected.get(id), actual);
     }
@@ -172,7 +192,8 @@ function checkRevisionCounts(out, doc) {
 function checkCrossReferences(out, doc, defined) {
   const cited = new RegExp("\\b" + md.ID_SOURCE + "\\b", "g");
   doc.lines.forEach(function (entry) {
-    (entry.text.match(cited) || []).forEach(function (id) {
+    // Each id once per line: a repeat adds no output, and its text can be long.
+    md.unique(entry.text.match(cited) || []).forEach(function (id) {
       if (!defined.has(id)) mismatch(out, entry.id, "cross-reference", doc.file, entry.line, id);
     });
   });
@@ -196,12 +217,92 @@ function checkStatusGrammar(out, doc, config) {
   });
 }
 
-function checkRetiredTerms(out, doc, terms) {
+// An Aho-Corasick matcher over the lowercased terms, so one pass over a line finds every term in it, however many there
+// are [NFR-053]. Returns a function from a lowercased line to the reported tokens of its terms, in list order.
+function termMatcher(terms) {
+  const lowered = terms.map(function (term) { return term.toLowerCase(); });
+  const size = lowered.reduce(function (sum, term) { return sum + term.length; }, 1);
+  const edges = new Map();
+  const child = new Int32Array(size);
+  const sibling = new Int32Array(size);
+  const code = new Uint16Array(size);
+  const fail = new Int32Array(size);
+  const link = new Int32Array(size); // the nearest suffix node that ends a term, else 0 (the root)
+  const seen = new Int32Array(size);
+  const ends = new Map();
+  let count = 1;
+
+  function step(node, c) {
+    return edges.get(node * 65536 + c);
+  }
+  function follow(node, c) {
+    let next = step(node, c);
+    while (next === undefined && node !== 0) {
+      node = fail[node];
+      next = step(node, c);
+    }
+    return next === undefined ? 0 : next;
+  }
+
+  lowered.forEach(function (term, index) {
+    let node = 0;
+    for (let i = 0; i < term.length; i++) {
+      const c = term.charCodeAt(i);
+      let next = step(node, c);
+      if (next === undefined) {
+        next = count++;
+        edges.set(node * 65536 + c, next);
+        code[next] = c;
+        sibling[next] = child[node];
+        child[node] = next;
+      }
+      node = next;
+    }
+    // Terms that print the same token give the same output line, so only the first of them is kept.
+    const token = terms[index].slice(0, TOKEN_MAX);
+    if (!ends.has(node)) ends.set(node, new Map());
+    if (!ends.get(node).has(token)) ends.get(node).set(token, index);
+  });
+
+  const queue = [0];
+  for (let at = 0; at < queue.length; at++) {
+    const node = queue[at];
+    for (let next = child[node]; next !== 0; next = sibling[next]) {
+      fail[next] = node === 0 ? 0 : follow(fail[node], code[next]);
+      link[next] = ends.has(fail[next]) ? fail[next] : link[fail[next]];
+      queue.push(next);
+    }
+  }
+
+  let pass = 0;
+  return function (text) {
+    const found = [];
+    let node = 0;
+    pass++;
+    for (let i = 0; i < text.length; i++) {
+      node = follow(node, text.charCodeAt(i));
+      // A node already seen on this line has had its suffixes collected too.
+      for (let end = ends.has(node) ? node : link[node]; end !== 0 && seen[end] !== pass; end = link[end]) {
+        seen[end] = pass;
+        ends.get(end).forEach(function (index, token) { found.push({ index: index, token: token }); });
+      }
+    }
+    return found.sort(function (a, b) { return a.index - b.index; }).map(function (each) { return each.token; });
+  };
+}
+
+function checkRetiredTerms(out, doc, matchTerms) {
+  // The lines of a section share one title string, so a long title is read once, not once per line.
+  let section = null;
+  let history = false;
   doc.lines.forEach(function (entry) {
-    if (/revision history/i.test(entry.section)) return;
-    const lower = entry.text.toLowerCase();
-    terms.forEach(function (term) {
-      if (lower.indexOf(term.toLowerCase()) !== -1) mismatch(out, entry.id, "retired-term", doc.file, entry.line, term);
+    if (entry.section !== section) {
+      section = entry.section;
+      history = /revision history/i.test(section);
+    }
+    if (history) return;
+    matchTerms(entry.text.toLowerCase()).forEach(function (term) {
+      mismatch(out, entry.id, "retired-term", doc.file, entry.line, term);
     });
   });
 }
@@ -222,7 +323,7 @@ function projectionFor(dir, key, slug) {
 function runCheck(target, options) {
   const opts = options || {};
   const config = loadConfig();
-  const terms = readTerms(opts.retiredTerms || path.resolve(__dirname, config.retiredTermsFile));
+  const matchTerms = termMatcher(readTerms(opts.retiredTerms || path.resolve(__dirname, config.retiredTermsFile)));
   const resolved = path.resolve(target);
   const isDir = fs.statSync(resolved).isDirectory();
   const dir = isDir ? resolved : path.dirname(resolved);
@@ -235,15 +336,20 @@ function runCheck(target, options) {
 
   const targets = isDir ? siblings : [resolved];
   if (targets.length === 0) throw new Error("no Markdown file in the folder");
+  // Built once, so many slugs in one folder do not each rescan it.
+  const bySlug = new Map();
+  siblings.forEach(function (file) {
+    const slug = md.slugOf(path.basename(file));
+    if (!bySlug.has(slug)) bySlug.set(slug, []);
+    bySlug.get(slug).push(file);
+  });
   const groups = new Map();
   targets.forEach(function (file) {
     const slug = md.slugOf(path.basename(file));
     const key = slug === null ? path.basename(file).replace(/\.[^.]*$/, "") : slug;
     if (!groups.has(key)) {
       // A single named set file still compares the whole set of its slug against the one projection.
-      const members = slug === null
-        ? [file]
-        : siblings.filter(function (other) { return md.slugOf(path.basename(other)) === slug; });
+      const members = slug === null ? [file] : (bySlug.get(slug) || []).slice();
       if (members.indexOf(file) === -1) members.push(file);
       groups.set(key, { slug: slug, members: members });
     }
@@ -255,7 +361,7 @@ function runCheck(target, options) {
     read(file).items.forEach(function (item) { defined.add(item.id); });
   });
 
-  const out = [];
+  const out = new Set(); // insertion order, each line once
   if (opts.json && groups.size !== 1) throw new Error("a JSON path needs a set of one project");
   groups.forEach(function (group, key) {
     const docs = group.members.map(read);
@@ -270,9 +376,9 @@ function runCheck(target, options) {
       checkCrossReferences(out, each, defined);
     });
     checkStatusGrammar(out, doc, config);
-    checkRetiredTerms(out, doc, terms);
+    checkRetiredTerms(out, doc, matchTerms);
   });
-  return out;
+  return Array.from(out);
 }
 
 function parseArgs(argv) {

@@ -13,11 +13,17 @@ const NAME = /^[A-Za-z0-9_.-]{1,40}$/;
 const QUESTION = /^[A-Za-z]{1,5}-\d{1,6}[a-z]?$/;
 const CODE_SPAN = /`([^`]*)`/g;
 const FENCE = /^\s*(`{3,}|~{3,})/;
+// Caps on a declaration, which bound the work each of its use markers can ask for on a hostile document [NFR-053].
+const MAX_VALUE_LENGTH = 100;
+const MAX_MEMBERS = 500;
 
-// [FR-396] Ids and JSON-only facts of a requirements JSON projection. Throws when the text is not such a projection.
+// [FR-396] Ids and JSON-only facts of a requirements JSON projection. Throws when the text is not such a projection;
+// the error carries notProjection when the text parses but lacks the shape (a "requirements" array with a string id).
 function factsFromJson(text, closedWords) {
   const data = JSON.parse(text);
-  if (!data || !Array.isArray(data.requirements)) throw new SyntaxError("no requirements array");
+  const shaped = data && Array.isArray(data.requirements) &&
+    data.requirements.some(function (entry) { return entry && typeof entry.id === "string"; });
+  if (!shaped) throw Object.assign(new SyntaxError("not a requirements projection"), { notProjection: true });
   const facts = { ids: [], statuses: new Map(), questions: new Map() };
   data.requirements.forEach(function (entry) {
     if (!entry || typeof entry.id !== "string") return;
@@ -30,6 +36,11 @@ function factsFromJson(text, closedWords) {
     if (found) facts.questions.set(found[1], closed.indexOf(found[2].toLowerCase()) !== -1);
   });
   return facts;
+}
+
+// The first word of a status, lower case: the part two records of one id are compared by.
+function statusWord(status) {
+  return /^[A-Za-z]{0,20}/.exec(status)[0].toLowerCase();
 }
 
 // The ids a Markdown-only requirements document defines by heading or table row.
@@ -89,7 +100,8 @@ function readLines(text, namespace) {
       fence = mark[1];
       fenced = true;
     }
-    const markers = fenced ? [] : markersOf(line, namespace);
+    // Most lines hold no comment opener, so they skip the marker scan.
+    const markers = fenced || line.indexOf("<!--") === -1 ? [] : markersOf(line, namespace);
     return { number: index + 1, raw: line, fenced: fenced, markers: markers, text: withoutMarkers(line, markers) };
   });
 }
@@ -108,23 +120,69 @@ function nextBlock(lines, index) {
   return block;
 }
 
+// Computes a value once per line index: many markers on one line share it.
+function perIndex(compute) {
+  const cache = new Map();
+  return function (index) {
+    if (!cache.has(index)) cache.set(index, compute(index));
+    return cache.get(index);
+  };
+}
+
 // A limit statement in the form both sides of the comparison use.
 function plain(text) {
   return md.normalize(text).toLowerCase();
 }
 
-// True when the value stands in the text as a whole token: "5" is not found in "15", "5.5", or "FR-005".
-function statesValue(text, value) {
-  const escaped = value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const before = /^\w/.test(value) ? "(?:^|[^\\w.,-])" : "";
-  const after = /\w$/.test(value) ? "(?![\\w]|[.,]\\d)" : "";
-  return new RegExp(before + escaped + after).test(text);
+// The values that stand in the text as a whole token: "5" is not found in "15", "5.5", or "FR-005". One pass over the
+// text for all values together, through a character tree no deeper than MAX_VALUE_LENGTH.
+function statedValues(text, values) {
+  const root = new Map();
+  let wanted = 0;
+  values.forEach(function (value) {
+    if (value.length > text.length) return;
+    let node = root;
+    for (let i = 0; i < value.length; i++) {
+      const c = value.charCodeAt(i);
+      if (!node.has(c)) node.set(c, new Map());
+      node = node.get(c);
+    }
+    // No character code is negative, so this key marks the end of a value.
+    node.set(-1, value);
+    wanted++;
+  });
+  const found = new Set();
+  for (let start = 0; start < text.length && found.size < wanted; start++) {
+    // A value that begins with a word character starts only where no word or number runs into it.
+    if (/\w/.test(text.charAt(start)) && start > 0 && /[\w.,-]/.test(text.charAt(start - 1))) continue;
+    let node = root.get(text.charCodeAt(start));
+    for (let end = start + 1; node !== undefined; end++) {
+      const value = node.get(-1);
+      if (value !== undefined && !found.has(value) && endsToken(text, end)) found.add(value);
+      node = end < text.length ? node.get(text.charCodeAt(end)) : undefined;
+    }
+  }
+  return found;
+}
+
+// False when a value ending before `end` with a word character runs on into a word or a decimal or grouped number.
+function endsToken(text, end) {
+  if (!/\w/.test(text.charAt(end - 1))) return true;
+  return !/^(?:\w|[.,]\d)/.test(text.slice(end, end + 2));
 }
 
 function memberSet(list) {
   // A Set keeps a long hostile list linear.
   return Array.from(new Set(list.map(function (member) { return member.replace(/`/g, "").trim(); })
     .filter(function (member) { return member !== ""; }))).sort();
+}
+
+// Two declared values: strings, or sorted member lists. Lengths come first, so a long first declaration is not read
+// again for every later one.
+function sameValue(a, b) {
+  if (a.length !== b.length) return false;
+  if (typeof a === "string") return a === b;
+  return a.every(function (member, i) { return member === b[i]; });
 }
 
 // The "NAME = value" declarations of one kind. A second, different declaration of a name is a mismatch.
@@ -140,7 +198,7 @@ function declarations(lines, kind, parse, check, report) {
         report(null, check, line.number, "malformed-marker");
       } else if (!declared.has(name)) {
         declared.set(name, value);
-      } else if (String(declared.get(name)) !== String(value)) {
+      } else if (!sameValue(declared.get(name), value)) {
         report(null, check, line.number, name + " declared-twice");
       }
     });
@@ -152,12 +210,14 @@ function declarations(lines, kind, parse, check, report) {
 function eachUse(lines, kind, declared, check, report, visit) {
   lines.forEach(function (line, index) {
     const visited = new Set();
+    // Read once per line: trim() rescans a blank line's whole width, and one line can hold very many markers.
+    const alone = line.markers.length > 0 && line.text.trim() === "";
     line.markers.forEach(function (marker) {
       if (marker.kind !== kind || visited.has(marker.body)) return;
       visited.add(marker.body);
       if (!NAME.test(marker.body)) report(null, check, line.number, "malformed-marker");
       else if (!declared.has(marker.body)) report(null, check, line.number, marker.body + " undeclared");
-      else visit(line, index, marker.body, line.text.trim() === "");
+      else visit(line, index, marker.body, alone);
     });
   });
 }
@@ -173,8 +233,9 @@ function checkIds(lines, known, config, report, uncertain) {
   });
 }
 
-// [FR-396] A Decided mark against the status the requirements JSON records for each id on the line.
-function checkStatusMarks(lines, known, config, report) {
+// [FR-396] A Decided mark against the status the requirements JSON records for each id on the line. An id whose status
+// the sets disagree on is not compared; it is added to `conflicting`.
+function checkStatusMarks(lines, known, config, report, conflicting) {
   const cited = new RegExp("\\b(?:" + config.idPrefixes.join("|") + ")-\\d{3,}\\b", "g");
   let present = false;
   lines.forEach(function (line) {
@@ -185,7 +246,11 @@ function checkStatusMarks(lines, known, config, report) {
     (line.text.match(cited) || []).forEach(function (id) {
       const status = known.statuses.get(id);
       if (status === undefined) return;
-      const word = /^[A-Za-z]{0,20}/.exec(status)[0].toLowerCase();
+      if (known.conflicting && known.conflicting.has(id)) {
+        conflicting.add(id);
+        return;
+      }
+      const word = statusWord(status);
       if (word !== "decided") report(id, "status-mark", line.number, "json=" + (word || "other"));
     });
   });
@@ -206,37 +271,74 @@ function checkOpenQuestions(lines, known, config, report) {
 }
 
 function checkLimits(lines, config, report) {
-  const declared = declarations(lines, config.markers.limit, plain, "numeric-limit", report);
+  const parse = function (value) {
+    const text = plain(value);
+    return text.length > MAX_VALUE_LENGTH ? "" : text;
+  };
+  const declared = declarations(lines, config.markers.limit, parse, "numeric-limit", report);
   if (declared.size === 0) return false;
-  eachUse(lines, config.markers.usesLimit, declared, "numeric-limit", report, function (line, index, name, alone) {
-    const target = alone ? nextBlock(lines, index)[0] : line;
+  const blockAfter = perIndex(function (index) { return nextBlock(lines, index); });
+  function targetOf(line, index, alone) {
+    return alone ? blockAfter(index)[0] : line;
+  }
+  function uses(onReport, visit) {
+    eachUse(lines, config.markers.usesLimit, declared, "numeric-limit", onReport, visit);
+  }
+  // One line can carry many use markers, so every value wanted of a target line is gathered first and the line is
+  // then read once for all of them.
+  const wanted = new Map();
+  uses(function () {}, function (line, index, name, alone) {
+    const target = targetOf(line, index, alone);
+    if (!target) return;
+    if (!wanted.has(target)) wanted.set(target, new Set());
+    wanted.get(target).add(declared.get(name));
+  });
+  const stated = new Map();
+  function valuesStated(target) {
     // A requirement id holds digits that are not a limit.
-    const text = target ? plain(target.text).replace(/\b(?:br|ur|fr|nfr|kl)-\d+\b/g, " ") : "";
-    if (!statesValue(text, declared.get(name))) report(null, "numeric-limit", (target || line).number, name);
+    if (!stated.has(target)) {
+      const text = plain(target.text).replace(/\b(?:br|ur|fr|nfr|kl)-\d+\b/g, " ");
+      stated.set(target, statedValues(text, wanted.get(target)));
+    }
+    return stated.get(target);
+  }
+  uses(report, function (line, index, name, alone) {
+    const target = targetOf(line, index, alone);
+    if (!target || !valuesStated(target).has(declared.get(name))) {
+      report(null, "numeric-limit", (target || line).number, name);
+    }
   });
   return true;
 }
 
 function checkEnumerations(lines, config, report) {
-  const members = function (value) { return memberSet(value.split(",")); };
+  const members = function (value) {
+    const set = memberSet(value.split(","));
+    return set.length > MAX_MEMBERS ? [] : set;
+  };
   const declared = declarations(lines, config.markers.enumeration, members, "enumeration", report);
   if (declared.size === 0) return false;
-  eachUse(lines, config.markers.usesEnumeration, declared, "enumeration", report, function (line, index, name, alone) {
-    const listed = memberSet(alone
+  // A line is either alone or not, so its index is enough to key what it lists.
+  const listedAt = perIndex(function (index) {
+    return new Set(memberSet(lines[index].text.trim() === ""
       ? nextBlock(lines, index).map(function (each) { return codeSpans(each.text)[0] || ""; })
-      : codeSpans(line.text));
+      : codeSpans(lines[index].text)));
+  });
+  eachUse(lines, config.markers.usesEnumeration, declared, "enumeration", report, function (line, index, name) {
+    const listed = listedAt(index);
     const expected = declared.get(name);
-    const listedSet = new Set(listed);
-    const expectedSet = new Set(expected);
-    const missing = expected.filter(function (member) { return !listedSet.has(member); }).length;
-    const extra = listed.filter(function (member) { return !expectedSet.has(member); }).length;
+    // Only the declared members, at most MAX_MEMBERS, are walked: the listed set can be far larger.
+    const shared = expected.filter(function (member) { return listed.has(member); }).length;
+    const missing = expected.length - shared;
+    const extra = listed.size - shared;
     if (missing + extra > 0) report(null, "enumeration", line.number, name + " missing=" + missing + " extra=" + extra);
   });
   return true;
 }
 
-// [FR-396|KL-23] Runs the five checks. `known` is { ids, statuses, questions, jsonSets, skippedSets }. A marker-gated
-// check with no marker, or with no requirements JSON to compare against, is listed as skipped and never as passed.
+// [FR-396|KL-23] Runs the five checks. `known` is { ids, statuses, conflicting, questions, jsonSets, skippedSets }. A
+// marker-gated check with no marker, or with no requirements JSON to compare against, is listed as skipped and never as
+// passed; so are the marked ids whose status the sets disagree on.
 function checkDocument(text, known, config) {
   const lines = readLines(text, config.markers.namespace);
   const mismatches = [];
@@ -250,7 +352,12 @@ function checkDocument(text, known, config) {
     else if (needsJson && known.jsonSets === 0) skipped.push({ check: check, reason: "no-requirements-json" });
   }
   checkIds(lines, known, config, report, uncertain);
-  gated("status-mark", checkStatusMarks(lines, known, config, report), true);
+  const conflicting = new Set();
+  gated("status-mark", checkStatusMarks(lines, known, config, report, conflicting), true);
+  if (conflicting.size > 0) {
+    const ids = Array.from(conflicting, function (id) { return id.slice(0, 60); }).join(",");
+    skipped.push({ check: "status-mark", reason: "conflicting-status ids=" + ids });
+  }
   gated("closed-question", checkOpenQuestions(lines, known, config, report), true);
   gated("numeric-limit", checkLimits(lines, config, report), false);
   gated("enumeration", checkEnumerations(lines, config, report), false);
@@ -258,4 +365,4 @@ function checkDocument(text, known, config) {
   return { mismatches: mismatches, skipped: skipped, uncertain: Array.from(uncertain) };
 }
 
-module.exports = { factsFromJson: factsFromJson, idsFromMarkdown: idsFromMarkdown, checkDocument: checkDocument };
+module.exports = { statusWord: statusWord, factsFromJson: factsFromJson, idsFromMarkdown: idsFromMarkdown, checkDocument: checkDocument };

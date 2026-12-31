@@ -9,20 +9,53 @@
 const fs = require("fs");
 const path = require("path");
 
-const SET_FILE = /^(BRD|URD|FR-NFR)-(.+)\.md$/;
+const SET_FILE = /^(BRD|URD|FR-NFR)-([\s\S]+)\.md$/;
 const SET_ORDER = ["BRD", "URD", "FR-NFR"];
 const ID_SOURCE = "(?:BR|UR|FR|NFR)-\\d{3,}";
 const ID_ONLY = new RegExp("^" + ID_SOURCE + "$");
 const ITEM_HEADING = /^#{2,4}\s+(?:\d+(?:\.\d+)*\s+)?((?:BR|UR|FR|NFR)-\d{3,}):/;
-const SCENARIO_HEADING = /^#{3,6}\s+Scenario:\s*(.*)$/;
-const SCENARIO_OWNER = new RegExp("\\s*\\((" + ID_SOURCE + ")\\)\\s*$");
-const HEADING = /^(#{1,6})\s+(.*)$/;
-// A field label may carry a qualifier: "**Statement (wiring):**".
-const FIELD = /^\*\*([A-Z][A-Za-z ]*?)(?: \(.*\))?:\*\*\s*(.*)$/;
-const CLAUSE = /^\s*-\s+\*\*(GIVEN|WHEN|THEN|AND|BUT)\*\*\s*(.*)$/;
-const TABLE_SEPARATOR = /^\s*\|?[\s:|-]*-[\s:|-]*$/;
+// Lines are hostile input [NFR-053]: (?!\s) keeps a long space run from being retried at every shorter length.
+const SCENARIO_HEADING = /^#{3,6}\s+Scenario:\s*(?!\s)(.*)$/;
+// No leading \s*, which would rescan a space run from each of its positions; normalize() trims what is left.
+const SCENARIO_OWNER = new RegExp("\\((" + ID_SOURCE + ")\\)\\s*$");
+const HEADING = /^(#{1,6})\s+(?!\s)(.*)$/;
+// The start of a field line: "**" and the label with any space before a qualifier. fieldOf reads the rest.
+const FIELD_LABEL = /^\*\*([A-Z][A-Za-z ]*)/;
+const LINE_TERMINATOR = /[\r\n\u2028\u2029]/;
+const CLAUSE = /^\s*-\s+\*\*(GIVEN|WHEN|THEN|AND|BUT)\*\*\s*(?!\s)(.*)$/;
+const SEPARATOR_CHARS = /^[\s:|-]*$/;
 const TYPES = { BR: "business", UR: "user", FR: "functional", NFR: "nonfunctional" };
 const MAX_RANGE = 1000;
+const MAX_IDS = 10000;
+const MAX_RANGE_DIGITS = 9;
+
+// A table delimiter row: separator characters only, with at least one "-". Two passes, so linear.
+function isTableSeparator(line) {
+  return line.indexOf("-") !== -1 && SEPARATOR_CHARS.test(line);
+}
+
+// The [line, label, value] of a "**Label:** value" line, else null. A label may carry a qualifier:
+// "**Statement (wiring):**"; the last "):**" closes it. String searches, not one pattern, keep this linear on a hostile
+// line [NFR-053].
+function fieldOf(line) {
+  const start = FIELD_LABEL.exec(line);
+  if (!start) return null;
+  let label = start[1];
+  let end = start[0].length;
+  if (line.startsWith(":**", end)) {
+    end += 3;
+  } else {
+    if (label.length < 2 || label.charAt(label.length - 1) !== " " || line.charAt(end) !== "(") return null;
+    label = label.slice(0, -1);
+    // The qualifier stays on one line, so its ")" comes before the first terminator.
+    const stop = line.slice(end).search(LINE_TERMINATOR);
+    const close = line.lastIndexOf("):**", stop === -1 ? line.length : end + stop - 1);
+    if (close <= end) return null;
+    end = close + 4;
+  }
+  const value = line.slice(end).replace(/^\s+/, "");
+  return LINE_TERMINATOR.test(value) ? null : [line, label, value];
+}
 
 // Markdown inline markup removed and whitespace collapsed: the form that both sides of a comparison use.
 function normalize(text) {
@@ -43,28 +76,32 @@ function padNumber(number, width) {
   return digits;
 }
 
-// Every ID a text cites, in order, with "X-001 to X-005" expanded (ranges over MAX_RANGE keep their two ends).
-function expandIds(text) {
+// Every ID a text cites, in order, with "X-001 to X-005" expanded (ranges over MAX_RANGE, or with a number over
+// MAX_RANGE_DIGITS digits, keep their two ends).
+// At most `limit` IDs (MAX_IDS unless a smaller budget is given), so repeated ranges cannot grow without bound.
+function expandIds(text, limit) {
+  const max = limit === undefined ? MAX_IDS : limit;
   const pattern = /\b(BR|UR|FR|NFR)-(\d{3,})(?:\s+(?:to|through)\s+(?:\1-)?(\d{3,})\b)?/g;
   const ids = [];
   let match;
-  while ((match = pattern.exec(text)) !== null) {
+  while (ids.length < max && (match = pattern.exec(text)) !== null) {
     const first = Number(match[2]);
     const last = match[3] === undefined ? first : Number(match[3]);
-    if (last > first && last - first < MAX_RANGE) {
+    // MAX_RANGE bounds the count of IDs, not their width: padding very long numbers is costly.
+    const narrow = match[2].length <= MAX_RANGE_DIGITS && (match[3] === undefined || match[3].length <= MAX_RANGE_DIGITS);
+    if (narrow && last > first && last - first < MAX_RANGE) {
       for (let n = first; n <= last; n++) ids.push(match[1] + "-" + padNumber(n, match[2].length));
     } else {
       ids.push(match[1] + "-" + match[2]);
       if (match[3] !== undefined) ids.push(match[1] + "-" + match[3]);
     }
   }
+  if (ids.length > max) ids.length = max;
   return ids;
 }
 
 function unique(list) {
-  return list.filter(function (value, index) {
-    return list.indexOf(value) === index;
-  });
+  return Array.from(new Set(list));
 }
 
 // Cells of one table row. A "|" that is escaped or inside a code span does not split.
@@ -101,10 +138,23 @@ function priorityOf(field, text) {
   return "must";
 }
 
+// What a section title says. Read once per heading: a long title must not be scanned again for every row under it.
+function sectionFacts(name) {
+  const title = /(performance|security|reliability|usability|scalability|compliance|retention)/i.exec(name);
+  const category = title ? title[1].toLowerCase() : null;
+  return {
+    name: name,
+    draft: /\bDraft\b/.test(name),
+    history: /revision history/i.test(name),
+    outOfScope: /out of scope/i.test(name),
+    openQuestions: /open questions/i.test(name),
+    category: category === "retention" ? "compliance" : category,
+  };
+}
+
 // The category of a non-functional requirement: its section title first, else words of the row itself.
-function categoryOf(section, text) {
-  const title = /(performance|security|reliability|usability|scalability|compliance|retention)/i.exec(section);
-  if (title) return title[1].toLowerCase() === "retention" ? "compliance" : title[1].toLowerCase();
+function categoryOf(titled, text) {
+  if (titled !== null) return titled;
   if (/OWASP|secret|untrusted|hostile|deny|write or shell|tools?\b/i.test(text)) return "security";
   if (/identical|repeat|self-test|verif/i.test(text)) return "reliability";
   if (/\bms\b|median|seconds?\b|\bcost\b|elapsed|dispatch|rounds?\b/i.test(text)) return "performance";
@@ -118,25 +168,30 @@ function parseHeader(lines) {
   for (let i = 0; i < lines.length && i < 40; i++) {
     const heading = HEADING.exec(lines[i]);
     if (heading && !header.title) header.title = normalize(heading[2].split(":")[0]);
-    const field = FIELD.exec(lines[i]);
+    const field = fieldOf(lines[i]);
     if (!field) continue;
     if (field[1] === "Version" && !header.version) header.version = normalize(field[2]);
     if (field[1] === "Date" && !header.date) header.date = normalize(field[2]);
     if (field[1] === "Status" && !header.status) header.status = field[2];
   }
+  let budget = MAX_IDS;
   header.status.split(/;|\.\s+/).forEach(function (clause) {
     const target = /\bDraft\b/i.test(clause) ? header.draft : /\bare Deferred\b/i.test(clause) ? header.deferred : null;
-    if (target) expandIds(clause).forEach(function (id) { target.add(id); });
+    if (!target || budget <= 0) return;
+    const ids = expandIds(clause, budget);
+    budget -= ids.length;
+    ids.forEach(function (id) { target.add(id); });
   });
   return header;
 }
 
-function newItem(id, line, section, draft) {
+function newItem(id, line, section) {
   return {
     id: id,
     line: line,
-    section: section,
-    groupDraft: draft,
+    section: section.name,
+    category: section.category,
+    groupDraft: section.draft,
     statement: [],
     traces: "",
     priority: "",
@@ -154,8 +209,7 @@ function parseDocument(text, historyFile) {
   const lines = String(text).split("\n").map(function (line) { return line.replace(/\r$/, ""); });
   const doc = { header: parseHeader(lines), items: [], outOfScope: [], openQuestions: [], revisionRows: [], statusCells: [], lines: [] };
   const byId = new Map();
-  let section = "";
-  let groupDraft = false;
+  let section = sectionFacts("");
   let item = null;
   let scenario = null;
   let clause = null;
@@ -170,32 +224,41 @@ function parseDocument(text, historyFile) {
   }
 
   function tableRow(cells, number) {
-    if (historyFile || /revision history/i.test(section)) {
+    if (historyFile || section.history) {
       doc.revisionRows.push({ line: number, text: cells.join(" | ") });
       return;
     }
     const columns = table.columns;
     function column(name) {
-      const at = columns.indexOf(name);
-      return at === -1 || cells[at] === undefined ? "" : cells[at];
+      const at = table.positions.get(name);
+      return at === undefined || cells[at] === undefined ? "" : cells[at];
     }
-    if (columns[0] === "excluded item" && /out of scope/i.test(section)) {
+    if (columns[0] === "excluded item" && section.outOfScope) {
       doc.outOfScope.push({ item: normalize(cells[0]), reason: normalize(column("reason")), deferred_to: normalize(column("deferred to")).toLowerCase() });
       return;
     }
     const id = normalize(cells[0] || "");
     if (columns[0] !== "id" || columns[1] !== "requirement" || !ID_ONLY.test(id)) return;
-    const entry = newItem(id, number, section, groupDraft);
+    const entry = newItem(id, number, section);
     entry.statement = [column("requirement")];
     entry.traces = column("traces to");
     entry.priority = column("priority");
     entry.source = column("source");
     entry.stakeholder = column("stakeholder") || null;
     entry.metric = column("metric") || column("metric or standard") || column("standard/compliance") || column("regulation/standard");
-    if (columns.indexOf("status") !== -1) entry.statusCell = { text: column("status"), line: number };
+    if (table.positions.has("status")) entry.statusCell = { text: column("status"), line: number };
     entry.fromTable = true;
     lastRow = entry;
     add(entry);
+  }
+
+  // A header can hold very many columns, so each name's first position is read once, not searched for every row.
+  function tableOf(columns) {
+    const positions = new Map();
+    columns.forEach(function (name, at) {
+      if (!positions.has(name)) positions.set(name, at);
+    });
+    return { columns: columns, positions: positions };
   }
 
   lines.forEach(function (line, index) {
@@ -218,7 +281,7 @@ function parseDocument(text, historyFile) {
       const itemHeading = ITEM_HEADING.exec(line);
       const scenarioHeading = SCENARIO_HEADING.exec(line);
       if (itemHeading) {
-        item = newItem(itemHeading[1], number, section, groupDraft);
+        item = newItem(itemHeading[1], number, section);
         add(item);
       } else if (scenarioHeading) {
         const owner = SCENARIO_OWNER.exec(scenarioHeading[1]);
@@ -231,11 +294,10 @@ function parseDocument(text, historyFile) {
       } else {
         item = null;
         lastRow = null;
-        section = normalize(heading[2]);
-        groupDraft = /\bDraft\b/.test(section);
+        section = sectionFacts(normalize(heading[2]));
       }
     }
-    doc.lines.push({ line: number, text: line, id: item ? item.id : null, section: section });
+    doc.lines.push({ line: number, text: line, id: item ? item.id : null, section: section.name });
     if (heading) return;
 
     if (line.trim().charAt(0) === "|") {
@@ -243,13 +305,13 @@ function parseDocument(text, historyFile) {
       clause = null;
       if (table === null) {
         const next = lines[index + 1] || "";
-        if (next.indexOf("-") !== -1 && TABLE_SEPARATOR.test(next)) {
-          table = { columns: splitCells(line).map(function (cell) { return normalize(cell).toLowerCase(); }) };
+        if (isTableSeparator(next)) {
+          table = tableOf(splitCells(line).map(function (cell) { return normalize(cell).toLowerCase(); }));
         } else if (historyFile) {
-          table = { columns: [] };
+          table = tableOf([]);
           tableRow(splitCells(line), number);
         }
-      } else if (!TABLE_SEPARATOR.test(line)) {
+      } else if (!isTableSeparator(line)) {
         const cells = splitCells(line);
         const rowId = normalize(cells[0] || "");
         doc.lines[doc.lines.length - 1].id = ID_ONLY.test(rowId) ? rowId : null;
@@ -259,7 +321,7 @@ function parseDocument(text, historyFile) {
     }
     table = null;
 
-    if (/open questions/i.test(section) && /^- /.test(line)) doc.openQuestions.push(normalize(line.slice(2)));
+    if (section.openQuestions && /^- /.test(line)) doc.openQuestions.push(normalize(line.slice(2)));
 
     const clauseMatch = scenario ? CLAUSE.exec(line) : null;
     if (clauseMatch) {
@@ -277,7 +339,7 @@ function parseDocument(text, historyFile) {
       return;
     }
     if (!item) return;
-    const field = FIELD.exec(line);
+    const field = fieldOf(line);
     if (field) {
       inStatement = field[1] === "Statement";
       if (inStatement) item.statement.push(field[2]);
@@ -321,7 +383,7 @@ function projectItem(item, header) {
   entry.type = type;
   entry.text = text;
   entry.priority = priorityOf(normalize(item.priority), text);
-  entry.category = type === "nonfunctional" ? categoryOf(item.section, text + " " + item.metric) : null;
+  entry.category = type === "nonfunctional" ? categoryOf(item.category, text + " " + item.metric) : null;
   entry.stakeholder = type === "user" && item.stakeholder ? normalize(item.stakeholder) : null;
   entry.traces_to = type === "business" ? [] : unique(expandIds(item.traces));
   entry.scenarios = item.scenarios.map(function (s) {

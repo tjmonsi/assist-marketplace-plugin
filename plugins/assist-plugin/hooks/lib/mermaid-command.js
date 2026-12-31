@@ -35,6 +35,21 @@ const ALLOWED_FLAGS = new Map([
   ["-s", NUMBER_VALUE], ["--scale", NUMBER_VALUE],
 ]);
 
+// [NFR-052] No judged editor command is longer than this; a longer one is denied before it is parsed, so no predicate
+// can run past the hook timeout (a timed-out hook does not deny).
+const MAX_COMMAND_LENGTH = 8192;
+const SHELL_BLANKS = " \t\r\n";
+
+// Trims only what the shell also ignores (a wider trim() would drop characters the shell keeps in a word). An index
+// scan, because an end-anchored regex takes quadratic time on a long inner run of spaces.
+function trimShell(text) {
+  let start = 0;
+  let stop = text.length;
+  while (start < stop && SHELL_BLANKS.includes(text[start])) start++;
+  while (stop > start && SHELL_BLANKS.includes(text[stop - 1])) stop--;
+  return text.slice(start, stop);
+}
+
 // Split into words, honoring whole-word "double" or 'single' quotes. A quote inside a bare word is rejected.
 function tokenize(cmd) {
   const tokens = [];
@@ -127,4 +142,4 @@ function isAllowedMermaid(command, cwd, options) {
   return root !== null && absolutes.every((entry) => isUnderRoot(entry.value, root, entry.extension));
 }
 
-module.exports = { UNSAFE_CHARACTERS, isAbsolute, isAllowedMermaid };
+module.exports = { MAX_COMMAND_LENGTH, UNSAFE_CHARACTERS, findRoot, isAbsolute, isAllowedMermaid, trimShell };

@@ -265,8 +265,8 @@ function slashes(p) {
 // decisions/** and review-findings cases); the rest are unchanged.
 const SIZES = [
   ["doc-cli-guard", 16, 23],
-  ["consistency-check-only", 7, 8],
-  ["sa-mermaid-only", 17, 28],
+  ["consistency-check-only", 10, 19],
+  ["sa-mermaid-only", 20, 39],
   ["injection-filter", 23, 36],
   ["writing-context", 3, 3],
   ["commit-attribution-guard", 17, 22],

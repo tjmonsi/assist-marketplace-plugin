@@ -25,7 +25,7 @@ Discovery is additive. It never removes or overrides the static registry. It onl
    - Agent already used earlier in the same plan (avoids context switching)
 4. **Surface to plan.** Any discovered skill/agent not in the static registry gets a note in the plan step: `**Discovered:** [name]: [why it matches]`.
 
-Discovery happens once per `/do` invocation, not per subagent call, to avoid redundant scanning.
+Discovery happens once per `/do` invocation, not per subagent call, to avoid redundant scanning. Without the Grep or Glob tool, use the "Plugin and agent discovery" row of [search-fallback.md](search-fallback.md).
 
 ---
 

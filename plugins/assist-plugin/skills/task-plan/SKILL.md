@@ -24,7 +24,7 @@ A rework (a fix pass) also gives an existing task-plan file path.
 WritePlan then changes that file with Edit hunks when it is already in `docs/task-plans/`, and writes a new timestamped file there when it is a legacy root-level plan.
 A task-plan delta is a rework that the spec's newest `## Change Log` entry drives; see [Delta form](#delta-form).
 
-`/do` runs this skill through the [task-planner](../../agents/task-planner.md) agent, which has Bash for the consistency check only, has no PowerShell tool, and can write or edit only a `task-plan-*.md` file directly under `docs/task-plans/` of the git root.
+`/do` runs this skill through the [task-planner](../../agents/task-planner.md) agent, which has Bash for the consistency check and a read-only search only, has no PowerShell tool, and can write or edit only a `task-plan-*.md` file directly under `docs/task-plans/` of the git root.
 
 Write scope: the skill pre-approves edits only to `./docs/task-plans/task-plan-*.md` in the working directory; a write to any other path asks the user first. A session started in a subdirectory of the repository writes to the repository's `docs/task-plans/`, so Claude Code asks the user first; that prompt is intended.
 
@@ -67,7 +67,7 @@ A capability with no design reference gets no link.
 | ClassifyContext | check | Detect the target language from the argument, codebase files, the spec's tech-context field, or the prompt | `detected` -> ExtractRequirements; `undetected` -> NeedsInput |
 | ExtractRequirements | check | List each `SPEC-NNN` ID, each linked `FR-NNN` or `NFR-NNN`, and each Scenario title | `listed` -> PlanSteps |
 | PlanSteps | model | Write the ordered coding steps: files, `Satisfies` IDs, `code` skill references | `planned` -> CheckPlan |
-| CheckPlan | check | Every Intake requirement appears in some step's `Satisfies`. Every cited ID exists in the spec or its requirement documents (Grep). Every cited code reference exists in the `code` skill (Glob). Every file path a step modifies exists | `complete` -> WritePlan; `gaps` with rounds < 2 -> PlanSteps; `gaps` with rounds = 2 -> Error(budget-exhausted) |
+| CheckPlan | check | Every Intake requirement appears in some step's `Satisfies`. Every cited ID exists in the spec or its requirement documents (Grep). Every cited code reference exists in the `code` skill (Glob). Every file path a step modifies exists. In a session with no Grep or Glob tool, check with the read-only search (`grep` or `find` on paths inside the project) and Read a code reference that lies outside the project | `complete` -> WritePlan; `gaps` with rounds < 2 -> PlanSteps; `gaps` with rounds = 2 -> Error(budget-exhausted) |
 | WritePlan | model | Write the plan file from the template to `docs/task-plans/` under the git root, creating the folder when missing. A rework changes the file whose path the prompt gives with Edit hunks when it is already in `docs/task-plans/`; a first run, or a rework of a legacy root-level plan, creates a new timestamped file | `written` -> Done; `denied` (the write bar refused the path) -> Error(policy-rejection) |
 | Done, NeedsInput, Error | terminal | End with the terminal block below | none |
 
@@ -165,7 +165,7 @@ Each hunk replaces the text a finding or a spec delta requires, and every line n
 Do not rewrite the whole file with Write for a rework.
 For a legacy root-level plan, write a new timestamped file in `docs/task-plans/` and leave the root-level file unchanged.
 
-In the task-planner agent, Bash is for the consistency check only, so this skill cannot run `git rev-parse`. Use the root and the absolute output path that the `/do` prompt names. Without them, probe the working directory and then each parent in turn for `.git/HEAD` (a normal clone, where `.git` is a directory) or a file named `.git` (a linked worktree or submodule). The first directory that holds either is the root. A Glob for the bare name `.git` misses a directory, so do not rely on it. When no parent matches, use the working directory.
+In the task-planner agent, Bash is for the consistency check and a read-only search only, so this skill cannot run `git rev-parse`. Use the root and the absolute output path that the `/do` prompt names. Without them, probe the working directory and then each parent in turn for `.git/HEAD` (a normal clone, where `.git` is a directory) or a file named `.git` (a linked worktree or submodule). The first directory that holds either is the root. A Glob for the bare name `.git` misses a directory, so do not rely on it. When no parent matches, use the working directory.
 
 The file is ready for the `developer` agent to follow: each step becomes one implementation task.
 

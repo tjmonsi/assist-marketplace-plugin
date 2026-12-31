@@ -1040,15 +1040,16 @@ It adds and removes no agent, so the agent count stays 20 (Change Log 2026-12-21
 
 #### Requirement: Editor agents hold LSP and the planning-chain editors hold a scoped Bash grant
 
-The agents `devops`, `worker`, `general-purpose`, `requirements-gatherer`, `solutions-architect`, `planner`, and `task-planner` SHALL list the LSP tool, the four planning-chain editors `requirements-gatherer`, `solutions-architect`, `task-planner`, and `planner` SHALL list the Bash tool so each can run the consistency check in the fix loop, and `developer-tester` SHALL list neither LSP nor Bash.
+The agents `devops`, `worker`, `general-purpose`, `requirements-gatherer`, `solutions-architect`, `planner`, and `task-planner` SHALL list the LSP tool, the four planning-chain editors `requirements-gatherer`, `solutions-architect`, `task-planner`, and `planner` SHALL list the Bash tool so each can run the consistency check in the fix loop and a read-only search, and `developer-tester` SHALL list neither LSP nor Bash.
 
 **Requirement refs:** FR-384, FR-386, FR-385, UR-082 | **Status:** Draft | **Source:** FR-NFR-harness-governance.md FR-384 (section 2.154), FR-386 (section 2.156); `decisions/20261230-01-...md`, `decisions/20261230-02-...md`
 
 Rules:
 1. **LSP.** The seven named agents gain `LSP`, so an editing agent sees language and structural diagnostics while it fixes code, the code-side analog of the consistency check. `developer`, `qa`, and the reviewers keep the LSP they already hold.
 2. **developer-tester excluded.** LSP definition and hover lookups can expose implementation bodies, which would break `developer-tester`'s black-box contract (FR-078), so it gains neither LSP nor Bash.
-3. **Scoped Bash.** `requirements-gatherer`, `task-planner`, and `planner` gain `Bash`; `solutions-architect` already lists `Bash` for mermaid. Listing `Bash` does not widen the grant: the `consistency-check-only` hook permits only the one consistency-check command form from these editors and denies every other use, fails closed, and `sa-mermaid-only` is amended for `solutions-architect` (spec-hooks-bash-guards.md, FR-385, NFR-052). The grant honors NFR-027 (no new unscoped Bash grant) and NFR-013 (scoped grants).
-4. **Write scope unchanged by the grant.** The scoped Bash runs a read-only script that writes no file (NFR-053), so it is not a write path; `fsa-write-bar`'s per-agent write-tool limits and its shell-write-path registration still bound every write by these agents (spec-hooks-fsa-write-bar.md).
+3. **Scoped Bash.** `requirements-gatherer`, `task-planner`, and `planner` gain `Bash`; `solutions-architect` already lists `Bash` for mermaid. Listing `Bash` does not widen the grant: the `consistency-check-only` hook permits only the consistency-check command form and the read-only search from these editors and denies every other use, fails closed, and `sa-mermaid-only` permits the same forms for `solutions-architect` (spec-hooks-bash-guards.md, FR-385, NFR-052). The grant honors NFR-027 (no new unscoped Bash grant) and NFR-013 (scoped grants).
+   A session on a native Claude Code build gives an agent that holds Bash no Grep or Glob tool, so the text of each of the four agent files, the Tools cell of each of the four agents in `skills/do/references/agent-registry.md`, and the Send rule for these agents in `skills/do/references/dispatch.md` name the search form: `grep` or `find`, patterns in single quotes, paths inside the project, pipes into `head`, `sort`, and `wc` only.
+4. **Write scope unchanged by the grant.** The scoped Bash runs a read-only script that writes no file (NFR-053) or a search that writes no file, so it is not a write path; `fsa-write-bar`'s per-agent write-tool limits and its shell-write-path registration still bound every write by these agents (spec-hooks-fsa-write-bar.md).
 
 #### Scenario: Editor grant
 
@@ -1061,6 +1062,12 @@ Rules:
 - **GIVEN** the four planning-chain editor files
 - **WHEN** each `tools` frontmatter is read
 - **THEN** each SHALL list Bash
+
+#### Scenario: Planning-chain editor search text
+
+- **GIVEN** the four planning-chain editor files and their four Tools cells in `agent-registry.md`
+- **WHEN** the text of each is read
+- **THEN** each SHALL name the consistency check and the read-only search as its permitted Bash forms
 
 #### Scenario: Tester excluded
 

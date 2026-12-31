@@ -398,8 +398,8 @@ test("[Requirement: Self-tests, header comment | " + SPEC + " (Change Log 2026-1
 
 [
   ["doc-cli-guard", 16, 23],
-  ["consistency-check-only", 7, 8],
-  ["sa-mermaid-only", 17, 28],
+  ["consistency-check-only", 10, 19],
+  ["sa-mermaid-only", 20, 39],
   ["injection-filter", 23, 36],
   ["writing-context", 3, 3],
   ["commit-attribution-guard", 17, 22],

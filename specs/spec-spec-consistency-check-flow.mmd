@@ -1,6 +1,10 @@
 flowchart TD
-  A["/do at a planning gate on a spec<br/>or design document (FR-397)"] --> B["Run scripts/check-spec-consistency.js<br/>on the document path"]
-  B --> C["Resolve the requirements-JSON location<br/>and the valid requirement-id set from<br/>the script's own plugin location (FR-396)"]
+  A["/do at a planning gate on a spec<br/>or design document (FR-397)"] --> B["Run scripts/check-spec-consistency.js<br/>on the document path with --root"]
+  B --> R["Project root: --root, else the nearest<br/>git root above the document (FR-396)"]
+  R -->|"none"| K
+  R -->|"found"| C["Read the requirements sets in<br/>docs/requirements/ and at the root;<br/>read the vocabulary beside the script"]
+  C -->|"over a cap: more than 64 set files<br/>or 20 MiB in total"| K
+  C -->|"no readable set"| K
   C --> D["Requirement-id-existence check<br/>(unconditional)"]
   D --> E{"For each of the four<br/>marker-gated checks:<br/>marker present?"}
   E -->|"yes"| F["Run the check:<br/>Decided mark, closed question,<br/>numeric limit, enumeration"]

@@ -8,7 +8,8 @@
 // Two groups:
 //   1. In-process calls to factsFromJson and idsFromMarkdown.
 //   2. The shipped check-spec-consistency.js run in place (not a temp copy), so child-process coverage is attributed to
-//      the real library file. Expected results come from the marker syntax; repository ids are picked at run time.
+//      the real library file. --root names this repository. Expected results come from the marker syntax; repository
+//      ids are picked at run time.
 //
 // Run: node --test tests/scripts/spec-markdown-unit.test.js
 
@@ -94,7 +95,7 @@ function run(lines) {
   n += 1;
   const name = "d" + n + ".md";
   fs.writeFileSync(path.join(tmp, name), lines.join("\n") + "\n");
-  const r = childProcess.spawnSync(process.execPath, [CHECK, path.join(tmp, name)], {
+  const r = childProcess.spawnSync(process.execPath, [CHECK, "--root", REPO, path.join(tmp, name)], {
     cwd: tmp,
     encoding: "utf8",
     timeout: 30000,
