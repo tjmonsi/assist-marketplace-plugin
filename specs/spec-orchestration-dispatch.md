@@ -7,7 +7,7 @@
 | **Feature** | `/do` dispatch, result handling, and completion |
 | **Parent feature** | spec-orchestration.md |
 | **Sub-features** | None |
-| **Requirement refs** | BR-001, BR-005, BR-006, BR-007, BR-012, UR-001, UR-003, UR-004, UR-005, UR-012, UR-013, UR-019, UR-022, UR-030, UR-031, UR-054, UR-055, UR-059, FR-004, FR-031, FR-036, FR-043, FR-045, FR-046, FR-047, FR-048, FR-049, FR-050, FR-051, FR-052, FR-062, FR-063, FR-064, FR-190, FR-195, FR-202, FR-203, FR-206, FR-207, FR-208, FR-214, FR-216, FR-242, NFR-010, NFR-012, NFR-014, NFR-026, UR-090, FR-347, BR-025, UR-091, UR-092, UR-093, UR-095, FR-353, FR-355, FR-356, FR-357, FR-358, FR-364, FR-365, FR-366, FR-368, FR-369, FR-370, FR-371, FR-372, FR-373, FR-374, NFR-041, NFR-051, SC-031, SC-032, UR-082, FR-317, FR-320, FR-377, FR-379, FR-380, FR-381, FR-383, FR-389, NFR-054 |
+| **Requirement refs** | BR-001, BR-005, BR-006, BR-007, BR-012, UR-001, UR-003, UR-004, UR-005, UR-012, UR-013, UR-019, UR-022, UR-030, UR-031, UR-054, UR-055, UR-059, FR-004, FR-031, FR-036, FR-043, FR-045, FR-046, FR-047, FR-048, FR-049, FR-050, FR-051, FR-052, FR-062, FR-063, FR-064, FR-190, FR-195, FR-202, FR-203, FR-206, FR-207, FR-208, FR-214, FR-216, FR-242, NFR-010, NFR-012, NFR-014, NFR-026, UR-090, FR-347, BR-025, UR-091, UR-092, UR-093, UR-095, FR-353, FR-355, FR-356, FR-357, FR-358, FR-364, FR-365, FR-366, FR-368, FR-369, FR-370, FR-371, FR-372, FR-373, FR-374, NFR-041, NFR-051, SC-031, SC-032, UR-082, FR-317, FR-320, FR-377, FR-379, FR-380, FR-381, FR-383, FR-389, NFR-054, UR-083, FR-390, FR-391, FR-397 |
 | **Feature type** | Functionality |
 | **Status** | Review |
 
@@ -2905,7 +2905,7 @@ None.
 
 This change edits `skills/` and names `hooks/lib/review-gate.js`, `hooks/lib/confirmation-store.js`, and the posting guards, so FR-343 requires the section.
 Each KL row repeats an entry of `docs/requirements/FR-NFR-harness-governance.md`, "Known limitations of the lane reviewers, document reviewer, and PR size limit (FR-343)", by its ID and restates no route, with an empty Anchor cell except KL-21, whose requirements entry names the anchor `specs/design-lane-reviewers.md` (decision `decisions/20261221-04-known-limitation-lane-reviewers-cwe-1427.md`).
-SKL-14 is spec-only and takes an ID no other spec uses; the earlier spec-only SKL-15 is retired in favor of KL-21, and its ID is not reused.
+SKL-30 is a new, globally unique spec-only ID; the earlier spec-only SKL-15 is retired in favor of KL-21, and its ID is not reused.
 Requirement numbers in the table are those of this entry.
 
 | ID | Class | Anchor | Known limitation | Why accepted |
@@ -2916,7 +2916,7 @@ Requirement numbers in the table are those of this entry.
 | KL-18 | bitbucket-split-comment-unguarded | | As KL-18 (the Bitbucket split comment and the Cloud request-changes call are not judged by `pr-verdict-guard`; Requirement 25) | As KL-18 |
 | KL-19 | no-subagent-post-by-routing | | As KL-19 (no subagent posting rests on routing; Requirements 25, 27) | As KL-19 |
 | KL-20 | inline-comment-calls-unguarded | | As KL-20 (no hook checks the inline-comment calls against the confirmed hash; `pr-post-ask` asks before a Bitbucket `bkt api` write but checks no hash, so the review-hash check in the post command is the control; Requirement 27) | As KL-20 |
-| SKL-14 | inline-comment-overflow-body-only | | A finding beyond 20 inline comments or 16,000 bytes of comment files, or one whose path fails the path check, gets no inline comment and posts in the body only; when the 16,000-byte body cap also leaves it out, it is not posted (Requirements 26, 27) | The caps keep the whole review readable in one confirmation; the confirmation states how many findings moved to the body and names each finding id the body cap left out, so the user sees every omission before anything posts |
+| SKL-30 | inline-comment-overflow-body-only | | A finding beyond 20 inline comments or 16,000 bytes of comment files, or one whose path fails the path check, gets no inline comment and posts in the body only; when the 16,000-byte body cap also leaves it out, it is not posted (Requirements 26, 27) | The caps keep the whole review readable in one confirmation; the confirmation states how many findings moved to the body and names each finding id the body cap left out, so the user sees every omission before anything posts |
 | KL-21 | CWE-1427 | `specs/design-lane-reviewers.md` | As KL-21 (a spec the PR adds or edits is the scope source as the PR has it, so a hostile PR can shape its own scope; Requirement 26) | As KL-21 |
 
 ## Change Log: 2026-12-30
@@ -3013,6 +3013,60 @@ None.
 
 This change edits `skills/do/references/change-check.md` and `skills/do/SKILL.md`, so FR-343 requires the section.
 No row of its own: the limitations of the consistency feature are recorded in spec-requirements-consistency-check.md (SKL-23 to SKL-25, KL-22) and spec-orchestration-review-gates.md, Change Log 2026-12-30 (SKL-26, SKL-27), which this entry does not repeat.
+
+| ID | Class | Anchor | Known limitation | Why accepted |
+|---|---|---|---|---|
+
+## Change Log: 2026-12-31
+
+**Source:** FR-NFR-harness-governance.md v1.8 (2026-12-31, Draft; Group B extension 4, planning review gate coverage): FR-390 (section 2.160), FR-391 (2.161), FR-397 (2.167), and the FR-381 amendment (section 2.151, a confirming review receives no diff path), with NFR-054 (section 3.10); `decisions/20261231-01-unanchored-confirming-approval-at-planning-gate.md`, `decisions/20261231-04-spec-consistency-script-and-reviewer-skipped-honesty.md`; `docs/rca/rca-review-gate-spec-misses-20261231.md` (causes C1, C6). This spec received a delta, so its Status stays `Review` (delta rule 6, no same-turn approval). The gate pass rule for the confirming review, the whole-set re-review, and the spec-check run point are in spec-orchestration-review-gates.md (Change Log 2026-12-31, Requirements 39, 40, 44); this entry changes the dispatch-owned prompt construction those requirements rest on (Requirement 19, FR-317, FR-381).
+
+### ADDED Requirements
+
+None.
+
+### MODIFIED Requirements
+
+#### Requirement 19: Write merged findings to a review artifact and name it in the fix and re-review prompts
+
+**Was:** (Change Log 2026-12-30) The re-review prompt SHALL additionally carry the path of the last fix pass's diff file inside the untrusted-data wrapper (FR-381), and the fix and re-review prompts SHALL carry the consistency-check mismatch lines, the class-search required sites, and the disputed-point source table (FR-389) as untrusted data (NFR-054); the diff file's hunks set first-read focus only and SHALL NOT narrow what a reviewer reads, and the all-ten-category OWASP check and the fix-induced detection of FR-299 stay at full scope.
+
+**Now:** The re-review prompt SHALL additionally carry the path of the last fix pass's diff file inside the untrusted-data wrapper (FR-381), and the fix and re-review prompts SHALL carry the consistency-check mismatch lines, the class-search required sites, the disputed-point source table (FR-389), and, for a spec or design document at the Planning Document Review gate, the spec-check mismatch lines and the "spec checks" line (FR-397) as untrusted data (NFR-054); the diff file's hunks set first-read focus only and SHALL NOT narrow what a reviewer reads, and the all-ten-category OWASP check and the fix-induced detection of FR-299 stay at full scope. A confirming-review prompt (spec-orchestration-review-gates.md, Requirement 39) SHALL carry no `<review-findings>` open prior findings, no diff file path, no changed-paths list, and no required sites, and SHALL carry the known-limitation and disputed-point blocks and the superseded-text field (spec-orchestration-review-gates.md, Requirement 43, FR-395) and no `<finding-marks>` block, so `/do` records a match to a settled finding `withdrawn` from its own settlement record and does not count it, while the confirming reviewer carries no prior findings and returns only new findings and writes no status table (spec-reviewer-machinery.md, Requirement 39; `decisions/20261231-06-confirming-review-withdrawal-recorded-by-do.md`; `decisions/20261231-07-fr390-confirming-review-drops-inert-finding-marks.md`); `/do` SHALL pass no diff file path to a confirming review.
+
+**Reason:** FR-390 and FR-391: the confirming review reads the whole spec set from a prompt with none of the anchoring inputs, and FR-381 (version 1.8) states a confirming review receives no diff path. FR-397 adds the spec-check lines to a spec or design document's gate prompts as a second, separate data line beside the requirements "mechanical checks" line. The diff file and the merged-findings artifact routes are unchanged (Change Log 2026-12-30).
+
+**Requirement refs:** FR-317, FR-318, FR-381, FR-389, FR-390, FR-391, FR-397, NFR-054, UR-082, UR-083 | **Status:** Draft
+
+The confirming-review prompt is a distinct review pass; `/do` builds it with the known-limitation and disputed-point blocks, so the reviewer reads the whole set rather than a diff (spec-reviewer-machinery.md, Change Log 2026-12-31, Requirement 39).
+
+##### Scenario: Confirming-review prompt drops the anchoring inputs
+
+- **GIVEN** a Planning Document Review gate that dispatches a confirming review
+- **WHEN** `/do` writes the confirming-review prompt
+- **THEN** the prompt SHALL hold no prior findings, no diff file path, no changed-paths list, and no required sites
+- **AND** the prompt SHALL hold the known-limitation and disputed-point blocks and the superseded-text field (spec-orchestration-review-gates.md, Requirement 43) and no `<finding-marks>` block
+
+##### Scenario: Spec-check lines in a spec gate prompt
+
+- **GIVEN** a spec at the Planning Document Review gate and a spec consistency check that printed mismatch lines
+- **WHEN** `/do` writes the reviewer prompt
+- **THEN** the prompt SHALL carry the spec-check mismatch lines and the "spec checks" line inside the untrusted-data wrapper, beside the requirements "mechanical checks" line
+
+### REMOVED Requirements
+
+None.
+
+### Traceability added
+
+| Requirement | Spec section | Verified by |
+|---|---|---|
+| FR-390, FR-381 | Change Log 2026-12-31: MODIFIED Requirement 19 | Confirming-review-prompt-drops-the-anchoring-inputs scenario |
+| FR-397, NFR-054 | Change Log 2026-12-31: MODIFIED Requirement 19 | Spec-check-lines-in-a-spec-gate-prompt scenario |
+
+### Known limitations
+
+This change edits `skills/do/references/review-protocol.md` and the fix and re-review prompt construction, so FR-343 requires the section.
+No row of its own: the confirming-review and spec-check limitations are recorded in spec-orchestration-review-gates.md, Change Log 2026-12-31 (SKL-28, SKL-29) and spec-spec-consistency-check.md (KL-23, SSK-1, SSK-2), which this entry does not repeat.
 
 | ID | Class | Anchor | Known limitation | Why accepted |
 |---|---|---|---|---|

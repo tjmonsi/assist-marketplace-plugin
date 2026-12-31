@@ -325,7 +325,9 @@ test(tagReq(22, RG, "FR-338") + " review-protocol.md: /do carries a disposition 
 test(tagReq(19, RG, "FR-343") + " review-protocol.md: a planning gate reports a missing Known limitations section in two cases only, and never otherwise", () => {
   expectText("review-protocol.md", PROTOCOL, "Report a missing \"Known limitations\" section in two cases only");
   expectText("review-protocol.md", PROTOCOL, "A feature in neither case is never reported for the absence (FR-344).");
-  expectText("review-protocol.md", PROTOCOL, "The prompt names the two cases by reference to FR-343 and the repository CLAUDE.md and copies no path list.");
+  expectText("review-protocol.md", PROTOCOL, "The prompt states both cases in words, with the id FR-343 as a label only.");
+  expectText("review-protocol.md", PROTOCOL, "The prompt copies no path list. It names the source of the case (a) trigger paths: the repository CLAUDE.md (Governance, \"LLM security\") when the repository has one, and otherwise the absolute path of <base>/../../rules/llm-security-checklist.md.");
+  expectText("review-protocol.md", PROTOCOL, "A reviewer lists an absent repository CLAUDE.md in skipped, which does not block approved.");
 });
 
 // ---------------------------------------------------------------------------
@@ -487,8 +489,8 @@ test(tagAc(4, RM, "FR-300") + " dispatch.md: /do marks the design-pass round kin
   expectText("dispatch.md", DISPATCH, "The run of fix-induced passes ends at the last such round and that round counts in no run, so the count restarts at zero after each design pass.");
 });
 
-test(tagReq(32, RM, "FR-349") + " dispatch.md: the round record has the form with settled, kind, after_cap, and withheld, and a settled pass is approved with settled true", () => {
-  expectText("dispatch.md", DISPATCH, "{round, revision, verdict, settled?, kind?, after_cap?, withheld, findings, statuses}");
+test(tagReq(32, RM, "FR-349") + " dispatch.md: the round record has the form with settled, kind, after_cap, unanchored, and withheld, and a settled pass is approved with settled true", () => {
+  expectText("dispatch.md", DISPATCH, "{round, revision, verdict, settled?, kind?, after_cap?, unanchored?, withheld, findings, statuses}");
   expectText("dispatch.md", DISPATCH, "is recorded with verdict: \"approved\" and settled: true, and countApprovals counts it unchanged");
 });
 

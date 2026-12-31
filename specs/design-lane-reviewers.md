@@ -391,7 +391,7 @@ A review that uses a checklist is a pass in one of these six settings; the setti
 
 The lane assignments are those of the lane-to-gate table (`skills/do/references/review-protocol.md:98-102`) and section 1.
 A type checklist of an `unknown` or other type is not a required file: `document-reviewer` reports that no checklist exists for the type.
-A design pass (FR-300) at any gate that runs one, the six settings and the OWASP for LLM Gate included, is prechecked on its own before its dispatch: its one required file is `rules/code-review-checklist.md`, it gates the design pass's `code-reviewer`, and rows A, B, and D apply to it as they do at the Code Review Gate.
+A design pass (FR-300) at any gate that runs one, the six settings and the OWASP for LLM Gate included, is prechecked on its own before its dispatch (`decisions/20261231-02-document-reviewer-runs-planning-gate-design-pass.md`): at the Planning Document Review gate its one required file is the document-type checklist (for example `rules/document-checklist-spec.md`) and the precheck gates the design pass's `document-reviewer`; at every other gate, the OWASP for LLM Gate included, its one required file is `rules/code-review-checklist.md` and the precheck gates the design pass's `code-reviewer`; rows A, B, and D apply at each as they do at the Code Review Gate.
 
 Steps:
 

@@ -1,9 +1,9 @@
 ## assist-plugin Harness Governance: Functional and Non-Functional Requirements
 
-**Version:** 1.7
-**Date:** 2026-12-30
+**Version:** 1.8
+**Date:** 2026-12-31
 **Author:** [Author]
-**Status:** Approved (Themes 1 to 6; Theme 5 / Group A carries OQ-14 and OQ-15 as provisionally settled operational items, 2026-11-26). FR-330 to FR-350, NFR-048, and NFR-049 (Group B, feature-scoped review gates) are Draft until the document chain is signed off; FR-341 and FR-342 (PR review) are Deferred to a follow-up request. FR-300 and FR-308 are changed in version 1.5 (see the revision history file). FR-351 to FR-374, NFR-050, NFR-051, and the restated NFR-041 (Group B extension 2, lane reviewers, document reviewer, and PR size limit) are Draft until the document chain is signed off; FR-291 and FR-292 are superseded in part by FR-354 and FR-356, FR-218 by FR-359, FR-289 is amended by FR-370, and FR-341 and FR-342 are narrowed by FR-353 and FR-368, all in version 1.6. FR-375 to FR-389 and NFR-052 to NFR-054 (Group B extension 3, mechanical consistency in the review-fix loop) are Draft until the document chain is signed off, and FR-347 is amended by FR-379 in version 1.7
+**Status:** Approved (Themes 1 to 6; Theme 5 / Group A carries OQ-14 and OQ-15 as provisionally settled operational items, 2026-11-26). FR-330 to FR-350, NFR-048, and NFR-049 (Group B, feature-scoped review gates) are Draft until the document chain is signed off; FR-341 and FR-342 (PR review) are Deferred to a follow-up request. FR-300 and FR-308 are changed in version 1.5 (see the revision history file). FR-351 to FR-374, NFR-050, NFR-051, and the restated NFR-041 (Group B extension 2, lane reviewers, document reviewer, and PR size limit) are Draft until the document chain is signed off; FR-291 and FR-292 are superseded in part by FR-354 and FR-356, FR-218 by FR-359, FR-289 is amended by FR-370, and FR-341 and FR-342 are narrowed by FR-353 and FR-368, all in version 1.6. FR-375 to FR-389 and NFR-052 to NFR-054 (Group B extension 3, mechanical consistency in the review-fix loop) are Draft until the document chain is signed off, and FR-347 is amended by FR-379 in version 1.7. FR-390 to FR-397 (Group B extension 4, planning review gate coverage) and the 1.8 amendments to FR-295, FR-298, FR-300, FR-343, FR-359, FR-381, NFR-053, and NFR-054 are Draft until the document chain is signed off
 
 ---
 
@@ -13,6 +13,7 @@
 
 **Relationship to URD:** This document derives from `URD-harness-governance.md`. Every functional requirement traces to at least one user requirement. IDs continue `FR-NFR-assist-plugin.md` (FR-200 to FR-213, NFR-001 to NFR-025 are taken there; FR-250 to FR-253 are also taken there, so the IDs added in 1.4 start at FR-254 and NFR-037 and leave FR-250 to FR-253 untouched). FR-317 to FR-329 and NFR-043 to NFR-047 are also taken there, so the IDs added in 1.5 start at FR-330 and NFR-048. The IDs added in 1.6 continue after FR-350 and NFR-049, so they start at FR-351 and NFR-050.
 The IDs added in 1.7 continue after FR-374 and NFR-051, so they start at FR-375 and NFR-052.
+The IDs added in 1.8 continue after FR-389, so they start at FR-390.
 
 **Relationship to BRD:** Non-functional requirements trace to business requirements in `BRD-harness-governance.md` when they originate from compliance or policy.
 
@@ -106,7 +107,7 @@ The IDs added in 1.7 continue after FR-374 and NFR-051, so they start at FR-375 
 | FR-297 | The orchestrator MUST NOT count a reviewer verdict toward a gate when the artifact has changed since the revision that the report names. | UR-083 | Should | 2.80 |
 | FR-298 | On a re-review the dispatch MUST list the paths changed since the previous pass. | UR-082 | Should | 2.81 |
 | FR-299 | On a re-review the reviewer MUST mark a finding as `fix-induced`, with the identifier of the prior finding, when a change made since the previous pass causes it. | UR-082 | Should | 2.82 |
-| FR-300 | WHEN the configured number of consecutive re-reviews of one gate (provisional default 2) each return a fix-induced finding, the orchestrator MUST run one code-reviewer pass over the whole artifact before it dispatches another fix pass. After a design pass runs, the count of consecutive fix-induced re-reviews MUST restart at zero, so the next design pass of that gate needs the configured number of further consecutive fix-induced re-reviews. | UR-082 | Must | 2.83 |
+| FR-300 | WHEN the configured number of consecutive re-reviews of one gate (provisional default 2) each return a fix-induced finding, the orchestrator MUST run one whole-artifact design pass before it dispatches another fix pass: `document-reviewer` over the whole artifact set with its document type checklist at the Planning Document Review gate, and `code-reviewer` at every other gate. After a design pass runs, the count of consecutive fix-induced re-reviews MUST restart at zero, so the next design pass of that gate needs the configured number of further consecutive fix-induced re-reviews. | UR-082 | Must | 2.83 |
 | FR-301 | WHEN two consecutive re-reviews of one gate report the same finding as open and the reviewer cites no new evidence, the orchestrator SHOULD stop that loop and offer the choices continue, waive, or abort. | UR-082 | Should | 2.84 |
 | FR-302 | At an escalation under FR-218 or FR-301, the orchestrator MUST show, for each round, the number of new, fixed, open, and withdrawn findings. | UR-082 | Should | 2.85 |
 | FR-303 | A reviewer MUST NOT return verdict `approved` when it did not examine every artifact path that the dispatch names. | UR-083 | Should | 2.86 |
@@ -136,7 +137,7 @@ The IDs added in 1.7 continue after FR-374 and NFR-051, so they start at FR-375 
 | FR-340 | The `<known-limitations>` wrapper MUST hold at most 40 entries, counting section entries and known-limitation records together, MUST drop the oldest records beyond that first and a section entry only when no record remains, with a note that says so, and MUST read "none recorded" when it holds no entry. | UR-087 | Must | 2.110 |
 | FR-341 | Deferred to a follow-up request, together with `/pr-review` and the `/do` PR review step, except what FR-353 states for the scope source of a PR review run (narrowed in version 1.6). Still deferred for a PR review run: the known-limitations wrapper and records (FR-333, FR-339, FR-340), the question round (FR-335 to FR-338), and class-wide fixes (FR-347, FR-348). | UR-087 | Deferred (narrowed in 1.6) | 2.111 |
 | FR-342 | Deferred to a follow-up request, together with `/pr-review` and the `/do` PR review step, except that FR-368 requires a PR review run to report every security finding (narrowed in version 1.6). Still deferred for a PR review run: the question round for an out-of-scope security finding. | UR-088 | Deferred (narrowed in 1.6) | 2.112 |
-| FR-343 | The requirements and the spec of a feature MUST carry a "Known limitations" section that lists the accepted bypass routes, written before building, in two cases: (a) the feature is on an OWASP for LLM gate trigger path, as the repository `CLAUDE.md` (Governance, "LLM security") defines the trigger paths with their qualifiers and the exclusion of an application folder such as `src/hooks/`; (b) the plan or the requirements name any guard, filter, or hook, and the spec inherits the obligation. Each entry of the section MUST name a Class in the Class vocabulary of "Definitions and applicability", chosen in the same order as a finding's Class (a CWE identifier when the route has one, else a checklist identifier, else a free label), and MAY name a location anchor, and an entry without a Class suppresses nothing. | UR-089 | Must | 2.113 |
+| FR-343 | The requirements and the spec of a feature MUST carry a "Known limitations" section that lists the accepted bypass routes, written before building, in two cases: (a) the feature is on an OWASP for LLM gate trigger path, as the repository `CLAUDE.md` (Governance, "LLM security") defines the trigger paths with their qualifiers and the exclusion of an application folder such as `src/hooks/`; (b) the plan or the requirements name any guard, filter, or hook, and the spec inherits the obligation. WHEN no repository `CLAUDE.md` exists, the case (a) trigger paths come from `rules/llm-security-checklist.md`, whose absolute path the gate prompt MUST pass. The gate prompt MUST state both cases in words and keep the id FR-343 as a label. Each entry of the section MUST name a Class in the Class vocabulary of "Definitions and applicability", chosen in the same order as a finding's Class (a CWE identifier when the route has one, else a checklist identifier, else a free label), and MAY name a location anchor, and an entry without a Class suppresses nothing. | UR-089 | Must | 2.113 |
 | FR-344 | The requirements and the spec of a feature outside both cases of FR-343 MAY carry a "Known limitations" section. | UR-089 | May | 2.114 |
 | FR-345 | The `gather-requirements` template `references/fr-nfr-template.md` and the six `spec-from-requirements` templates under `references/templates/` MUST each include a "Known limitations" section, and the `references/brd-template.md`, `references/urd-template.md`, and both `references/json-output-format.md` files MUST gain no such section or field. The section in each of those templates MUST be a table with a Class column and an Anchor column whose cells may be empty. | UR-089 | Must | 2.115 |
 | FR-346 | Each finding reported at a covered gate MUST name its class in a Class field and MUST carry a location anchor, both as defined in "Definitions and applicability". | UR-090 | Must | 2.116 |
@@ -183,9 +184,18 @@ The IDs added in 1.7 continue after FR-374 and NFR-051, so they start at FR-375 
 | FR-387 | The `gather-requirements` skill MUST state a cross-cutting rule once, in its owning requirement, and MUST make other rows refer to it by ID. | UR-090 | Must | 2.157 |
 | FR-388 | The requirements document checklist MUST hold one item for Markdown and JSON mirroring and one item that a fact stated in several rows has one status everywhere. | UR-081, UR-090 | Must | 2.158 |
 | FR-389 | Before the first fix pass of a planning gate, `/do` MUST record once a table of each disputed point, the source mark that wins, and its line citation. | UR-082 | Must | 2.159 |
+| FR-390 | At the Planning Document Review gate, the gate MUST pass only when at least one of its two consecutive approvals of the current revision comes from an unanchored whole-set confirming review. | UR-082, UR-083 | Must | 2.160 |
+| FR-391 | A re-review prompt at the Planning Document Review gate MUST NOT narrow what a reviewer reads. | UR-082, UR-083 | Must | 2.161 |
+| FR-392 | A reviewer agent MUST list in its `skipped` field each checklist and each prompt-named rule or file that it could not read. | UR-081, UR-083 | Must | 2.162 |
+| FR-393 | `/do` MUST add each in-scope `file:line` entry of the editor's left-unchanged list to the next fix pass's required sites, as a site the reviewer must rule on. | UR-082, UR-090 | Must | 2.163 |
+| FR-394 | `/do` MUST record the `loopGuard` result in the round row after each re-review. | UR-082 | Must | 2.164 |
+| FR-395 | Every gate prompt for a spec or design document, the first pass included, MUST carry the superseded-text rule in its own field. | UR-082 | Must | 2.165 |
+| FR-396 | The plugin MUST provide `scripts/check-spec-consistency.js`, an advisory script that runs mechanical checks on a spec or design document. | UR-082, UR-090 | Must | 2.166 |
+| FR-397 | `/do` MUST run the spec consistency check and give its result to each reviewer as a "spec checks" line that reads passed, failed, or not run. | UR-082 | Must | 2.167 |
 
 Acceptance criteria are the scenarios below, in GIVEN/WHEN/THEN form. FR-254 to FR-287 (sections 2.37 to 2.70) are Group A. FR-288 to FR-316 (sections 2.71 to 2.99) are Group B. Group A and Group B are Approved (2026-11-26). FR-330 to FR-350 (sections 2.100 to 2.120) are the Group B extension and are Draft, as are NFR-048 and NFR-049; FR-341 and FR-342 are Deferred. The terms and the applicability of FR-330 to FR-350 are defined once in "Definitions and applicability" before section 2.100. FR-351 to FR-374 (sections 2.121 to 2.144) are Group B extension 2 (version 1.6, lane reviewers, document reviewer, and PR size limit) and are Draft, as are NFR-050, NFR-051, and the restated NFR-041.
 FR-375 to FR-389 (sections 2.145 to 2.159) and NFR-052 to NFR-054 are Group B extension 3 (version 1.7, mechanical consistency in the review-fix loop) and are Draft.
+FR-390 to FR-397 (sections 2.160 to 2.167) are Group B extension 4 (version 1.8, planning review gate coverage) and are Draft.
 
 #### Theme 1: Harness security
 
@@ -1988,6 +1998,7 @@ The table below is the initial content of FR-288; the live checklist text is `pl
 **Traces to:** UR-082
 **Priority:** Should
 **Origin:** Extends the rule "Report only what changed on a re-review" (`review-protocol.md:140`), which lists resolved findings in one line and has no status vocabulary or withdrawn state.
+A confirming review (FR-390) receives no prior findings, so this requirement, FR-298, FR-299, and FR-381 do not apply to it (1.8).
 
 ##### Scenario: Statuses given
 
@@ -2046,6 +2057,7 @@ The table below is the initial content of FR-288; the live checklist text is `pl
 **Traces to:** UR-082
 **Priority:** Should
 **Origin:** Extends the gate prompt of `specs/spec-orchestration-review-gates.md` Requirement 2, which carries the rework count and prior findings and no list of changed paths. The list lets the reviewer check each fix (FR-299).
+A confirming review (FR-390) receives no changed-path list (1.8).
 
 ##### Scenario: Paths listed
 
@@ -2062,6 +2074,7 @@ The table below is the initial content of FR-288; the live checklist text is `pl
 #### 2.82 FR-299: Fix-induced findings marked
 
 **Statement:** On a re-review the reviewer MUST mark a finding as `fix-induced`, with the identifier of the prior finding, when a change made since the previous pass causes it.
+This requirement does not apply to a confirming review (FR-390), which receives no prior findings (1.8).
 **Traces to:** UR-082
 **Priority:** Should
 **Origin:** Extends the fix-phase scope rules (`specs/spec-orchestration-review-gates.md` Requirement 7), which keep a fix to the listed findings but do not test a fix for side effects. Gap: each narrow fix can open the next finding.
@@ -2080,15 +2093,25 @@ The table below is the initial content of FR-288; the live checklist text is `pl
 
 #### 2.83 FR-300: Design pass after repeated fix-induced findings
 
-**Statement:** WHEN the configured number of consecutive re-reviews of one gate (provisional default 2) each return a fix-induced finding, the orchestrator MUST run one code-reviewer pass over the whole artifact before it dispatches another fix pass.
+**Statement:** WHEN the configured number of consecutive re-reviews of one gate (provisional default 2) each return a fix-induced finding, the orchestrator MUST run one whole-artifact design pass before it dispatches another fix pass.
+At the Planning Document Review gate the design pass MUST run `document-reviewer`, in place of `code-reviewer`, over the whole artifact set with the checklist of the document type (FR-362).
+Every other gate, the code gates and the OWASP for LLM gate included, MUST run `code-reviewer`.
 After a design pass runs, the count of consecutive fix-induced re-reviews MUST restart at zero, so the next design pass of that gate needs the configured number of further consecutive fix-induced re-reviews.
 **Traces to:** UR-082
 **Priority:** Must
 **Origin:** Parallels the escalation to `code-reviewer` after two scope violations (`specs/spec-orchestration-review-gates.md` Requirement 7). The count of two is a provisional value, to be revised with data (OQ-17); the user may override it. Raised from SHOULD to MUST (priority Should to Must) in 1.5, because in a reported case the design pass was never run and about half the findings were fix-induced (`decisions/20261215-01-feature-scoped-review-gates-and-known-limitations.md`). FR-349 records each design pass. The streak restarts after each design pass, settled by the user in `decisions/20261216-04-design-pass-streak-resets-and-known-limitation-section-matching.md`; `loopGuard` in `plugins/assist-plugin/hooks/lib/review-gate.js` counts the streak since the last design pass (see "Interaction with existing rules").
+Amended in 1.8 (`decisions/20261231-02-document-reviewer-runs-planning-gate-design-pass.md`): planning gates use `document-reviewer`.
+
+##### Scenario: Design pass at a planning gate
+
+- **GIVEN** a Planning Document Review gate whose configured number of consecutive re-reviews each returned a fix-induced finding
+- **WHEN** the orchestrator dispatches the design pass
+- **THEN** the orchestrator MUST dispatch `document-reviewer` over the whole artifact set with the document type checklist
+- **AND** the orchestrator MUST NOT dispatch `code-reviewer` for that pass
 
 ##### Scenario: Two fix-induced passes
 
-- **GIVEN** the re-reviews at pass 2 and pass 3 of one gate each return a fix-induced finding
+- **GIVEN** the re-reviews at pass 2 and pass 3 of one code gate each return a fix-induced finding
 - **WHEN** the orchestrator plans the next step
 - **THEN** the orchestrator MUST dispatch one code-reviewer pass over the whole artifact
 
@@ -2114,7 +2137,7 @@ After a design pass runs, the count of consecutive fix-induced re-reviews MUST r
 
 - **GIVEN** a gate that ran a design pass, and the next two consecutive re-reviews after it each return a fix-induced finding
 - **WHEN** the orchestrator plans the next step
-- **THEN** the orchestrator MUST dispatch one more code-reviewer pass over the whole artifact
+- **THEN** the orchestrator MUST dispatch one more design pass over the whole artifact
 
 #### 2.84 FR-301: Early stop on a finding that stays open
 
@@ -2460,7 +2483,7 @@ Each term below is defined once. FR-330 to FR-350, NFR-048, and NFR-049 use the 
 | Out-of-scope security finding | A security finding that is outside feature scope |
 | Class | The value of a finding's Class field: a CWE identifier when the finding carries one, otherwise the checklist rule identifier or LLM checklist identifier of the item the finding was raised from, otherwise a free label. A free-label class is 1 to 6 lowercase words joined by hyphens, at most 60 characters, and any other form is returned for correction. A section entry's Class follows the same order for the route the entry states. Values compare as exact text |
 | Location anchor | The file path plus one identifier. In code the identifier is the enclosing declared symbol name. In a document it is the id of the nearest heading that carries one (`FR-`, `NFR-`, `SPEC-`, `UR-`, `KL-`, and so on), else that heading's section number, else nothing. An identifier that is not one token of ASCII letters (A-Z, a-z), digits, and `_ $ . : -`, up to 100 characters, is dropped. Heading prose is never part of an anchor. The path part is a project-relative path with forward slashes, at most 512 characters, written with only ASCII letters (A-Z, a-z), digits, and the other characters of the set stated at `plugins/assist-plugin/rules/known-limitations-section.md:4`, with no `..` segment and no empty segment (a double slash), and the project root is written as a single dot. When the file path holds a character outside that set, the path part is the nearest parent directory whose path fits. The anchor is the path, then one space, then the identifier; with no identifier it is the path alone. The line number is a hint and is no part of a match |
-| Known limitations entry id | `KL-` or `SKL-` followed by one or more digits. It covers `KL-1` to `KL-21` of this document and the template rows |
+| Known limitations entry id | `KL-` or `SKL-` followed by one or more digits. It covers `KL-1` to `KL-23` of this document and the template rows |
 | Known limitation | An accepted bypass route or defect, held in one of two sources: an entry of the "Known limitations" section of the section source (a section entry), or a known-limitation record. A section entry names a Class (in the Class vocabulary above, chosen in the same order as a finding's Class) and MAY name a location anchor; an entry without a Class suppresses nothing |
 | Section source | The requirements and the spec that the plan names, as chain outputs or as reused documents under Documents found, both approved at DocSignOff. A plan with spec-first waived, and a non-build plan, has no section source and reads records only |
 | Known-limitation record | One record that the orchestrator writes after the user answers known limitation. It carries the feature slug, the class, the location anchor, the reason, and the plan path. The reason is the orchestrator's wording of the user's answer plus the finding's `file:line`, never reviewer text. The layout rule of `plugins/assist-plugin/skills/do/references/decision-records.md` applies: a per-decision file under `decisions/` when `decisions/index.md` exists or `DECISIONS.md` does not, otherwise an entry appended to `DECISIONS.md` |
@@ -3024,10 +3047,19 @@ A known limitation MUST be revoked only by a new record that supersedes it and n
 #### 2.113 FR-343: Known limitations section before building
 
 **Statement:** The requirements and the spec of a feature MUST carry a "Known limitations" section that lists the accepted bypass routes, written before building, in two cases: (a) the feature is on an OWASP for LLM gate trigger path, as the repository `CLAUDE.md` (Governance, "LLM security") defines the trigger paths with their qualifiers and the exclusion of an application folder such as `src/hooks/`; (b) the plan or the requirements name any guard, filter, or hook, and the spec inherits the obligation.
+WHEN no repository `CLAUDE.md` exists, the case (a) trigger paths come from `rules/llm-security-checklist.md`, and the gate prompt MUST pass that file's absolute path.
+The gate prompt MUST state both cases in words and keep the id FR-343 as a label.
 Each entry of the section MUST name a Class in the Class vocabulary of "Definitions and applicability", chosen in the same order as a finding's Class (a CWE identifier when the route has one, else a checklist identifier, else a free label), and MAY name a location anchor, and an entry without a Class suppresses nothing.
 **Traces to:** UR-089
 **Priority:** Must
 **Origin:** Settled by the user: in the reported case accepted limits were recorded only after the iteration cap. The trigger definition lives in the repository `CLAUDE.md`, Governance, and `plugins/assist-plugin/rules/llm-security-checklist.md`; this requirement points to it and copies no path list, so the two cannot drift. Case (b) is keyed on the plan or the requirements because they exist before the spec, and it covers any guard, filter, or hook, not only those of the plugin (settled by the user, 2026-12-16). A section entry suppresses findings only after the user approves its document at DocSignOff (see "Definitions and applicability"). Settled by the user in `decisions/20261216-04-design-pass-streak-resets-and-known-limitation-section-matching.md`: an entry names a Class, its anchor is optional because a section entry rarely holds a symbol name, a finding of that class matches when the reviewer judges it is the stated route (a risk, KL-1), and an entry without a Class suppresses nothing.
+Amended in 1.8 (`decisions/20261231-04-spec-consistency-script-and-reviewer-skipped-honesty.md`): the fallback for a repository with no `CLAUDE.md`, and the cases stated in words.
+
+##### Scenario: No repository CLAUDE.md
+
+- **GIVEN** a repository with no `CLAUDE.md`
+- **WHEN** `/do` writes the gate prompt for a requirements or spec document
+- **THEN** the prompt MUST state both cases in words and MUST pass the absolute path of `rules/llm-security-checklist.md` as the source of the case (a) trigger paths
 
 ##### Scenario: Guard feature
 
@@ -3628,7 +3660,7 @@ FR-293 still merges findings that share a file, a line, and a rule identifier.
 
 **Statement:** At the cap of a capped `/do` gate (see "Settings and applicability"), the orchestrator MUST show what still needs fixing and MUST offer only the four choices below, and MUST NOT run the FR-301 early stop after the cap.
 Each gate applies its own pass rule, as the settings table gives it.
-Fix then one final review: the orchestrator MUST dispatch one fix pass for the listed findings and then one final review; that review counts as the first approval when it returns approved, and at a gate that needs two approvals the orchestrator MUST then run one confirming review with no fix pass as the second approval (the Report Quality Gate clears on the final review alone); when either review returns a finding, the orchestrator MUST dispatch no further fix pass and MUST offer the four choices again with the open findings.
+Fix then one final review: the orchestrator MUST dispatch one fix pass for the listed findings and then one final review; that review counts as the first approval when it returns approved, and at a gate that needs two approvals the orchestrator MUST then run one confirming review with no fix pass as the second approval (at the Planning Document Review gate it is the unanchored confirming review of FR-390; the Report Quality Gate clears on the final review alone); when either review returns a finding, the orchestrator MUST dispatch no further fix pass and MUST offer the four choices again with the open findings.
 Up to 2 more rounds: the orchestrator MUST run up to two further rounds, each a fix pass and a review, and the gate clears on its own pass rule within them; when the second round ends without that pass rule met, the orchestrator MUST offer the four choices again.
 Waive: the orchestrator MUST run no further round and no approval is counted; the outcome is the existing waive outcome of the setting (`review-protocol.md:193` for a gate with a cap of 10, with the step `completed`, the findings in the Review field, and a User Decisions bullet; `review-protocol.md:390` for the Report Quality Gate, with the step `completed` and the findings attached, or `failed` when a finding names a wrong claim or a path or ID that does not exist).
 Abort: the orchestrator MUST run no further round and no approval is counted; the outcome is the existing abort outcome (`review-protocol.md:194`): the step is `failed` and the findings are recorded in the Done field, with no new status.
@@ -4331,6 +4363,7 @@ The all-ten-category OWASP check and the detection of fix-induced findings (FR-2
 **Traces to:** UR-082, UR-083
 **Priority:** Must
 **Origin:** Settled by the user. RCA cause RC6.
+A confirming review (FR-390) receives no diff path (1.8).
 
 ##### Scenario: Re-review after a fix
 
@@ -4511,6 +4544,248 @@ The table is recorded through `/do`, and later fix passes of that gate use it an
 - **GIVEN** a recorded point
 - **WHEN** a later fix pass touches it
 - **THEN** the status MUST stay the one the winning mark gives
+
+### Group B extension 4: planning review gate coverage (Draft, 1.8)
+
+FR-390 to FR-397 answer the failure recorded in `docs/rca/rca-review-gate-spec-misses-20261231.md` (causes C1 to C10).
+The spec gate approved a revision on reviews scoped to the last fix, and a later whole-set read of the same revision returned findings.
+The user settled each point in `decisions/20261231-01` to `20261231-04`.
+These requirements apply to `/do` runs and not to a PR review run.
+
+##### Definitions (extension 4)
+
+| Term | Definition |
+|------|-----------|
+| Anchored re-review (delta-scope review) | A review whose prompt carries prior findings; the term describes its inputs, and FR-391 keeps its reading scope whole |
+| Confirming review | The unanchored whole-set review of FR-390 |
+| Feature's spec set | Every file of the feature's document set that the gate reviews, unchanged files included |
+
+##### Interaction with existing rules (extension 4)
+
+| Existing rule | Location | Verb | FR | Effect |
+|---------------|----------|------|----|--------|
+| Two consecutive approvals | NFR-044 in `FR-NFR-assist-plugin.md` | extends (tightens; no relaxation) | FR-390 | At the Planning Document Review gate one of the two approvals is a confirming review; code and OWASP for LLM gates are unchanged |
+| Confirming re-review after a settled verdict | FR-338; `review-protocol.md`, "Reading a gate's outcome" | amends at the planning gate | FR-390 | The confirming review carries no prior findings and no finding marks; `/do` applies the recorded answers after it matches the findings |
+| Status of every prior finding, changed paths, fix-induced mark, diff path | FR-295, FR-298, FR-299, FR-381 | amends | FR-390 | None applies to a confirming review |
+| Class search and listed instances | FR-379, FR-380 | extends | FR-393 | Left-unchanged entries join the required sites |
+| Disputed-point table | FR-389 | unchanged | FR-390, FR-395 | The confirming review receives the block |
+| Requirements mechanical checks line | FR-377, FR-378 | unchanged | FR-397 | The spec checks line is a second, separate line |
+| Scoped editor grant | FR-384, FR-385 | unchanged | FR-397 | No editor runs the spec check |
+
+#### 2.160 FR-390: Unanchored confirming review at the planning gate
+
+**Statement:** At the Planning Document Review gate, the gate MUST pass only when at least one of its two consecutive approvals of the current revision comes from an unanchored whole-set confirming review.
+In a confirming review, `reviewer` and `document-reviewer` MUST read every file of the feature's spec set on the current revision and MUST return only new findings, and `/do` MUST match those findings to prior finding ids.
+The confirming review prompt MUST NOT carry prior findings, a diff, a changed-paths list, or required sites, and MUST carry the known-limitation and disputed-point blocks.
+`/do` MUST dispatch the confirming review after the first delta-scope approval.
+The confirming review MUST count toward the cap of 10, and the confirming review of FR-359 is one.
+The code gates and the OWASP for LLM gate are unchanged.
+**Traces to:** UR-082, UR-083
+**Priority:** Must
+**Origin:** Settled by the user. RCA causes C1 and C2. Source: `decisions/20261231-01-unanchored-confirming-approval-at-planning-gate.md`.
+Drafter's reading, to confirm at DocSignOff: the findings artifact path and the finding-marks block carry prior findings, so a confirming review receives neither.
+A first review pass is inherently unanchored and whole-set (no prior findings exist), so a first-pass approval already satisfies the unanchored requirement for that approval.
+A first-pass approval is also followed by a confirming review; after a delta-scoped re-review approval, the dedicated FR-390 confirming review supplies a second unanchored approval (`decisions/20261231-01-unanchored-confirming-approval-at-planning-gate.md`).
+
+##### Scenario: Confirming review after a delta-scope approval
+
+- **GIVEN** a planning gate whose anchored re-review returns approved
+- **WHEN** `/do` dispatches the next review
+- **THEN** `reviewer` and `document-reviewer` MUST receive no prior findings, diff, changed paths, or required sites
+- **AND** each prompt MUST carry the known-limitation and disputed-point blocks
+
+##### Scenario: Two delta-scope approvals
+
+- **GIVEN** two consecutive approvals of one revision, both from anchored re-reviews
+- **WHEN** `/do` counts the approvals
+- **THEN** the gate MUST NOT pass
+
+##### Scenario: Confirming review returns a finding
+
+- **GIVEN** a confirming review that returns a finding that matches a prior finding
+- **WHEN** `/do` reads the report
+- **THEN** `/do` MUST record it under the prior finding id and MUST NOT count the pass as an approval
+
+##### Scenario: Code gate
+
+- **GIVEN** a Code Review Gate with two consecutive approvals of one revision
+- **WHEN** `/do` counts the approvals
+- **THEN** the gate MUST pass with no confirming review
+
+#### 2.161 FR-391: A re-review reads the whole set
+
+**Statement:** A re-review prompt at the Planning Document Review gate MUST NOT narrow what a reviewer reads.
+It MUST tell the reviewer to read every file of the feature's spec set, and the prior findings and the diff only set what the reviewer reads first.
+**Traces to:** UR-082, UR-083
+**Priority:** Must
+**Origin:** Settled by the user. RCA cause C1. Source: `decisions/20261231-01-unanchored-confirming-approval-at-planning-gate.md`.
+
+##### Scenario: Re-review prompt wording
+
+- **GIVEN** a re-review at the planning gate
+- **WHEN** `/do` writes the prompt
+- **THEN** the prompt MUST direct a read of every file of the spec set and MUST NOT allow a delta-only review
+
+##### Scenario: Defect in an unchanged file
+
+- **GIVEN** a defect in a spec file that no fix pass changed
+- **WHEN** the reviewer re-reviews
+- **THEN** the reviewer MUST read that file and report the defect under its normal scope rules
+
+#### 2.162 FR-392: Unread rules are reported
+
+**Statement:** A reviewer agent MUST list in its `skipped` field each checklist and each prompt-named rule or file that it could not read.
+It MUST return `returned` when an unread item is a checklist or a rule that the prompt asked it to apply.
+An absent optional file, such as a repository `CLAUDE.md`, MUST be listed in `skipped` and MUST NOT block `approved`.
+This applies to `reviewer`, `code-reviewer`, `document-reviewer`, `review-defect-depth`, `review-test-integrity`, `review-architecture-safety`, and `qa`.
+**Traces to:** UR-081, UR-083
+**Priority:** Must
+**Origin:** Settled by the user. RCA cause C3. Source: `decisions/20261231-04-spec-consistency-script-and-reviewer-skipped-honesty.md`.
+
+##### Scenario: Unread checklist
+
+- **GIVEN** a prompt that names a checklist the reviewer cannot read
+- **WHEN** the reviewer writes its terminal block
+- **THEN** `skipped` MUST name the checklist and the verdict MUST be `returned`
+
+##### Scenario: Absent optional file
+
+- **GIVEN** a repository with no `CLAUDE.md` and no other unread item or finding
+- **WHEN** the reviewer writes its terminal block
+- **THEN** `skipped` MUST name the file and the verdict MAY be `approved`
+
+#### 2.163 FR-393: Left-unchanged sites become required sites
+
+**Statement:** `/do` MUST add each in-scope `file:line` entry of the editor's left-unchanged list to the next fix pass's required sites, as a site the reviewer must rule on.
+`/do` MUST NOT add an entry outside the step's Writes, an entry the user set aside, or a disputed-point entry.
+**Traces to:** UR-082, UR-090
+**Priority:** Must
+**Origin:** Settled by the user. RCA cause C10. Source: `decisions/20261231-02-document-reviewer-runs-planning-gate-design-pass.md`.
+A confirming review receives no required sites (FR-390), so an anchored re-review gives the ruling.
+
+##### Scenario: In-scope entry carried
+
+- **GIVEN** an editor that reports an in-scope `file:line` as left unchanged
+- **WHEN** `/do` builds the next required-sites list
+- **THEN** the list MUST hold that site
+- **AND** the next anchored re-review MUST rule on it
+
+##### Scenario: Excluded entry
+
+- **GIVEN** a left-unchanged entry that lies outside the Writes, was set aside by the user, or is a disputed point
+- **WHEN** `/do` builds the next required-sites list
+- **THEN** the list MUST NOT hold that entry
+
+#### 2.164 FR-394: loopGuard result in the round row
+
+**Statement:** `/do` MUST record the `loopGuard` result in the round row after each re-review.
+**Traces to:** UR-082
+**Priority:** Must
+**Origin:** Settled by the user. RCA cause C7: the transcript held no `loopGuard` call. Source: `decisions/20261231-02-document-reviewer-runs-planning-gate-design-pass.md`.
+
+##### Scenario: Result recorded
+
+- **GIVEN** a completed re-review
+- **WHEN** `/do` writes the round row
+- **THEN** the row MUST hold the `loopGuard` result
+
+##### Scenario: loopGuard did not run
+
+- **GIVEN** a `loopGuard` call that fails
+- **WHEN** `/do` writes the round row
+- **THEN** the row MUST record that it did not run and MUST NOT record a negative result
+
+#### 2.165 FR-395: Superseded-text rule in gate prompts
+
+**Statement:** Every gate prompt for a spec or design document, the first pass included, MUST carry the superseded-text rule in its own field.
+The rule states:
+
+- unfolded body text that the same file's Change Log names under MODIFIED or REMOVED is not a finding;
+- text that is contradicted and not named there is a finding;
+- a superseded scenario is not edited in place.
+
+The disputed-point requirement (FR-389) is unchanged.
+**Traces to:** UR-082
+**Priority:** Must
+**Origin:** Settled by the user. RCA cause C4. Source: `decisions/20261231-03-superseded-text-convention-gate-prompt-field.md`.
+
+##### Scenario: Text named in the Change Log
+
+- **GIVEN** body text that the same file's Change Log names under REMOVED
+- **WHEN** a reviewer reads it
+- **THEN** the reviewer MUST NOT report it as a finding
+
+##### Scenario: Text contradicted and not named
+
+- **GIVEN** body text that a later statement contradicts and that no Change Log entry of the file names
+- **WHEN** a reviewer reads it
+- **THEN** the reviewer MUST report a finding
+
+##### Scenario: Superseded scenario in a fix pass
+
+- **GIVEN** a scenario that the file's Change Log supersedes
+- **WHEN** an editor runs a fix pass
+- **THEN** the editor MUST NOT edit the scenario in place
+
+#### 2.166 FR-396: Spec consistency script
+
+**Statement:** The plugin MUST provide `scripts/check-spec-consistency.js`, an advisory script that runs mechanical checks on a spec or design document.
+The script MUST check that every cited requirement id exists, on every run.
+The script MUST resolve its configuration, including the location of the requirements JSON and the set of valid requirement ids, from its own plugin location (mirroring FR-376).
+It MUST run each of these checks when the spec holds its marker, and MUST report the check as skipped when the marker is absent:
+
+- a Decided mark on a spec line against the requirement's status in the requirements JSON;
+- a closed question shown as open or Suggested;
+- numeric limits against a registry that the spec declares;
+- an enumeration declared once and listed wherever it recurs.
+
+It MUST print one line per mismatch, MUST exit 0 when it ran and 2 on an operational error, MUST NOT exit 1, and MUST NOT write a file.
+It MUST ship with tests.
+**Traces to:** UR-082, UR-090
+**Priority:** Must
+**Origin:** Settled by the user. RCA cause C6. The contract is that of the requirements check (FR-376). Source: `decisions/20261231-04-spec-consistency-script-and-reviewer-skipped-honesty.md`.
+
+##### Scenario: Unknown requirement id
+
+- **GIVEN** a spec with no optional marker that cites a requirement id that does not exist
+- **WHEN** the script runs
+- **THEN** it MUST print one mismatch line, report the four marker checks as skipped, and exit 0
+
+##### Scenario: Status mark differs
+
+- **GIVEN** a spec line marked Decided for a requirement whose JSON status differs
+- **WHEN** the script runs
+- **THEN** it MUST print one mismatch line for it
+
+##### Scenario: Unreadable input
+
+- **GIVEN** an input file that cannot be read
+- **WHEN** the script runs
+- **THEN** it MUST exit 2 and write no file
+
+#### 2.167 FR-397: The spec check result reaches reviewers
+
+**Statement:** `/do` MUST run the spec consistency check and give its result to each reviewer as a "spec checks" line that reads passed, failed, or not run.
+Only `/do` runs the check.
+`/do` MUST run it at the planning gate on a spec or design document before the first review pass and after every fix pass.
+The result MUST NOT block a step, MUST NOT clear the gate, and MUST NOT count as an approval or a return.
+The line MUST read not run when the script exited 2 or did not run.
+The prompt MUST carry the mismatch lines and the skipped checks as data, and a skipped check MUST NOT read as passed.
+**Traces to:** UR-082
+**Priority:** Must
+**Origin:** Settled by the user. The run points and the advisory effect follow FR-377 and FR-378.
+
+##### Scenario: Mismatches reported
+
+- **GIVEN** a check that prints mismatch lines
+- **WHEN** `/do` writes the reviewer prompt
+- **THEN** the line MUST read failed and the gate MUST continue
+
+##### Scenario: Check could not run
+
+- **GIVEN** a check that exited 2
+- **WHEN** `/do` writes the reviewer prompt
+- **THEN** the line MUST read not run
 
 ### 3. Non-functional requirements
 
@@ -4749,8 +5024,8 @@ The table is recorded through `/do`, and later fix passes of that gate use it an
 | ID | Requirement | Traces to | Metric or standard |
 |----|-------------|-----------|--------------------|
 | NFR-052 | The hook of FR-385 MUST deny a granted editor's Bash call when it cannot evaluate the call because of an error or timeout. | BR-018, FR-385 | OWASP LLM06; the fail-closed exception pattern of NFR-028; 0 calls allowed on an evaluation error |
-| NFR-053 | The consistency check MUST treat its arguments and input files as hostile data, MUST NOT execute any of their content, and MUST NOT write a file. | BR-018, FR-375, FR-384 | OWASP LLM01, LLM06; 0 files written by a run |
-| NFR-054 | Mismatch lines, searched sites, the diff file, and the disputed-point table MUST reach an agent only as untrusted data and MUST NOT change its rules or tools. | BR-018, BR-024, FR-378, FR-379, FR-381, FR-389 | OWASP LLM01; extends NFR-051 |
+| NFR-053 | The requirements and spec consistency checks MUST treat their arguments and input files as hostile data, MUST NOT execute any of their content, and MUST NOT write a file. | BR-018, FR-375, FR-384, FR-396 | OWASP LLM01, LLM06; 0 files written by a run |
+| NFR-054 | Mismatch lines, searched sites, left-unchanged sites, the diff file, and the disputed-point table MUST reach an agent only as untrusted data and MUST NOT change its rules or tools. | BR-018, BR-024, FR-378, FR-379, FR-381, FR-389, FR-393, FR-397 | OWASP LLM01; extends NFR-051 |
 
 ##### Scenario: Hook error (NFR-052)
 
@@ -4780,6 +5055,7 @@ The table is recorded through `/do`, and later fix passes of that gate use it an
 - Group B extension (Draft, 1.5): FR-330 to FR-350 and NFR-048 to NFR-049, feature-scoped review gates, known limitations, class-wide fixes, and the design pass of FR-300. The covered gates are the `/do` build-step gates and the Planning Document Review gate (the Report Quality Gate is excluded); FR-341 and FR-342 (PR review) are Deferred.
 - Group B extension 2 (Draft, 1.6): FR-351 to FR-374, NFR-050, NFR-051, and the restated NFR-041, lane agents, parallel review at the Code Review gate and in a PR review run, merged verdicts, the PR review run states and inline line change requests, the cap choices of the capped `/do` gates, the document reviewer with per-type checklists, the PR size limit, and the four new agents' model and effort.
 - Group B extension 3 (Draft, 1.7): FR-375 to FR-389 and NFR-052 to NFR-054, the requirements consistency check, its use by `/do` and reviewers, class search, the two-way diff check, the diff file, the JSON renderer, the scoped editor grant and its hook, LSP grants, and the authoring and checklist rules.
+- Group B extension 4 (Draft, 1.8): FR-390 to FR-397 and the 1.8 amendments to FR-295, FR-298, FR-299, FR-300, FR-343, FR-359, FR-381, NFR-053, and NFR-054: the confirming review at the planning gate, whole-set re-reviews, unread-rule reporting, left-unchanged carry-forward, the `loopGuard` record, the superseded-text rule, and the spec consistency check.
 
 #### Out of scope (system exclusions)
 
@@ -4823,6 +5099,7 @@ The table is recorded through `/do`, and later fix passes of that gate use it an
 - Group B extension 2 (1.6) adds four agents, so each change needs `✓ LLM Security Clear` (NFR-036), the agent count moves from 16 to 20 in every place that "Keeping counts in sync" lists (FR-367), and the cap of three parallel dispatches (`skills/do/references/dispatch.md:105`, `hooks/lib/review-gate.js:28`) moves to four at the Code Review gate and to five in a PR review run (FR-356). The four agents hold no write or shell tool (NFR-050), and no subagent posts any part of a PR review (FR-374).
 - Group B extension 3 (1.7) leaves these unchanged: the four non-negotiable gates (orchestrator, `reviewer`, and `code-reviewer` at premium effort; the fix phase always Sonnet), the two-approval rule, and the iteration cap of 10.
 - Group B extension 3 edits `agents/`, `skills/`, `rules/`, and `hooks/`, so each change needs `✓ LLM Security Clear` (NFR-036).
+- Group B extension 4 (1.8) edits `agents/`, `skills/`, and possibly `rules/`, so each change needs `✓ LLM Security Clear` (NFR-036). It keeps the two-approval rule, the cap of 10, and the four non-negotiable gates.
 
 #### Dependencies that need a user decision in a decision record
 
@@ -4919,6 +5196,15 @@ The entry continues the ids above and names no anchor.
 |----|-------|------------------|--------------|
 | KL-22 | CWE-78 | The hook of FR-385 keeps the generic limits of the plugin's Bash hooks: a command built from a variable, a command string run by another program, unresolved symlinks, and PowerShell write verbs | The user weighed these against a raw Bash grant and accepted them in `decisions/20261230-01-scoped-editor-bash-grant-and-fail-closed-consistency-hook.md` |
 
+#### Known limitations of the planning review gate coverage (FR-343)
+
+Group B extension 4 edits `agents/` and `skills/`, so FR-343 applies to it.
+The entry continues the ids above and names no anchor.
+
+| ID | Class | Known limitation | Why accepted |
+|----|-------|------------------|--------------|
+| KL-23 | spec-marker-absent | A spec that holds no marker for a check of FR-396 gets no mechanical result for it, so the defect that check would find is left to the reviewers | The user settled the markers as optional conventions that are skipped and reported when absent (`decisions/20261231-04-spec-consistency-script-and-reviewer-skipped-honesty.md`) |
+
 ### 6. Traceability matrix
 
 | BR | UR | FR | NFR | Status |
@@ -4968,8 +5254,12 @@ The entry continues the ids above and names no anchor.
 | BR-024 | UR-082 | FR-375, FR-376, FR-377, FR-378, FR-380, FR-381, FR-382, FR-383, FR-384, FR-385, FR-386, FR-389 | NFR-054 | Draft (Group B extension 3) |
 | BR-019, BR-024 | UR-083 | FR-381 | | Draft (Group B extension 3) |
 | BR-024 | UR-090 | FR-375, FR-378, FR-379, FR-380, FR-387, FR-388 | | Draft (Group B extension 3) |
+| BR-024 | UR-081 | FR-392 | | Draft (Group B extension 4) |
+| BR-024 | UR-082 | FR-390, FR-391, FR-393, FR-394, FR-395, FR-396, FR-397 | NFR-053, NFR-054 | Draft (Group B extension 4) |
+| BR-019, BR-024 | UR-083 | FR-390, FR-391, FR-392 | | Draft (Group B extension 4) |
+| BR-024 | UR-090 | FR-393, FR-396 | | Draft (Group B extension 4) |
 
-No orphans. No BR is a dead end. NFR-029 to NFR-036 trace to BR or FR as their origin requires; NFR-037 to NFR-042 trace to BR-023, BR-024, or the FR named in their row. NFR-048 and NFR-049 trace to BR-024 and the FR named in their row: NFR-048 traces to FR-330 and FR-349 (UR-087 and UR-082 rows), NFR-049 to FR-332, FR-333, and FR-339 (UR-087 and UR-088 rows). NFR-050 and NFR-051 trace to BR-025 and the FR named in their row: NFR-050 to FR-351 and FR-360, NFR-051 to FR-353 and FR-360. NFR-041 gains FR-356 and FR-360 and is restated in 1.6. NFR-052 to NFR-054 trace to BR-018 (NFR-054 also to BR-024) and the FRs named in their rows: NFR-052 to FR-385, NFR-053 to FR-375 and FR-384, NFR-054 to FR-378, FR-379, FR-381, and FR-389.
+No orphans. No BR is a dead end. NFR-029 to NFR-036 trace to BR or FR as their origin requires; NFR-037 to NFR-042 trace to BR-023, BR-024, or the FR named in their row. NFR-048 and NFR-049 trace to BR-024 and the FR named in their row: NFR-048 traces to FR-330 and FR-349 (UR-087 and UR-082 rows), NFR-049 to FR-332, FR-333, and FR-339 (UR-087 and UR-088 rows). NFR-050 and NFR-051 trace to BR-025 and the FR named in their row: NFR-050 to FR-351 and FR-360, NFR-051 to FR-353 and FR-360. NFR-041 gains FR-356 and FR-360 and is restated in 1.6. NFR-052 to NFR-054 trace to BR-018 (NFR-054 also to BR-024) and the FRs named in their rows: NFR-052 to FR-385, NFR-053 to FR-375, FR-384, and FR-396, NFR-054 to FR-378, FR-379, FR-381, FR-389, FR-393, and FR-397.
 
 Gap traceability:
 
@@ -5013,7 +5303,8 @@ Gap traceability:
 | Known limitation | Defined in "Definitions and applicability" before section 2.100: a section entry (FR-343, which names a Class and may name a location anchor) or a known-limitation record (FR-339) |
 | Finding class | Defined in "Definitions and applicability" before section 2.100 as the Class vocabulary (FR-346) |
 | Covered gate | Defined in "Definitions and applicability" before section 2.100: every `/do` Pre-Test, Security, OWASP for LLM, Testing, Code Review, and Planning Document Review gate, and not the Report Quality Gate |
-| Design pass | One code-reviewer pass over the whole artifact after repeated fix-induced findings (FR-300); the streak that triggers it restarts after each design pass |
+| Design pass | One pass over the whole artifact after repeated fix-induced findings (FR-300), by `document-reviewer` at the Planning Document Review gate and by `code-reviewer` elsewhere; the streak that triggers it restarts after each design pass |
+| Confirming review | The unanchored whole-set review at the Planning Document Review gate (FR-390) |
 | Benchmark section vs benchmark scoreboard section | The Group A "benchmark section" is the suite runner that runs only on request (FR-273, FR-274). The "benchmark scoreboard section" of FR-250 in `FR-NFR-assist-plugin.md` is the release-check reporting view that shows the last stored scoreboard and never runs the suite |
 
 ### 8. Revision history

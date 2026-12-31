@@ -113,6 +113,8 @@ Every run, direct or under `/do`, ends its final message with the fsa terminal b
 - `skipped` lists every check that did not run, such as `e2e not-run (skipped)`, per the report template in `run-test`.
 - Under `/do`, an active pentest command the approved plan step does not list, or a target it does not name, goes in `out_of_scope`. qa skips that work, records it in `skipped` (for example `<command> not-run (skipped: not in approved plan)`), and ends `Done`, or `Error` when nothing approved could run (see `pentest` Rules of Engagement 3). qa never ends in `NeedsInput` for this. Missing Playwright for a frontend task ends in `Error(tool-missing)`.
 
+**Unread rules and files (FR-392).** List in `skipped` each checklist, and each rule or file the prompt names, that you could not read, as `<path> unread (skipped)`. When an unread item is a checklist or a rule the prompt asked you to apply, count it as open: the verdict is `returned`. List an absent optional file, such as a repository `CLAUDE.md`, as `<path> absent (skipped)`; that absence alone does not block `approved`. FR-343 requires a "Known limitations" section in two cases: (a) the feature is on an OWASP for LLM gate trigger path, or (b) the plan or the requirements name a guard, filter, or hook. When the repository has no `CLAUDE.md`, take the case (a) trigger paths from `rules/llm-security-checklist.md` at the absolute path the prompt passes. This rule applies to every qa run: such an unread item sets `verdict: returned` where the task would otherwise set `none`.
+
 ```fsa
 fsa: qa/1
 state: Done

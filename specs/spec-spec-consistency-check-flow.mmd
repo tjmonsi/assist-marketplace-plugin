@@ -1,0 +1,15 @@
+flowchart TD
+  A["/do at a planning gate on a spec<br/>or design document (FR-397)"] --> B["Run scripts/check-spec-consistency.js<br/>on the document path"]
+  B --> C["Resolve the requirements-JSON location<br/>and the valid requirement-id set from<br/>the script's own plugin location (FR-396)"]
+  C --> D["Requirement-id-existence check<br/>(unconditional)"]
+  D --> E{"For each of the four<br/>marker-gated checks:<br/>marker present?"}
+  E -->|"yes"| F["Run the check:<br/>Decided mark, closed question,<br/>numeric limit, enumeration"]
+  E -->|"no"| G["Report the check as skipped<br/>(KL-23)"]
+  F --> H["Print one line per mismatch;<br/>write no file (NFR-053)"]
+  G --> H
+  D --> H
+  H --> I{"Did it run?"}
+  I -->|"yes"| J["Exit 0"]
+  I -->|"operational error"| K["Exit 2"]
+  J --> L["/do gives each reviewer a<br/>'spec checks' line: passed or failed,<br/>mismatch lines and skipped checks<br/>as data (FR-397, NFR-054)"]
+  K --> M["/do reads exit 2 as not run;<br/>the reviewer line reads not run"]

@@ -13,6 +13,8 @@
 //   settled    true when /do settled the pass with the verdict "approved" (every finding user-settled); counted as any approval
 //   kind       "design-pass" for the whole-artifact design-pass round; it ends the run of fix-induced rounds and counts in none
 //   after_cap  true for a round run after the round cap (FR-359); loopGuard raises no early stop and no design pass for it
+//   unanchored true for a planning-gate confirming review only (the FR-390 one and the FR-359 cap-path one), a whole-set read with
+//              no prior findings; a first pass and the confirming re-review that carries prior findings are not marked
 //   withheld   the withheld count of the round, summed by /do over the lane reports of the pass
 //   findings   [{id, status}]            status "new" or "fix-induced" for a defect found in that round
 //   statuses   [{id, status, new_evidence?}]   status "fixed", "open", or "withdrawn" for a prior finding;
@@ -64,14 +66,23 @@ function isApproved(round, revision) {
 //   {count, required, ended, stale}
 // where `count` is the run of counted approvals ending at the last round, `ended` is true at `required` (two), and `stale`
 // is the number of `approved` rounds that name another revision. With no current revision nothing counts and the gate stays open.
-function countApprovals(rounds, currentRevision) {
+// [RG Req 39 -> FR-390] [RG Req 30 -> FR-359] With `options.requireUnanchored === true` (the Planning Document Review gate only),
+// `ended` also needs at least one of the last two counted approvals marked `unanchored: true`, and the result carries
+// `unanchored`, true when one of them is. Without the option the result is unchanged.
+function countApprovals(rounds, currentRevision, options) {
   const open = { count: 0, required: APPROVALS_REQUIRED, ended: false, stale: 0 };
   try {
+    const requireUnanchored = isRecord(options) && options.requireUnanchored === true;
+    if (requireUnanchored) open.unanchored = false;
     if (!Array.isArray(rounds) || typeof currentRevision !== "string" || currentRevision.length === 0) return open;
     const stale = rounds.filter((round) => isRecord(round) && round.verdict === "approved" && round.revision !== currentRevision).length;
     let count = 0;
     for (let i = rounds.length - 1; i >= 0 && isApproved(rounds[i], currentRevision); i--) count++;
-    return { count, required: APPROVALS_REQUIRED, ended: count >= APPROVALS_REQUIRED, stale };
+    const ended = count >= APPROVALS_REQUIRED;
+    if (!requireUnanchored) return { count, required: APPROVALS_REQUIRED, ended, stale };
+    const counted = rounds.slice(rounds.length - Math.min(count, APPROVALS_REQUIRED));
+    const unanchored = counted.some((round) => round.unanchored === true);
+    return { count, required: APPROVALS_REQUIRED, ended: ended && unanchored, stale, unanchored };
   } catch (err) {
     return open;
   }
@@ -164,18 +175,23 @@ function openRun(rounds, id) {
 // falls back to PROVISIONAL_GUARD_DEFAULTS (2 each). Returns
 //   {designPass, earlyStop, fixInducedRun, openRun, openFindings, thresholds, defaultsApplied}
 // `designPass` is true when the last `fixInducedCount` rounds since the last design-pass round each hold a fix-induced finding:
-// the orchestrator should dispatch one code-reviewer pass over the whole artifact before another fix pass. `earlyStop` is true when a prior finding stays open,
+// the orchestrator should dispatch one design pass over the whole artifact before another fix pass.
+// [FR-300] That pass is document-reviewer at the Planning Document Review gate and code-reviewer elsewhere.
+// `earlyStop` is true when a prior finding stays open,
 // with no new evidence, in the last `openCount` rounds: the orchestrator should stop the loop and offer continue, waive, or
 // abort. `openFindings` lists the ids behind `earlyStop`. `defaultsApplied` names each count that took its provisional default,
 // so a caller can label it provisional.
+// [RG Req 42 -> FR-394] A result for input it cannot evaluate (not an array, or empty) or after a caught error also carries
+// `ran: false`, so /do records in the round row that loopGuard did not run and records no negative result. A completed
+// evaluation carries no `ran` field.
 // [RG Req 30 -> FR-359 -> FR-301] A round marked `after_cap: true` ran after the round cap: when the last round carries the mark,
 // `designPass` and `earlyStop` are false, because the early stop and the design pass run no more once the cap is reached and only
 // the passes the chosen option names run. The runs and `openFindings` of earlier rounds still count and are returned as before.
 function loopGuard(rounds, config) {
   const { thresholds, defaultsApplied } = guardThresholds(config);
-  const quiet = { designPass: false, earlyStop: false, fixInducedRun: 0, openRun: 0, openFindings: [], thresholds, defaultsApplied };
+  const notRun = { ran: false, designPass: false, earlyStop: false, fixInducedRun: 0, openRun: 0, openFindings: [], thresholds, defaultsApplied };
   try {
-    if (!Array.isArray(rounds) || rounds.length === 0) return quiet;
+    if (!Array.isArray(rounds) || rounds.length === 0) return notRun;
     const last = isRecord(rounds[rounds.length - 1]) ? rounds[rounds.length - 1] : {};
     const openIds = listOf(last.statuses)
       .filter((entry) => isRecord(entry) && entry.status === "open" && typeof entry.id === "string")
@@ -195,7 +211,7 @@ function loopGuard(rounds, config) {
       defaultsApplied,
     };
   } catch (err) {
-    return quiet;
+    return notRun;
   }
 }
 

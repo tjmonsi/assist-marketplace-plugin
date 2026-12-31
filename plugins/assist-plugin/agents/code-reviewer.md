@@ -96,7 +96,9 @@ The dispatch prompt carries the review-machinery inputs, because the agent canno
 
 **Paths examined.** Read every artifact path the prompt names. A named path you did not examine blocks `approved`: the verdict is `returned`, the path goes in `skipped`, and you invent no finding for it.
 
-**Whole-artifact design pass.** When `/do` dispatches this agent after consecutive fix-induced findings, the prompt says so. Review the whole artifact, not only the changed paths, and look for the design cause that makes each fix create the next defect. State that cause in the first finding.
+**Unread rules and files (FR-392).** List in `skipped` each checklist, and each rule or file the prompt names, that you could not read, as `<path> unread (skipped)`. When an unread item is a checklist or a rule the prompt asked you to apply, count it as open: the verdict is `returned`. List an absent optional file, such as a repository `CLAUDE.md`, as `<path> absent (skipped)`; that absence alone does not block `approved`. FR-343 requires a "Known limitations" section in two cases: (a) the feature is on an OWASP for LLM gate trigger path, or (b) the plan or the requirements name a guard, filter, or hook. When the repository has no `CLAUDE.md`, take the case (a) trigger paths from `rules/llm-security-checklist.md` at the absolute path the prompt passes.
+
+**Whole-artifact design pass.** When `/do` dispatches this agent after consecutive fix-induced findings, the prompt says so. Review the whole artifact, not only the changed paths, and look for the design cause that makes each fix create the next defect. State that cause in the first finding. This pass applies at every gate except Planning Document Review, where `document-reviewer` runs the design pass.
 
 ### Feature-scoped review
 
@@ -143,7 +145,7 @@ Notes:
 
 ### Terminal block
 
-The final message ends with this block ([fsa-template.md](../skills/do/references/fsa-template.md#terminal-block)). `verdict` is `approved` or `returned`; `/do` reads the gate outcome from it. `artifact` is `inline` because the findings are the reply. The agent has no Bash, so static scanners (SAST tools, linters, dependency audits) are out of reach: a review of code, config, or a pipeline always lists `static-scan not-run (skipped)` in `skipped`. A planning document review lists `none`. Each named path the agent did not examine also goes in `skipped` as `<path> not-examined (skipped)`, and the verdict is then `returned`.
+The final message ends with this block ([fsa-template.md](../skills/do/references/fsa-template.md#terminal-block)). `verdict` is `approved` or `returned`; `/do` reads the gate outcome from it. `artifact` is `inline` because the findings are the reply. The agent has no Bash, so static scanners (SAST tools, linters, dependency audits) are out of reach: a review of code, config, or a pipeline always lists `static-scan not-run (skipped)` in `skipped`. A planning document review runs no static scan; it lists unread and absent files and unexamined paths, and `none` only when there are none. Each named path the agent did not examine also goes in `skipped` as `<path> not-examined (skipped)`, and the verdict is then `returned`.
 
 ```fsa
 fsa: code-reviewer/1

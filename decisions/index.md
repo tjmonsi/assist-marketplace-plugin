@@ -167,3 +167,11 @@ Each decision file is written once and never modified; a correction is a new fil
 | [20261230-08-control-register-spec-delta](20261230-08-control-register-spec-delta.md) | 2026-12-30 | Control-register row needs a matching spec delta (extends decision 06) | new |
 | [20261230-09-health-check-selftest-spec-delta](20261230-09-health-check-selftest-spec-delta.md) | 2026-12-30 | Health-check self-test wiring of consistency-check-only needs a spec-hooks-health-check.md delta | new |
 | [20261230-10-severity-policy-approved](20261230-10-severity-policy-approved.md) | 2026-12-30 | Severity policy approved | new |
+| [20261231-01-unanchored-confirming-approval-at-planning-gate](20261231-01-unanchored-confirming-approval-at-planning-gate.md) | 2026-12-31 | Unanchored confirming approval at the planning review gate | new |
+| [20261231-02-document-reviewer-runs-planning-gate-design-pass](20261231-02-document-reviewer-runs-planning-gate-design-pass.md) | 2026-12-31 | Document-reviewer runs the planning-gate design pass | new |
+| [20261231-03-superseded-text-convention-gate-prompt-field](20261231-03-superseded-text-convention-gate-prompt-field.md) | 2026-12-31 | Superseded-text convention carried as a gate prompt field | new |
+| [20261231-04-spec-consistency-script-and-reviewer-skipped-honesty](20261231-04-spec-consistency-script-and-reviewer-skipped-honesty.md) | 2026-12-31 | Spec-consistency script and reviewer skipped/FR-343 honesty | new |
+| [20261231-05-confirming-review-carries-settled-marks](20261231-05-confirming-review-carries-settled-marks.md) | 2026-12-31 | Confirming review carries settled dispositions | new |
+| [20261231-06-confirming-review-withdrawal-recorded-by-do](20261231-06-confirming-review-withdrawal-recorded-by-do.md) | 2026-12-31 | The confirming review's withdrawal is recorded by /do, not the reviewer | new |
+| [20261231-07-fr390-confirming-review-drops-inert-finding-marks](20261231-07-fr390-confirming-review-drops-inert-finding-marks.md) | 2026-12-31 | The FR-390 confirming review carries no finding-marks block; /do's carve-out is the sole mechanism | new |
+| [20261231-08-fr390-clean-first-pass-keeps-forced-confirming-review](20261231-08-fr390-clean-first-pass-keeps-forced-confirming-review.md) | 2026-12-31 | The FR-390 clean-first-pass reading keeps the forced confirming review | new |

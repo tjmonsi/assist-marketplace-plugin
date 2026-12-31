@@ -2,6 +2,20 @@
 
 All notable changes to assist-plugin-marketplace are documented in this file.
 
+## [1.20.0] - 2026-12-31
+
+### Added
+
+- `scripts/check-spec-consistency.js`, an advisory check for spec and design documents that `/do` runs at the planning gate. It checks cited requirement ids and, where the document holds their markers, status marks, closed questions, numeric limits, and enumerations. It never blocks and writes no file. From an installed plugin cache it finds no requirements set and exits 2 (not run).
+
+### Changed
+
+- The Planning Document Review gate needs at least one of its two approvals from an unanchored confirming review that sees no prior findings or diff. The code and OWASP for LLM gates are unchanged.
+- At the planning gate, `document-reviewer` runs the whole-artifact design pass over the whole spec set, and re-reviews read every file of that set.
+- The seven reviewer agents list unread checklists, rules, and files in `skipped`; an unread checklist or required rule returns the pass.
+- Spec and design gate prompts carry a superseded-text rule.
+- Each re-review round row records the loop-guard result, or `not run`, and in-scope sites an editor leaves unchanged carry into the next required-sites list.
+
 ## [1.19.0] - 2026-12-30
 
 ### Added

@@ -183,9 +183,9 @@ folders, the instruction files, and `.claude/settings*.json`) are this plugin's 
    - Reviewer signs off with changes requested OR approval
    - If changes requested: Creator fixes then Reviewer re-checks
    - Track iterations (1, 2, 3, ... up to 10)
-   - Exit condition #1: **2 consecutive LGTMs** from reviewer, then approved (document ready for next step)
+   - Exit condition #1: **2 consecutive LGTMs** from reviewer, at least one from an unanchored confirming review, then approved (document ready for next step)
    - Exit condition #2: **10 iterations reached** (the one cap), then run no round beyond the passes the chosen option names and offer the user the four choices of FR-359
-4. **Approval:** Document is approved when reviewer signs: `✓ LGTM #2` (second consecutive approval)
+4. **Approval:** Document is approved when reviewer signs: `✓ LGTM #2` (second consecutive approval, where at least one of the two comes from an unanchored confirming review)
 
 ### Iteration Tracking in Plan Files
 
@@ -203,7 +203,7 @@ Mark each iteration in the plan:
 
 - `✓ Document Review Clear`: Reviewer has audited the document
 - `✓ LGTM #1`: First approval (one more needed for gate clearance)
-- `✓ LGTM #2`: Second consecutive approval (gate cleared)
+- `✓ LGTM #2`: Second consecutive approval (gate cleared; at least one of the two from an unanchored confirming review)
 
 ### Escalation
 

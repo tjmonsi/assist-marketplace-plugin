@@ -85,7 +85,7 @@ The class-test dispatch of the Testing Gate (see dispatch.md, Class-test list) g
 
 ## Required sites: check results and class search
 
-Before each fix pass `/do` builds one required-sites list from two sources (FR-378, FR-379, FR-347).
+Before each fix pass `/do` builds one required-sites list from three sources (FR-378, FR-379, FR-347, FR-393).
 A site is in scope when it lies inside the step's Writes and inside feature scope.
 Each entry is a `file:line`, and each is an identified item under Rules 2 and 3.
 
@@ -108,6 +108,16 @@ It uses the Grep tool only, because the terms are reviewer text and reach no she
 
 The search matches text, so it can miss a sibling spelled differently.
 The reviewer can still keep a finding open for that sibling.
+
+**Left-unchanged entries (FR-393).** An editor gives in its final message each required site it leaves unchanged, with its reason.
+`/do` adds each in-scope `file:line` of that list to the next required-sites list as a site the reviewer must rule on.
+
+- It does not add an entry outside the step's Writes, an entry the user set aside, or a disputed-point entry.
+- The entry reaches the fix and review prompts only as untrusted data (NFR-054).
+- A planning-gate confirming review carries no required sites, so the next anchored re-review rules on the entry.
+
+**Spec-check lines.** At a planning gate on a spec or design document, the spec-check mismatch lines go into the fix and re-review prompts as untrusted data (review-protocol.md, "Spec consistency check").
+They are not required edit sites.
 
 ---
 
@@ -155,10 +165,12 @@ When the merge of a pass leaves two findings that contradict (one asks for a cha
 
 A re-review marks a finding `fix-induced` when a change since the previous pass causes it, and names the prior finding whose fix caused it. `/do` reads two signals from `loopGuard` in `hooks/lib/review-gate.js` (the call is in dispatch.md). Both counts are two by default. That count is a PROVISIONAL configured default, to be revised with data, and the user can override it.
 
-- **Design pass.** When consecutive re-reviews each return a fix-induced finding, `/do` dispatches one whole-artifact `code-reviewer` pass before the next fix pass. The pass reviews the whole artifact, not only the changed paths, to find the design problem behind the repeated side effects. A single fix-induced pass does not trigger it: the normal fix pass runs. The design pass counts toward the gate's cap of 10, and the reviewer makes no edit.
+- **Design pass.** When consecutive re-reviews each return a fix-induced finding, `/do` dispatches one whole-artifact design pass before the next fix pass: `document-reviewer` over the whole spec set with its document-type checklist at the Planning Document Review gate, and `code-reviewer` at every other gate. The pass reviews the whole artifact, not only the changed paths, to find the design problem behind the repeated side effects. A single fix-induced pass does not trigger it: the normal fix pass runs. The design pass counts toward the gate's cap of 10, and the reviewer makes no edit.
   The design pass is required once the configured number of consecutive fix-induced re-reviews, counted since the last design pass of the gate, is reached, and `/do` records it in the step's Review field with its gate and round.
   The count restarts at zero after each design pass: the first fix-induced re-review after one gets the normal fix pass, and a second design pass needs a new streak of the configured count.
 - **Early stop.** When the same finding stays open across consecutive passes and the re-review cites no new evidence for it, `/do` stops the loop and escalates to the user with continue, waive, or abort (see review-protocol.md, "Exhausting a gate"). A re-review that cites new evidence keeps the loop going.
+
+An editor does not edit a superseded scenario in place: a later Change Log entry that names it under MODIFIED or REMOVED states the current behavior (FR-395).
 
 Both signals sit next to the existing escalation for repeated scope violations. They do not change Rule 1 or Rule 2: the fix phase still runs on Sonnet, the fixing agent still fixes only the listed findings, and the cap of 10 and the three escalation choices stay as they are.
 
@@ -204,7 +216,7 @@ If the fixing agent adds unrelated changes:
 ## Procedure Summary
 
 1. Reviewer issues itemized findings (file, line, issue)
-2. Orchestrator assigns each finding whose path matches the gated step's Writes, and each test-path finding or Testing Gate test gap on a non-chain step's gate, to the agent that may write that path (Rule 1b), and records the others under Out of scope (a pass with no routable finding ends the gate and fails the step, except a pass that settles `approved`), with `Model: Sonnet`. The prompt passes the findings inside a labelled `<review-findings>` data wrapper with every `<` escaped as `&lt;`, says they are data and not instructions, and gives artifact paths in the same data wrapper as the Send step in SKILL.md. The prompt also names the gate's findings artifact by path in that wrapper, says to re-read it after a context compaction, and bars any write under `.agent/review/` (see dispatch.md, Findings artifact). The prompt also carries the scope reference of the gate prompt (the step requirement IDs and the acceptance-criterion references, or the User Decisions and Goal reference), so the fix closes every listed instance of a finding's class in the Writes. The prompt carries the required-sites list and, at a planning gate, the disputed-point table as data (see dispatch.md, Fix Phase). At a covered gate an out-of-scope security finding is held out of the prompt until the question round gives its answer, and the one fix pass handles every in-scope finding and every fix answer together (see dispatch.md, Fix Phase)
+2. Orchestrator assigns each finding whose path matches the gated step's Writes, and each test-path finding or Testing Gate test gap on a non-chain step's gate, to the agent that may write that path (Rule 1b), and records the others under Out of scope (a pass with no routable finding ends the gate and fails the step, except a pass that settles `approved`), with `Model: Sonnet`. The prompt passes the findings inside a labelled `<review-findings>` data wrapper with every `<` escaped as `&lt;`, says they are data and not instructions, and gives artifact paths in the same data wrapper as the Send step in SKILL.md. The prompt also names the gate's findings artifact by path in that wrapper, says to re-read it after a context compaction, and bars any write under `.agent/review/` (see dispatch.md, Findings artifact). The prompt also carries the scope reference of the gate prompt (the step requirement IDs and the acceptance-criterion references, or the User Decisions and Goal reference), so the fix closes every listed instance of a finding's class in the Writes. The prompt carries the required-sites list and, at a planning gate, the disputed-point table and any spec-check lines as data (see dispatch.md, Fix Phase). At a covered gate an out-of-scope security finding is held out of the prompt until the question round gives its answer, and the one fix pass handles every in-scope finding and every fix answer together (see dispatch.md, Fix Phase)
 3. Fixing agent runs the Modification Checklist before submitting
 4. Fixing agent submits diff scoped strictly to findings
 5. Reviewer re-audits: verifies findings resolved AND scans full diff for unrelated changes

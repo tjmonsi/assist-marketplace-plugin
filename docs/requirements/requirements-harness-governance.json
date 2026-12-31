@@ -1,7 +1,7 @@
 {
   "project_name": "assist-plugin Harness Governance",
-  "version": "1.7",
-  "date": "2026-12-30",
+  "version": "1.8",
+  "date": "2026-12-31",
   "status": "review",
   "requirements": [
     {
@@ -2675,6 +2675,7 @@
     },
     {
       "id": "FR-295",
+      "status": "draft",
       "type": "functional",
       "text": "On a re-review the reviewer MUST give each prior finding exactly one status of fixed, open, or withdrawn with a one-line reason, and MUST mark every other finding as new.",
       "priority": "should",
@@ -2750,6 +2751,7 @@
     },
     {
       "id": "FR-298",
+      "status": "draft",
       "type": "functional",
       "text": "On a re-review the dispatch MUST list the paths changed since the previous pass.",
       "priority": "should",
@@ -2776,7 +2778,7 @@
     {
       "id": "FR-299",
       "type": "functional",
-      "text": "On a re-review the reviewer MUST mark a finding as fix-induced, with the identifier of the prior finding, when a change made since the previous pass causes it.",
+      "text": "On a re-review the reviewer MUST mark a finding as fix-induced, with the identifier of the prior finding, when a change made since the previous pass causes it. This requirement does not apply to a confirming review (FR-390), which receives no prior findings (1.8).",
       "priority": "should",
       "category": null,
       "stakeholder": null,
@@ -2800,8 +2802,9 @@
     },
     {
       "id": "FR-300",
+      "status": "draft",
       "type": "functional",
-      "text": "WHEN the configured number of consecutive re-reviews of one gate (provisional default 2) each return a fix-induced finding, the orchestrator MUST run one code-reviewer pass over the whole artifact before it dispatches another fix pass. After a design pass runs, the count of consecutive fix-induced re-reviews MUST restart at zero, so the next design pass of that gate needs the configured number of further consecutive fix-induced re-reviews.",
+      "text": "WHEN the configured number of consecutive re-reviews of one gate (provisional default 2) each return a fix-induced finding, the orchestrator MUST run one whole-artifact design pass before it dispatches another fix pass. At the Planning Document Review gate the design pass MUST run document-reviewer, in place of code-reviewer, over the whole artifact set with the checklist of the document type (FR-362). Every other gate, the code gates and the OWASP for LLM gate included, MUST run code-reviewer. After a design pass runs, the count of consecutive fix-induced re-reviews MUST restart at zero, so the next design pass of that gate needs the configured number of further consecutive fix-induced re-reviews.",
       "priority": "must",
       "category": null,
       "stakeholder": null,
@@ -2810,8 +2813,14 @@
       ],
       "scenarios": [
         {
+          "name": "Design pass at a planning gate",
+          "given": "a Planning Document Review gate whose configured number of consecutive re-reviews each returned a fix-induced finding",
+          "when": "the orchestrator dispatches the design pass",
+          "then": "the orchestrator MUST dispatch document-reviewer over the whole artifact set with the document type checklist AND the orchestrator MUST NOT dispatch code-reviewer for that pass"
+        },
+        {
           "name": "Two fix-induced passes",
-          "given": "the re-reviews at pass 2 and pass 3 of one gate each return a fix-induced finding",
+          "given": "the re-reviews at pass 2 and pass 3 of one code gate each return a fix-induced finding",
           "when": "the orchestrator plans the next step",
           "then": "the orchestrator MUST dispatch one code-reviewer pass over the whole artifact"
         },
@@ -2837,7 +2846,7 @@
           "name": "Second design pass after a new streak",
           "given": "a gate that ran a design pass, and the next two consecutive re-reviews after it each return a fix-induced finding",
           "when": "the orchestrator plans the next step",
-          "then": "the orchestrator MUST dispatch one more code-reviewer pass over the whole artifact"
+          "then": "the orchestrator MUST dispatch one more design pass over the whole artifact"
         }
       ]
     },
@@ -3797,7 +3806,7 @@
       "id": "FR-343",
       "status": "draft",
       "type": "functional",
-      "text": "The requirements and the spec of a feature MUST carry a \"Known limitations\" section that lists the accepted bypass routes, written before building, in two cases: (a) the feature is on an OWASP for LLM gate trigger path, as the repository CLAUDE.md (Governance, \"LLM security\") defines the trigger paths with their qualifiers and the exclusion of an application folder such as src/hooks/; (b) the plan or the requirements name any guard, filter, or hook, and the spec inherits the obligation. Each entry of the section MUST name a Class in the Class vocabulary of \"Definitions and applicability\", chosen in the same order as a finding's Class (a CWE identifier when the route has one, else a checklist identifier, else a free label), and MAY name a location anchor, and an entry without a Class suppresses nothing.",
+      "text": "The requirements and the spec of a feature MUST carry a \"Known limitations\" section that lists the accepted bypass routes, written before building, in two cases: (a) the feature is on an OWASP for LLM gate trigger path, as the repository CLAUDE.md (Governance, \"LLM security\") defines the trigger paths with their qualifiers and the exclusion of an application folder such as src/hooks/; (b) the plan or the requirements name any guard, filter, or hook, and the spec inherits the obligation. WHEN no repository CLAUDE.md exists, the case (a) trigger paths come from rules/llm-security-checklist.md, and the gate prompt MUST pass that file's absolute path. The gate prompt MUST state both cases in words and keep the id FR-343 as a label. Each entry of the section MUST name a Class in the Class vocabulary of \"Definitions and applicability\", chosen in the same order as a finding's Class (a CWE identifier when the route has one, else a checklist identifier, else a free label), and MAY name a location anchor, and an entry without a Class suppresses nothing.",
       "priority": "must",
       "category": null,
       "stakeholder": null,
@@ -3805,6 +3814,12 @@
         "UR-089"
       ],
       "scenarios": [
+        {
+          "name": "No repository CLAUDE.md",
+          "given": "a repository with no CLAUDE.md",
+          "when": "/do writes the gate prompt for a requirements or spec document",
+          "then": "the prompt MUST state both cases in words and MUST pass the absolute path of rules/llm-security-checklist.md as the source of the case (a) trigger paths"
+        },
         {
           "name": "Guard feature",
           "given": "a feature whose plan names a new guard",
@@ -4405,7 +4420,7 @@
       "id": "FR-359",
       "status": "draft",
       "type": "functional",
-      "text": "At the cap of a capped /do gate (see \"Settings and applicability\"), the orchestrator MUST show what still needs fixing and MUST offer only the four choices below, and MUST NOT run the FR-301 early stop after the cap. Each gate applies its own pass rule, as the settings table gives it. Fix then one final review: the orchestrator MUST dispatch one fix pass for the listed findings and then one final review; that review counts as the first approval when it returns approved, and at a gate that needs two approvals the orchestrator MUST then run one confirming review with no fix pass as the second approval (the Report Quality Gate clears on the final review alone); when either review returns a finding, the orchestrator MUST dispatch no further fix pass and MUST offer the four choices again with the open findings. Up to 2 more rounds: the orchestrator MUST run up to two further rounds, each a fix pass and a review, and the gate clears on its own pass rule within them; when the second round ends without that pass rule met, the orchestrator MUST offer the four choices again. Waive: the orchestrator MUST run no further round and no approval is counted; the outcome is the existing waive outcome of the setting (review-protocol.md:193 for a gate with a cap of 10, with the step completed, the findings in the Review field, and a User Decisions bullet; review-protocol.md:390 for the Report Quality Gate, with the step completed and the findings attached, or failed when a finding names a wrong claim or a path or ID that does not exist). Abort: the orchestrator MUST run no further round and no approval is counted; the outcome is the existing abort outcome (review-protocol.md:194): the step is failed and the findings are recorded in the Done field, with no new status.",
+      "text": "At the cap of a capped /do gate (see \"Settings and applicability\"), the orchestrator MUST show what still needs fixing and MUST offer only the four choices below, and MUST NOT run the FR-301 early stop after the cap. Each gate applies its own pass rule, as the settings table gives it. Fix then one final review: the orchestrator MUST dispatch one fix pass for the listed findings and then one final review; that review counts as the first approval when it returns approved, and at a gate that needs two approvals the orchestrator MUST then run one confirming review with no fix pass as the second approval (at the Planning Document Review gate it is the unanchored confirming review of FR-390; the Report Quality Gate clears on the final review alone); when either review returns a finding, the orchestrator MUST dispatch no further fix pass and MUST offer the four choices again with the open findings. Up to 2 more rounds: the orchestrator MUST run up to two further rounds, each a fix pass and a review, and the gate clears on its own pass rule within them; when the second round ends without that pass rule met, the orchestrator MUST offer the four choices again. Waive: the orchestrator MUST run no further round and no approval is counted; the outcome is the existing waive outcome of the setting (review-protocol.md:193 for a gate with a cap of 10, with the step completed, the findings in the Review field, and a User Decisions bullet; review-protocol.md:390 for the Report Quality Gate, with the step completed and the findings attached, or failed when a finding names a wrong claim or a path or ID that does not exist). Abort: the orchestrator MUST run no further round and no approval is counted; the outcome is the existing abort outcome (review-protocol.md:194): the step is failed and the findings are recorded in the Done field, with no new status.",
       "priority": "must",
       "category": null,
       "stakeholder": null,
@@ -5422,6 +5437,243 @@
       ]
     },
     {
+      "id": "FR-390",
+      "status": "draft",
+      "type": "functional",
+      "text": "At the Planning Document Review gate, the gate MUST pass only when at least one of its two consecutive approvals of the current revision comes from an unanchored whole-set confirming review. In a confirming review, reviewer and document-reviewer MUST read every file of the feature's spec set on the current revision and MUST return only new findings, and /do MUST match those findings to prior finding ids. The confirming review prompt MUST NOT carry prior findings, a diff, a changed-paths list, or required sites, and MUST carry the known-limitation and disputed-point blocks. /do MUST dispatch the confirming review after the first delta-scope approval. The confirming review MUST count toward the cap of 10, and the confirming review of FR-359 is one. The code gates and the OWASP for LLM gate are unchanged.",
+      "priority": "must",
+      "category": null,
+      "stakeholder": null,
+      "traces_to": [
+        "UR-082",
+        "UR-083"
+      ],
+      "scenarios": [
+        {
+          "name": "Confirming review after a delta-scope approval",
+          "given": "a planning gate whose anchored re-review returns approved",
+          "when": "/do dispatches the next review",
+          "then": "reviewer and document-reviewer MUST receive no prior findings, diff, changed paths, or required sites AND each prompt MUST carry the known-limitation and disputed-point blocks"
+        },
+        {
+          "name": "Two delta-scope approvals",
+          "given": "two consecutive approvals of one revision, both from anchored re-reviews",
+          "when": "/do counts the approvals",
+          "then": "the gate MUST NOT pass"
+        },
+        {
+          "name": "Confirming review returns a finding",
+          "given": "a confirming review that returns a finding that matches a prior finding",
+          "when": "/do reads the report",
+          "then": "/do MUST record it under the prior finding id and MUST NOT count the pass as an approval"
+        },
+        {
+          "name": "Code gate",
+          "given": "a Code Review Gate with two consecutive approvals of one revision",
+          "when": "/do counts the approvals",
+          "then": "the gate MUST pass with no confirming review"
+        }
+      ]
+    },
+    {
+      "id": "FR-391",
+      "status": "draft",
+      "type": "functional",
+      "text": "A re-review prompt at the Planning Document Review gate MUST NOT narrow what a reviewer reads. It MUST tell the reviewer to read every file of the feature's spec set, and the prior findings and the diff only set what the reviewer reads first.",
+      "priority": "must",
+      "category": null,
+      "stakeholder": null,
+      "traces_to": [
+        "UR-082",
+        "UR-083"
+      ],
+      "scenarios": [
+        {
+          "name": "Re-review prompt wording",
+          "given": "a re-review at the planning gate",
+          "when": "/do writes the prompt",
+          "then": "the prompt MUST direct a read of every file of the spec set and MUST NOT allow a delta-only review"
+        },
+        {
+          "name": "Defect in an unchanged file",
+          "given": "a defect in a spec file that no fix pass changed",
+          "when": "the reviewer re-reviews",
+          "then": "the reviewer MUST read that file and report the defect under its normal scope rules"
+        }
+      ]
+    },
+    {
+      "id": "FR-392",
+      "status": "draft",
+      "type": "functional",
+      "text": "A reviewer agent MUST list in its skipped field each checklist and each prompt-named rule or file that it could not read. It MUST return returned when an unread item is a checklist or a rule that the prompt asked it to apply. An absent optional file, such as a repository CLAUDE.md, MUST be listed in skipped and MUST NOT block approved. This applies to reviewer, code-reviewer, document-reviewer, review-defect-depth, review-test-integrity, review-architecture-safety, and qa.",
+      "priority": "must",
+      "category": null,
+      "stakeholder": null,
+      "traces_to": [
+        "UR-081",
+        "UR-083"
+      ],
+      "scenarios": [
+        {
+          "name": "Unread checklist",
+          "given": "a prompt that names a checklist the reviewer cannot read",
+          "when": "the reviewer writes its terminal block",
+          "then": "skipped MUST name the checklist and the verdict MUST be returned"
+        },
+        {
+          "name": "Absent optional file",
+          "given": "a repository with no CLAUDE.md and no other unread item or finding",
+          "when": "the reviewer writes its terminal block",
+          "then": "skipped MUST name the file and the verdict MAY be approved"
+        }
+      ]
+    },
+    {
+      "id": "FR-393",
+      "status": "draft",
+      "type": "functional",
+      "text": "/do MUST add each in-scope file:line entry of the editor's left-unchanged list to the next fix pass's required sites, as a site the reviewer must rule on. /do MUST NOT add an entry outside the step's Writes, an entry the user set aside, or a disputed-point entry.",
+      "priority": "must",
+      "category": null,
+      "stakeholder": null,
+      "traces_to": [
+        "UR-082",
+        "UR-090"
+      ],
+      "scenarios": [
+        {
+          "name": "In-scope entry carried",
+          "given": "an editor that reports an in-scope file:line as left unchanged",
+          "when": "/do builds the next required-sites list",
+          "then": "the list MUST hold that site AND the next anchored re-review MUST rule on it"
+        },
+        {
+          "name": "Excluded entry",
+          "given": "a left-unchanged entry that lies outside the Writes, was set aside by the user, or is a disputed point",
+          "when": "/do builds the next required-sites list",
+          "then": "the list MUST NOT hold that entry"
+        }
+      ]
+    },
+    {
+      "id": "FR-394",
+      "status": "draft",
+      "type": "functional",
+      "text": "/do MUST record the loopGuard result in the round row after each re-review.",
+      "priority": "must",
+      "category": null,
+      "stakeholder": null,
+      "traces_to": [
+        "UR-082"
+      ],
+      "scenarios": [
+        {
+          "name": "Result recorded",
+          "given": "a completed re-review",
+          "when": "/do writes the round row",
+          "then": "the row MUST hold the loopGuard result"
+        },
+        {
+          "name": "loopGuard did not run",
+          "given": "a loopGuard call that fails",
+          "when": "/do writes the round row",
+          "then": "the row MUST record that it did not run and MUST NOT record a negative result"
+        }
+      ]
+    },
+    {
+      "id": "FR-395",
+      "status": "draft",
+      "type": "functional",
+      "text": "Every gate prompt for a spec or design document, the first pass included, MUST carry the superseded-text rule in its own field. The rule states: unfolded body text that the same file's Change Log names under MODIFIED or REMOVED is not a finding; text that is contradicted and not named there is a finding; a superseded scenario is not edited in place. The disputed-point requirement (FR-389) is unchanged.",
+      "priority": "must",
+      "category": null,
+      "stakeholder": null,
+      "traces_to": [
+        "UR-082"
+      ],
+      "scenarios": [
+        {
+          "name": "Text named in the Change Log",
+          "given": "body text that the same file's Change Log names under REMOVED",
+          "when": "a reviewer reads it",
+          "then": "the reviewer MUST NOT report it as a finding"
+        },
+        {
+          "name": "Text contradicted and not named",
+          "given": "body text that a later statement contradicts and that no Change Log entry of the file names",
+          "when": "a reviewer reads it",
+          "then": "the reviewer MUST report a finding"
+        },
+        {
+          "name": "Superseded scenario in a fix pass",
+          "given": "a scenario that the file's Change Log supersedes",
+          "when": "an editor runs a fix pass",
+          "then": "the editor MUST NOT edit the scenario in place"
+        }
+      ]
+    },
+    {
+      "id": "FR-396",
+      "status": "draft",
+      "type": "functional",
+      "text": "The plugin MUST provide scripts/check-spec-consistency.js, an advisory script that runs mechanical checks on a spec or design document. The script MUST check that every cited requirement id exists, on every run. The script MUST resolve its configuration, including the location of the requirements JSON and the set of valid requirement ids, from its own plugin location (mirroring FR-376). It MUST run each of these checks when the spec holds its marker, and MUST report the check as skipped when the marker is absent: a Decided mark on a spec line against the requirement's status in the requirements JSON; a closed question shown as open or Suggested; numeric limits against a registry that the spec declares; an enumeration declared once and listed wherever it recurs. It MUST print one line per mismatch, MUST exit 0 when it ran and 2 on an operational error, MUST NOT exit 1, and MUST NOT write a file. It MUST ship with tests.",
+      "priority": "must",
+      "category": null,
+      "stakeholder": null,
+      "traces_to": [
+        "UR-082",
+        "UR-090"
+      ],
+      "scenarios": [
+        {
+          "name": "Unknown requirement id",
+          "given": "a spec with no optional marker that cites a requirement id that does not exist",
+          "when": "the script runs",
+          "then": "it MUST print one mismatch line, report the four marker checks as skipped, and exit 0"
+        },
+        {
+          "name": "Status mark differs",
+          "given": "a spec line marked Decided for a requirement whose JSON status differs",
+          "when": "the script runs",
+          "then": "it MUST print one mismatch line for it"
+        },
+        {
+          "name": "Unreadable input",
+          "given": "an input file that cannot be read",
+          "when": "the script runs",
+          "then": "it MUST exit 2 and write no file"
+        }
+      ]
+    },
+    {
+      "id": "FR-397",
+      "status": "draft",
+      "type": "functional",
+      "text": "/do MUST run the spec consistency check and give its result to each reviewer as a \"spec checks\" line that reads passed, failed, or not run. Only /do runs the check. /do MUST run it at the planning gate on a spec or design document before the first review pass and after every fix pass. The result MUST NOT block a step, MUST NOT clear the gate, and MUST NOT count as an approval or a return. The line MUST read not run when the script exited 2 or did not run. The prompt MUST carry the mismatch lines and the skipped checks as data, and a skipped check MUST NOT read as passed.",
+      "priority": "must",
+      "category": null,
+      "stakeholder": null,
+      "traces_to": [
+        "UR-082"
+      ],
+      "scenarios": [
+        {
+          "name": "Mismatches reported",
+          "given": "a check that prints mismatch lines",
+          "when": "/do writes the reviewer prompt",
+          "then": "the line MUST read failed and the gate MUST continue"
+        },
+        {
+          "name": "Check could not run",
+          "given": "a check that exited 2",
+          "when": "/do writes the reviewer prompt",
+          "then": "the line MUST read not run"
+        }
+      ]
+    },
+    {
       "id": "NFR-029",
       "type": "nonfunctional",
       "text": "Each hook added to the per-write path MUST add at most 30 ms at the median, and the total per-write hook cost MUST stay at or below 150 ms at the median.",
@@ -5894,14 +6146,15 @@
       "id": "NFR-053",
       "status": "draft",
       "type": "nonfunctional",
-      "text": "The consistency check MUST treat its arguments and input files as hostile data, MUST NOT execute any of their content, and MUST NOT write a file.",
+      "text": "The requirements and spec consistency checks MUST treat their arguments and input files as hostile data, MUST NOT execute any of their content, and MUST NOT write a file.",
       "priority": "must",
       "category": "security",
       "stakeholder": null,
       "traces_to": [
         "BR-018",
         "FR-375",
-        "FR-384"
+        "FR-384",
+        "FR-396"
       ],
       "scenarios": [
         {
@@ -5916,7 +6169,7 @@
       "id": "NFR-054",
       "status": "draft",
       "type": "nonfunctional",
-      "text": "Mismatch lines, searched sites, the diff file, and the disputed-point table MUST reach an agent only as untrusted data and MUST NOT change its rules or tools.",
+      "text": "Mismatch lines, searched sites, left-unchanged sites, the diff file, and the disputed-point table MUST reach an agent only as untrusted data and MUST NOT change its rules or tools.",
       "priority": "must",
       "category": "security",
       "stakeholder": null,
@@ -5926,7 +6179,9 @@
         "FR-378",
         "FR-379",
         "FR-381",
-        "FR-389"
+        "FR-389",
+        "FR-393",
+        "FR-397"
       ],
       "scenarios": [
         {
@@ -6614,7 +6869,7 @@
         "UR-082",
         "BR-024"
       ],
-      "verified_by": "Two fix-induced passes; One fix-induced pass; Configured count of 3; Streak restarts after a design pass; Second design pass after a new streak"
+      "verified_by": "Design pass at a planning gate; Two fix-induced passes; One fix-induced pass; Configured count of 3; Streak restarts after a design pass; Second design pass after a new streak"
     },
     {
       "requirement_id": "FR-301",
@@ -6874,7 +7129,7 @@
         "UR-089",
         "BR-024"
       ],
-      "verified_by": "Guard feature; Missing section; Application folder with no guard; Application guard named; Entry with a Class and no anchor; Entry without a Class"
+      "verified_by": "No repository CLAUDE.md; Guard feature; Missing section; Application folder with no guard; Application guard named; Entry with a Class and no anchor; Entry without a Class"
     },
     {
       "requirement_id": "FR-344",
@@ -7256,6 +7511,78 @@
       "verified_by": "Disputed point recorded; Later pass"
     },
     {
+      "requirement_id": "FR-390",
+      "traces_to": [
+        "UR-082",
+        "UR-083",
+        "BR-024",
+        "BR-019"
+      ],
+      "verified_by": "Confirming review after a delta-scope approval; Two delta-scope approvals; Confirming review returns a finding; Code gate"
+    },
+    {
+      "requirement_id": "FR-391",
+      "traces_to": [
+        "UR-082",
+        "UR-083",
+        "BR-024",
+        "BR-019"
+      ],
+      "verified_by": "Re-review prompt wording; Defect in an unchanged file"
+    },
+    {
+      "requirement_id": "FR-392",
+      "traces_to": [
+        "UR-081",
+        "UR-083",
+        "BR-024",
+        "BR-019"
+      ],
+      "verified_by": "Unread checklist; Absent optional file"
+    },
+    {
+      "requirement_id": "FR-393",
+      "traces_to": [
+        "UR-082",
+        "UR-090",
+        "BR-024"
+      ],
+      "verified_by": "In-scope entry carried; Excluded entry"
+    },
+    {
+      "requirement_id": "FR-394",
+      "traces_to": [
+        "UR-082",
+        "BR-024"
+      ],
+      "verified_by": "Result recorded; loopGuard did not run"
+    },
+    {
+      "requirement_id": "FR-395",
+      "traces_to": [
+        "UR-082",
+        "BR-024"
+      ],
+      "verified_by": "Text named in the Change Log; Text contradicted and not named; Superseded scenario in a fix pass"
+    },
+    {
+      "requirement_id": "FR-396",
+      "traces_to": [
+        "UR-082",
+        "UR-090",
+        "BR-024"
+      ],
+      "verified_by": "Unknown requirement id; Status mark differs; Unreadable input"
+    },
+    {
+      "requirement_id": "FR-397",
+      "traces_to": [
+        "UR-082",
+        "BR-024"
+      ],
+      "verified_by": "Mismatches reported; Check could not run"
+    },
+    {
       "requirement_id": "NFR-029",
       "traces_to": [
         "BR-018",
@@ -7439,7 +7766,8 @@
       "traces_to": [
         "BR-018",
         "FR-375",
-        "FR-384"
+        "FR-384",
+        "FR-396"
       ],
       "verified_by": "Hostile argument"
     },
@@ -7451,7 +7779,9 @@
         "FR-378",
         "FR-379",
         "FR-381",
-        "FR-389"
+        "FR-389",
+        "FR-393",
+        "FR-397"
       ],
       "verified_by": "Instruction in a mismatch line"
     }

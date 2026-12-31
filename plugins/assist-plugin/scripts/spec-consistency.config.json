@@ -1,0 +1,36 @@
+{
+  "maxBytes": 5242880,
+  "idPrefixes": ["BR", "UR", "FR", "NFR"],
+  "requirementsSets": [
+    {
+      "name": "assist-plugin",
+      "markdown": [
+        "../../../docs/requirements/BRD-assist-plugin.md",
+        "../../../docs/requirements/URD-assist-plugin.md",
+        "../../../docs/requirements/FR-NFR-assist-plugin.md"
+      ]
+    },
+    {
+      "name": "harness-governance",
+      "json": "../../../docs/requirements/requirements-harness-governance.json"
+    }
+  ],
+  "closedQuestionWords": ["Resolved", "Settled", "Closed", "Answered"],
+  "decidedMarks": ["**Status:** Decided", "[Decided]"],
+  "markers": {
+    "namespace": "spec-check",
+    "openQuestion": "open-question",
+    "limit": "limit",
+    "usesLimit": "uses-limit",
+    "enumeration": "enum",
+    "usesEnumeration": "uses-enum"
+  },
+  "markerSyntax": {
+    "general": "A marker is an HTML comment on one line, <!-- spec-check:KIND BODY -->. BODY holds no < or >. NAME is 1 to 40 of A-Z a-z 0-9 _ . - . A marker inside a fenced code block or an inline code span is ignored. A marker of any other KIND is ignored.",
+    "status-mark": "A line that holds **Status:** Decided or [Decided] marks every requirement id cited on that same line. Mismatch when the requirements JSON records a status for the id whose first word is not Decided. An id with no status in the JSON, or from a Markdown-only set, is not compared.",
+    "closed-question": "<!-- spec-check:open-question OQ-3 --> says the document shows question OQ-3 as open or Suggested. Mismatch when the requirements JSON open_questions entry for OQ-3 begins, after 'OQ-3:', with a closed word.",
+    "numeric-limit": "Declare: <!-- spec-check:limit NAME = VALUE -->. Use: <!-- spec-check:uses-limit NAME --> on the line that states the limit, or alone on the line above it. Mismatch when that line does not hold VALUE exactly (case ignored, spacing collapsed, backticks and ** ignored), when NAME is not declared, or when NAME is declared twice with different values.",
+    "enumeration": "Declare: <!-- spec-check:enum NAME = a, b, c -->. Recurrence: <!-- spec-check:uses-enum NAME --> at the end of a line that lists the members as code spans, or alone on a line above a list or table, where the first code span of each line of the next block is a member (a blank line, a heading, a fence, or a marker-only line ends the block). Order is ignored. Mismatch when the two sets differ, when NAME is not declared, or when NAME is declared twice with different members.",
+    "presence": "A check runs when the document holds its mark: a Decided mark, an open-question marker, a limit declaration, or an enum declaration. Otherwise it is reported as skipped."
+  }
+}

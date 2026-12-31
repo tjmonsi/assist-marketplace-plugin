@@ -495,10 +495,10 @@ test(tag(1, "FR-301") + " review-protocol.md: the escalation count is two, a PRO
   expectText("Exhausting a gate", gate, "passes an explicit openCount to loopGuard in hooks/lib/review-gate.js, and the library uses two only when none is given");
 });
 
-test(tag(1, "FR-300") + " review-protocol.md: the same provisional count of two (fixInducedCount) adds a whole-artifact code-reviewer design pass before the next fix pass", () => {
+test(tag(1, "FR-300") + " review-protocol.md: the same provisional count of two (fixInducedCount) adds a whole-artifact design pass before the next fix pass, by document-reviewer at the planning gate and code-reviewer elsewhere", () => {
   const gate = section(PROTOCOL, "### Exhausting a gate");
   expectText("Exhausting a gate", gate, "with the same provisional count of two (fixInducedCount), adds a design pass");
-  expectText("Exhausting a gate", gate, "dispatches one whole-artifact code-reviewer pass before the next fix pass");
+  expectText("Exhausting a gate", gate, "dispatches one whole-artifact design pass before the next fix pass: document-reviewer at the Planning Document Review gate and code-reviewer at every other gate");
 });
 
 test(tag(2, "FR-301") + " review-protocol.md: the early stop adds no gate and does not change the cap of 10", () => {
@@ -507,7 +507,7 @@ test(tag(2, "FR-301") + " review-protocol.md: the early stop adds no gate and do
 
 test(tag(1, "FR-300") + " fix-phase-rules.md Rule 4: two consecutive fix-induced re-reviews add a whole-artifact design pass, and one does not", () => {
   const rule = section(FIX_PHASE, "## Rule 4: Fix-Induced Findings and Unchanged Open Findings");
-  expectText("Rule 4", rule, "When consecutive re-reviews each return a fix-induced finding, /do dispatches one whole-artifact code-reviewer pass before the next fix pass.");
+  expectText("Rule 4", rule, "When consecutive re-reviews each return a fix-induced finding, /do dispatches one whole-artifact design pass before the next fix pass: document-reviewer over the whole spec set with its document-type checklist at the Planning Document Review gate, and code-reviewer at every other gate.");
   expectText("Rule 4", rule, "A single fix-induced pass does not trigger it: the normal fix pass runs.");
   expectText("Rule 4", rule, "The design pass counts toward the gate's cap of 10, and the reviewer makes no edit.");
 });
@@ -524,8 +524,9 @@ test(tag(1, "FR-300") + " fix-phase-rules.md: the new signals leave the fix scop
   expectText("Rule 4", rule, "the fix phase still runs on Sonnet, the fixing agent still fixes only the listed findings, and the cap of 10 and the three escalation choices stay as they are");
 });
 
-test(tag(1, "FR-300") + " dispatch.md: the design pass is one code-reviewer pass over the whole artifact and counts toward the cap of 10", () => {
-  expectText("dispatch.md", DISPATCH, "/do dispatches one code-reviewer pass over the whole artifact, with the artifact paths and the instruction to review the whole artifact, not only the changed paths.");
+test(tag(1, "FR-300") + " dispatch.md: the design pass is one pass over the whole artifact (document-reviewer at the planning gate, code-reviewer elsewhere) and counts toward the cap of 10", () => {
+  expectText("dispatch.md", DISPATCH, "/do dispatches one design pass over the whole artifact, with the artifact paths and the instruction to review the whole artifact, not only the changed paths.");
+  expectText("dispatch.md", DISPATCH, "At the Planning Document Review gate the reviewer is document-reviewer, over the whole spec set with its document-type checklist; at every other gate it is code-reviewer.");
   expectText("dispatch.md", DISPATCH, "That pass counts toward the cap of 10 like any review pass.");
   expectText("dispatch.md", DISPATCH, "When designPass is false, the normal fix pass runs.");
 });
@@ -700,12 +701,16 @@ test(tag(1, "FR-306") + " the advisory rule is unchanged: block-merge is display
 // The agents carry the same review-machinery text
 // ---------------------------------------------------------------------------
 
-test(tag(1, "FR-289") + " the two reviewers carry the same Checklist Accounting and Re-review text apart from the code-reviewer design pass and CR- items paragraphs", () => {
+test(tag(1, "FR-289") + " the two reviewers carry the same Checklist Accounting and Re-review text apart from the code-reviewer design pass and CR- items paragraphs and the reviewer confirming-review and delta-scope paragraphs", () => {
   const a = section(REVIEWER, "## Checklist Accounting and Re-review");
   const b = section(CODE_REVIEWER, "## Checklist Accounting and Re-review");
   // The CR- items paragraph is the code-reviewer's own (Step 4 of the lane-reviewers plan); the design pass paragraph was exempt before it.
   const stripOwn = (s) => s.split("\n").filter((l) => l.indexOf("**Whole-artifact design pass.**") !== 0 && l.indexOf("**`CR-` items.**") !== 0).join("\n");
-  assert.strictEqual(plain(stripOwn(b)).trim(), plain(stripOwn(a)).trim());
+  // [FR-390|FR-295] The confirming-review and no-narrowing paragraphs belong to reviewer only.
+  const reviewerOwn = ["**Confirming review (FR-390).**", "**Delta-scoped re-review (FR-295, FR-391).**"];
+  reviewerOwn.forEach((p) => assert.strictEqual(a.split("\n").filter((l) => l.indexOf(p) === 0).length, 1, "reviewer.md must hold one paragraph " + p));
+  const stripReviewer = (s) => s.split("\n").filter((l) => !reviewerOwn.some((p) => l.indexOf(p) === 0)).join("\n");
+  assert.strictEqual(plain(stripOwn(b)).trim(), plain(stripReviewer(stripOwn(a))).trim());
 });
 
 test(tag(1, "FR-289") + " both reviewers state the review-machinery inputs the prompt carries: the lane, the register path, the changed-paths list, and the false-label block", () => {
@@ -757,8 +762,8 @@ test(readinessTag("Requirement 38", "FR-371 | FR-370 | FR-288") + " Prechecks: t
   expectText("the Prechecks paragraph", PRECHECKS, "in a PR review run, rules/code-review-checklist.md and rules/reviewer-checklists.md, gating every reviewer dispatched at P9");
 });
 
-test(readinessTag("Requirement 38", "FR-300 | FR-371") + " Prechecks: a design pass at any gate that runs one, the OWASP for LLM Gate included, is prechecked on its own with the code-review checklist as its one required file under rows A, B, and D", () => {
-  expectText("the Prechecks paragraph", PRECHECKS, "A design pass at any gate that runs one, the OWASP for LLM Gate included, is prechecked on its own before its dispatch, with rules/code-review-checklist.md as its one required file, gating its code-reviewer, under rows A, B, and D");
+test(readinessTag("Requirement 38", "FR-300 | FR-371") + " Prechecks: a design pass at any gate that runs one, the OWASP for LLM Gate included, is prechecked on its own with one required file (the type checklist at the planning gate, else the code-review checklist) under rows A, B, and D", () => {
+  expectText("the Prechecks paragraph", PRECHECKS, "A design pass at any gate that runs one, the OWASP for LLM Gate included, is prechecked on its own before its dispatch, with one required file, under rows A, B, and D: at the Planning Document Review Gate the type checklist of the document and gating document-reviewer, and at every other gate rules/code-review-checklist.md and gating code-reviewer.");
 });
 
 test(readinessTag("Requirement 38", "FR-371") + " Prechecks: the catalog read is the catalogRuleIds command of dispatch.md, the catalog is absent, malformed, or over the size cap exactly when it prints [], and a failed read takes row A's outcome", () => {

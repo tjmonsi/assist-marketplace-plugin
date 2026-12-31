@@ -7,7 +7,7 @@
 | **Feature** | `/do` review gates, fix phase, and merge signatures |
 | **Parent feature** | spec-orchestration.md |
 | **Sub-features** | None |
-| **Requirement refs** | BR-005, BR-006, UR-013, UR-014, UR-061, UR-063, UR-064, FR-054, FR-055, FR-056, FR-057, FR-058, FR-059, FR-060, FR-061, FR-193, FR-195, FR-199, FR-218, FR-221, FR-222, NFR-010, NFR-011, NFR-012, NFR-024, NFR-026, NFR-036, UR-087, UR-088, UR-090, UC-006, FR-330, FR-331, FR-332, FR-333, FR-335, FR-337, FR-338, FR-339, FR-340, FR-347, FR-348, NFR-049, SC-030, BR-025, UR-091, UR-093, UR-094, FR-148, FR-351, FR-352, FR-354, FR-355, FR-356, FR-357, FR-358, FR-359, FR-360, FR-370, FR-371, NFR-041, SC-031, SC-033, UR-082, FR-377, FR-378, FR-379, FR-380, FR-381, FR-389, NFR-054 |
+| **Requirement refs** | BR-005, BR-006, UR-013, UR-014, UR-061, UR-063, UR-064, FR-054, FR-055, FR-056, FR-057, FR-058, FR-059, FR-060, FR-061, FR-193, FR-195, FR-199, FR-218, FR-221, FR-222, NFR-010, NFR-011, NFR-012, NFR-024, NFR-026, NFR-036, UR-087, UR-088, UR-090, UC-006, FR-330, FR-331, FR-332, FR-333, FR-335, FR-337, FR-338, FR-339, FR-340, FR-347, FR-348, NFR-049, SC-030, BR-025, UR-091, UR-093, UR-094, FR-148, FR-351, FR-352, FR-354, FR-355, FR-356, FR-357, FR-358, FR-359, FR-360, FR-370, FR-371, NFR-041, SC-031, SC-033, UR-082, FR-377, FR-378, FR-379, FR-380, FR-381, FR-389, NFR-054, UR-083, UR-089, FR-300, FR-343, FR-390, FR-391, FR-393, FR-394, FR-395, FR-396, FR-397 |
 | **Feature type** | Functionality |
 | **Status** | Review |
 
@@ -1056,7 +1056,7 @@ At each Code Review gate pass the `/do` skill SHALL dispatch `code-reviewer` and
 **Requirement refs:** FR-352, FR-356, NFR-041, SC-031, UR-091 | **Status:** PLANNED (lane-reviewers) | **Changes:** `skills/do/references/dispatch.md:102` (the `dispatchLimit` signature) and `:105` (the cap); `skills/do/references/plan-format.md:222` (the dispatch-count field); `hooks/lib/review-gate.js:28` (`dispatchLimit` takes the cap)
 
 The cap and its call are in design-lane-reviewers.md, section 1; the dispatch count goes in the Review field (spec-reviewer-machinery.md, Change Log 2026-12-21, MODIFIED Requirement 4).
-A design pass (FR-300) stays one `code-reviewer` dispatch over the whole artifact.
+At this gate a design pass (FR-300) stays one `code-reviewer` dispatch over the whole artifact.
 
 ##### Scenario: All lanes selected [FR-356]
 
@@ -1350,8 +1350,8 @@ None.
 #### Requirement 32: Check checklists and catalog entries before a gate dispatch
 
 **Was:** (Change Log 2026-12-21) Before the first dispatch of a Code Review gate pass or a Planning Document Review gate pass, the `/do` skill SHALL check that every checklist file of the dispatch set that has an exit row exists and that every item identifier in them has a severity-catalog entry, and SHALL take the exit of the setting when a check fails.
-**Now:** The check SHALL run at the six checklist settings of spec-reviewer-machinery.md, Requirement 38 (the Pre-Test Code Review, Security, Testing, Code Review, and Planning Document Review gates and a PR review run), with the catalog read, the identifier pattern, and the exits that Requirement defines; the check SHALL also run before the dispatch of an FR-300 design pass at any gate that runs one, the OWASP for LLM Gate included, with `rules/code-review-checklist.md` as the design pass's one required file and rows A, B, and D applied to its `code-reviewer`; and no other check SHALL run at any other gate.
-**Reason:** The user chose to define the precheck once for every gate that dispatches a checklist lane (`decisions/20261223-15-policy-readiness-hash-both-files-and-precheck-at-every-checklist-gate.md`), and a design pass dispatches `code-reviewer` with the code-review checklist wherever it runs.
+**Now:** The check SHALL run at the six checklist settings of spec-reviewer-machinery.md, Requirement 38 (the Pre-Test Code Review, Security, Testing, Code Review, and Planning Document Review gates and a PR review run), with the catalog read, the identifier pattern, and the exits that Requirement defines; the check SHALL also run before the dispatch of an FR-300 design pass at any gate that runs one, the OWASP for LLM Gate included, with one required file and rows A, B, and D applied to its reviewer: at the Planning Document Review gate the document-type checklist (for example `rules/document-checklist-spec.md`) and `document-reviewer`, and at every other gate `rules/code-review-checklist.md` and `code-reviewer` (`decisions/20261231-02-document-reviewer-runs-planning-gate-design-pass.md`); and no other check SHALL run at any other gate.
+**Reason:** The user chose to define the precheck once for every gate that dispatches a checklist lane (`decisions/20261223-15-policy-readiness-hash-both-files-and-precheck-at-every-checklist-gate.md`), and a design pass dispatches `document-reviewer` with the document-type checklist at the Planning Document Review gate and `code-reviewer` with the code-review checklist elsewhere (`decisions/20261231-02-document-reviewer-runs-planning-gate-design-pass.md`).
 The sentence "The checks read files with the Read tool and judge nothing" reads "The checks confirm each checklist file exists with the Read tool, take its item identifiers with the Grep tool in content mode, and read the catalog with the catalog-read command of `skills/do/references/dispatch.md:124-128`, and judge nothing".
 
 **Requirement refs:** FR-370, FR-371 | **Status:** PLANNED (policy-readiness-edits)
@@ -1558,3 +1558,230 @@ Requirement numbers in the table are those of this entry.
 |---|---|---|---|---|
 | SKL-26 | advisory-check-not-a-gate | | The consistency check is advisory (Requirement 33): a mismatch it misses, or one the fix pass leaves open, does not fail the gate, and status correctness is never scripted. | `/do`'s run is the verified source of truth and the reviewers plus the two-approval rule remain the gate's guarantee (FR-377, FR-375). |
 | SKL-27 | class-search-term-miss | | The class search (Requirement 35) matches a finding's class terms by text, so a sibling spelled differently, or outside the Writes, is not added as a required site. | The reviewer still confirms the added sites and can keep a finding open for a missed sibling under FR-295; the search only adds required sites, it removes none. |
+
+## Change Log: 2026-12-31
+
+**Source:** FR-NFR-harness-governance.md v1.8 (2026-12-31, Draft; Group B extension 4, planning review gate coverage): FR-390 (section 2.160), FR-391 (2.161), FR-393 (2.163), FR-394 (2.164), FR-395 (2.165), FR-397 (2.167), and the FR-300 and FR-343 amendments (sections 2.83, 2.113), with NFR-054 (section 3.10); `decisions/20261231-01-unanchored-confirming-approval-at-planning-gate.md`, `decisions/20261231-02-document-reviewer-runs-planning-gate-design-pass.md`, `decisions/20261231-03-superseded-text-convention-gate-prompt-field.md`, `decisions/20261231-04-spec-consistency-script-and-reviewer-skipped-honesty.md`; `docs/rca/rca-review-gate-spec-misses-20261231.md` (causes C1, C2, C3, C4, C6, C7, C10). This spec received a delta, so its Status stays `Review` (delta rule 6, no same-turn approval). The reviewer-side of the confirming review, the re-review-never-narrows rule, and the FR-300 design-pass reviewer are in spec-reviewer-machinery.md (Change Log 2026-12-31); the confirming-review prompt construction and the spec-check diff/field hand-off are in spec-orchestration-dispatch.md (Change Log 2026-12-31); the spec consistency script is in spec-spec-consistency-check.md; the reviewer `skipped`-field honesty is in spec-orchestration-agents.md (Change Log 2026-12-31).
+
+The two-approval rule, the cap of 10, and the four non-negotiable gates stay unchanged: FR-390 tightens the Planning Document Review gate (one of the two approvals must be unanchored; no relaxation), and the spec consistency check is advisory like the requirements check (FR-377).
+
+### ADDED Requirements
+
+#### Requirement 39: Pass the planning gate only with an unanchored confirming approval
+
+At the Planning Document Review gate the `/do` skill SHALL pass the gate only when at least one of the two consecutive approvals of the current revision comes from an unanchored whole-set confirming review, SHALL dispatch that confirming review after the first delta-scope approval, and SHALL count the confirming review toward the cap of 10; the code gates and the OWASP for LLM Gate are unchanged. (FR-390, FR-297, FR-359; `DECISIONS.md` via `decisions/20261231-01-unanchored-confirming-approval-at-planning-gate.md`)
+
+**Requirement refs:** FR-390, FR-297, FR-359, UR-082, UR-083 | **Status:** Draft | **Changes:** `skills/do/references/review-protocol.md` ("Reading the verdict" and the two-approval count at the Planning Document Review gate); `skills/do/references/dispatch.md`
+
+A first review pass has no prior findings, so it is inherently whole-set.
+The gate passes only when at least one of the two consecutive approvals is the dedicated unanchored whole-set confirming review, and `/do` dispatches that review after the first delta-scope approval (FR-390).
+The requirements first-pass wording (FR-NFR-harness-governance.md FR-390 Origin) is to be confirmed at document sign-off.
+
+Open point, clean first-pass approval: whether a dedicated confirming review also follows a clean first-pass approval is the drafter's reading, to confirm at DocSignOff (FR-390 Origin).
+Until it is settled, `/do` follows the binding rule above.
+
+In a confirming review `reviewer` and `document-reviewer` read every file of the feature's spec set at the current revision and return only new findings, and `/do` matches each to a prior finding id (spec-reviewer-machinery.md, Change Log 2026-12-31); the confirming-review prompt carries no `<review-findings>` open prior findings, no diff, no changed-paths list, and no required sites, and carries the known-limitation and disputed-point blocks and the superseded-text field (Requirement 43) and no `<finding-marks>` block (spec-orchestration-dispatch.md, Change Log 2026-12-31; `decisions/20261231-07-fr390-confirming-review-drops-inert-finding-marks.md`).
+A confirming-review finding that matches a prior finding is recorded under that prior id and the pass counts as no approval, except when the user already settled that finding as `proposed-request` or `known-limitation`: `/do` records it under the prior id with the status `withdrawn` and the match does NOT count the pass as no approval, while a match to an unsettled prior finding still does; `/do` applies this non-count from its own match to the prior id and its settlement record, so the pass can approve even if the reviewer re-reports the settled finding, while the confirming reviewer carries no prior findings and so returns only new findings and writes no status table (spec-reviewer-machinery.md, Requirement 39; `decisions/20261231-06-confirming-review-withdrawal-recorded-by-do.md`; `decisions/20261231-07-fr390-confirming-review-drops-inert-finding-marks.md`).
+The two confirming passes at this gate differ in their inputs: the Requirement 22 confirming re-review (after a user-settled pass) carries the open prior findings and the `<finding-marks>` block, while the FR-390 confirming review carries neither and reads the whole set fresh, with `/do` applying any settled-finding non-count from its own settlement record (`decisions/20261231-07-fr390-confirming-review-drops-inert-finding-marks.md`).
+The FR-359 "fix then one final review" confirming review (Requirement 30) is unanchored in the same way at a planning gate.
+This applies to the Planning Document Review gate only; a code or OWASP for LLM gate passes on two consecutive approvals with no confirming review.
+
+##### Scenario: Confirming review after a delta-scope approval [FR-390]
+
+- **GIVEN** a Planning Document Review gate whose anchored re-review returned `approved`
+- **WHEN** `/do` dispatches the next review
+- **THEN** `/do` SHALL dispatch an unanchored whole-set confirming review and the prompt SHALL carry no prior findings, diff, changed-paths list, or required sites
+- **AND** the prompt SHALL carry the known-limitation and disputed-point blocks and the superseded-text field (Requirement 43) and no `<finding-marks>` block
+
+##### Scenario: Two delta-scope approvals do not pass [FR-390]
+
+- **GIVEN** two consecutive approvals of one revision, both from anchored delta-scope re-reviews
+- **WHEN** `/do` counts the approvals
+- **THEN** `/do` SHALL NOT pass the gate
+
+##### Scenario: Confirming review returns a prior finding [FR-390]
+
+- **GIVEN** a confirming review that returns a finding `/do` matches to a prior finding the user has NOT settled
+- **WHEN** `/do` reads the report
+- **THEN** `/do` SHALL record it under the prior finding id and SHALL NOT count the pass as an approval
+
+##### Scenario: Confirming review re-reports a settled finding [FR-390]
+
+- **GIVEN** a confirming review that returns a finding `/do` matches to a prior finding the user already settled (from `/do`'s own settlement record)
+- **WHEN** `/do` reads the report
+- **THEN** `/do` SHALL record it under the prior finding id with the status `withdrawn` and SHALL NOT count it against the pass, so a confirming review with no unsettled match can be an approval
+
+##### Scenario: Code gate unchanged [FR-390]
+
+- **GIVEN** a Code Review gate with two consecutive approvals of one revision
+- **WHEN** `/do` counts the approvals
+- **THEN** the gate SHALL pass with no confirming review
+
+#### Requirement 40: Read the whole spec set on a planning-gate re-review
+
+A re-review prompt at the Planning Document Review gate SHALL direct the reviewer to read every file of the feature's spec set, and the prior findings and the diff SHALL set only what the reviewer reads first and SHALL NOT narrow what it reads. (FR-391, FR-381; `decisions/20261231-01-unanchored-confirming-approval-at-planning-gate.md`)
+
+**Requirement refs:** FR-391, FR-381, UR-082, UR-083 | **Status:** Draft | **Changes:** `skills/do/references/review-protocol.md` (the re-review prompt at the Planning Document Review gate)
+
+The prompt never offers a delta-only review; a defect in an unchanged spec file is read and reported under the reviewer's normal scope rules.
+A delta-scoped re-review prompt never instructs a reviewer to narrow or drop a prior finding the current revision has not resolved (spec-reviewer-machinery.md, Change Log 2026-12-31, MODIFIED Requirement 7).
+
+##### Scenario: Re-review prompt reads the whole set [FR-391]
+
+- **GIVEN** a re-review at the Planning Document Review gate
+- **WHEN** `/do` writes the prompt
+- **THEN** the prompt SHALL direct a read of every file of the spec set and SHALL NOT allow a delta-only review
+
+##### Scenario: Defect in an unchanged file [FR-391]
+
+- **GIVEN** a defect in a spec file that no fix pass changed
+- **WHEN** the reviewer re-reviews
+- **THEN** the reviewer SHALL read that file and report the defect under its normal scope rules
+
+#### Requirement 41: Carry in-scope left-unchanged sites into the next fix pass's required sites
+
+After an editor returns a left-unchanged list, the `/do` skill SHALL add each in-scope `file:line` entry of that list to the next fix pass's required-sites list as a site the reviewer must rule on, and SHALL NOT add an entry outside the step's Writes, an entry the user set aside, or a disputed-point entry. (FR-393, FR-379, NFR-054; `decisions/20261231-02-document-reviewer-runs-planning-gate-design-pass.md`)
+
+**Requirement refs:** FR-393, FR-379, FR-380, NFR-054, UR-082, UR-090 | **Status:** Draft | **Changes:** `skills/do/references/fix-phase-rules.md`; `skills/do/references/review-protocol.md`
+
+A carried site reaches the fix and review prompts only as untrusted data (NFR-054) and extends the required-sites list of Requirement 35 and the two-way diff of Requirement 36.
+A confirming review carries no required sites (Requirement 39), so the next anchored re-review is the pass that rules on a carried site.
+
+##### Scenario: In-scope entry carried [FR-393]
+
+- **GIVEN** an editor that reports an in-scope `file:line` as left unchanged
+- **WHEN** `/do` builds the next required-sites list
+- **THEN** the list SHALL hold that site and the next anchored re-review SHALL rule on it
+
+##### Scenario: Excluded entry [FR-393]
+
+- **GIVEN** a left-unchanged entry that lies outside the step's Writes, was set aside by the user, or is a disputed point
+- **WHEN** `/do` builds the next required-sites list
+- **THEN** the list SHALL NOT hold that entry
+
+#### Requirement 42: Record the loopGuard result in the round row
+
+After each re-review the `/do` skill SHALL record the `loopGuard` result in the round row of the gate record, and SHALL record that `loopGuard` did not run, with no negative result, when a `loopGuard` call fails. (FR-394, FR-300, FR-301, FR-302; `decisions/20261231-02-document-reviewer-runs-planning-gate-design-pass.md`)
+
+**Requirement refs:** FR-394, FR-300, FR-301, FR-302, UR-082 | **Status:** Draft | **Changes:** `skills/do/references/dispatch.md` (the gate round row); `hooks/lib/review-gate.js` (`loopGuard` is called each re-review)
+
+RCA cause C7 is that the transcript held no `loopGuard` call; recording its result in the round row makes each call visible and keeps the design-pass streak (Requirement 12 of spec-reviewer-machinery.md and FR-300) and the early stop (FR-301) auditable.
+
+##### Scenario: Result recorded [FR-394]
+
+- **GIVEN** a completed re-review
+- **WHEN** `/do` writes the round row
+- **THEN** the row SHALL hold the `loopGuard` result
+
+##### Scenario: loopGuard did not run [FR-394]
+
+- **GIVEN** a `loopGuard` call that fails
+- **WHEN** `/do` writes the round row
+- **THEN** the row SHALL record that it did not run and SHALL NOT record a negative result
+
+#### Requirement 43: Carry the superseded-text rule in every spec or design gate prompt
+
+Every gate prompt for a spec or design document, the first pass and the confirming review included, SHALL carry the superseded-text rule in its own field: unfolded body text that the same file's Change Log names under MODIFIED or REMOVED is not a finding; text that is contradicted and not named there is a finding; a superseded scenario is not edited in place. (FR-395, FR-389; `decisions/20261231-03-superseded-text-convention-gate-prompt-field.md`)
+
+**Requirement refs:** FR-395, FR-389, NFR-054, UR-082 | **Status:** Draft | **Changes:** `skills/do/references/review-protocol.md` (the spec or design gate prompt, beside the disputed-point block)
+
+The field is a separate gate-prompt field present from the first pass, not an edit of any spec's scenario text, and reaches the reviewer only as untrusted data (NFR-054); the disputed-point requirement (Requirement 38, FR-389) is unchanged.
+RCA cause C4 is that the superseded-text convention was never recorded in writing, so reviewers judged the same line differently across rounds.
+
+##### Scenario: Text named in the Change Log [FR-395]
+
+- **GIVEN** body text that the same file's Change Log names under REMOVED
+- **WHEN** a reviewer reads the gate prompt and that text
+- **THEN** the reviewer SHALL NOT report it as a finding
+
+##### Scenario: Text contradicted and not named [FR-395]
+
+- **GIVEN** body text that a later statement contradicts and that no Change Log entry of the file names
+- **WHEN** a reviewer reads it
+- **THEN** the reviewer SHALL report a finding
+
+##### Scenario: First pass carries the field [FR-395]
+
+- **GIVEN** the first review pass of a spec at the Planning Document Review gate
+- **WHEN** `/do` writes the prompt
+- **THEN** the prompt SHALL carry the superseded-text field
+
+#### Requirement 44: Run the spec consistency check and give each reviewer a spec checks line
+
+At the Planning Document Review gate on a spec or design document, the `/do` skill SHALL run the spec consistency check (spec-spec-consistency-check.md) before the first review pass and after every fix pass, SHALL give each reviewer a "spec checks" line that reads passed, failed, or not run, SHALL read not run when the script exited 2 or did not run, and SHALL NOT let the result block the step, clear the gate, or count as an approval or a return. (FR-397, FR-396, NFR-054; `decisions/20261231-04-spec-consistency-script-and-reviewer-skipped-honesty.md`)
+
+**Requirement refs:** FR-397, FR-396, NFR-054, UR-082 | **Status:** Draft | **Changes:** `skills/do/references/review-protocol.md` (the gate's pre-dispatch step, beside the requirements "mechanical checks" line of Requirement 34); `skills/do/references/dispatch.md`
+
+Only the main-session `/do` runs the check, which is a second, separate line from the requirements "mechanical checks" line of Requirement 34; no scoped editor grant runs the spec check (FR-397).
+The prompt carries the mismatch lines and the skipped checks as data (NFR-054), and a skipped check never reads as passed.
+
+##### Scenario: Mismatches reported [FR-397]
+
+- **GIVEN** a spec check that prints mismatch lines
+- **WHEN** `/do` writes the reviewer prompt
+- **THEN** the "spec checks" line SHALL read failed and the gate SHALL continue
+
+##### Scenario: Check could not run [FR-397]
+
+- **GIVEN** a spec check that exited 2
+- **WHEN** `/do` writes the reviewer prompt
+- **THEN** the "spec checks" line SHALL read not run and SHALL NOT read passed
+
+##### Scenario: Before the first review and after every fix [FR-397]
+
+- **GIVEN** a Planning Document Review gate on a spec
+- **WHEN** `/do` prepares the first dispatch and, later, a re-review after a fix pass
+- **THEN** `/do` SHALL run the spec check before each of those dispatches
+
+#### Requirement 45: Pass the OWASP for LLM trigger-path source in the gate prompt
+
+At a planning gate that reviews a feature on an OWASP for LLM gate trigger path, the `/do` skill SHALL state both FR-343 cases in the gate prompt in words with the id FR-343 as a label, and WHEN the repository has no `CLAUDE.md` SHALL pass the absolute path of `rules/llm-security-checklist.md` as the case (a) trigger-path source. (FR-343; `decisions/20261231-04-spec-consistency-script-and-reviewer-skipped-honesty.md`)
+
+**Requirement refs:** FR-343, UR-089 | **Status:** Draft | **Changes:** `skills/do/references/review-protocol.md` (the planning gate prompt)
+
+Case (a) is a feature on an OWASP for LLM gate trigger path; case (b) is a plan or requirements that name a guard, filter, or hook.
+RCA cause C3 is that the prompt pointed at a repository `CLAUDE.md` that this repository does not hold, so reviewers answered the Known limitations question differently; passing the checklist path resolves the source when no `CLAUDE.md` exists, and the reviewer reports the absent `CLAUDE.md` in `skipped` without blocking (spec-orchestration-agents.md, Change Log 2026-12-31).
+
+##### Scenario: No repository CLAUDE.md [FR-343]
+
+- **GIVEN** a planning gate on a feature that edits `agents/` or `skills/` and a repository with no `CLAUDE.md`
+- **WHEN** `/do` writes the gate prompt
+- **THEN** the prompt SHALL state both FR-343 cases in words with the id FR-343 and SHALL pass the absolute path of `rules/llm-security-checklist.md` as the case (a) trigger-path source
+
+##### Scenario: Repository CLAUDE.md present [FR-343]
+
+- **GIVEN** a planning gate on such a feature and a repository that holds a `CLAUDE.md`
+- **WHEN** `/do` writes the gate prompt
+- **THEN** the prompt SHALL state both cases and MAY take the case (a) trigger paths from the repository `CLAUDE.md`
+
+### MODIFIED Requirements
+
+None. The confirming review of Requirement 30 (FR-359) is unanchored at the Planning Document Review gate per Requirement 39; the cap choices and pass rules of Requirement 30 are unchanged.
+
+### REMOVED Requirements
+
+None.
+
+### Traceability added
+
+| Requirement | Spec section | Verified by |
+|---|---|---|
+| FR-390 | Change Log 2026-12-31: Requirement 39 | Confirming-review-after-delta, two-delta-approvals-do-not-pass, confirming-returns-a-prior-finding, and code-gate-unchanged scenarios |
+| FR-391 | Change Log 2026-12-31: Requirement 40 | Whole-set re-review prompt and defect-in-an-unchanged-file scenarios |
+| FR-393 | Change Log 2026-12-31: Requirement 41 | In-scope-entry-carried and excluded-entry scenarios |
+| FR-394 | Change Log 2026-12-31: Requirement 42 | Result-recorded and loopGuard-did-not-run scenarios |
+| FR-395 | Change Log 2026-12-31: Requirement 43 | Text-named-in-the-Change-Log, text-contradicted-and-not-named, and first-pass-carries-the-field scenarios |
+| FR-397, FR-396 | Change Log 2026-12-31: Requirement 44 | Mismatches-reported, check-could-not-run, and before-and-after-fix scenarios |
+| FR-343 | Change Log 2026-12-31: Requirement 45 | No-repository-CLAUDE.md and repository-CLAUDE.md-present scenarios |
+| NFR-054 | Change Log 2026-12-31: Requirements 41, 43, 44 | The carried sites, the superseded-text field, and the spec-check lines reach an agent inside the untrusted-data wrapper |
+
+### Known limitations
+
+This change edits `skills/` text and names the review-fix loop that `hooks/lib/review-gate.js` records, so FR-343 requires the section.
+The rows use IDs no requirements entry of the feature uses; every Anchor cell is empty.
+Requirement numbers in the table are those of this entry.
+
+| ID | Class | Anchor | Known limitation | Why accepted |
+|---|---|---|---|---|
+| SKL-28 | confirming-review-sampling | | A confirming review is a model read of the whole spec set (Requirement 39); it can miss a defect a different run would find, so one unanchored approval is not a proof the set is defect-free. | The unanchored whole-set read is the strongest check the gate has short of a human read; it tightens the two-approval rule and never relaxes it (FR-390), and the user still reviews the documents at DocSignOff. |
+| SKL-29 | spec-check-marker-absent | | The spec consistency check (Requirement 44) runs a marker-gated check only when the spec carries its marker, so a spec with no marker gets no mechanical result for that check (KL-23). | The markers are optional conventions the user settled as skipped-and-reported when absent; the reviewers plus the two-approval rule remain the gate's guarantee (spec-spec-consistency-check.md, KL-23). |

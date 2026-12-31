@@ -201,8 +201,9 @@ For a gate that ran `reviewer` or `code-reviewer`, and for the Testing Gate run 
 - **per-round statuses:** one round row per round, written by `/do` only, after every pass, the Testing Gate's pass included, each row on its own line as a `- ` list item under the step's **Review** field.
   A row is the line `- Round: step ...`; a row inside a table cell or after other text on the line is not a row.
   This is the one round-row form, and it is the contract that `scripts/eval-harness/gate-rounds.js` reads.
-  The form is `Round: step <id>; gate <gate>; round <n>; new <n>; fixed <n>; open <n>; withdrawn <n>; fix-induced <n>; withheld <n>; marked <list>`.
-  Example: `Round: step 4a; gate Code Review; round 2; new 1; fixed 2; open 0; withdrawn 0; fix-induced 0; withheld 3; marked F-2 fix, F-5`.
+  The form is `Round: step <id>; gate <gate>; round <n>; new <n>; fixed <n>; open <n>; withdrawn <n>; fix-induced <n>; withheld <n>; marked <list>; loopGuard <result>`.
+  A first round ends at `marked <list>`, with no `loopGuard` field.
+  Example: `Round: step 4a; gate Code Review; round 2; new 1; fixed 2; open 0; withdrawn 0; fix-induced 0; withheld 3; marked F-2 fix, F-5; loopGuard quiet`.
   A Security or OWASP for LLM row always shows `withheld 0`: every finding at those gates is a security finding and none is withheld.
   A first round whose report held no statuses: `Round: step 4a; gate Pre-Test; round 1; new 3; fixed no status data; open no status data; withdrawn no status data; fix-induced 0; withheld 0; marked none`.
   The earlier per-round statuses row, with no step and no gate, is replaced from 1.17.0, and a plan written earlier keeps it.
@@ -218,9 +219,11 @@ For a gate that ran `reviewer` or `code-reviewer`, and for the Testing Gate run 
   | fixed, open, withdrawn | The counts of prior findings with each status in the round (a withdrawn finding counts once), or the words `no status data` in all three together, never 0, for a round whose report held no statuses |
   | withheld | The withheld count of the round (at the Code Review Gate, the sum of the lane counts) |
   | marked | The finding ids marked `out-of-scope-security` in the round, each followed by the user's answer (`fix`, `fix (unclear answer)`, or `known limitation`) once asked, separated by commas, or `none`; a copy `/do` never reads to build a prompt (review-protocol.md, Source check) |
+  | loopGuard | On a re-review only: the `loopGuard` result, one of `quiet`, `design-pass`, `early-stop`, or `not run` (a failed call, unexpected output, or `ran: false`; no negative result is recorded) |
 
 - **verdicts:** the reviewer's verdict of each pass and, for a pass that `/do` settled, the settled verdict `approved` (see review-protocol.md, "Reading a gate's outcome")
-- **design pass:** one line `Design pass: step <id>; gate <gate>; round <n>` for each design pass that ran, and none for a gate that ran none
+- **design pass:** one line `Design pass: step <id>; gate <gate>; round <n>` for each design pass that ran, and none for a gate that ran none (`document-reviewer` runs it at the Planning Document Review gate, `code-reviewer` elsewhere)
+- **unanchored:** at the planning gate, the round number of each confirming review marked `unanchored`, one line `Unanchored: step <id>; round <n>`
 - **dispatch count:** the number of reviewer dispatches the gate used (at most four run at once at the Code Review Gate, five in a PR review run, three elsewhere). A Code Review Gate pass writes, for example, "4 reviewer dispatches" with the gate total; a PR review run writes its count in the Done field, for example "4 reviewer dispatches, 1 scope dispatch, 1 drafting dispatch, 6 in all"
 - **after cap:** each pass run after the round cap, which the user's choice at "Exhausting a gate" named (`final-review` or `more-rounds`), is recorded in the Review field with the words "after cap", so `roundHistory` counts it
 - **disputed points:** at a planning gate, recorded once before the first fix pass and never reversed by a later pass (FR-389): one line per point, `Disputed: <point in /do's words>; wins <source mark>; <file:line>`, or `Disputed: none`

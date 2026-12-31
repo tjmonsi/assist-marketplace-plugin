@@ -1943,7 +1943,7 @@ None.
 ### Known limitations
 
 This change edits `skills/pr-review/` and names `pr-verdict-guard`, `pr-post-ask`, and the confirmation store, so FR-343 requires the section.
-Each KL row repeats an entry of `docs/requirements/FR-NFR-harness-governance.md`, "Known limitations of the lane reviewers, document reviewer, and PR size limit (FR-343)", by its ID and restates no route, with an empty Anchor cell except KL-21, whose requirements entry names the anchor `specs/design-lane-reviewers.md`; SKL-14 repeats the spec-only row of spec-orchestration-dispatch.md (Change Log 2026-12-21) by its ID.
+Each KL row repeats an entry of `docs/requirements/FR-NFR-harness-governance.md`, "Known limitations of the lane reviewers, document reviewer, and PR size limit (FR-343)", by its ID and restates no route, with an empty Anchor cell except KL-21, whose requirements entry names the anchor `specs/design-lane-reviewers.md`; SKL-30 repeats the spec-only row of spec-orchestration-dispatch.md (Change Log 2026-12-21) by its ID.
 
 | ID | Class | Anchor | Known limitation | Why accepted |
 |---|---|---|---|---|
@@ -1952,5 +1952,5 @@ Each KL row repeats an entry of `docs/requirements/FR-NFR-harness-governance.md`
 | KL-18 | bitbucket-split-comment-unguarded | | As KL-18 (the Bitbucket split comment) | As KL-18 |
 | KL-19 | no-subagent-post-by-routing | | As KL-19 (no subagent posting rests on routing) | As KL-19 |
 | KL-20 | inline-comment-calls-unguarded | | As KL-20 (no hook checks the inline-comment calls against the confirmed hash; `pr-post-ask` asks before a Bitbucket `bkt api` write but checks no hash; the review-hash check is the control) | As KL-20 |
-| SKL-14 | inline-comment-overflow-body-only | | As SKL-14 of spec-orchestration-dispatch.md (a finding beyond the inline caps posts in the body only, and the confirmation names each one the body cap also left out) | As SKL-14 |
+| SKL-30 | inline-comment-overflow-body-only | | As SKL-30 of spec-orchestration-dispatch.md (a finding beyond the inline caps posts in the body only, and the confirmation names each one the body cap also left out) | As SKL-30 |
 | KL-21 | CWE-1427 | `specs/design-lane-reviewers.md` | As KL-21 (a spec the PR adds or edits is the scope source of a direct run as the PR has it) | As KL-21 |

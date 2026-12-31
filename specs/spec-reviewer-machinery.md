@@ -7,7 +7,7 @@
 | **Feature** | Reviewer lanes, iteration record, posting and approval guards, and the reviewer-improvement loop |
 | **Parent feature** | spec-orchestration-review-gates.md |
 | **Sub-features** | None |
-| **Requirement refs** | BR-018, BR-019, BR-022, BR-024, UR-081, UR-082, UR-083, UR-084, UR-085, UR-086, FR-288, FR-289, FR-290, FR-291, FR-292, FR-293, FR-294, FR-295, FR-296, FR-297, FR-298, FR-299, FR-300, FR-301, FR-302, FR-303, FR-304, FR-305, FR-306, FR-307, FR-308, FR-309, FR-310, FR-311, FR-312, FR-313, FR-314, FR-315, FR-316, NFR-040, NFR-041, NFR-042, SC-026, SC-027, SC-028, UR-087, UR-088, UR-090, UC-006, FR-330, FR-334, FR-335, FR-336, FR-339, FR-343, FR-346, FR-347, FR-349, NFR-049, BR-025, UR-091, UR-092, UR-094, FR-351, FR-352, FR-353, FR-354, FR-356, FR-357, FR-360, FR-361, FR-362, FR-363, FR-368, FR-370, FR-371, NFR-050, NFR-051, SC-031, NFR-036, NFR-047, FR-327 |
+| **Requirement refs** | BR-018, BR-019, BR-022, BR-024, UR-081, UR-082, UR-083, UR-084, UR-085, UR-086, FR-288, FR-289, FR-290, FR-291, FR-292, FR-293, FR-294, FR-295, FR-296, FR-297, FR-298, FR-299, FR-300, FR-301, FR-302, FR-303, FR-304, FR-305, FR-306, FR-307, FR-308, FR-309, FR-310, FR-311, FR-312, FR-313, FR-314, FR-315, FR-316, NFR-040, NFR-041, NFR-042, SC-026, SC-027, SC-028, UR-087, UR-088, UR-090, UC-006, FR-330, FR-334, FR-335, FR-336, FR-339, FR-343, FR-346, FR-347, FR-349, NFR-049, BR-025, UR-091, UR-092, UR-094, FR-351, FR-352, FR-353, FR-354, FR-356, FR-357, FR-360, FR-361, FR-362, FR-363, FR-368, FR-370, FR-371, NFR-050, NFR-051, SC-031, NFR-036, NFR-047, FR-327, FR-390, FR-391 |
 | **Feature type** | Functionality |
 | **Status** | Review |
 
@@ -77,7 +77,7 @@ flowchart TD
   J -->|"returned"| L["Fix phase on Sonnet, findings routed by path"]
   L --> M["Re-review: status per prior finding;<br/>fix-induced marked with the prior finding id"]
   M --> N{"Loop guards"}
-  N -->|"two consecutive fix-induced passes"| O["One code-reviewer pass over the artifact"]
+  N -->|"two consecutive fix-induced passes"| O["One design pass over the artifact"]
   O --> C
   N -->|"same finding open after 2 fixes, no new evidence"| P["Early stop: escalate with the per-round history"]
   N -->|"cap of 10 iterations (FR-218)"| P
@@ -96,7 +96,7 @@ The plugin SHALL keep one reviewer checklist for each of the three review lanes 
 
 Reviewer checklist register (initial content):
 
-The table below is a copy of the FR-288 initial register, with the Check cells worded as the live file words them (DD-09, TI-05, and TI-07 each omit one word "that" of FR-288) and the Applies-to cells as first written (MODIFIED Requirement 1 of Change Log 2026-12-21 changes TI-05, TI-06, and AS-04); the live checklist text is `plugins/assist-plugin/rules/reviewer-checklists.md` (and, for the FR-371 checklists, `plugins/assist-plugin/rules/code-review-checklist.md` and the `plugins/assist-plugin/rules/document-checklist-*.md` files), changed only under FR-315.
+The table below is a copy of the FR-288 initial register, with the Check cells worded as the live file words them (DD-09, TI-05, and TI-07 each omit one word "that" of FR-288, and the TI-06 Check and Evidence cells keep the FR-288 original wording, which the live file reworded under FR-315) and the Applies-to cells as first written (MODIFIED Requirement 1 of Change Log 2026-12-21 changes TI-05, TI-06, and AS-04); the live checklist text is `plugins/assist-plugin/rules/reviewer-checklists.md` (and, for the FR-371 checklists, `plugins/assist-plugin/rules/code-review-checklist.md` and the `plugins/assist-plugin/rules/document-checklist-*.md` files), changed only under FR-315.
 
 | ID | Lane | Check | Evidence that clears it | Applies to |
 |----|------|-------|-------------------------|------------|
@@ -646,7 +646,7 @@ Every finding, status, label, merge, and gate record is written by the orchestra
 | RULE-003 | At most three reviewer dispatches run at once; the gate outcome records the count | FR-292, NFR-041 | Requirement 4 | A fourth dispatch waits for one to end |
 | RULE-004 | The orchestrator merges findings that share file, line, and rule id, keeping the highest severity | FR-293 | Requirement 5 | HIGH and MEDIUM for DD-01 at one line merge to HIGH |
 | RULE-005 | A verdict counts only against the revision the report names, and only when that revision is current | FR-296, FR-297 | Requirements 8, 9 | An approval on revision A does not count after a change to B |
-| RULE-006 | A re-review marks a fix-induced finding; two in a row trigger a code-reviewer design pass; a finding open after two fixes with no new evidence stops the loop | FR-299, FR-300, FR-301 | Requirements 11, 12, 13 | Two fix-induced passes trigger a whole-artifact code-reviewer pass |
+| RULE-006 | A re-review marks a fix-induced finding; two in a row trigger a design pass; a finding open after two fixes with no new evidence stops the loop | FR-299, FR-300, FR-301 | Requirements 11, 12, 13 | Two fix-induced passes trigger a whole-artifact design pass |
 | RULE-007 | An escalation shows the per-round counts of new, fixed, open, and withdrawn findings | FR-302 | Requirement 14 | A four-round escalation lists four rows |
 | RULE-008 | A reviewer does not approve over an unexamined path; the unexamined path goes in `skipped:` | FR-303 | Requirement 15 | Two of three paths read yields no `approved` |
 | RULE-009 | A GitHub PR review posts only against the current head, read with the `gh` CLI immediately before the post; an unknown outcome forces a read-back before retry; Bitbucket is out of scope (U-9) | FR-304, FR-305 | Requirements 16, 17 | A moved GitHub head blocks the post and reports a stale draft |
@@ -688,7 +688,7 @@ Every finding, status, label, merge, and gate record is written by the orchestra
 | Reviewer did not examine a named path | Verdict cannot be `approved`; path listed in `skipped:` | Gate stays open (Requirement 15) |
 | GitHub PR head moved since the draft | Block the post; report a stale draft | No review posted (Requirement 16) |
 | GitHub posting outcome unknown | Read back the PR reviews with the `gh` CLI before any retry | No duplicate review (Requirement 17) |
-| Two consecutive fix-induced passes | One code-reviewer design pass over the whole artifact | Loop continues or escalates (Requirement 12) |
+| Two consecutive fix-induced passes | One design pass over the whole artifact | Loop continues or escalates (Requirement 12) |
 | Finding open after two fixes with no new evidence | Early stop and escalate with the per-round history | User chooses continue, waive, or abort (Requirements 13, 14) |
 | Checklist or catalog edit without user approval | Report the edit as unapproved at the merge policy review | Change does not merge (Requirement 24) |
 | A Group B change adds a reviewer write or shell tool | Reject on the LLM surface review | Change does not merge (Requirement 25) |
@@ -737,7 +737,7 @@ Not applicable: no smaller unit has its own spec. The severity catalog of Requir
 | FR-297 | Requirement 9: Do not count a verdict against a changed artifact | An approval on revision A does not count after a change to B |
 | FR-298 | Requirement 10: List the changed paths on a re-review dispatch | Re-review dispatch lists changed paths; rework count 0 carries none |
 | FR-299 | Requirement 11: Mark a fix-induced finding | A side-effect defect reads fix-induced with the prior id; an unrelated defect reads new |
-| FR-300 | Requirement 12: Run a design pass after repeated fix-induced findings | Two fix-induced passes trigger a code-reviewer pass; one does not |
+| FR-300 | Requirement 12: Run a design pass after repeated fix-induced findings | Two fix-induced passes trigger a design pass; one does not |
 | FR-301 | Requirement 13: Stop early on a finding that stays open | F-4 open after two fixes with no new evidence stops the loop; new evidence continues it |
 | FR-302 | Requirement 14: Show the per-round history at an escalation | Four rounds yield four history rows; a status-less round marked |
 | FR-303 | Requirement 15: Refuse approval over an unexamined path | Two of three paths read yields no approved; unexamined path in `skipped:` |
@@ -1379,7 +1379,7 @@ Each line below states the old fallback, the old precheck, or the old policy ver
 
 | File and lines | Change | Verified by |
 |---|---|---|
-| `plugins/assist-plugin/skills/do/references/review-protocol.md:480` ("Prechecks") | The paragraph is replaced by the design replacement text in `/do` words: the precheck runs before the first reviewer dispatch of a pass (in a PR review run, after P8 and before P9) at the Pre-Test Code Review, Security, Testing, Code Review, and Planning Document Review gates and of a PR review run, and at no other gate except for a design pass; `/do` names a lane and the register path only in a pass of those six settings; the required files of each setting; a design pass at any gate that runs one, the OWASP for LLM Gate included, is prechecked before its dispatch with `rules/code-review-checklist.md` as its one required file, gating its `code-reviewer`, under rows A, B, and D; the catalog read is the `catalogRuleIds` command of dispatch.md ("Reading the reports"), the catalog is absent, malformed, or over the size cap exactly when it prints `[]`, and a non-zero exit, empty output, or output that is not a JSON array of identifier strings is a failed read with row A's outcome; the lookup runs the Grep tool in content mode over each required file and takes every identifier matching `^\|\s*([A-Z]{2,4}-\d{2})\s*\|`; a missing required file never passes the lookup; exits A to E per setting; the row A message names the cause and the item identifiers; `/do` tells the user in every case | Wording tests pin "Pre-Test Code Review, Security, Testing, Code Review, and Planning Document Review gates", "after P8 and before P9", "prints `[]`", "the catalog read failed", "Grep tool in content mode", the identifier pattern, "absent, malformed, or over the size cap", "never passes", "design pass", "OWASP for LLM Gate", and the `precondition-failed` exit of rows A, B, and C at the Pre-Test Code Review, Security, and Testing gates; the old "reads each checklist file the dispatch set names" is gone |
+| `plugins/assist-plugin/skills/do/references/review-protocol.md:480` ("Prechecks") | The paragraph is replaced by the design replacement text in `/do` words: the precheck runs before the first reviewer dispatch of a pass (in a PR review run, after P8 and before P9) at the Pre-Test Code Review, Security, Testing, Code Review, and Planning Document Review gates and of a PR review run, and at no other gate except for a design pass; `/do` names a lane and the register path only in a pass of those six settings; the required files of each setting; a design pass at any gate that runs one, the OWASP for LLM Gate included, is prechecked before its dispatch with one required file, under rows A, B, and D: at the Planning Document Review gate the document-type checklist, gating its `document-reviewer`, and at every other gate `rules/code-review-checklist.md`, gating its `code-reviewer`; the catalog read is the `catalogRuleIds` command of dispatch.md ("Reading the reports"), the catalog is absent, malformed, or over the size cap exactly when it prints `[]`, and a non-zero exit, empty output, or output that is not a JSON array of identifier strings is a failed read with row A's outcome; the lookup runs the Grep tool in content mode over each required file and takes every identifier matching `^\|\s*([A-Z]{2,4}-\d{2})\s*\|`; a missing required file never passes the lookup; exits A to E per setting; the row A message names the cause and the item identifiers; `/do` tells the user in every case | Wording tests pin "Pre-Test Code Review, Security, Testing, Code Review, and Planning Document Review gates", "after P8 and before P9", "prints `[]`", "the catalog read failed", "Grep tool in content mode", the identifier pattern, "absent, malformed, or over the size cap", "never passes", "design pass", "OWASP for LLM Gate", and the `precondition-failed` exit of rows A, B, and C at the Pre-Test Code Review, Security, and Testing gates; the old "reads each checklist file the dispatch set names" is gone |
 | `plugins/assist-plugin/skills/do/references/review-protocol.md:124` | "The lane, and the absolute path of the checklist register" reads "In a pass of one of the six checklist settings (Prechecks) only: the lane, and the absolute path of the checklist register"; the rest of the line is unchanged | Wording test: the bullet opens with "In a pass of one of the six checklist settings" |
 | `plugins/assist-plugin/skills/do/references/dispatch.md:64` | "The lane (defect-depth, test-integrity, or architecture-safety) and the absolute path of the checklist register" reads "In a pass of one of the six checklist settings of review-protocol.md (Prechecks) only: the lane (defect-depth, test-integrity, or architecture-safety) and the absolute path of the checklist register"; the rest of the line is unchanged | Wording test: the bullet opens with "In a pass of one of the six checklist settings"; no OWASP for LLM Gate prompt text in `review-protocol.md` names the register path |
 | `plugins/assist-plugin/rules/severity-policy.md:90` | "A catalog that is absent or does not follow the strict format of the file reads as no catalog: the reviewer's severity stands and nothing reads `unmapped`, as before the catalog." reads "A catalog that is absent, does not follow the strict format of the file, or is over the size cap reads as no catalog: a review that uses a checklist stops at its precheck before any reviewer runs (step `failed`, `precondition-failed`), and a finding outside any checklist keeps the reviewer's severity, with nothing read as `unmapped`." | Wording test: the line holds "stops at its precheck before any reviewer runs" and "outside any checklist"; the old "the reviewer's severity stands and nothing reads" is gone |
@@ -1402,7 +1402,7 @@ The catalog comment edit changes no value; the policy version still rises to `dr
 
 #### Requirement 38: Run the checklist and catalog precheck at every checklist setting
 
-Before the first reviewer dispatch of a pass at the Pre-Test Code Review, Security, Testing, Code Review, and Planning Document Review gates and of a PR review run (in a PR review run, after P8 and before P9), `/do` SHALL run the checklist and catalog precheck of design-lane-reviewers.md section 5 and apply the exit that the precheck's exits table gives the setting, with no model judgment; before the dispatch of an FR-300 design pass at any gate that runs one, the OWASP for LLM Gate included, `/do` SHALL run the precheck with `rules/code-review-checklist.md` as the design pass's one required file and apply rows A, B, and D to its `code-reviewer`; and `/do` SHALL run no other precheck at any other gate.
+Before the first reviewer dispatch of a pass at the Pre-Test Code Review, Security, Testing, Code Review, and Planning Document Review gates and of a PR review run (in a PR review run, after P8 and before P9), `/do` SHALL run the checklist and catalog precheck of design-lane-reviewers.md section 5 and apply the exit that the precheck's exits table gives the setting, with no model judgment; before the dispatch of an FR-300 design pass at any gate that runs one, the OWASP for LLM Gate included, `/do` SHALL run the precheck with the design pass's one required file and apply rows A, B, and D to its reviewer, where at the Planning Document Review gate the file is the document-type checklist the gate names (for example `rules/document-checklist-spec.md`) and the reviewer is `document-reviewer`, and at every other gate that runs a design pass the file is `rules/code-review-checklist.md` and the reviewer is `code-reviewer` (planning-gate carve-out: version 1.8, `decisions/20261231-02-document-reviewer-runs-planning-gate-design-pass.md`); and `/do` SHALL run no other precheck at any other gate.
 
 **Requirement refs:** FR-371, FR-370, FR-306, FR-300, FR-288, FR-291 | **Status:** PLANNED (policy-readiness-edits) | **Changes:** `skills/do/references/review-protocol.md:124` and `:480`, `skills/do/references/dispatch.md:64` (Files that change with this entry)
 
@@ -1412,7 +1412,7 @@ A review that uses a checklist is a pass in one of those six settings; the setti
 The catalog read is the `catalogRuleIds` command of `skills/do/references/dispatch.md:124-128`; the catalog is absent, malformed, or over the size cap exactly when that command prints `[]` (row A), and a non-zero exit, empty output, or output that is not a JSON array of identifier strings is a failed read that takes row A's outcome.
 The lookup runs the Grep tool in content mode over each required file and takes every identifier that a line of the file matches with `^\|\s*([A-Z]{2,4}-\d{2})\s*\|` (the release-test pattern, `tests/hooks/severity-catalog-checklists.test.js:38`), so every item of the file counts, not only the items of the pass's own lane.
 A required checklist file that is missing contributes no identifier and never passes the identifier lookup by having none: its own row (C, D, or E) applies.
-A design pass (FR-300) at any gate that runs one, the six settings and the OWASP for LLM Gate included, is prechecked on its own before its dispatch: its one required file is `rules/code-review-checklist.md`, the precheck gates its `code-reviewer`, and rows A, B, and D apply as at the Code Review Gate, so rows A and B fail the step and row D leaves the design pass's report counting toward no approval.
+A design pass (FR-300) at any gate that runs one, the six settings and the OWASP for LLM Gate included, is prechecked on its own before its dispatch: at the Planning Document Review gate its one required file is the document-type checklist the gate names (for example `rules/document-checklist-spec.md`), the precheck gates its `document-reviewer`, and rows A, B, and D apply analogously (version 1.8, `decisions/20261231-02-document-reviewer-runs-planning-gate-design-pass.md`); at every other gate that runs a design pass, its one required file is `rules/code-review-checklist.md`, the precheck gates its `code-reviewer`, and rows A, B, and D apply as at the Code Review Gate; at each gate, rows A and B fail the step and row D leaves the design pass's report counting toward no approval.
 At the Pre-Test Code Review, Security, and Testing gates rows A, B, and C each dispatch no `reviewer` or `qa` and fail the step `failed`, `precondition-failed`, the outcome rows A and B have at the Code Review Gate (row C at these three gates confirmed by the user, `decisions/20261223-16-policy-readiness-raise-the-policy-to-draft-5.md`, clarified by `decisions/20261223-17-policy-readiness-a-released-version-is-never-edited-in-place.md`, under which the Code Review Gate keeps its existing row C exit); the other settings keep the exits design-lane-reviewers.md section 5 gave them before this entry, with row A taking the outcome of row B, because a list of `[]` holds no identifier.
 In every exit `/do` tells the user; the message of row A names the cause (`rules/severity-catalog.yaml` absent, malformed, or over the size cap, or the catalog read failed) and the item identifiers of the required files, never the item text, so FR-371's naming rule holds under row A as under row B.
 
@@ -1529,3 +1529,119 @@ The row is spec-only: the requirements hold no such entry, so it takes an ID thi
 | ID | Class | Anchor | Known limitation | Why accepted |
 |---|---|---|---|---|
 | SKL-16 | catalog-defect-stops-checklist-reviews | | One malformed line in `rules/severity-catalog.yaml`, or a catalog over the size cap, makes the catalog-read command print `[]`, so every pass in the six checklist settings, and every design pass, stops at its precheck until the catalog is fixed (MODIFIED Requirement 18, Requirement 38) | Settled by the user (`decisions/20261223-11-policy-readiness-malformed-catalog-stops-checklist-reviews.md`, `decisions/20261223-15-policy-readiness-hash-both-files-and-precheck-at-every-checklist-gate.md`); the row A message names `rules/severity-catalog.yaml` as absent, malformed, or over the size cap before any reviewer runs, where a fallback would record checklist findings with no catalog severity |
+
+## Change Log: 2026-12-31
+
+**Source:** FR-NFR-harness-governance.md v1.8 (2026-12-31, Draft; Group B extension 4, planning review gate coverage): the FR-295, FR-298, FR-299, and FR-300 amendments (sections 2.78, 2.81, 2.82, 2.83), FR-390 (section 2.160), and FR-391 (section 2.161); `decisions/20261231-01-unanchored-confirming-approval-at-planning-gate.md`, `decisions/20261231-02-document-reviewer-runs-planning-gate-design-pass.md`; `docs/rca/rca-review-gate-spec-misses-20261231.md` (causes C1, C2). This spec received a delta, so its Status stays `Review` (delta rule 6, no same-turn approval). The gate pass rule for the confirming review and the whole-set re-review prompt are in spec-orchestration-review-gates.md (Change Log 2026-12-31, Requirements 39 and 40); the confirming-review prompt construction is in spec-orchestration-dispatch.md (Change Log 2026-12-31); this entry holds the reviewer-side behavior.
+
+The two-approval rule and the cap of 10 are unchanged. The confirming review is a reviewer behavior at the Planning Document Review gate only; FR-300's design pass changes who runs it there, not the design pass itself.
+
+### Direct edits in this pass (no behavior change)
+
+- Requirement refs gain FR-390 and FR-391.
+
+### ADDED Requirements
+
+#### Requirement 39: Read the whole spec set and return only new findings in a confirming review
+
+In a confirming review at the Planning Document Review gate the `reviewer` and `document-reviewer` agents SHALL read every file of the feature's spec set on the current revision and SHALL return only new findings, from a prompt that carries no prior findings, no diff, no changed-paths list, and no required sites and that carries the known-limitation and disputed-point blocks and the superseded-text field (spec-orchestration-review-gates.md, Requirement 43); `/do` matches each returned finding to a prior finding id from its own settlement record.
+
+**Requirement refs:** FR-390, FR-391, FR-303, UR-082, UR-083 | **Status:** Draft | **Changes:** `agents/reviewer.md` and `agents/document-reviewer.md` (the confirming-review reading and the new-findings-only output); `skills/do/references/review-protocol.md` (the confirming-review prompt)
+
+A confirming reviewer reads the whole spec set, not the last diff; it marks no prior finding fixed, open, or withdrawn and writes no finding-status table, because the prompt carries no prior findings (the matching to prior ids is `/do`'s, spec-orchestration-review-gates.md, Requirement 39).
+It still examines every artifact path the dispatch names before `approved` (FR-303, Requirement 15), and lists an unread file in `skipped` (spec-orchestration-agents.md, Change Log 2026-12-31).
+
+##### Scenario: Confirming reviewer reads the whole set [FR-390]
+
+- **GIVEN** a confirming-review dispatch whose prompt names every file of the spec set and carries no prior findings, diff, changed-paths list, or required sites
+- **WHEN** `reviewer` or `document-reviewer` reports
+- **THEN** the report SHALL hold only new findings and no prior-finding status table
+
+##### Scenario: New finding matched by /do [FR-390]
+
+- **GIVEN** a confirming review that returns a finding matching a prior finding
+- **WHEN** `/do` reads the report
+- **THEN** the reviewer SHALL have returned it as a new finding, and `/do` SHALL record it under the prior finding id (spec-orchestration-review-gates.md, Requirement 39)
+
+### MODIFIED Requirements
+
+#### Requirement 7: Give every prior finding a status on a re-review
+
+**Was:** (main body, with the 2026-12-16 security-withdrawal additions of design-scoped-review.md section 1 unchanged) On a re-review the reviewer SHALL give each prior finding exactly one status of fixed, open, or withdrawn with a one-line reason, and SHALL mark every other finding as new.
+**Now:** On a re-review the reviewer SHALL give each prior finding exactly one status of fixed, open, or withdrawn with a one-line reason, and SHALL mark every other finding as new; a delta-scoped re-review prompt SHALL NOT instruct the reviewer to narrow or drop a prior finding that the current revision has not resolved; and a confirming review (Requirement 39) carries no prior findings and gives no such statuses.
+**Reason:** FR-295 is amended (version 1.8): re-review never narrows (RCA cause C1, where a delta prompt told a reviewer to leave a line alone that the revision had not resolved), and FR-390 makes the confirming review carry no prior-finding statuses. The 2026-12-16 security-withdrawal rule and the withdrawn-reason vocabulary (design-scoped-review.md section 1) are unchanged.
+
+**Requirement refs:** FR-295, FR-390, FR-391 | **Status:** Draft
+
+The Scenarios Statuses given and Prior finding without a status stay for a delta-scoped re-review; neither applies to a confirming review, which owes no statuses.
+
+##### Scenario: Prior finding not narrowed [FR-295]
+
+- **GIVEN** a prior finding the current revision has not resolved
+- **WHEN** `/do` writes the delta-scoped re-review prompt
+- **THEN** the prompt SHALL NOT instruct the reviewer to narrow or drop that finding
+
+#### Requirement 10: List the changed paths on a re-review dispatch
+
+**Was:** On a re-review the dispatch SHALL list the paths changed since the previous pass, and a first review (rework count 0) SHALL carry no changed-path list.
+**Now:** On a delta-scoped re-review the dispatch SHALL list the paths changed since the previous pass; a first review (rework count 0) and a confirming review (Requirement 39) SHALL carry no changed-path list.
+**Reason:** FR-298 is amended (version 1.8): a confirming review receives no changed-paths list, because it reads the whole set and not the last diff (FR-390).
+
+**Requirement refs:** FR-298, FR-390 | **Status:** Draft
+
+The Scenarios Paths listed and First review stay; a confirming review carries no changed-path list as a first review carries none.
+
+#### Requirement 11: Mark a fix-induced finding
+
+**Was:** On a re-review the reviewer SHALL mark a finding as `fix-induced`, with the identifier of the prior finding, when a change made since the previous pass causes it; an unrelated new defect SHALL read new.
+**Now:** On a delta-scoped re-review the reviewer SHALL mark a finding as `fix-induced`, with the identifier of the prior finding, when a change made since the previous pass causes it; an unrelated new defect SHALL read new; a confirming review (Requirement 39) marks no finding `fix-induced`, because it returns only new findings and receives no prior findings or diff.
+**Reason:** FR-299 is amended (version 1.8): the fix-induced mark rests on prior findings and the diff, which a confirming review does not receive (FR-390).
+
+**Requirement refs:** FR-299, FR-390 | **Status:** Draft
+
+The Scenarios Fix causes a new defect and Unrelated new defect stay for a delta-scoped re-review.
+
+#### Requirement 12: Run a design pass after repeated fix-induced findings
+
+**Was:** When the configured number (provisional default 2) of consecutive re-reviews of one gate, counted since the last design pass of that gate, each return a fix-induced finding, the orchestrator SHALL run one code-reviewer pass over the whole artifact before it dispatches another fix pass, and the count SHALL restart at zero after each design pass.
+**Now:** When the configured number (provisional default 2) of consecutive re-reviews of one gate, counted since the last design pass of that gate, each return a fix-induced finding, the orchestrator SHALL run one whole-artifact design pass before it dispatches another fix pass, and the count SHALL restart at zero after each design pass: `document-reviewer` over the whole spec set with its document-type checklist at the Planning Document Review gate, and `code-reviewer` at every other gate.
+**Reason:** FR-300 is amended (version 1.8, raised from SHOULD to SHALL to match FR-300) and the design pass at the Planning Document Review gate runs `document-reviewer` in place of `code-reviewer` (`decisions/20261231-02-document-reviewer-runs-planning-gate-design-pass.md`); the design-pass precheck is Requirement 38 and the streak reset is FR-300. The provisional count of two is unchanged (OQ-17).
+
+**Requirement refs:** FR-300, FR-360, FR-349 | **Status:** Draft
+
+##### Scenario: Design pass at the Planning Document Review gate [FR-300]
+
+- **GIVEN** pass 2 and pass 3 of a Planning Document Review gate each return a fix-induced finding
+- **WHEN** the orchestrator plans the next step
+- **THEN** the orchestrator SHALL dispatch one `document-reviewer` design pass over the whole spec set with its document-type checklist, not `code-reviewer`
+
+##### Scenario: Design pass at a code gate [FR-300]
+
+- **GIVEN** pass 2 and pass 3 of a Security Gate each return a fix-induced finding
+- **WHEN** the orchestrator plans the next step
+- **THEN** the orchestrator SHALL dispatch one `code-reviewer` pass over the whole artifact
+
+The Scenarios Two fix-induced passes, One fix-induced pass, Configured count of 3, Streak restarts after a design pass, and Second design pass after a new streak stay, now reading SHALL and the per-gate reviewer above.
+
+### REMOVED Requirements
+
+None.
+
+### Traceability added
+
+| Requirement | Spec section | Verified by |
+|---|---|---|
+| FR-390, FR-391 | Change Log 2026-12-31: Requirement 39 | Confirming-reviewer-reads-the-whole-set and new-finding-matched scenarios |
+| FR-295 | Change Log 2026-12-31: MODIFIED Requirement 7 | Prior-finding-not-narrowed scenario; the delta-scoped status scenarios stay |
+| FR-298 | Change Log 2026-12-31: MODIFIED Requirement 10 | A confirming-review dispatch carries no changed-path list |
+| FR-299 | Change Log 2026-12-31: MODIFIED Requirement 11 | A confirming review marks no finding fix-induced |
+| FR-300 | Change Log 2026-12-31: MODIFIED Requirement 12 | Design pass at the Planning Document Review gate runs `document-reviewer`; a code gate runs `code-reviewer`; both now SHALL |
+
+### Known limitations
+
+This change edits `agents/` and `skills/` text and names the review-fix loop that `hooks/lib/review-gate.js` records, so FR-343 requires the section.
+The row is spec-only: the requirements hold no such entry, so it takes an ID this spec does not use.
+
+| ID | Class | Anchor | Known limitation | Why accepted |
+|---|---|---|---|---|
+| SKL-17 | confirming-review-no-status-carry | | A confirming review returns only new findings and owes no prior-finding statuses (Requirement 39), so a prior finding the confirming review does not re-surface is not re-confirmed by it; `/do`'s match to prior ids and the anchored re-reviews carry the status history. | The confirming review is the unanchored whole-set read FR-390 adds on top of the anchored re-reviews, not a replacement for them; the anchored re-reviews keep the per-finding status record (Requirement 7). |

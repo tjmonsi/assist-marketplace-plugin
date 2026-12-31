@@ -64,7 +64,7 @@ See [../../../rules/assist-plugin-rule.md](../../../rules/assist-plugin-rule.md)
 ## Exit Criteria
 
 Gate is cleared when:
-1. Reviewer signs: `✓ LGTM #2` (two consecutive approvals), OR
+1. Reviewer signs: `✓ LGTM #2` (two consecutive approvals; at the Planning Document Review gate at least one from an unanchored confirming review), OR
 2. Creator and reviewer reach consensus and reviewer approves
 
 If the one cap of 10 iterations is reached without consensus:

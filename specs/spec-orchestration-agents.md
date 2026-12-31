@@ -7,7 +7,7 @@
 | **Feature** | Agent catalog: the 16 agent files, their models and tools, and per-agent behavior under `/do` |
 | **Parent feature** | spec-orchestration.md |
 | **Sub-features** | None |
-| **Requirement refs** | BR-002, BR-003, BR-005, BR-006, BR-010, BR-012, BR-013, BR-016, UR-001, UR-002, UR-004, UR-007, UR-011, UR-012, UR-013, UR-014, UR-019, UR-021, UR-025, UR-031, UR-035, UR-036, UR-037, UR-038, UR-042, UR-049, FR-061, FR-065, FR-066, FR-067, FR-071, FR-072, FR-073, FR-074, FR-075, FR-076, FR-077, FR-078, FR-079, FR-080, FR-081, FR-082, FR-083, FR-084, FR-085, FR-093, FR-189, FR-190, FR-195, FR-199, FR-319, FR-326, FR-329, NFR-003, NFR-014, NFR-015, NFR-020, BR-025, UR-091, UR-094, FR-351, FR-360, FR-367, NFR-040, NFR-050, UR-082, FR-384, FR-385, FR-386 |
+| **Requirement refs** | BR-002, BR-003, BR-005, BR-006, BR-010, BR-012, BR-013, BR-016, UR-001, UR-002, UR-004, UR-007, UR-011, UR-012, UR-013, UR-014, UR-019, UR-021, UR-025, UR-031, UR-035, UR-036, UR-037, UR-038, UR-042, UR-049, FR-061, FR-065, FR-066, FR-067, FR-071, FR-072, FR-073, FR-074, FR-075, FR-076, FR-077, FR-078, FR-079, FR-080, FR-081, FR-082, FR-083, FR-084, FR-085, FR-093, FR-189, FR-190, FR-195, FR-199, FR-319, FR-326, FR-329, NFR-003, NFR-014, NFR-015, NFR-020, BR-025, UR-091, UR-094, FR-351, FR-360, FR-367, NFR-040, NFR-050, UR-082, FR-384, FR-385, FR-386, UR-081, UR-083, FR-343, FR-392 |
 | **Feature type** | Configuration |
 | **Status** | Review |
 
@@ -1093,3 +1093,67 @@ None.
 | FR-386 | Change Log 2026-12-30: ADDED Requirement: Editor agents hold LSP and the planning-chain editors hold a scoped Bash grant | Editor-grant and tester-excluded scenarios; registry agreement |
 | FR-384 | Change Log 2026-12-30: ADDED Requirement; MODIFIED Requirement: Ship 16 agent files with model, effort, and tools | Planning-chain-editor Bash scenario; frontmatter lists Bash for the four editors |
 | FR-385 | Change Log 2026-12-30: ADDED Requirement, rule 3 | The listed Bash is scoped by the allowlist hook (spec-hooks-bash-guards.md) |
+
+## Change Log: 2026-12-31
+
+**Source:** FR-NFR-harness-governance.md v1.8 (2026-12-31, Draft; Group B extension 4, planning review gate coverage): FR-392 (section 2.162) and the FR-343 amendment (section 2.113, the trigger-path source when no repository `CLAUDE.md`); `decisions/20261231-04-spec-consistency-script-and-reviewer-skipped-honesty.md`; `docs/rca/rca-review-gate-spec-misses-20261231.md` (cause C3). This spec received a delta, so its Status stays `Review` (delta rule 6, no same-turn approval). The gate-prompt side (`/do` passes the `rules/llm-security-checklist.md` path when no `CLAUDE.md`) is in spec-orchestration-review-gates.md (Change Log 2026-12-31, Requirement 45); the confirming-review reading of these agents is in spec-reviewer-machinery.md (Change Log 2026-12-31, Requirement 39). The change edits `agents/`, on the LLM surface, so the OWASP for LLM Gate applies and the change needs `✓ LLM Security Clear` (FR-061, FR-199, NFR-036).
+
+### ADDED Requirements
+
+#### Requirement: Reviewer agents report an unread rule or file in skipped
+
+The `reviewer`, `code-reviewer`, `document-reviewer`, `review-defect-depth`, `review-test-integrity`, `review-architecture-safety`, and `qa` agents SHALL list in the `skipped` field each checklist and each prompt-named rule or file they could not read, SHALL return `returned` when an unread item is a checklist or a rule the prompt asked them to apply, and SHALL list an absent optional file, such as a repository `CLAUDE.md`, in `skipped` without that absence blocking `approved`. (FR-392; `decisions/20261231-04-spec-consistency-script-and-reviewer-skipped-honesty.md`)
+
+**Requirement refs:** FR-392, FR-080, FR-303, UR-081, UR-083 | **Status:** Draft | **Source:** `docs/requirements/FR-NFR-harness-governance.md` FR-392 (section 2.162); `agents/reviewer.md`, `agents/code-reviewer.md`, `agents/document-reviewer.md`, the three lane agents, and `agents/qa.md`
+
+RCA cause C3 is that a reviewer reported `skipped: none` while it could not read a prompt-named rule (FR-343) and a repository `CLAUDE.md` that this repository does not hold, and two reviews answered the Known limitations question differently.
+WHEN the repository has no `CLAUDE.md`, the FR-343 OWASP for LLM gate trigger paths come from `rules/llm-security-checklist.md`, whose absolute path the gate prompt passes (spec-orchestration-review-gates.md, Requirement 45); the reviewer reads that path and lists the absent `CLAUDE.md` in `skipped` without blocking `approved`.
+This extends the existing `skipped` rule for the static scan (FR-080) and the unexamined-path rule (FR-303) and names the id FR-392 for the unread-rule case.
+
+##### Scenario: Unread checklist
+
+- **GIVEN** a prompt that names a checklist the reviewer cannot read
+- **WHEN** the reviewer writes its terminal block
+- **THEN** `skipped` SHALL name the checklist and the verdict SHALL be `returned`
+
+##### Scenario: Absent optional file
+
+- **GIVEN** a repository with no `CLAUDE.md` and no other unread item or finding
+- **WHEN** the reviewer writes its terminal block
+- **THEN** `skipped` SHALL name the file and the verdict MAY be `approved`
+
+##### Scenario: Trigger-path source from the passed path
+
+- **GIVEN** a planning gate on a feature that edits `agents/` or `skills/`, a repository with no `CLAUDE.md`, and a prompt that passes the absolute path of `rules/llm-security-checklist.md`
+- **WHEN** the reviewer reads the FR-343 trigger paths
+- **THEN** the reviewer SHALL take them from `rules/llm-security-checklist.md`, list the absent `CLAUDE.md` in `skipped`, and not block `approved` on that absence
+
+##### Scenario: qa reports an unread rule
+
+- **GIVEN** a `qa` dispatch whose prompt names a rule file `qa` cannot read
+- **WHEN** `qa` writes its terminal block
+- **THEN** `skipped` SHALL name the rule and the verdict SHALL be `returned`
+
+### MODIFIED Requirements
+
+None.
+
+### REMOVED Requirements
+
+None.
+
+### Traceability for this change
+
+| Requirement | Spec section | Verified by |
+|---|---|---|
+| FR-392 | Change Log 2026-12-31: ADDED Requirement: Reviewer agents report an unread rule or file in skipped | Reviewer fixtures: an unread checklist named in `skipped` with verdict `returned`; an absent `CLAUDE.md` named in `skipped` with `approved` allowed; the trigger-path source taken from the passed `rules/llm-security-checklist.md`; a `qa` dispatch with an unread rule |
+| FR-343 | Change Log 2026-12-31: ADDED Requirement (trigger-path source) | Fixture with no repository `CLAUDE.md`: the reviewer reads the passed checklist path and lists the absent file |
+
+### Known limitations
+
+This change edits `agents/` files, a trigger path of the OWASP for LLM gate, so FR-343 requires the section.
+The row is spec-only: the requirements hold no such entry, so it takes an ID no entry uses.
+
+| ID | Class | Anchor | Known limitation | Why accepted |
+|---|---|---|---|---|
+| AKL-1 | skipped-honesty-self-reported | | The `skipped` field is written by the reviewer agent, so an agent that misreports whether it read a rule or file (RCA cause C3) still passes the terminal-block check, which counts fields and not their truth. | The rule makes the honest case the required one and names the id FR-392 for audit; `/do` cross-reads the report against the gate prompt's named files, and the confirming review (Requirement 39) re-reads the whole set, so a wrong `skipped: none` is caught on the next pass. |
