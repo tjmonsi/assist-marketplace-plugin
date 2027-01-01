@@ -13,7 +13,7 @@
 // specs/spec-orchestration-spec-first.md, DECISIONS.md lines 108-216 (the GitHub-only /do PR
 // review and its hardening), and docs/requirements/FR-NFR-assist-plugin.md (version 1.2).
 //
-// The 2026-10-22 follow-up (task plan docs/task-plans/task-plan-post-1-12-0-followups-20261022-143806.md,
+// The 2026-10-22 follow-up (task plan docs/task-plans/done/task-plan-post-1-12-0-followups-20261022-143806.md,
 // step 27) restores Bitbucket remotes in the /do PR review flow. The assertions below that held
 // the GitHub-only wording now assert the wording of both hosts: the four-step classification, the
 // Bitbucket fetch variants, the declined-post outcome, the body check before the approval, and the
@@ -21,14 +21,14 @@
 // tested in tests/skills/contracts-do-followup.test.js.
 //
 // Harness governance Tranche 1, Step 8 (docs/requirements/FR-NFR-harness-governance.md, FR-218;
-// docs/task-plans/task-plan-harness-governance-20261028-0759.md): the cap of 10 iterations ends in an
+// docs/task-plans/done/task-plan-harness-governance-20261028-0759.md): the cap of 10 iterations ends in an
 // escalation to the user with no round beyond the passes the chosen option names and no
 // binding code-reviewer pass. The three assertions that held the old "one binding code-reviewer pass" rule
 // (the OWASP for LLM Gate section of review-protocol.md, the /do Review gates clause, and the
 // code-reviewer.md sentence) now assert the escalation wording. The cap itself is tested in
 // tests/skills/contracts-revision-cap.test.js.
 //
-// Lane reviewers (docs/task-plans/task-plan-lane-reviewers-20261222-045239-part3.md, rows P6, P8, P9, P20 and the
+// Lane reviewers (docs/task-plans/done/task-plan-lane-reviewers-20261222-045239-part3.md, rows P6, P8, P9, P20 and the
 // dispatch.md PR review prompt line): the cap now offers the four choices of FR-359 (fix then one final review, up to 2
 // more rounds, waive, or abort), the agents folder holds 20 files, and the PR review Send bullet names the gate name
 // Security for the reviewer pass only.
@@ -40,8 +40,7 @@
 // tests/skills/contracts-pr-review-set-check.test.js.
 //
 // Harness governance Tranche 4 (docs/requirements/FR-NFR-harness-governance.md, FR-241, FR-214;
-// specs/spec-orchestration-dispatch.md, Change Log 2026-11-13 (Tranche 4), Requirement 16 and the as-built
-// reconciliation): /do now names two user-confirmed delivery exceptions, posting a PR review draft and uploading a
+// specs/spec-orchestration-dispatch.md, Requirement 16): /do now names two user-confirmed delivery exceptions, posting a PR review draft and uploading a
 // review's SARIF file. The test of the intro and the Constraints line asserts both. The SARIF flow itself is tested in
 // tests/hooks/sarif.test.js.
 //
@@ -159,7 +158,7 @@ const PROTOCOL = read("skills/do/references/review-protocol.md");
 // ---------------------------------------------------------------------------
 
 test("general-purpose.md holds no line that starts with '**Fallback:**', no 'Handle unmatched', and no 'Task doesn't clearly fit'", () => {
-  // [Scenario: General-purpose body agrees; Fallback wording returns | spec-orchestration-planning.md "General-purpose is not a fallback" | FR-007]
+  // [Scenario: General-purpose body agrees; Fallback wording returns | spec-orchestration-planning.md Requirement 9 | FR-007]
   const text = read("agents/general-purpose.md");
   const bad = [];
   linesOf(text).forEach((l, i) => {
@@ -197,7 +196,7 @@ test("/do AgentSelection says general-purpose is a registry agent like any other
 // ---------------------------------------------------------------------------
 
 test("routing-with-discovery.md says a discovered agent is used only for a step no registry agent matches", () => {
-  // [Scenario: Registry agent and discovered agent both match; Only a discovered agent matches | spec-orchestration-planning.md "Registry first" | FR-009]
+  // [Scenario: Registry agent and discovered agent both match; Only a discovered agent matches | spec-orchestration-planning.md Requirement 8 | FR-009]
   const t = read("skills/do/references/routing-with-discovery.md");
   assert.ok(/a discovered agent only for a step that no registry agent matches/.test(t));
   assert.ok(/Registry first: use a registry agent when one matches the step/.test(t));
@@ -217,7 +216,7 @@ test("/do AgentSelection and the discovery bullets carry the registry-first rule
 // ---------------------------------------------------------------------------
 
 test("model-routing.md holds an ask row in the model table (Sonnet, Yes) and in the effort table (medium)", () => {
-  // [Scenario: Ask row; Ask override accepted | spec-orchestration-planning.md "Ask routing" | FR-010]
+  // [Scenario: Ask row; Ask override accepted | spec-orchestration-planning.md Requirement 10 | FR-010]
   const t = read("skills/do/references/model-routing.md");
   const modelRow = rowOf(t, "**ask**");
   assert.ok(modelRow, "no ask row in the model table");
@@ -256,7 +255,7 @@ test("States table: the Display row drops 'Choose the terminal' and says Display
 
 test("States table: the Cleanup row prints the report after Display, then chooses the terminal in the stated order", () => {
   // [Scenario: Merged worktree (report after Display); Cleanup owns the terminal and its report; Cleanup chooses the terminal
-  //  | spec-orchestration-dispatch.md Requirements 12 and 13 | FR-063 | FR-064]
+  //  | spec-orchestration-dispatch.md Requirements 12 and 13; spec-orchestration.md | FR-063 | FR-064]
   const row = rowOf(DO, "Cleanup");
   assert.ok(row, "Cleanup row missing");
   const cells = splitRow(row);
@@ -271,7 +270,7 @@ test("States table: the Cleanup row prints the report after Display, then choose
 });
 
 test("## Cleanup prints its report after the Display reply and sets the Status after the reply is shown", () => {
-  // [Scenario: Merged worktree (report after Display); Terminal state chosen by Cleanup | spec-orchestration-dispatch.md Requirements 12 and 13 | FR-063 | FR-064]
+  // [Scenario: Merged worktree (report after Display); Terminal state chosen by Cleanup | spec-orchestration-dispatch.md Requirements 12 and 13; spec-orchestration-chain-signoff.md | FR-063 | FR-064]
   const c = joined(section(DO, "## Cleanup"));
   assert.ok(/Print the cleanup report \(removed worktrees, deleted branches, caches cleared, ignored files removed, space freed, skipped items with reasons\) after the Display reply/.test(c));
   assert.ok(/The Display reply holds no cleanup report/.test(c));
@@ -332,14 +331,14 @@ test("Change check: with exactly one step run the step fails with policy-rejecti
 });
 
 test("Change check: the compare-before-write sentence says 'during Dispatch' and the window runs through DocSignOff", () => {
-  // [Scenario: Architectural edit at DocSignOff is compared | spec-orchestration-plan-approval.md | FR-032]
+  // [Scenario: Architectural edit at DocSignOff is compared | spec-orchestration-chain-signoff.md | FR-032]
   const cc = joined(section(CHANGE_CHECK_REF, "### Change check"));
   assert.ok(/Just before each \/do write to `<root>\/DECISIONS\.md` during Dispatch, compare the file['’]s hash with the baseline/.test(cc));
   assert.ok(/The window runs from the Preflight baseline to the end of the run, DocSignOff included/.test(cc));
 });
 
 test("Change check and Decision records: the appends at Approve come before the baseline and compare nothing", () => {
-  // [Scenario: Append at Approve is not compared; Append at Approve before any baseline | spec-orchestration-plan-approval.md | FR-032]
+  // [Scenario: Append at Approve is not compared; Append at Approve before any baseline | spec-orchestration-chain-signoff.md; spec-orchestration-plan-approval.md | FR-032]
   const cc = joined(section(CHANGE_CHECK_REF, "### Change check"));
   assert.ok(/The appends at Approve \(decisions, the waiver, the root note\) come before the baseline exists and compare nothing/.test(cc));
   const dr = joined(section(DECISION_REF, "# Decision records"));
@@ -359,7 +358,7 @@ test("Change check refreshes the baseline after /do's own writes and removals un
 
 test("Decompose chain table: the Spec row Writes start with <root>/specs/ and every specs path is resolved against <root>", () => {
   // [Scenario: Spec step in a subdirectory session; Spec step in a worktree session; Session at the git root
-  //  | spec-orchestration-spec-first.md "Spec step root" | FR-190 | FR-187]
+  //  | spec-orchestration-spec-first.md Requirement 17 | FR-190 | FR-187]
   const dec = linesOf(joined(section(DO, "## Decompose")));
   const spec = dec.find((l) => /^\| Spec \|/.test(l));
   assert.ok(spec, "Spec row missing");
@@ -380,7 +379,7 @@ test("Decompose chain table: the Spec row Writes start with <root>/specs/ and ev
 
 test("Decompose note: specs resolve against <root>, <submodule> is one folder, a session at the root names the same files", () => {
   // [Scenario: Spec step in a subdirectory session; Session at the git root; Spec artifact at the git root from a subdirectory session
-  //  | spec-orchestration-spec-first.md | FR-190]
+  //  | spec-orchestration-spec-first.md; spec-orchestration-chain-signoff.md | FR-190]
   const dec = joined(section(DO, "## Decompose"));
   assert.ok(/`docs\/requirements\/`, `docs\/task-plans\/`, and `specs\/` resolve against `<root>`/.test(dec));
   assert.ok(/never `<repo>\/src\/docs\/\.\.\.` or `<repo>\/src\/specs\/\.\.\.`/.test(dec));
@@ -396,7 +395,7 @@ test("Decompose Prompts bullet: the Spec step's prompt names <root> and the abso
 });
 
 test("Send: chain prompts name <root> and the absolute output path, including <root>/specs/...", () => {
-  // [Scenario: Spec step prompt in a subdirectory session; Spec artifact under the session directory | spec-orchestration-spec-first.md | FR-190]
+  // [Scenario: Spec step prompt in a subdirectory session; Spec artifact under the session directory | spec-orchestration-spec-first.md; spec-orchestration-chain-signoff.md | FR-190]
   const send = joined(section(DISPATCH_REF, "### Send"));
   const chain = linesOf(send).find((l) => l.indexOf("For a document-chain step") !== -1);
   assert.ok(chain, "document-chain bullet in Send");
@@ -435,7 +434,7 @@ test("review-protocol.md gate-name list holds 'OWASP for LLM Gate' and the promp
 });
 
 test("review-protocol.md: '### OWASP for LLM Gate' sits after the Security Gate and before the Testing Gate", () => {
-  // [Scenario: Gate dispatch; Clean LLM-surface change | spec-orchestration-review-gates.md Requirement 13 | FR-199]
+  // [Scenario: Gate dispatch; Clean LLM-surface change | spec-orchestration-review-gates.md Requirement 13; spec-orchestration-agents.md | FR-199]
   const lines = linesOf(PROTOCOL);
   const security = lines.findIndex((l) => /^### Security Gate/.test(l));
   const llm = lines.findIndex((l) => l.trim() === "### OWASP for LLM Gate");
@@ -447,8 +446,8 @@ test("review-protocol.md: '### OWASP for LLM Gate' sits after the Security Gate 
 });
 
 test("review-protocol.md OWASP for LLM Gate: path set, reviewers, bound, signature, and position", () => {
-  // [Scenario: LLM-surface change; Clean LLM-surface change; Checklist finding; OWASP for LLM Gate exhausted
-  //  | spec-orchestration-review-gates.md Requirement 13 | FR-199 | FR-054 | NFR-011; FR-218 and FR-359: the cap ends in the four choices for the user, not a binding code-reviewer pass]
+  // [Scenario: LLM-surface change; Clean LLM-surface change; Checklist finding; Gate exhausted escalates
+  //  | spec-orchestration-review-gates.md Requirement 13; spec-orchestration-agents.md | FR-199 | FR-054 | NFR-011; FR-218 and FR-359: the cap ends in the four choices for the user, not a binding code-reviewer pass]
   const g = joined(section(PROTOCOL, "### OWASP for LLM Gate"));
   ["`agents/`", "`skills/` at any depth", "`metadata.json` included", "`rules/`", "`hooks/`", "`plugins/<name>/`", "`.claude/`", "`CLAUDE.md`", "`CLAUDE.local.md`", "`AGENTS.md`", "`.claude/settings*.json`"].forEach((s) => {
     assert.ok(g.indexOf(s) !== -1, "path set lacks " + s);
@@ -465,7 +464,7 @@ test("review-protocol.md OWASP for LLM Gate: path set, reviewers, bound, signatu
 });
 
 test("review-protocol.md Report Quality Gate row and Triggered-by line exclude the /do PR review draft", () => {
-  // [Scenario: No Report Quality Gate on the draft | spec-orchestration-review-gates.md (GATE:542-546) | FR-195 | FR-199]
+  // [Scenario: No Report Quality Gate on the draft | spec-orchestration-review-gates.md Requirement 1 | FR-195 | FR-199]
   const row = linesOf(PROTOCOL).find((l) => /^\| Markdown reports/.test(l));
   assert.ok(row, "Report Quality Gate row missing");
   assert.ok(/the draft of a `\/do` PR review is not one/.test(row));
@@ -508,7 +507,7 @@ test("/do Review gates: the OWASP for LLM Gate clause, signature, path set, and 
 });
 
 test("/do Loops row names the OWASP for LLM gate", () => {
-  // [Scenario: LLM-surface change | spec-orchestration.md "Loops table" | NFR-010 | FR-199]
+  // [Scenario: LLM-surface change | spec-orchestration.md Requirement: Every loop is bounded | NFR-010 | FR-199]
   const row = linesOf(DO).find((l) => /^\| Review gate \(/.test(l));
   assert.ok(row, "Review gate loop row missing");
   assert.ok(/Review gate \(code, planning, OWASP for LLM\)/.test(row));
@@ -524,7 +523,7 @@ test("fix-phase-rules.md and the registry rows name the OWASP for LLM gate", () 
 });
 
 test("reviewer.md and code-reviewer.md name the OWASP for LLM Gate with artifact type code and the checklist path", () => {
-  // [Scenario: LLM gate prompt; OWASP for LLM Gate exhausted | spec-orchestration-agents.md (AGNT:644-661) | FR-199 | FR-054; FR-218 and FR-359: code-reviewer is dispatched at the cap only for the passes the chosen option names]
+  // [Scenario: LLM gate prompt; Gate exhausted escalates | spec-orchestration-review-gates.md Requirement 13; spec-orchestration-agents.md "Reviewers run the OWASP for LLM Gate" | FR-199 | FR-054; FR-218 and FR-359: code-reviewer is dispatched at the cap only for the passes the chosen option names]
   ["agents/reviewer.md", "agents/code-reviewer.md"].forEach((rel) => {
     const t = read(rel);
     assert.ok(/OWASP for LLM Gate \(artifact type `code`; audit against `rules\/llm-security-checklist\.md` at the absolute path the gate prompt gives\)/.test(t), rel + ": gate clause");
@@ -551,7 +550,7 @@ test("every agent file declares tools: and the reviewers hold no Bash or PowerSh
 });
 
 test("hooks/lib/fsa-tables.js is unchanged by this release: check-fsa-tables.js --check exits 0", () => {
-  // [Scenario: LLM gate prompt (terminal block unchanged) | spec-orchestration-agents.md (AGNT:648) | FR-199 | FR-180]
+  // [Scenario: LLM gate prompt (terminal block unchanged) | spec-orchestration-agents.md "Reviewers run the OWASP for LLM Gate" | FR-199 | FR-180]
   const r = childProcess.spawnSync(process.execPath, [path.join(PLUGIN, "scripts", "check-fsa-tables.js"), "--check"], {
     cwd: REPO,
     encoding: "utf8",
@@ -568,7 +567,7 @@ test("hooks/lib/fsa-tables.js is unchanged by this release: check-fsa-tables.js 
 // ---------------------------------------------------------------------------
 
 test("SKILL.md intro and Constraints carry the two user-confirmed delivery exceptions: posting a PR review draft and uploading a review's SARIF file", () => {
-  // [Scenario: Post is not an out-of-scope request; Draft confirmed and posted | spec-orchestration-dispatch.md Requirement 14 | FR-195; Tranche 4 | spec-orchestration-dispatch.md Change Log 2026-11-13 (Tranche 4), Requirement 16 and Reconciliation to as-built: the SARIF upload is the second user-confirmed delivery action | FR-241 | FR-214]
+  // [Scenario: Post is not an out-of-scope request; Draft confirmed and posted | spec-orchestration-dispatch.md Requirement 14 | FR-195; Tranche 4 | spec-orchestration-dispatch.md Requirement 16: the SARIF upload is the second user-confirmed delivery action | FR-241 | FR-214]
   const intro = linesOf(DO).find((l) => l.indexOf("Route every incoming task to the right specialized subagent") === 0);
   assert.ok(intro, "intro line missing");
   assert.ok(/never does delivery work itself, except in two user-confirmed cases: posting a PR review draft \(see \[references\/pr-review-flow\.md\]\(references\/pr-review-flow\.md\)\) and uploading a review['’]s SARIF file \(see \[SARIF file\]\(references\/dispatch\.md#sarif-file\)\)/.test(intro));
@@ -769,7 +768,7 @@ test("every gh pr diff, gh pr view, and gh pr review command carries --repo 'git
 
 test("every bkt pr and bkt api command line in the flow file carries --context '<ctx>', and the Cloud request-changes call carries no repository flag", () => {
   // [Scenario: Bitbucket Cloud fetch; Bitbucket Cloud returned verdict
-  //  | spec-orchestration-dispatch.md Requirement 14 Host and repository (2026-10-22; replaces the 2026-10-17 "Bitbucket remote" scenario) | FR-195 | FR-202 | FR-203]
+  //  | spec-orchestration-dispatch.md Requirement 14 Host and repository | FR-195 | FR-202 | FR-203]
   const inv = [];
   CMDS.forEach((e) => {
     (e.text.match(/\bbkt (?:pr|api)\b[^&|;)]*/g) || []).forEach((x) => inv.push({ n: e.n, inv: x.trim() }));
@@ -839,7 +838,7 @@ test("the guard command tests both paths for symlinks before mkdir and runs ahea
 });
 
 test("the guard runs in the Read the result section ahead of the body 'rm -f --'", () => {
-  // [Scenario: Symlinked pr-review folder; Target removed before writing | spec-orchestration-dispatch.md Requirement 14 Read the result | FR-195]
+  // [Scenario: Symlinked pr-review folder; Planted symlink at a target file | spec-orchestration-dispatch.md Requirement 14 Read the result | FR-195]
   const section_ = inSection(CMDS, "## Read the result");
   const guard = section_.find((e) => e.text === GUARD);
   const rm = section_.find((e) => e.text === "rm -f -- '<root>/.agent/pr-review/pr-<N>-review.body'");
@@ -862,7 +861,7 @@ test("the guard's two exit readings are stated in Fetch and in Read the result: 
 });
 
 test("the fetch chain starts with 'rm -f --' of the .full temp files and redirects each fetch into its own .full file", () => {
-  // [Scenario: Target removed before writing; Fetch cap | spec-orchestration-dispatch.md Requirement 14 Fetch | FR-195 | NFR-014]
+  // [Scenario: Planted symlink at a target file; Fetch cap | spec-orchestration-dispatch.md Requirement 14 Fetch | FR-195 | NFR-014]
   const chain = CMDS.find((e) => e.kind === "cell" && /gh pr diff/.test(e.text));
   assert.ok(chain, "no fetch chain");
   const segs = segments(chain.text);
@@ -877,7 +876,7 @@ test("the fetch chain starts with 'rm -f --' of the .full temp files and redirec
 });
 
 test("each target write is preceded by rm -f of the target: the scratch file and the body file", () => {
-  // [Scenario: Planted symlink at a target file; Target removed before writing | spec-orchestration-dispatch.md Requirement 14 Paths | FR-195]
+  // [Scenario: Planted symlink at a target file | spec-orchestration-dispatch.md Requirement 14 Paths | FR-195]
   const scratch = CMDS.filter((e) => e.text.indexOf("head -c 204800") !== -1);
   assert.ok(scratch.length >= 2, "expected both scratch-file variants");
   scratch.forEach((e) => {
@@ -922,7 +921,7 @@ test("the scratch-file block has two GitHub variants chosen by <D> and three Bit
 });
 
 test("the body file is written with the Write tool and never through a heredoc, echo, or printf of draft text", () => {
-  // [Scenario: Body file written with the Write tool | spec-orchestration-dispatch.md Requirement 14 Read the result (DECISIONS.md:213-216) | FR-195]
+  // [Scenario: Body written with the Write tool | spec-orchestration-dispatch.md Requirement 14 Read the result (DECISIONS.md:213-216) | FR-195]
   const r = sectionText("## Read the result");
   assert.ok(/with the Write tool only: never through a heredoc, `echo`, or `printf` of draft text/.test(r));
   const bad = [];
@@ -936,7 +935,7 @@ test("the body file is written with the Write tool and never through a heredoc, 
 });
 
 test("the two forgotten-hash rules each end in policy-rejection: scratch-file hash at the block's arrival, body-file hash before the post", () => {
-  // [Scenario: Hash /do cannot recall (Scratch-file hash cannot be recalled; Body-file hash cannot be recalled); Body hash forgotten before a Bitbucket approval
+  // [Scenario: Hash /do cannot recall; Body hash forgotten before a Bitbucket approval
   //  | spec-orchestration-dispatch.md Requirement 14 Tamper check (DECISIONS.md:213-216; 2026-10-22 "PR file cleanup by name") | FR-195]
   const scratch = FLOW_LINES.find((l) => /scratch-file hash/.test(l) && /cannot recall/.test(l) && /block arrives/.test(l));
   assert.ok(scratch, "no rule for a scratch-file hash that /do cannot recall when the block arrives");
@@ -951,7 +950,7 @@ test("the two forgotten-hash rules each end in policy-rejection: scratch-file ha
 });
 
 test("the reviewer prompt section says the draft is posted publicly as written and holds only findings on the diff", () => {
-  // [Scenario: Public draft statement; Draft addressed to /do; PR text addressed to /do | spec-orchestration-agents.md (AGNT:608-642) | FR-195]
+  // [Scenario: Public draft holds only diff findings; Draft addressed to /do; PR text addressed to /do | spec-orchestration-agents.md "Reviewer drafts a PR review and ends Done" | FR-195]
   const send = sectionText("## Send");
   assert.ok(/posted publicly as written/.test(send));
   assert.ok(/holds only findings on the diff/.test(send));
@@ -965,7 +964,7 @@ test("the reviewer prompt section says the draft is posted publicly as written a
 
 test("the reviewer prompt names the gate, the untrusted-file wrapper, the citation rule, the parts rule, the cap, and the dispatch text", () => {
   // [Scenario: Large scratch file read in parts; Draft within the cap; Scratch path that does not exist; Draft in a Done block
-  //  | spec-orchestration-agents.md (AGNT:608-642) | FR-195]
+  //  | spec-orchestration-agents.md "Reviewer drafts a PR review and ends Done" | FR-195]
   const send = sectionText("## Send");
   assert.ok(/The Agent call names `assist-plugin:reviewer`/.test(send));
   assert.ok(/The gate name Security and the artifact type `code`/.test(send));
@@ -1025,7 +1024,7 @@ test("the flow file states that /do calls no /pr-review, and every /pr-review me
 
 test("classification: github.com selects gh, one matching bkt context makes a Bitbucket remote, a Bitbucket-looking remote without a context fails, and every other host fails with precondition-failed and a message naming both options", () => {
   // [Scenario: Data Center SSH remote matched by a context; Bitbucket remote with no matching context; Host that is not supported; Bitbucket CLI absent
-  //  | spec-orchestration-dispatch.md Requirement 14 Host and repository (2026-10-22; replaces the 2026-10-17 host allowlist) | FR-195 | FR-203]
+  //  | spec-orchestration-dispatch.md Requirement 14 Host and repository | FR-195 | FR-203]
   const host = sectionText("## Host and repository");
   assert.ok(/Classification at step start, in this order:/.test(host));
   const i1 = host.indexOf("1. `github.com` selects `gh`.");

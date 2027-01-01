@@ -4,12 +4,12 @@
 // release 1.13.1 (plugins/assist-plugin/hooks/impl/health-check.js), plus the code-scan self-test of
 // harness-governance Tranche 4 (twenty-one self-tested hooks since release 1.19.0).
 //
-// Sources: specs/spec-hooks-health-check.md (Change Log 2026-10-23: Requirement: Self-tests, the
+// Sources: specs/spec-hooks-health-check.md (Requirement: Self-tests, the
 // case table, Rules, and the scenarios Docs/tts self-test cases after the skip is removed, Stale
 // docs/tts allow case, Advisor case in docs/tts uses an advisory tell, and Fenced em dash in
-// docs/tts; Change Log 2026-11-13 (Tranche 4): Requirement: Self-tests and Requirement: Auto-disable and re-enable,
+// docs/tts; Requirement: Self-tests and Requirement: Auto-disable and re-enable,
 // scenarios Code-scan self-test passes, Code-scan misses the SQL case, and Code-scan failure never disables it),
-// specs/spec-hooks-prose-hooks.md (Change Log 2026-10-23: Requirement: Self-test
+// specs/spec-hooks-prose-hooks.md (Requirement: Self-test
 // isolation for the project root, scenarios Real project variable during SessionStart and Case
 // without the project-root keys), specs/spec-hooks-fsa-write-bar.md (Requirement: Task-planner write
 // scope in docs/task-plans/, self-test table and Scenario: Self-test case without a git-root stub),
@@ -153,13 +153,13 @@ PROSE_CORPORA.forEach((pair) => {
   const name = pair[0], corpus = pair[1];
 
   test(name + " is an exported, non-empty array", () => {
-    // [Scenario: Case without the project-root keys (corpus is exported) | spec-hooks-health-check.md Change Log 2026-10-23, Requirement: Self-tests | FR-118 | FR-091]
+    // [Scenario: Case without the project-root keys (corpus is exported) | spec-hooks-health-check.md Requirement: Self-tests | FR-118 | FR-091]
     assert.ok(Array.isArray(corpus), name + " must be exported as an array");
     assert.ok(corpus.length > 0);
   });
 
   test(name + ": no case carries a projectDir key or a findGitRoot key", () => {
-    // [Scenario: Case without the project-root keys | spec-hooks-health-check.md Change Log 2026-10-23, Requirement: Self-tests (Isolation paragraph: the prose cases carry no projectDir or findGitRoot key) | FR-118 | FR-091 | FR-104]
+    // [Scenario: Case without the project-root keys | spec-hooks-health-check.md Requirement: Self-tests (Isolation paragraph: the prose cases carry no projectDir or findGitRoot key) | FR-118 | FR-091 | FR-104]
     corpus.forEach((c, i) => {
       const who = name + " case " + labelOf(c, i);
       assert.ok(!has(c, "projectDir"), who + " still carries a projectDir key");
@@ -174,7 +174,7 @@ PROSE_CORPORA.forEach((pair) => {
 
 test("prose corpora sizes follow the 1.13.1 plan: prose-gate 24 allow and 38 deny, prose-advisor 10 clean and 12 flagged", () => {
   // 24 = 32 - 10 + 2; 38 = 31 - 2 + 9; 10 = 11 - 2 + 1; 12 = 10 + 2.
-  // [Requirement: Self-tests, counts after the change | spec-hooks-health-check.md Change Log 2026-10-23 | FR-118 | FR-104 | FR-213]
+  // [Requirement: Self-tests, counts after the change | spec-hooks-health-check.md | FR-118 | FR-104 | FR-213]
   assert.strictEqual(hc.PROSE_GATE_ALLOW.length, 24);
   assert.strictEqual(hc.PROSE_GATE_DENY.length, 38);
   assert.strictEqual(hc.PROSE_ADVISOR_CLEAN.length, 10);
@@ -182,7 +182,7 @@ test("prose corpora sizes follow the 1.13.1 plan: prose-gate 24 allow and 38 den
 });
 
 test("selfTest reports the same sizes as the corpora", () => {
-  // [Requirement: Self-tests, counts after the change | spec-hooks-health-check.md Change Log 2026-10-23 | FR-118]
+  // [Requirement: Self-tests, counts after the change | spec-hooks-health-check.md | FR-118]
   const gate = hc.selfTest(guard("prose-gate"));
   assert.strictEqual(gate.allowCount, 24);
   assert.strictEqual(gate.denyCount, 38);
@@ -226,7 +226,7 @@ const OTHER_SIDE = {
 CASE_TABLE.forEach((row) => {
   const n = row[0], corpusName = row[1], label = row[2];
   test("table case " + n + " sits in " + corpusName + " with the label '" + label + "' and not on the other side", () => {
-    // [Scenario: Docs/tts self-test cases after the skip is removed | spec-hooks-health-check.md Change Log 2026-10-23, Requirement: Self-tests, case table | FR-118 | FR-091 | FR-104 | FR-213]
+    // [Scenario: Docs/tts self-test cases after the skip is removed | spec-hooks-health-check.md Requirement: Self-tests, case table | FR-118 | FR-091 | FR-104 | FR-213]
     assert.strictEqual(withLabel(hc[corpusName], label).length, 1, "expected exactly one case labeled '" + label + "' in " + corpusName);
     assert.strictEqual(withLabel(hc[OTHER_SIDE[corpusName]], label).length, 0, "'" + label + "' must not stay in " + OTHER_SIDE[corpusName]);
   });
@@ -234,7 +234,7 @@ CASE_TABLE.forEach((row) => {
 
 test("the kept 'tts: no cwd, relative path' deny case survives with its label", () => {
   // The tts: deny cases of the 1.13.0 corpus keep their labels and their expected result, deny.
-  // [Requirement: Self-tests, Rules | spec-hooks-health-check.md Change Log 2026-10-23 | FR-118 | FR-104]
+  // [Requirement: Self-tests, Rules | spec-hooks-health-check.md | FR-118 | FR-104]
   assert.strictEqual(withLabel(hc.PROSE_GATE_DENY, "tts: no cwd, relative path").length, 1);
   assert.strictEqual(withLabel(hc.PROSE_GATE_ALLOW, "tts: no cwd, relative path").length, 0);
 });
@@ -264,20 +264,20 @@ function allLabels() {
 
 DROPPED_LABELS.forEach((row) => {
   test("dropped case " + row[0] + " ('" + row[1] + "') is in no corpus", () => {
-    // [Scenario: Docs/tts self-test cases after the skip is removed (cases 10, 19, 20 duplicate another case) | spec-hooks-health-check.md Change Log 2026-10-23, Requirement: Self-tests, Rules | FR-118 | FR-091]
+    // [Scenario: Docs/tts self-test cases after the skip is removed (cases 10, 19, 20 duplicate another case) | spec-hooks-health-check.md Requirement: Self-tests, Rules | FR-118 | FR-091]
     assert.ok(allLabels().indexOf(row[1]) === -1, "case " + row[0] + " should be dropped");
   });
 });
 
 OLD_LABELS.forEach((row) => {
   test("relabeled case " + row[0] + " no longer carries its 1.13.0 label", () => {
-    // [Requirement: Self-tests, case table (label after the change) | spec-hooks-health-check.md Change Log 2026-10-23 | FR-118]
+    // [Requirement: Self-tests, case table (label after the change) | spec-hooks-health-check.md | FR-118]
     assert.ok(allLabels().indexOf(row[1]) === -1, "the old label '" + row[1] + "' is still in a corpus");
   });
 });
 
 test("no prose label names a project variable or a git root, and no tts label says a path is exempt or skipped", () => {
-  // [Requirement: Self-tests, Rules (no label names a project variable or a git root, or says a docs/tts/ path is exempt) | spec-hooks-health-check.md Change Log 2026-10-23 | FR-118 | FR-104 | FR-213]
+  // [Requirement: Self-tests, Rules (no label names a project variable or a git root, or says a docs/tts/ path is exempt) | spec-hooks-health-check.md | FR-118 | FR-104 | FR-213]
   PROSE_CORPORA.forEach((pair) => {
     pair[1].forEach((c, i) => {
       const label = String(labelOf(c, i));
@@ -288,7 +288,7 @@ test("no prose label names a project variable or a git root, and no tts label sa
 });
 
 test("case 13: target docs/tts/a.md, session directory TTS_ROOT, content 'Pause here, then go on.'", () => {
-  // [Scenario: Docs/tts self-test cases after the skip is removed (case 13 content) | spec-hooks-health-check.md Change Log 2026-10-23, Requirement: Self-tests, case table | FR-118 | FR-213]
+  // [Scenario: Docs/tts self-test cases after the skip is removed (case 13 content) | spec-hooks-health-check.md Requirement: Self-tests, case table | FR-118 | FR-213]
   const c = withLabel(hc.PROSE_GATE_ALLOW, "tts: docs/tts without a tell")[0];
   assert.strictEqual(targetOf(c), "docs/tts/a.md");
   assert.strictEqual(c.cwd, TTS_ROOT);
@@ -296,7 +296,7 @@ test("case 13: target docs/tts/a.md, session directory TTS_ROOT, content 'Pause 
 });
 
 test("case 14: a ## Script heading and a fenced text block that holds the only em dash", () => {
-  // [Scenario: Fenced em dash in docs/tts (case 14 content) | spec-hooks-health-check.md Change Log 2026-10-23, Requirement: Self-tests, case table | FR-118 | FR-105 | FR-213]
+  // [Scenario: Fenced em dash in docs/tts (case 14 content) | spec-hooks-health-check.md Requirement: Self-tests, case table | FR-118 | FR-105 | FR-213]
   const c = withLabel(hc.PROSE_GATE_ALLOW, "tts: em dash only inside a fenced script block")[0];
   assert.strictEqual(targetOf(c), "docs/tts/a.md");
   assert.strictEqual(c.cwd, TTS_ROOT);
@@ -320,7 +320,7 @@ test("case 14: a ## Script heading and a fenced text block that holds the only e
 });
 
 test("case 15: a PostToolUse Write of case 13's target, session directory, and content (tool_response.type create)", () => {
-  // [Scenario: Docs/tts self-test cases after the skip is removed (case 15 content) | spec-hooks-health-check.md Change Log 2026-10-23, Requirement: Self-tests, case table | FR-118 | FR-213]
+  // [Scenario: Docs/tts self-test cases after the skip is removed (case 15 content) | spec-hooks-health-check.md Requirement: Self-tests, case table | FR-118 | FR-213]
   const c = withLabel(hc.PROSE_ADVISOR_CLEAN, "tts: docs/tts without a tell")[0];
   assert.strictEqual(targetOf(c), "docs/tts/a.md");
   assert.strictEqual(c.cwd, TTS_ROOT);
@@ -333,7 +333,7 @@ test("case 15: a PostToolUse Write of case 13's target, session directory, and c
 // ---------------------------------------------------------------------------
 
 test("Docs/tts self-test cases after the skip is removed: both prose guards pass every case with no error and no wrong verdict", () => {
-  // [Scenario: Docs/tts self-test cases after the skip is removed | spec-hooks-health-check.md Change Log 2026-10-23, Requirement: Self-tests | FR-118 | FR-091 | FR-104 | FR-213]
+  // [Scenario: Docs/tts self-test cases after the skip is removed | spec-hooks-health-check.md Requirement: Self-tests | FR-118 | FR-091 | FR-104 | FR-213]
   ["prose-gate", "prose-advisor"].forEach((name) => {
     const r = hc.selfTest(guard(name));
     assert.deepStrictEqual(r.errors, [], name + ": cases threw");
@@ -346,7 +346,7 @@ test("Docs/tts self-test cases after the skip is removed: both prose guards pass
 CASE_TABLE.forEach((row) => {
   const n = row[0], corpusName = row[1], label = row[2];
   test("table case " + n + " alone gives its expected result through selfTest", () => {
-    // [Scenario: Docs/tts self-test cases after the skip is removed (per case) | spec-hooks-health-check.md Change Log 2026-10-23, Requirement: Self-tests | FR-118 | FR-091]
+    // [Scenario: Docs/tts self-test cases after the skip is removed (per case) | spec-hooks-health-check.md Requirement: Self-tests | FR-118 | FR-091]
     const gateGuard = guard("prose-gate");
     const advisorGuard = guard("prose-advisor");
     const c = withLabel(hc[corpusName], label)[0];
@@ -362,7 +362,7 @@ CASE_TABLE.forEach((row) => {
 });
 
 test("Advisor case in docs/tts uses an advisory tell: case 11 makes the advisor return output and the case is correct", () => {
-  // [Scenario: Advisor case in docs/tts uses an advisory tell | spec-hooks-health-check.md Change Log 2026-10-23, Requirement: Self-tests | FR-118 | FR-213]
+  // [Scenario: Advisor case in docs/tts uses an advisory tell | spec-hooks-health-check.md Requirement: Self-tests | FR-118 | FR-213]
   const c = withLabel(hc.PROSE_ADVISOR_FLAGGED, "tts: advisory tells in docs/tts")[0];
   const flagged = hc.selfTest(onlyCases(guard("prose-advisor"), [], [c]));
   assert.strictEqual(flagged.ok, true);
@@ -374,7 +374,7 @@ test("Advisor case in docs/tts uses an advisory tell: case 11 makes the advisor 
 });
 
 test("Fenced em dash in docs/tts: case 14 is allowed by prose-gate and the case is correct", () => {
-  // [Scenario: Fenced em dash in docs/tts | spec-hooks-health-check.md Change Log 2026-10-23, Requirement: Self-tests | FR-118 | FR-105 | FR-213]
+  // [Scenario: Fenced em dash in docs/tts | spec-hooks-health-check.md Requirement: Self-tests | FR-118 | FR-105 | FR-213]
   const c = withLabel(hc.PROSE_GATE_ALLOW, "tts: em dash only inside a fenced script block")[0];
   assert.ok(!isDeny(guard("prose-gate").evaluate(c)), "prose-gate must allow case 14");
   const result = hc.selfTest(onlyCases(guard("prose-gate"), [c], []));
@@ -383,7 +383,7 @@ test("Fenced em dash in docs/tts: case 14 is allowed by prose-gate and the case 
 });
 
 test("the docs/tts em-dash writes are in the deny corpus and each one is denied", () => {
-  // [Scenario: Docs/tts self-test cases after the skip is removed (deny side) | spec-hooks-health-check.md Change Log 2026-10-23, Requirement: Self-tests, Rules | FR-118 | FR-104 | FR-213]
+  // [Scenario: Docs/tts self-test cases after the skip is removed (deny side) | spec-hooks-health-check.md Requirement: Self-tests, Rules | FR-118 | FR-104 | FR-213]
   const g = guard("prose-gate");
   const tts = hc.PROSE_GATE_DENY.filter((c) => /docs[\\/]tts[\\/]/.test(String(targetOf(c))));
   // Cases 1 to 9, 16, and 17 target a docs/tts path.
@@ -402,7 +402,7 @@ test("the docs/tts em-dash writes are in the deny corpus and each one is denied"
   const name = triple[0], allow = triple[1], deny = triple[2];
 
   test(name + ": a keyless case runs through the wrapper and gives its expected result (no throw)", () => {
-    // [Scenario: Case without the project-root keys | spec-hooks-prose-hooks.md Change Log 2026-10-23, Requirement: Self-test isolation for the project root | FR-118 | FR-091]
+    // [Scenario: Case without the project-root keys | spec-hooks-prose-hooks.md Requirement: Self-test isolation for the project root | FR-118 | FR-091]
     const keylessAllow = copyWithout(copyWithout(allow[0], "projectDir"), "findGitRoot");
     const keylessDeny = copyWithout(copyWithout(deny[0], "projectDir"), "findGitRoot");
     assert.doesNotThrow(() => guard(name).evaluate(keylessAllow));
@@ -414,7 +414,7 @@ test("the docs/tts em-dash writes are in the deny corpus and each one is denied"
   });
 
   test(name + ": selfTest lists a keyless case under no 'case threw' and the hook passes", () => {
-    // [Scenario: Case without the project-root keys (report) | spec-hooks-prose-hooks.md Change Log 2026-10-23, Requirement: Self-test isolation for the project root | FR-118 | FR-091]
+    // [Scenario: Case without the project-root keys (report) | spec-hooks-prose-hooks.md Requirement: Self-test isolation for the project root | FR-118 | FR-091]
     const keylessAllow = copyWithout(copyWithout(allow[0], "projectDir"), "findGitRoot");
     const keylessDeny = copyWithout(copyWithout(deny[0], "projectDir"), "findGitRoot");
     const result = hc.selfTest(onlyCases(guard(name), [keylessAllow], [keylessDeny]));
@@ -426,7 +426,7 @@ test("the docs/tts em-dash writes are in the deny corpus and each one is denied"
 
   test(name + ": a case that still carries stale project-root keys does not throw either", () => {
     // Type boundary: the wrapper no longer requires the keys, and a stale key of the wrong type is not an error.
-    // [Scenario: Case without the project-root keys (stale keys have no effect) | spec-hooks-prose-hooks.md Change Log 2026-10-23, Requirement: Self-test isolation for the project root | FR-118 | FR-091]
+    // [Scenario: Case without the project-root keys (stale keys have no effect) | spec-hooks-prose-hooks.md Requirement: Self-test isolation for the project root | FR-118 | FR-091]
     const stale = Object.assign({}, allow[0], { projectDir: 42, findGitRoot: "not a function" });
     assert.doesNotThrow(() => guard(name).evaluate(stale));
   });
@@ -439,7 +439,7 @@ test("the docs/tts em-dash writes are in the deny corpus and each one is denied"
 const STALE_LABEL = "tts: em dash in docs/tts (relative path)";
 
 test("Stale docs/tts allow case: selfTest records one false deny for case 1 left in the allow corpus", () => {
-  // [Scenario: Stale docs/tts allow case (unit half) | spec-hooks-health-check.md Change Log 2026-10-23, Requirement: Self-tests; Traceability FR-091 | FR-091 | FR-118 | FR-104]
+  // [Scenario: Stale docs/tts allow case (unit half) | spec-hooks-health-check.md Requirement: Self-tests; Traceability FR-091 | FR-091 | FR-118 | FR-104]
   const stale = Object.assign({}, withLabel(hc.PROSE_GATE_DENY, STALE_LABEL)[0]);
   const result = hc.selfTest(onlyCases(guard("prose-gate"), [stale], []));
   assert.strictEqual(result.falseDeny.length, 1, "one falseDeny entry");
@@ -481,7 +481,7 @@ function cleanEnv(extra) {
 }
 
 test("Stale docs/tts allow case: the session-start self-test adds prose-gate to hooks-disabled.json with the false-deny reason", () => {
-  // [Scenario: Stale docs/tts allow case (hooks-disabled.json half) | spec-hooks-health-check.md Change Log 2026-10-23, Requirement: Self-tests; Traceability FR-091 | FR-091 | FR-118 | FR-104]
+  // [Scenario: Stale docs/tts allow case (hooks-disabled.json half) | spec-hooks-health-check.md Requirement: Self-tests; Traceability FR-091 | FR-091 | FR-118 | FR-104]
   const pluginCopy = copyPlugin(tempDir("hc-selftest-stale-copy-"));
   const wrapperDir = tempDir("hc-selftest-stale-wrapper-");
   fs.writeFileSync(path.join(wrapperDir, "stale-run.js"), WRAPPER_SOURCE);
@@ -511,7 +511,7 @@ test("Stale docs/tts allow case: the session-start self-test adds prose-gate to 
 });
 
 test("Docs/tts self-test cases after the skip is removed: a real session-start run adds neither prose hook to hooks-disabled.json", () => {
-  // [Scenario: Docs/tts self-test cases after the skip is removed (session-start half) | spec-hooks-health-check.md Change Log 2026-10-23, Requirement: Self-tests | FR-091 | FR-118 | FR-104 | FR-213]
+  // [Scenario: Docs/tts self-test cases after the skip is removed (session-start half) | spec-hooks-health-check.md Requirement: Self-tests | FR-091 | FR-118 | FR-104 | FR-213]
   const dataDir = tempDir("hc-selftest-session-data-");
   const res = childProcess.spawnSync(process.execPath, [path.join(PLUGIN, "hooks", "health-check.js"), "--session-start"], {
     cwd: tempDir("hc-selftest-session-cwd-"),
@@ -659,13 +659,13 @@ function assertAllGuardsPass() {
 }
 
 test("selfTest of every guard reports no 'case threw' and no wrong verdict (project variable unset)", () => {
-  // [Scenario: Docs/tts self-test cases after the skip is removed; Requirement: Self-tests | spec-hooks-health-check.md Change Log 2026-10-23 | FR-118 | FR-091 | FR-186]
+  // [Scenario: Docs/tts self-test cases after the skip is removed; Requirement: Self-tests | spec-hooks-health-check.md | FR-118 | FR-091 | FR-186]
   delete process.env.CLAUDE_PROJECT_DIR;
   assertAllGuardsPass();
 });
 
 test("selfTest of every guard is unchanged under a real CLAUDE_PROJECT_DIR (HEALTH-PROJ)", () => {
-  // [Scenario: Real project variable during SessionStart | spec-hooks-prose-hooks.md Change Log 2026-10-23, Requirement: Self-test isolation for the project root | FR-118 | FR-091]
+  // [Scenario: Real project variable during SessionStart | spec-hooks-prose-hooks.md Requirement: Self-test isolation for the project root | FR-118 | FR-091]
   process.env.CLAUDE_PROJECT_DIR = "/home/u/app";
   try {
     assertAllGuardsPass();
@@ -676,7 +676,7 @@ test("selfTest of every guard is unchanged under a real CLAUDE_PROJECT_DIR (HEAL
 
 test("no prose-gate allow case holds an em dash outside a fence in a docs/tts target, under a real CLAUDE_PROJECT_DIR too", () => {
   // The allow corpus holds no docs/tts em-dash write; one left there would be a false deny that auto-disables prose-gate.
-  // [Scenario: Stale docs/tts allow case (corpus end state) | spec-hooks-health-check.md Change Log 2026-10-23, Requirement: Self-tests, Rules | FR-118 | FR-091 | FR-104 | FR-213]
+  // [Scenario: Stale docs/tts allow case (corpus end state) | spec-hooks-health-check.md Requirement: Self-tests, Rules | FR-118 | FR-091 | FR-104 | FR-213]
   process.env.CLAUDE_PROJECT_DIR = "/home/u/app";
   try {
     const g = guard("prose-gate");
@@ -720,12 +720,12 @@ function assertHealthyReport(res) {
 }
 
 test("HEALTH: the report lists every hook as passing with no 'case threw' and the 1.13.1 corpus sizes (project variable unset)", () => {
-  // [Scenario: Docs/tts self-test cases after the skip is removed (HEALTH report) | spec-hooks-health-check.md Change Log 2026-10-23, Traceability added | FR-118 | FR-104 | FR-213 | FR-186; Scenario: Code-scan self-test passes | spec-hooks-health-check.md Change Log 2026-11-13 (Tranche 4) | FR-220 | NFR-035]
+  // [Scenario: Docs/tts self-test cases after the skip is removed (HEALTH report) | spec-hooks-health-check.md Traceability | FR-118 | FR-104 | FR-213 | FR-186; Scenario: Code-scan self-test passes | spec-hooks-health-check.md | FR-220 | NFR-035]
   assertHealthyReport(runHealth(null));
 });
 
 test("HEALTH-PROJ: the same result under CLAUDE_PROJECT_DIR=/home/u/app", () => {
-  // [Scenario: Real project variable during SessionStart | spec-hooks-prose-hooks.md Change Log 2026-10-23, Requirement: Self-test isolation for the project root | FR-118 | FR-091]
+  // [Scenario: Real project variable during SessionStart | spec-hooks-prose-hooks.md Requirement: Self-test isolation for the project root | FR-118 | FR-091]
   assertHealthyReport(runHealth("/home/u/app"));
 });
 
@@ -733,7 +733,7 @@ test("HEALTH-PROJ: the same result under CLAUDE_PROJECT_DIR=/home/u/app", () => 
 // Tranche 4: the code-scan self-test (report-only logging filter, advisory release)
 // ---------------------------------------------------------------------------
 
-test("[Scenario: Code-scan self-test passes | spec-hooks-health-check.md Change Log 2026-11-13 (Tranche 4), Requirement: Self-tests | FR-220 | FR-238 | NFR-035] code-scan is the twenty-first GUARDS entry, a report-only logging filter with a record case and a no-record case, and its self-test passes", () => {
+test("[Scenario: Code-scan self-test passes | spec-hooks-health-check.md Requirement: Self-tests | FR-220 | FR-238 | NFR-035] code-scan is the twenty-first GUARDS entry, a report-only logging filter with a record case and a no-record case, and its self-test passes", () => {
   assert.strictEqual(hc.GUARDS.length, 21);
   const g = guard("code-scan");
   assert.strictEqual(g.filter, true, "code-scan is listed as a filter");
@@ -749,7 +749,7 @@ test("[Scenario: Code-scan self-test passes | spec-hooks-health-check.md Change 
   assert.strictEqual(r.denyCount, g.deny.length);
 });
 
-test("[Scenario: Code-scan self-test passes (no-record cases) | spec-hooks-health-check.md Change Log 2026-11-13 (Tranche 4), Requirement: Self-tests | FR-220 | NFR-029] the no-record corpus holds a non-code write that code-scan does not judge, so it never overlaps prose-gate", () => {
+test("[Scenario: Code-scan self-test passes (no-record cases) | spec-hooks-health-check.md Requirement: Self-tests | FR-220 | NFR-029] the no-record corpus holds a non-code write that code-scan does not judge, so it never overlaps prose-gate", () => {
   const g = guard("code-scan");
   // The corpus cases are wrapped as {label, expect, input, verify}; the target path is at c.input.tool_input.file_path.
   const targets = g.allow.map((c) => String(wrappedTargetOf(c) || ""));
@@ -761,7 +761,7 @@ test("[Scenario: Code-scan self-test passes (no-record cases) | spec-hooks-healt
   g.deny.forEach((c, i) => assert.ok(isDeny(g.evaluate(c)), "a record case was not flagged: " + labelOf(c, i)));
 });
 
-test("[Scenario: Code-scan misses the SQL case | spec-hooks-health-check.md Change Log 2026-11-13 (Tranche 4), Requirement: Self-tests | FR-220 | FR-238 | NFR-035] a code-scan that records nothing for its SQL case fails its self-test as a missed finding, not as a false deny", () => {
+test("[Scenario: Code-scan misses the SQL case | spec-hooks-health-check.md Requirement: Self-tests | FR-220 | FR-238 | NFR-035] a code-scan that records nothing for its SQL case fails its self-test as a missed finding, not as a false deny", () => {
   const g = guard("code-scan");
   const defective = Object.assign({}, g, { evaluate: () => ({ deny: false }) });
   const r = hc.selfTest(defective);
@@ -771,7 +771,7 @@ test("[Scenario: Code-scan misses the SQL case | spec-hooks-health-check.md Chan
   assert.deepStrictEqual(r.errors, []);
 });
 
-test("[Scenario: Code-scan failure never disables it | spec-hooks-health-check.md Change Log 2026-11-13 (Tranche 4), Requirement: Auto-disable and re-enable | FR-091 | FR-220 | NFR-035] a code-scan self-test failure is reported and the hook is not added to hooks-disabled.json", () => {
+test("[Scenario: Code-scan failure never disables it | spec-hooks-health-check.md Requirement: Auto-disable and re-enable | FR-091 | FR-220 | NFR-035] a code-scan self-test failure is reported and the hook is not added to hooks-disabled.json", () => {
   // A hand-built wrapper is not needed: the report-only flag is what keeps the hook out of the disabled list.
   assert.strictEqual(guard("code-scan").reportOnly, true);
   const dataDir = tempDir("hc-selftest-codescan-data-");

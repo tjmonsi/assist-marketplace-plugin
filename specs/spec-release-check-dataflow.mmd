@@ -5,7 +5,8 @@ flowchart TD
   C --> D["scan-staged-secrets.js (clean when nothing staged)"]
   D --> E["Version agreement across six places"]
   E --> F[".agent hygiene: check-ignore, ls-files, negation"]
-  F --> AGG["Collect every section outcome, each reported separately"]
+  F --> G["Benchmark scoreboard: stored rows, or the harness with --benchmark"]
+  G --> AGG["Collect every section outcome, each reported separately"]
   AGG --> Q{"Any operational error?"}
   Q -->|"yes"| X2(["Exit 2"])
   Q -->|"no"| Q1{"Any finding?"}

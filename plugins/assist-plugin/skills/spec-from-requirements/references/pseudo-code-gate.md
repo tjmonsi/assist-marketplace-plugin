@@ -39,4 +39,4 @@ The marker stays in the file after approval; it records that this block was agen
 3. **Keep it language-neutral.** No type annotations, no library names, no syntax that ties the design to one runtime.
 4. **One block per Requirement at most.** If a spec needs several, the design is being written as an implementation; stop and split the feature.
 5. **Status gate is hard.** An agent-suggested block leaves the spec at `Draft`. `review` mode reports an unapproved suggested block in a spec marked `Approved` or `Implemented` as a CRITICAL finding.
-6. **Record the approval.** When the user approves, note it in the spec's change log or metadata (`Status: Approved`, with the date) so the gate's outcome is visible later.
+6. **Record the approval.** When the user approves, record it in the spec's metadata only (`Status: Approved`, with the date) so the gate's outcome is visible later.

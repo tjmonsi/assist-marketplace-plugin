@@ -5,8 +5,11 @@ Use this template when producing the URD output file via `/gather-requirements d
 Leave `[Author]` for the user to complete. Never hardcode a name.
 
 The document holds no Revision history table.
-Keep the table (Version, Date, Author, Changes) in `docs/requirements/revision-history/<document>.md`, one file per document, holding only that table.
-Read that file only when the prompt names it.
+Keep the table (Version, Date, Author, Change) and the removed text in `revision-history/<document file name>` beside the document, one file per document, holding only the table and a `## Removed text` section.
+Open that file only to write it, to number a new item, or when the prompt names it.
+A change rewrites the affected text where it stands: the document holds no Change Log and no note that something was superseded or used to differ.
+A direct run that would edit a document holding a `## Change Log` heading writes nothing, stops, and points to `/do`.
+A new ID is one above the highest, removed ones included, in every document and history file of `docs/requirements/` and, in an older project, in the root-level `BRD-*.md`, `URD-*.md`, and `FR-NFR-*.md` documents and the history files in `revision-history/` at the root.
 An existing document that carries the table moves it there when the document is next touched; an untouched document is not rewritten.
 Write new and touched text one sentence or one table row per line, and leave untouched lines as they are.
 

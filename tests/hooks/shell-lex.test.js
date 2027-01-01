@@ -3,11 +3,11 @@
 // Black-box tests for the shared shell lexer, release 1.12.0
 // (plugins/assist-plugin/hooks/lib/shell-lex.js, export lex(command, powershell, raw)).
 //
-// Sources: specs/spec-hooks-bash-guards.md (Change Log 2026-10-16, Requirement:
+// Sources: specs/spec-hooks-bash-guards.md (Requirement:
 // Documentation CLI denial rules, order of the checks step 1, and Scenario "Moved lexer
 // keeps the commit guard's results"; Requirement: Documentation CLI program detection,
 // rule 2) and docs/requirements/FR-NFR-assist-plugin.md (FR-094, FR-198).
-// Task plan step 29 (docs/task-plans/task-plan-deferred-decisions-20261016-161827.md).
+// Task plan step 29 (docs/task-plans/done/task-plan-deferred-decisions-20261016-161827.md).
 //
 // Traceability format: [Scenario title | spec section | FR ids]. The specs use named
 // requirement blocks and carry no SPEC-NNN id, so none is cited.

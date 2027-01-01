@@ -9,7 +9,7 @@ Citation shorthand used throughout:
 | Short | Means |
 |---|---|
 | `spec:N` | `specs/spec-evaluation-harness.md` line N |
-| `research:N` | `docs/research/research-eval-benchmarks-coding-spec-20261124.md` line N |
+| `research:N` | `docs/records/research-eval-benchmarks-coding-spec-20261124.md` line N |
 | `H/<file>:N` | `plugins/assist-plugin/scripts/eval-harness/<file>` line N |
 | `E/<path>:N` | `plugins/assist-plugin/evals/<path>` line N |
 

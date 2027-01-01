@@ -4,7 +4,7 @@
 // plugins/assist-plugin/scripts/release-check.js (item 1, task plan Step 13).
 //
 // Sources: specs/spec-release-check.md (Requirements 1, 2, 3, 6) and the interface contract in
-// docs/task-plans/task-plan-assist-pi-backport-20261120-0314.md, Step 10.
+// docs/task-plans/done/task-plan-assist-pi-backport-20261120-0314.md, Step 10.
 //
 // Traceability format: [spec-release-check Rn -> FR-ids | Scenario title]. The spec carries no SPEC-NNN id,
 // so the spec file name and its Requirement number stand in for it (the convention of the task plan).

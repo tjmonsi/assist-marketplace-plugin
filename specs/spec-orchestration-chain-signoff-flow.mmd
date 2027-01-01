@@ -3,7 +3,7 @@ flowchart TD
   W --> L["Chain step leaves in_progress<br/>or waiting-user"]
   L --> RH{"Snapshot files re-hash to the<br/>sha256 values kept in context?"}
   RH -->|"no, or values lost"| ONE{"Exactly one step ran<br/>since the last snapshot?"}
-  ONE -->|"yes (PLANNED 1.12.0)"| UF["That step fails: policy-rejection;<br/>hold every Build: yes step;<br/>new snapshot becomes the baseline"]
+  ONE -->|"yes"| UF["That step fails: policy-rejection;<br/>hold every Build: yes step;<br/>new snapshot becomes the baseline"]
   ONE -->|"no"| UH["Unexpected change row at DocSignOff;<br/>hold every Build: yes step"]
   UF --> SK0
   RH -->|"yes"| CMP

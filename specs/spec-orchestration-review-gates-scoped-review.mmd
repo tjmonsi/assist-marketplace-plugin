@@ -24,7 +24,7 @@ flowchart TD
   FX --> RR["Re-review: statuses; a prior finding now outside feature scope, or with its in-Writes<br/>instances closed and an instance left outside the Writes, reads withdrawn"]
   RR --> CT["A class fixed at Pre-Test, Security, or OWASP for LLM joins the class-test list<br/>only with a related spec scenario and nothing of the class recorded under<br/>Out of scope (an instance or a whole finding); otherwise the skip is recorded"]
   CT --> DP{"Configured streak of fix-induced<br/>re-reviews since the last design pass?"}
-  DP -->|"yes"| DPS["Design pass: one code-reviewer pass over the whole artifact;<br/>recorded in the Review field; streak restarts"]
+  DP -->|"yes"| DPS["Design pass over the whole artifact: document-reviewer at the planning gate, code-reviewer at every other gate;<br/>recorded in the Review field; streak restarts"]
   DP -->|"no"| RV
   DPS --> RV
-  APP --> END["Gate ends on two consecutive counted approvals;<br/>before the Testing Gate, developer-tester runs once on the class-test list<br/>only when the list holds at least one class"]
+  APP --> END["Gate ends on two consecutive counted approvals<br/>(planning gate: at least one from an unanchored confirming review);<br/>before the Testing Gate, developer-tester runs once on the class-test list<br/>only when the list holds at least one class"]

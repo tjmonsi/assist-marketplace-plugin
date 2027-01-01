@@ -5,15 +5,15 @@
 // skills/do/references/read-each-result.md (moved there from skills/do/SKILL.md) with the SARIF level map in
 // skills/do/references/dispatch.md. Task plan Step 37 (Steps 33 and 34).
 //
-// Sources: specs/spec-orchestration-review-gates.md (Change Log 2026-11-13 (Tranche 4), Requirement 15: Severity, confidence,
+// Sources: specs/spec-orchestration-review-gates.md (Requirement 15: Severity, confidence,
 // and routing on each reviewer finding, scenarios Complete finding, Missing field rejected, Block-merge displayed, not
-// enforced; Requirement 16: Reviewer returns SARIF content or findings), specs/spec-orchestration-dispatch.md (Change Log
-// 2026-11-13 (Tranche 4), Requirement 17: Reject a reviewer report missing a severity field, scenario Reviewer report missing
+// enforced; Requirement 16: Reviewer returns SARIF content or findings), specs/spec-orchestration-dispatch.md
+// (Requirement 17: Reject a reviewer report missing a severity field, scenario Reviewer report missing
 // a field), the severity policy table (plugins/assist-plugin/rules/severity-policy.md), and
 // docs/requirements/FR-NFR-harness-governance.md (FR-240, FR-239, FR-237, NFR-027, NFR-036). The specs carry no SPEC-NNN id,
 // so they are cited by file name.
 //
-// Reviewer machinery update (task plan docs/task-plans/task-plan-reviewer-machinery-20261125-0717.md, Step 13): the rejection
+// Reviewer machinery update (task plan docs/task-plans/done/task-plan-reviewer-machinery-20261125-0717.md, Step 13): the rejection
 // rule of read-each-result.md now covers five more protocol errors (an applicable checklist item the report does not account
 // for, a finding raised from a checklist item with no rule id, a finding with no stable id, a prior finding with no status, a
 // report that names no reviewed revision) and an approved verdict with an unexamined path, and asks for one corrected report
@@ -44,9 +44,9 @@ const REPO = path.resolve(__dirname, "..", "..");
 const PLUGIN = path.join(REPO, "plugins", "assist-plugin");
 const severity = require(path.join(PLUGIN, "hooks", "lib", "severity.js"));
 
-const GATES = "spec-orchestration-review-gates.md Change Log 2026-11-13 (Tranche 4) Requirement 15";
-const GATES16 = "spec-orchestration-review-gates.md Change Log 2026-11-13 (Tranche 4) Requirement 16";
-const DISPATCH = "spec-orchestration-dispatch.md Change Log 2026-11-13 (Tranche 4) Requirement 17";
+const GATES = "spec-orchestration-review-gates.md Requirement 15";
+const GATES16 = "spec-orchestration-review-gates.md Requirement 16";
+const DISPATCH = "spec-orchestration-dispatch.md Requirement 17";
 
 function read(rel) {
   return fs.readFileSync(path.join(PLUGIN, rel), "utf8");

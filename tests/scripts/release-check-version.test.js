@@ -5,7 +5,7 @@
 // the --release flag of plugins/assist-plugin/scripts/release-check.js.
 //
 // Sources: specs/spec-release-check.md (Requirements 4 and 5) and the interface contract in
-// docs/task-plans/task-plan-assist-pi-backport-20261120-0314.md, Step 9 and Step 10.
+// docs/task-plans/done/task-plan-assist-pi-backport-20261120-0314.md, Step 9 and Step 10.
 //
 // Traceability format: [spec-release-check Rn -> FR-ids | Scenario title]. The spec carries no SPEC-NNN id,
 // so the spec file name and its Requirement number stand in for it (the convention of the task plan).

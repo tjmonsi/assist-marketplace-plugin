@@ -4,12 +4,12 @@
 // (plugins/assist-plugin/scripts/label-findings.js), task plan Step 37.
 //
 // Sources: specs/spec-hooks-code-scan.md (Requirement: Advisory baseline and precision from user labels, scenarios
-// Unlabelled finding is not counted and Precision from the user's labels; Change Log 2026-11-13 (Tranche 4 as-built
-// reconciliation), the labelOf rule: a label is a real boolean), docs/requirements/FR-NFR-harness-governance.md (FR-238,
+// Unlabelled finding is not counted and Precision from the user's labels; the same Requirement,
+// the labelOf rule: a label is a real boolean), docs/requirements/FR-NFR-harness-governance.md (FR-238,
 // NFR-034: the user labels each baseline finding true or false), and the usage header of the script (the command line,
 // the rewrite rules, and the exit codes). The spec carries no SPEC-NNN id, so it is cited by file name.
 //
-// Reviewer machinery addition (task plan docs/task-plans/task-plan-reviewer-machinery-20261125-0717.md, Step 22):
+// Reviewer machinery addition (task plan docs/task-plans/done/task-plan-reviewer-machinery-20261125-0717.md, Step 22):
 // specs/spec-reviewer-machinery.md Requirement 20 (Record a disposition only from the user's label; scenario User label
 // recorded), FR-309, NFR-034. The labeller also accepts a third label, deferred, and writes `labelled_by: "user"` with each
 // label. A deferred record still reads as unlabelled to labelOf of hooks/lib/severity.js, so baseline-report.js and

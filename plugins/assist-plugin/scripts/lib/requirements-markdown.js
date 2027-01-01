@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Toni-Jan Keith Monserrat
 // [FR-375|FR-382] Parser for requirements Markdown (BRD, URD, FR-NFR), shared by check-requirements-consistency.js and
-// render-requirements.js, so a fresh render and the check read the same facts. The input is data: nothing in it is run
+// render-requirements.js, so a fresh render and the check read the same facts. check-merge-loss.js and
+// check-change-markers.js share its fence, table, heading, and printing helpers. The input is data: nothing in it is run
 // [NFR-053]. The only I/O is the read of a requirements set; nothing is written.
 // No dependencies; ES2015 syntax only.
 "use strict";
@@ -28,6 +29,65 @@ const TYPES = { BR: "business", UR: "user", FR: "functional", NFR: "nonfunctiona
 const MAX_RANGE = 1000;
 const MAX_IDS = 10000;
 const MAX_RANGE_DIGITS = 9;
+// An opening fence may follow a list marker; a closing one stands alone on its line.
+const FENCE_OPEN = /^\s*(?:(?:[-*+]|\d{1,9}[.)])\s+)?(`{3,}|~{3,})/;
+const FENCE_CLOSE = /^\s*(`{3,}|~{3,})/;
+const REMOVED_HEADING = /\(removed \d{4}-\d{2}-\d{2}\)$/;
+// A spec file name starts at a boundary and its stem holds no ".", so a long hostile title is scanned once [NFR-056].
+const SPEC_FILE_NAME = /(?:^|[^\w-])spec-[\w-]+\.md\b/;
+const CONTROL_CHARS = /[\u0000-\u001f\u007f-\u009f]/g;
+
+// [FR-408] A stateful test of one document's lines: true for a fence line and for every line inside the block. A block
+// ends only at a fence of the same character at least as long as the one that opened it, with only space after it and
+// indented at most 3 deeper than the opening one (list marker included). A backtick run with another backtick later on its line is inline code, not a fence.
+function fenceSkipper() {
+  let fence = null;
+  let indent = 0;
+  return function (line) {
+    const mark = (fence === null ? FENCE_OPEN : FENCE_CLOSE).exec(line);
+    const rest = mark ? line.slice(mark[0].length) : "";
+    const column = mark ? mark[0].length - mark[1].length : 0;
+    if (fence !== null) {
+      const closes = mark && mark[1].charAt(0) === fence.charAt(0) && mark[1].length >= fence.length;
+      if (closes && column <= indent + 3 && rest.trim() === "") fence = null;
+      return true;
+    }
+    if (!mark || (mark[1].charAt(0) === "`" && rest.indexOf("`") !== -1)) return false;
+    fence = mark[1];
+    indent = column;
+    return true;
+  };
+}
+
+// [FR-411] True for the title of a heading that opens a Change Log.
+function isChangeLogTitle(title) {
+  return title.startsWith("Change Log") || (title.indexOf("Change Log") !== -1 && SPEC_FILE_NAME.test(title));
+}
+
+// [FR-408] The identifiers named by the "### <identifier> (removed YYYY-MM-DD)" headings under "## Removed text" of a
+// history file, as written.
+function removedHeadings(text) {
+  const fenced = fenceSkipper();
+  const identifiers = [];
+  let removed = false;
+  String(text).split("\n").forEach(function (line) {
+    if (fenced(line)) return;
+    const heading = HEADING.exec(line.replace(/\r$/, "").replace(/^ {1,3}/, ""));
+    if (!heading) return;
+    const level = heading[1].length;
+    const title = heading[2].trim();
+    if (level <= 2) removed = level === 2 && normalize(title) === "Removed text";
+    else if (removed && level === 3 && REMOVED_HEADING.test(title)) {
+      identifiers.push(title.replace(REMOVED_HEADING, "").trim());
+    }
+  });
+  return identifiers;
+}
+
+// [NFR-056] A path or identifier as a script prints it: control characters become "?".
+function printable(text) {
+  return String(text).replace(CONTROL_CHARS, "?");
+}
 
 // A table delimiter row: separator characters only, with at least one "-". Two passes, so linear.
 function isTableSeparator(line) {
@@ -216,7 +276,7 @@ function parseDocument(text, historyFile) {
   let inStatement = false;
   let table = null;
   let lastRow = null;
-  let fence = null;
+  const fenced = fenceSkipper();
 
   function add(entry) {
     doc.items.push(entry);
@@ -263,15 +323,7 @@ function parseDocument(text, historyFile) {
 
   lines.forEach(function (line, index) {
     const number = index + 1;
-    const fenceMark = /^\s*(```|~~~)/.exec(line);
-    if (fence !== null) {
-      if (fenceMark && fenceMark[1] === fence) fence = null;
-      return;
-    }
-    if (fenceMark) {
-      fence = fenceMark[1];
-      return;
-    }
+    if (fenced(line)) return;
     const heading = HEADING.exec(line);
     if (heading) {
       table = null;
@@ -428,4 +480,10 @@ module.exports = {
   unique: unique,
   parseDocument: parseDocument,
   projectItem: projectItem,
+  fenceSkipper: fenceSkipper,
+  isChangeLogTitle: isChangeLogTitle,
+  isTableSeparator: isTableSeparator,
+  splitCells: splitCells,
+  removedHeadings: removedHeadings,
+  printable: printable,
 };

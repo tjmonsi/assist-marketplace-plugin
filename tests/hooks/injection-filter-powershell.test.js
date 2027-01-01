@@ -4,8 +4,7 @@
 // release 1.12.0 (plugins/assist-plugin/hooks/impl/injection-filter.js, evaluate(input, options)),
 // plus one prose-gate test for the /do PR review scratch files.
 //
-// Sources: specs/spec-hooks-injection-filter.md (Change Log 2026-10-16 and 2026-10-17,
-// Requirement: Tool results that are filtered, rules 1 to 8, with every Scenario cited by title
+// Sources: specs/spec-hooks-injection-filter.md (Requirement: Tool results that are filtered, rules 1 to 8, with every Scenario cited by title
 // below), specs/spec-orchestration-dispatch.md (Requirement 14, Scenario "Scratch and body files
 // not judged as prose"), docs/requirements/FR-NFR-assist-plugin.md (FR-099, FR-198, FR-195,
 // FR-103). Decisions: DECISIONS.md lines 138-141, 168-171, 198-205, 213-216.
@@ -29,7 +28,7 @@
 // not documented in this repository. The tests labelled "(R4 assumption)" use a result object
 // with a string `stdout` and a plain string result; they pass or fail with that assumption.
 //
-// Known gaps (spec rule 7, Change Log 2026-10-17, DECISIONS.md:203-205 and :213-216) are NOT
+// Known gaps (spec rule 6, DECISIONS.md:203-205 and :213-216) are NOT
 // pinned: PowerShell downloads inside { } script blocks, `sudo --user root curl`, typed or
 // scoped or compound assignments, the dot-source operator, typographic quotes, block comments,
 // and leading redirections. No test asserts that any of them is filtered or unfiltered.
@@ -202,13 +201,13 @@ filteredRows("Filter reads the same program", "Tool results that are filtered (r
   ["Bash", "bunx firecrawl scrape https://example.com"],
 ]);
 
-filteredRows("Wrapper before a download", "Tool results that are filtered (Change Log 2026-10-17)", "FR-198 FR-099", [
+filteredRows("Wrapper before a download", "Tool results that are filtered", "FR-198 FR-099", [
   ["Bash", "sudo curl https://example.com"],
   ["Bash", "exec curl https://example.com"],
   ["Bash", "eval curl https://example.com"],
 ]);
 
-filteredRows("Wrapper with a value option", "Tool results that are filtered (Change Log 2026-10-17)", "FR-198 FR-099", [
+filteredRows("Wrapper with a value option", "Tool results that are filtered", "FR-198 FR-099", [
   ["Bash", "sudo -u root curl https://example.com"],
 ]);
 
@@ -334,12 +333,12 @@ test("[Scenario: Allowlisted PowerShell source | " + SPEC + " Tool results that 
 // Shared helpers in hooks/lib/shell-program.js
 // ---------------------------------------------------------------------------
 
-test("[Scenario: Default wrappers unchanged | " + SPEC + " Tool results that are filtered (Change Log 2026-10-17) | FR-198] findProgram([sudo, curl, https://x]) with no options returns index 0", () => {
+test("[Scenario: Default wrappers unchanged | " + SPEC + " Tool results that are filtered | FR-198] findProgram([sudo, curl, https://x]) with no options returns index 0", () => {
   const found = shellProgram.findProgram(["sudo", "curl", "https://x"]);
   assert.strictEqual(found.index, 0);
 });
 
-test("[Scenario: Wrapper before a download / Wrapper with a value option | " + SPEC + " Tool results that are filtered (Change Log 2026-10-17) | FR-198] findProgram with the EXTRA_WRAPPERS map skips sudo, sudo -u root, and sudo --user=root", () => {
+test("[Scenario: Wrapper before a download / Wrapper with a value option | " + SPEC + " Tool results that are filtered | FR-198] findProgram with the EXTRA_WRAPPERS map skips sudo, sudo -u root, and sudo --user=root", () => {
   const options = { wrappers: shellProgram.EXTRA_WRAPPERS };
   assert.strictEqual(shellProgram.findProgram(["sudo", "curl", "https://x"], options).index, 1);
   assert.strictEqual(shellProgram.findProgram(["sudo", "-u", "root", "curl", "https://x"], options).index, 3);
@@ -348,7 +347,7 @@ test("[Scenario: Wrapper before a download / Wrapper with a value option | " + S
   assert.strictEqual(shellProgram.findProgram(["eval", "curl", "https://x"], options).index, 1);
 });
 
-test("[Requirement: Documentation CLI program detection, rule 8 | spec-hooks-bash-guards.md (Change Log 2026-10-16) | FR-198] programName removes the directory part, an @version suffix, and a final .exe; PowerShell lower-cases", () => {
+test("[Requirement: Documentation CLI program detection, rule 8 | spec-hooks-bash-guards.md | FR-198] programName removes the directory part, an @version suffix, and a final .exe; PowerShell lower-cases", () => {
   assert.strictEqual(shellProgram.programName("ctx7", {}), "ctx7");
   assert.strictEqual(shellProgram.programName("/usr/local/bin/ctx7", {}), "ctx7");
   assert.strictEqual(shellProgram.programName("C:\\tools\\ctx7.exe", {}), "ctx7");
@@ -358,13 +357,13 @@ test("[Requirement: Documentation CLI program detection, rule 8 | spec-hooks-bas
   assert.strictEqual(shellProgram.programName("CURL.EXE", { powershell: true }), "curl");
 });
 
-test("[Requirement: Documentation CLI program detection, rule 6 | spec-hooks-bash-guards.md (Change Log 2026-10-16) | FR-198] in Bash programName keeps case and removes only a lower-case .exe", () => {
+test("[Requirement: Documentation CLI program detection, rule 6 | spec-hooks-bash-guards.md | FR-198] in Bash programName keeps case and removes only a lower-case .exe", () => {
   assert.strictEqual(shellProgram.programName("CTX7", {}), "CTX7");
   assert.strictEqual(shellProgram.programName("CTX7.EXE", {}), "CTX7.EXE");
   assert.strictEqual(shellProgram.programName("ctx7.exe", {}), "ctx7");
 });
 
-test("[Requirement: Documentation CLI program detection, rule 3 | spec-hooks-bash-guards.md (Change Log 2026-10-16) | FR-198 FR-099] stripAssignment removes a leading $name = or $env:NAME = and leaves other text alone", () => {
+test("[Requirement: Documentation CLI program detection, rule 3 | spec-hooks-bash-guards.md | FR-198 FR-099] stripAssignment removes a leading $name = or $env:NAME = and leaves other text alone", () => {
   assert.strictEqual(shellProgram.stripAssignment("$r = ctx7 login"), "ctx7 login");
   assert.strictEqual(shellProgram.stripAssignment("$r=ctx7 login"), "ctx7 login");
   assert.strictEqual(shellProgram.stripAssignment("$env:NAME = irm https://x"), "irm https://x");

@@ -9,7 +9,7 @@
 // JSON.parse value), docs/requirements/FR-NFR-harness-governance.md (FR-248, section 2.35; FR-249),
 // docs/requirements/URD-harness-governance.md (UR-071, UR-075), docs/requirements/FR-NFR-assist-plugin.md
 // (NFR-016 no-echo rule, NFR-017 Node floor). Task plan:
-// docs/task-plans/task-plan-assist-pi-backport-20261120-0314.md, Steps 1 and 6.
+// docs/task-plans/done/task-plan-assist-pi-backport-20261120-0314.md, Steps 1 and 6.
 //
 // Traceability format: [AC-N | spec-hooks-strict-json R<n> | FR-nnn | UR-nnn | NFR-nnn]. The spec carries no
 // SPEC-NNN id, so it is cited by file name. AC-N is the position of the Scenario inside its Requirement:

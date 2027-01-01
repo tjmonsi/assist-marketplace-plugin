@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Black-box acceptance tests for the scoped-review additions to the gate counting library
-// (plugins/assist-plugin/hooks/lib/review-gate.js), task plan docs/task-plans/task-plan-scoped-review-20261215-2256.md, Step 10.
+// (plugins/assist-plugin/hooks/lib/review-gate.js), task plan docs/task-plans/done/task-plan-scoped-review-20261215-2256.md, Step 10.
 // They sit beside tests/hooks/review-gate.test.js, whose tests stay as they are.
 //
-// Sources: specs/design-scoped-review.md section 1 (the 2026-12-16 Change Log delta of spec-reviewer-machinery.md: Requirement
-// 27, the withheld count in the round row; MODIFIED Requirement 12, the design-pass streak restart; Requirement 32, record each
-// design pass) and section 2 (spec-orchestration-review-gates.md: the settled verdict), the design choice of the task plan
+// Sources: specs/spec-reviewer-machinery.md (Requirement 27, the withheld count in the round row; Requirement 12, the
+// design-pass streak restart; Requirement 32, record each design pass), specs/spec-orchestration-review-gates.md (the
+// settled verdict), the design choice of the task plan
 // (the round row holds one withheld number, the sum of the lane counts, which /do computes), docs/requirements/FR-NFR-harness-governance.md
 // (FR-300, FR-334, FR-349), and the public interface:
 //   roundHistory(rounds)                    -> one row per round {round, new, fixed, open, withdrawn, fixInduced, noStatusData,
@@ -124,7 +124,7 @@ test(tag(4, "FR-334") + " roundHistory with a withheld number does not change a 
 });
 
 // ---------------------------------------------------------------------------
-// MODIFIED Requirement 12: the design-pass streak restarts (FR-300)
+// Requirement 12: the design-pass streak restarts (FR-300)
 // ---------------------------------------------------------------------------
 
 test(tag(1, "FR-300") + " two fix-induced passes, no design pass yet: the default of two signals a design pass", () => {

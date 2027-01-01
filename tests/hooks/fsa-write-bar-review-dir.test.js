@@ -4,7 +4,7 @@
 // plugins/assist-plugin/hooks/fsa-write-bar.js (command entry) and plugins/assist-plugin/hooks/impl/fsa-write-bar.js
 // (`evaluate(input, options)`), registered for the Write, Edit, MultiEdit, and Bash tools.
 //
-// Sources: specs/spec-hooks-fsa-write-bar.md (Change Log 2026-12-13: Requirement ".agent/review/** is
+// Sources: specs/spec-hooks-fsa-write-bar.md (Requirement ".agent/review/** is
 // orchestrator-only", Scenarios Subagent Write, Reason names the rule, Subagent shell write, Subagent shell read,
 // Orchestrator write, Spelling variant, Similar names) and docs/requirements/FR-NFR-assist-plugin.md (FR-317, FR-113,
 // FR-223). The spec has no SPEC-NNN id, so it is cited by file name.

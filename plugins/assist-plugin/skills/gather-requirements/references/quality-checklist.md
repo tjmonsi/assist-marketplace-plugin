@@ -40,7 +40,7 @@ These words signal ambiguity. If found in a requirement, flag for revision:
 | 2 | **Scope defined** | Are in-scope and out-of-scope sections present with rationale? |
 | 3 | **Traceability** | Does every FR → UR → BR chain exist? Are there orphans? |
 | 4 | **No contradictions** | Do any requirements conflict with each other? |
-| 5 | **Sequential IDs** | Are requirement IDs sequential with no gaps or duplicates? |
+| 5 | **Unique IDs** | Is every requirement ID used once, with no removed ID reused? A gap in the numbering is not a finding. |
 | 6 | **Consistent language** | Is SHALL/SHOULD/MAY used consistently per binding level, in uppercase? |
 | 7 | **Scenario coverage** | Does every FR have at least one GIVEN/WHEN/THEN scenario, including a failure path? |
 | 8 | **Glossary present** | Are domain terms defined? |

@@ -16,7 +16,7 @@
 // docs/requirements/FR-NFR-assist-plugin.md.
 // Harness governance Tranche 1: the Protected globs table also holds the two files of the confirmation
 // store (docs/requirements/FR-NFR-harness-governance.md, FR-242 and FR-245;
-// docs/task-plans/task-plan-harness-governance-20261028-0759.md, Step 2).
+// docs/task-plans/done/task-plan-harness-governance-20261028-0759.md, Step 2).
 // Harness governance Tranche 2: the Protected globs table also holds the governance audit log glob
 // `**/.agent/logs/governance/**` (FR-224 and FR-245; the same task plan, Step 11), so it holds four entries.
 // Harness governance Tranche 3: the Protected globs table also holds `**/.claude/settings.json`,
@@ -25,7 +25,8 @@
 // Harness governance Tranche 4: the Protected globs table also holds the rule-mode store glob
 // `**/.agent/governance/rule-modes.json` (FR-245, FR-238; spec-hooks-code-scan.md, Requirement: Rule-mode store governs
 // advisory versus blocking; the same task plan, Step 32), so it holds eight entries.
-// 2026-12-13 change (spec-hooks-fsa-write-bar.md, Change Log 2026-12-13): the table also holds `**/.agent/review/**`
+// spec-hooks-fsa-write-bar.md (Requirement: .agent/review/** is orchestrator-only, and Requirement: decisions/** is
+// orchestrator-only): the table also holds `**/.agent/review/**`
 // (FR-317) and `decisions/**` (FR-328), placed in that order after `**/.agent/main-plan/**`, so it holds ten entries;
 // task-planner gains the Edit tool (FR-319, spec-orchestration-agents.md).
 //
@@ -521,7 +522,7 @@ test("rule file values equal the code lists in hooks/lib/fsa-paths.js", () => {
 });
 
 test("rule file binding strings: protected globs (plan files, the findings directory, the decisions directory, the two confirmation-store files, the governance audit log, the project settings file, the governance profile, the session purpose record, and the rule-mode store), protected file, auto-loaded names, and the task-plan glob", () => {
-  // [Scenario: Tables present | same requirement | FR-180 | FR-186; Tranche 1 | FR-242 | FR-245: the confirmation store directory .agent/governance/confirmations/ holds confirmations.jsonl and pending.jsonl; Tranche 2 | FR-224 | FR-245: **/.agent/logs/governance/** is the audit log; Tranche 3 | FR-245 | FR-231 | FR-247: **/.claude/settings.json, **/.agent/governance/profile.json, and **/.agent/governance/session-purpose.json; Tranche 4 | FR-245 | FR-238: **/.agent/governance/rule-modes.json is the rule-mode store; Change Log 2026-12-13 | FR-317 | FR-328: **/.agent/review/** and decisions/** follow the main-plan glob, in that order]
+  // [Scenario: Tables present | same requirement | FR-180 | FR-186; Tranche 1 | FR-242 | FR-245: the confirmation store directory .agent/governance/confirmations/ holds confirmations.jsonl and pending.jsonl; Tranche 2 | FR-224 | FR-245: **/.agent/logs/governance/** is the audit log; Tranche 3 | FR-245 | FR-231 | FR-247: **/.claude/settings.json, **/.agent/governance/profile.json, and **/.agent/governance/session-purpose.json; Tranche 4 | FR-245 | FR-238: **/.agent/governance/rule-modes.json is the rule-mode store; spec-hooks-fsa-write-bar.md .agent/review and decisions requirements | FR-317 | FR-328: **/.agent/review/** and decisions/** follow the main-plan glob, in that order]
   assert.deepStrictEqual(values(guardTable("### Protected globs"), "globs"), [
     "**/.agent/main-plan/**",
     "**/.agent/review/**",
@@ -540,7 +541,7 @@ test("rule file binding strings: protected globs (plan files, the findings direc
 });
 
 test("fsa-paths.js protected globs hold the findings directory, the decisions directory, the two confirmation-store files, the governance audit log, the project settings file, the governance profile, the session purpose record, and the rule-mode store next to the plan files", () => {
-  // [FR-242 | FR-245 | 2.29 Pending record is not a confirmation | 2.32 Evidence and toggle stores denied; Tranche 2 | FR-224: the audit log glob; Tranche 3 | FR-245 | FR-231 | FR-247: the settings file, the profile, and the session purpose record; Tranche 4 | FR-245 | FR-238: the rule-mode store; Change Log 2026-12-13 | FR-317 | FR-328: the findings directory and the decisions directory]
+  // [FR-242 | FR-245 | 2.29 Pending record is not a confirmation | 2.32 Evidence and toggle stores denied; Tranche 2 | FR-224: the audit log glob; Tranche 3 | FR-245 | FR-231 | FR-247: the settings file, the profile, and the session purpose record; Tranche 4 | FR-245 | FR-238: the rule-mode store; spec-hooks-fsa-write-bar.md .agent/review and decisions requirements | FR-317 | FR-328: the findings directory and the decisions directory]
   assert.ok(fsaPaths.PROTECTED_GLOBS.indexOf("**/.agent/main-plan/**") !== -1);
   assert.ok(fsaPaths.PROTECTED_GLOBS.indexOf("**/.agent/review/**") !== -1);
   assert.ok(fsaPaths.PROTECTED_GLOBS.indexOf("decisions/**") !== -1);
@@ -861,7 +862,7 @@ test("DocSignOff example table uses docs/requirements/ and docs/task-plans/ path
 test("plan-format.md holds no root-level FR-NFR-auth.md or task-plan-auth-*.md example", () => {
   // [Scenario: Chain steps | spec-orchestration-review-gates.md / spec-orchestration-spec-first.md | FR-190 | FR-184]
   const t = read("skills/do/references/plan-format.md");
-  assert.strictEqual(count(/(?<!docs\/requirements\/)FR-NFR-auth\.md/, t), 0, "root-level FR-NFR-auth.md example");
+  assert.strictEqual(count(/(?<!docs\/requirements\/(?:revision-history\/)?)FR-NFR-auth\.md/, t), 0, "root-level FR-NFR-auth.md example");
   assert.strictEqual(count(/(?<!docs\/task-plans\/)task-plan-auth-/, t), 0, "root-level task-plan-auth example");
   assert.ok(t.indexOf("docs/requirements/FR-NFR-auth.md") !== -1);
   assert.ok(t.indexOf("docs/task-plans/task-plan-auth-*.md") !== -1);

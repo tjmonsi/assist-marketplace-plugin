@@ -5,8 +5,8 @@
 // ones a caller passes), and, when asked, package runners (npx, npm exec, pnpx, pnpm dlx, yarn dlx, bunx,
 // bun x, node <path>) with their options, and in PowerShell a call operator and an opening ( or $(.
 // Also exports programName (the program word reduced to a name) and stripAssignment (the leading PowerShell
-// assignment of a part). Without the options runners and powershell, findProgram behaves as at 1.11.1, so
-// commit-attribution-guard, which passes neither, is unchanged. Pure: no I/O.
+// assignment of a part). Without the options runners and powershell, findProgram skips no package
+// runner and applies no PowerShell handling; commit-attribution-guard passes neither. Pure: no I/O.
 // [FR-094|FR-198|FR-099]
 "use strict";
 
@@ -15,7 +15,7 @@ const DURATION = /^\d+(\.\d+)?[smhd]?$/;
 // Wrappers on top of WRAPPERS that the Bash guards pass through the wrappers option (doc-cli-guard,
 // injection-filter): sudo and exec with the options that take a value (as commit-attribution-guard defines
 // them), and eval with none. They are not in the default WRAPPERS, so a caller that passes no wrappers option
-// behaves as at 1.11.1.
+// does not skip them.
 const EXTRA_WRAPPERS = new Map([
   ["sudo", new Set(["-u", "-g", "-h", "-p", "-C", "-D", "-R", "-T", "-U"])],
   ["exec", new Set(["-a"])],

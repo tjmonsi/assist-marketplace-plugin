@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Black-box acceptance tests for the report completeness and merge library of the reviewer machinery
-// (plugins/assist-plugin/hooks/lib/review-report.js), task plan docs/task-plans/task-plan-reviewer-machinery-20261125-0717.md,
-// Step 20, and task plan docs/task-plans/task-plan-scoped-review-20261215-2256.md, Step 10.
+// (plugins/assist-plugin/hooks/lib/review-report.js), task plan docs/task-plans/done/task-plan-reviewer-machinery-20261125-0717.md,
+// Step 20, and task plan docs/task-plans/done/task-plan-scoped-review-20261215-2256.md, Step 10.
 //
 // Sources: specs/spec-reviewer-machinery.md (Requirement 2: Account for every applicable checklist item; Requirement 3: Carry
 // the checklist item identifier on each finding; Requirement 5: Merge duplicate findings from concurrent lanes; Requirement 6:
 // Keep a stable identifier on each finding across rounds; Requirement 7: Give every prior finding a status on a re-review;
 // Requirement 8: Name the reviewed revision in each report; Requirement 11: Mark a fix-induced finding; Requirement 15:
 // Refuse approval over an unexamined path; Requirement 19: Keep a critic or filtering score out of severity and inclusion),
-// specs/design-scoped-review.md section 1 (the 2026-12-16 Change Log delta of spec-reviewer-machinery.md: Requirement 27: state
+// specs/spec-reviewer-machinery.md (Requirement 27: state
 // the withheld count; Requirement 28: report an out-of-scope security finding with its basis; Requirement 29: name the class and
 // the location anchor of each finding), decisions/20261217-01-scoped-review-synced-reviewer-rules-and-one-anchor-rule.md (the
 // one anchor rule and normalizeAnchor), docs/requirements/FR-NFR-harness-governance.md (FR-289, FR-290, FR-293, FR-294, FR-295,

@@ -5,7 +5,7 @@
 //
 // Sources: docs/requirements/FR-NFR-harness-governance.md, section 2.4 (FR-217: Clean scan commits, Staged
 // secret stops the commit, Scanner unavailable) and section 3.2 (NFR-031: Secret value kept out of the log;
-// NFR-028 fail closed). Task plan: docs/task-plans/task-plan-harness-governance-20261028-0759.md, Step 6 and
+// NFR-028 fail closed). Task plan: docs/task-plans/done/task-plan-harness-governance-20261028-0759.md, Step 6 and
 // Step 9.
 //
 // Traceability format: [FR-ids | AC section | Scenario title]. The requirement document uses numbered

@@ -1,6 +1,6 @@
 flowchart TD
   S(["append(record)"]) --> T["Tail-read the last line of the current segment"]
-  T --> H["prev = SHA-256 of that line's exact stored text,<br/>or the genesis value when the segment is empty"]
+  T --> H["prev = SHA-256 of that line's exact stored text,<br/>or, when the segment is empty, the prior segment's final hash<br/>(the genesis value when there is none)"]
   H --> SZ{"Current segment at the rotation size?"}
   SZ -->|"yes"| ROT["rotate(): start a new segment whose first line's<br/>prev is the old segment's final chain hash"]
   SZ -->|"no"| LINE

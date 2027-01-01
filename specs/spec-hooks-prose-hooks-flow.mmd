@@ -6,7 +6,7 @@ flowchart TD
   C -->|yes| NONE
   C -->|no| E{"Path holds a prose-gate-allowlist.json entry, or the entry is *?"}
   E -->|yes| NONE
-  E -->|no| F["Build before and after text pairs; a docs/tts/ voice script is judged like any prose file (1.13.1)"]
+  E -->|no| F["Build before and after text pairs; a docs/tts/ voice script is judged like any prose file"]
   F --> G["Added lines: after lines with no equal line left in before"]
   G --> H["Blank exempt regions (fenced script blocks of a voice script included), scan the tier's rules, count hits on added lines minus hits on removed lines"]
   H --> I{"Which hook"}

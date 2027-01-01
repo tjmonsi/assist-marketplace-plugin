@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Black-box acceptance tests for the approval-hash command that `/do` runs before and after a severity-policy approval question,
-// task plan docs/task-plans/task-plan-policy-readiness-edits-20261223-192712.md, Step 4b row 11 (release 1.18.2).
+// task plan docs/task-plans/done/task-plan-policy-readiness-edits-20261223-192712.md, Step 4b row 11 (release 1.18.2).
 //
-// Sources: specs/spec-decisions-layout.md, Change Log 2026-12-23 (policy readiness): MODIFIED Requirement: A severity-policy
+// Sources: specs/spec-decisions-layout.md, Requirement: A severity-policy
 // approval is a decision record (the command reads the policy and the catalog once each and prints three lines: the SHA-256 of the
 // policy bytes, the SHA-256 of the catalog bytes, both lowercase hexadecimal, and the `Policy version` value parsed from the same
-// policy bytes; it exits non-zero when either read fails or the version pattern does not match) and its "Traceability added" row
+// policy bytes; it exits non-zero when either read fails or the version pattern does not match) and its Traceability row
 // (a unit test runs the command text from decision-records.md on fixture files and checks its three output lines against Node's
 // `crypto` hashes and the version line, and a non-zero exit for a missing file and for a policy with no version line). The command
 // text is the fenced block of plugins/assist-plugin/skills/do/references/decision-records.md, "Severity-policy approval records".
@@ -30,7 +30,7 @@ const REPO = path.resolve(__dirname, "..", "..");
 const PLUGIN = path.join(REPO, "plugins", "assist-plugin");
 const RECORDS = path.join(PLUGIN, "skills", "do", "references", "decision-records.md");
 
-const TRACE = "spec-decisions-layout.md Change Log 2026-12-23 (policy readiness) MODIFIED Requirement: A severity-policy approval is a decision record";
+const TRACE = "spec-decisions-layout.md Requirement: A severity-policy approval is a decision record";
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "approval-hash-"));
 
 after(() => {

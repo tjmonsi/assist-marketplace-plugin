@@ -2,6 +2,37 @@
 
 All notable changes to assist-plugin-marketplace are documented in this file.
 
+## [1.21.0] - 2027-01-01
+
+### Added
+
+- Documents and code state only what is current: a change rewrites old text in place, and history goes to records (`decisions/`, `revision-history/` files, `docs/task-plans/done/`, `docs/records/`). Two advisory scripts support it: `scripts/check-merge-loss.js` lists identifiers a merge may have lost, and `scripts/check-change-markers.js` lists leftover change markers.
+
+### Changed
+
+- A direct `/spec-from-requirements` `delta` or `create`, or a direct `gather-requirements` edit, on a document holding a Change Log stops and points to `/do`.
+- `delta` rewrites the spec in place and appends no Change Log.
+- `/do` moves finished task plans to `docs/task-plans/done/` in Cleanup.
+- DocSignOff shows a diff of each rewritten document.
+- The requirements consistency check accepts a removed id cited in a history file.
+- `/do` warns before it writes the earlier-version copy or sign-off diff of a `student-record` or `PHI` document to a run file without the document's tag, names each such path, and asks the user to tag it. When `profile.json` exists but cannot be read or is malformed, it gives that warning for each document it is about to copy and says the tags could not be read; an absent `profile.json` gives no warning. The warning does not block. It also fires for exactly two other paths without the same tag, before text is written or moved there (the revision-history file that receives removed text, a plan moved to `docs/task-plans/done/`), names that path, and asks the user to tag it.
+- "Approve documents" carries no Recommended mark while the loss check lists a missing item or has not run.
+- `/do` changes citations in instruction files, code, and tests only through plan steps.
+
+### Security
+
+- `/do` accepts an earlier-version path recorded in a plan file only when the file is directly in `.agent/review/` and its name starts with `before-`; any other path is never read, written, or removed, and the user is told.
+- A check that runs too long in a fail-closed class (`pr-verdict-guard`, `phi-outbound-guard`, `ferpa-disclosure-guard`, `consistency-check-only`, the `fsa-write-bar` shell route, and blocking `code-scan` and `goal-guard`) now denies after 3 s. Before, its timer could not fire while the check ran.
+- The PHI, FERPA, and PR verdict guards read the string of a Bash `eval`, quoted or not. A leading `>`, `>>`, or `<` redirection and `builtin` no longer hide a command from them. The PHI and FERPA guards also scan a post cut by `2>&1` after its verb, and open a `--body-file` path with a redirection joined to it (`f.txt>log`).
+
+### Known limitations
+
+- The earlier-version copy and the sign-off diff of a `student-record` or `PHI` document are untagged until the user tags them, as are a history file and a finished plan's `docs/task-plans/done/` path that do not carry the document's tag, so reads of them are not logged. The PHI and FERPA path rules do not recognize an untagged copy used as `--body-file` (content patterns still apply). After Cancel or a failed step, the earlier version stays with no end date. Other untagged copies are not warned: the change-check snapshot, the last fix diff, the requirements JSON, and the history file written by a direct `/spec-from-requirements` or `gather-requirements` run (KL-47).
+- The evaluation limit does not end a blocking native call, such as a read of a FIFO. `eval "$X"` and other commands built from variables are not read.
+- Forms the PHI, FERPA, and PR verdict guards do not read include a redirection holding `&` or `|` before or among the words (`>&2 gh`, `gh 2>&1 pr ...`); a `--body-file` or `-F` file named after such a redirection (`gh pr comment 1 2>&1 --body-file f`), which is not opened; `&>/dev/null` before the body; a redirection between an option and its value (`--body >log "x"`); a redirection joined to a word (`gh>/dev/null`); `<> f`; `{fd}>f`; a redirection whose target holds a space, between `eval` or `-c` and its string; a `$"..."` string and the hex, octal, and unicode forms of `$'...'`; forms such as `bash -euo pipefail -c`, `bash -ce`, `bash -c --`, and `bash --rcfile f -c`; and `coproc` and `setsid`. The PR verdict guard reads no `bash -c` string at all. At the nesting cap, literal quotes or backslashes in an unquoted `eval` can hide the real PR number.
+- The three guards do not cap the size of the command text they read.
+- Any audit append cut off by the limit (a FERPA disclosure, or a record of a blocking `goal-guard` or `code-scan`) can leave `audit.lock` for up to 30 s. In that window disclosures are denied and other audit records are lost.
+
 ## [1.20.1] - 2026-12-31
 
 ### Added

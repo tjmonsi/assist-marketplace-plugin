@@ -3,8 +3,8 @@
 // Black-box acceptance tests for the read-only search form of the two Bash guards on the planning-chain editors.
 //
 // Sources: specs/spec-hooks-bash-guards.md (Requirement: Read-only search form, rules 1 to 8; Requirement: Judged
-// command length; Requirement: Mermaid guard deny reason; Change Log 2026-12-30 rule 6); FR-384, FR-385, NFR-052;
-// docs/task-plans/task-plan-editor-search-and-spec-check-20261231-1800.md, Steps 1, 7, 8, and 11:
+// command length; Requirement: Mermaid guard deny reason; Requirement: Consistency-check command allowlist, rule 6); FR-384, FR-385, NFR-052;
+// docs/task-plans/done/task-plan-editor-search-and-spec-check-20261231-1800.md, Steps 1, 7, 8, and 11:
 // hooks/lib/search-command.js exports isReadOnlySearch(command, cwd, options) and returns a boolean; the options
 // findGitRoot, isRegularFile, readDenyRuleApplies, and managedDir replace the disk and settings access; guard cases
 // call evaluate(input, options) of hooks/impl/ in process. The modules are required inside each test, so a missing
@@ -372,7 +372,7 @@ function examples(reason) {
 }
 
 [
-  [CHECK_IMPL, "planner", "[Change Log 2026-12-30 rule 6 | spec-hooks-bash-guards.md Requirement: Consistency-check command allowlist | FR-385]"],
+  [CHECK_IMPL, "planner", "[rule 6 | spec-hooks-bash-guards.md Requirement: Consistency-check command allowlist | FR-385]"],
   [MERMAID_IMPL, "solutions-architect", "[AC-1 Reason names the install command | spec-hooks-bash-guards.md Requirement: Mermaid guard deny reason | FR-092 FR-385]"],
 ].forEach(([impl, agent, trace]) => {
   const name = GUARD_NAME.get(impl);

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Toni-Jan Keith Monserrat
-// PreToolUse guard: restrict the solutions-architect agent's Bash tool to mermaid-cli (mmdc).
+// PreToolUse guard: restrict the solutions-architect agent's Bash tool to mermaid-cli (mmdc), the consistency-check
+// command, and a read-only search.
 // Other agents and the main session are untouched (allowed, no output).
 // Fail-open: this module exports evaluate(input, options) -> {deny, reason}, a decision function whose only I/O
 // is file reads that a test can replace; the command is blocked only when evaluate positively returns deny. Any

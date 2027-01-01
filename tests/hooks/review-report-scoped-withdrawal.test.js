@@ -2,10 +2,10 @@
 //
 // Black-box acceptance tests for the re-review status checks of validateReport (plugins/assist-plugin/hooks/lib/review-report.js):
 // the security withdrawal rule and the out-of-scope status-entry fields. Task plan
-// docs/task-plans/task-plan-scoped-review-20261215-2256.md, Step 15 (2026-12-17 delta).
+// docs/task-plans/done/task-plan-scoped-review-20261215-2256.md, Step 15.
 //
-// Sources: specs/design-scoped-review.md section 1, MODIFIED Requirement 7 of spec-reviewer-machinery.md (Change Log 2026-12-16,
-// amended 2026-12-17) with its Scenarios F-5 to F-12 ("Report check rejects a security withdrawal" and the scenarios after it),
+// Sources: specs/spec-reviewer-machinery.md Requirement 7 with its Scenarios for findings F-5 to F-12 ("Report check rejects a
+// security withdrawal" and the scenarios after it),
 // Requirement 28 (the five out-of-scope fields), Requirement 29 (the CWE class form), the traceability rows FR-330, FR-335, and
 // FR-336; docs/requirements/FR-NFR-harness-governance.md (FR-330, FR-335, FR-336). The spec carries no SPEC-NNN id, so it is
 // cited by file name. The library body is never read.

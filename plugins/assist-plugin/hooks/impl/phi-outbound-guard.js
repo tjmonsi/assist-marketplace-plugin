@@ -9,7 +9,8 @@
 //     --body, -b, --body-file, and -F payload, the title (gh -t and --title on create and edit, gh -t and --subject on merge;
 //     gh pr close also reads -c and --comment), and for bkt the --text, --description, --title, and --text-file options. The payload comes from ../lib/pr-verdict.js postPayloads(). A --body-file is read from the hook
 //     input's cwd (a file read, which a guard may do), at most MAX_TEXT_CHARS; a heredoc fed to -F - is read from the command
-//     text. The sh -c string and eval argument of a part are walked too (two levels).
+//     text. The sh -c string of a part and a Bash eval string are walked too (two levels); "eval \"$X\"" is not read. A string
+//     nested deeper that loosely names a post makes the guard judge the whole command text.
 //
 // Configuration. HIPAA is enforced by default; the flag is read through ../lib/data-class.js, which parses the committed
 // .claude/settings.json and never reads process.env. The PHI patterns and the PHI path globs come from
@@ -65,8 +66,9 @@
 //     (known limitation, decisions/20261223-02-known-limitation-lane-reviewers-cwe-693.md).
 //   - The bkt option names are best effort: the CLI is not installed where this was written, so a short bkt option that is not
 //     listed above (for example a short title flag) is not read as payload text.
-//   - A pattern is user supplied: a pattern with catastrophic backtracking blocks the process until the hook timeout; profile.json
-//     is protected from subagent writes (FR-245), and its author owns the pattern cost.
+//   - A pattern is user supplied: one with catastrophic backtracking runs into the 3000 ms evaluation limit of lib/health.js,
+//     and the covered call is denied as a timeout until the pattern is fixed. profile.json is protected from subagent writes
+//     (FR-245), and its author owns the pattern cost.
 "use strict";
 
 const fs = require("fs");
@@ -94,8 +96,9 @@ const TOKEN_PATTERN = /[^\s"'`<>()[\]{},;|&*?=!]+/g;
 const FAMILY_HOSTS = { gh: "github.com", bkt: "bitbucket.org" };
 const BAA_RULE = `${RULE_PREFIX}.baa`;
 const POST_VERBS = ["create", "edit", "comment", "review", "merge", "close", "approve", "decline", "update", "reply", "inline-comment"];
-// Words, in order, that mark a command as possibly posting to a PR: gh or bkt, then pr, then a post verb. The classifier reads
-// the words loosely (a superset of what the parser accepts) because it runs only after the parser or the runtime failed.
+// Words, in order, that mark a command as possibly posting to a PR: gh or bkt, then pr, then a post verb. The classifier is a loose
+// word match: it runs on every call, to pick the calls evaluated under a time limit, and again on a failure. It is not a
+// superset of what the parser accepts: a name split by quotes (g""h) is missed.
 const CLASS_STAGES = [["gh", "bkt"], ["pr"], POST_VERBS];
 
 function isObject(value) {

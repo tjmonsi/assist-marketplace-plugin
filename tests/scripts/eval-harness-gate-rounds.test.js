@@ -2,10 +2,10 @@
 //
 // Black-box acceptance tests for the review-rounds report of the evaluation harness
 // (plugins/assist-plugin/scripts/eval-harness/gate-rounds.js), task plan
-// docs/task-plans/task-plan-scoped-review-20261215-2256.md, Steps 9 and 10.
+// docs/task-plans/done/task-plan-scoped-review-20261215-2256.md, Steps 9 and 10.
 //
-// Sources: specs/design-scoped-review.md section 6 (the 2026-12-16 Change Log delta of spec-evaluation-harness.md:
-// Requirement "Review rounds per covered gate in a gate case" and its five Scenarios), docs/requirements/FR-NFR-harness-governance.md
+// Sources: specs/spec-evaluation-harness.md
+// (Requirement "Review rounds per covered gate in a gate case" and its five Scenarios), docs/requirements/FR-NFR-harness-governance.md
 // (NFR-048), decisions/20261216-06-scoped-review-gate-case-reads-recorded-plan-file.md, and the public interface of the task plan:
 //   parseReviewField(planText)  -> {ok: true, rows: [{step, gate, round}]} or {ok: false, reason}; pure; reads only a line that is
 //                                  exactly a "- " list item starting "Round:", counts by the prefix plus the step and gate
@@ -58,7 +58,7 @@ function write(name, text) {
   return file;
 }
 
-// One row in the form of spec section 6, as a "- " list item under the step's Review field.
+// One row in the form of Requirement "Review rounds per covered gate in a gate case", as a "- " list item under the step's Review field.
 function row(step, gate, n, extra) {
   return "  - Round: step " + step + "; gate " + gate + "; round " + n + "; " + (extra || "new 1; fixed 0; open 0; withdrawn 0; fix-induced 0; withheld 0; marked none");
 }
@@ -441,7 +441,7 @@ test(tag(1) + " the CLI exits 2 for a plan file over 4 MiB and for a directory",
 // plan-format.md states the Round: row form
 // ---------------------------------------------------------------------------
 
-test(tag(1) + " plan-format.md states the Round: row form of spec section 6, with the marked field and the words no status data", () => {
+test(tag(1) + " plan-format.md states the Round: row form of spec-evaluation-harness Requirement Review rounds per covered gate in a gate case, with the marked field and the words no status data", () => {
   const text = fs.readFileSync(path.join(PLUGIN, "skills", "do", "references", "plan-format.md"), "utf8").replace(/`/g, "").replace(/\s+/g, " ");
   const has = (phrase) => assert.ok(text.indexOf(phrase.replace(/\s+/g, " ")) !== -1, "plan-format.md must state: " + phrase);
   has("Round: step <id>; gate <gate>; round <n>; new <n>; fixed <n>; open <n>; withdrawn <n>; fix-induced <n>; withheld <n>; marked <list>");

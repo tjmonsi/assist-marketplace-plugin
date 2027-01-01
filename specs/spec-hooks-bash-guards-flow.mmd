@@ -12,7 +12,7 @@ flowchart TD
   M2 -->|yes| SAOK
   M2 -->|no| M3{"First word mmdc, every flag allowed, every theme, color, and number value valid?"}
   M3 -->|no| SADENY
-  M3 -->|yes| M4{"Every -i and -o value: relative under specs/ or dir/specs/; PLANNED 1.12.0: or absolute under git root/specs/ or git root/dir/specs/, git root found by a .git walk from the input cwd"}
+  M3 -->|yes| M4{"Every -i and -o value: relative under specs/ or dir/specs/; or absolute under git root/specs/ or git root/dir/specs/, git root found by a .git walk from the input cwd"}
   M4 -->|yes| SAOK
   M4 -->|"no, or absolute with no git root"| SADENY
   T -->|Bash| CC{"consistency-check-only: agent_type is one of the four planning-chain editors?"}
@@ -22,10 +22,10 @@ flowchart TD
   CL -->|no| CF{"Consistency-check form, read-only search (same Read deny rule limit), or, for solutions-architect, a mermaid form?"}
   CF -->|yes| CCOK
   CF -->|"no, or evaluation error"| CCDENY["Deny with the fixed reason"]
-  T -->|"Bash; PLANNED 1.12.0: PowerShell too"| D0["doc-cli-guard: PLANNED: split at ; && || | and line breaks outside quotes and heredoc bodies, with lex, PowerShell also at braces; per part, resolved words and raw words; skip VAR=value words and wrappers; PLANNED: shell keywords and a PowerShell assignment; PLANNED FR-198: package runners and the PowerShell call operator"]
-  D0 --> D1{"Any part assigns an endpoint variable before its program, on either word list? PLANNED: or a part starts with a PowerShell env: assignment, any case, spaces around ="}
+  T -->|"Bash or PowerShell"| D0["doc-cli-guard: split at ; && || | and line breaks outside quotes and heredoc bodies, with lex, PowerShell also at braces; per part, resolved words and raw words; skip VAR=value words, wrappers, shell keywords, a PowerShell assignment, package runners, and the PowerShell call operator"]
+  D0 --> D1{"Any part assigns an endpoint variable before its program, on either word list? Or a part starts with a PowerShell env: assignment, any case, spaces around ="}
   D1 -->|yes| DDENY["Deny with the rule's reason"]
-  D1 -->|no| D2{"Any part guarded: its program on either word list is firecrawl or ctx7? PLANNED FR-198: directory part with either separator, .exe, and @version removed; any case in PowerShell, case-sensitive in Bash"}
+  D1 -->|no| D2{"Any part guarded: its program on either word list is firecrawl or ctx7? Directory part with either separator, .exe, and @version removed; any case in PowerShell, case-sensitive in Bash"}
   D2 -->|no| DOK["Allow, no output"]
   D2 -->|yes| D3{"That part's tokenize list: null for a quote inside a word, a program token that does not reduce to the name, a forbidden subcommand, or an output or endpoint flag?"}
   D3 -->|yes| DDENY

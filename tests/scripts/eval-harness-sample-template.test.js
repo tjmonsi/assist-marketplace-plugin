@@ -5,7 +5,7 @@
 // They read committed files only. They never read the private oracle (evals/oracle-local/), so they run in CI and give the
 // same result on a checkout that has no oracle-local directory and on one that has it.
 //
-// Sources: specs/spec-evaluation-harness.md, the 2026-11-26 Change Log delta, Requirement "Worked-sample task as the
+// Sources: specs/spec-evaluation-harness.md, Requirement "Worked-sample task as the
 // golden-task template" (R-B), and docs/task-plans/task-plan-eval-benchmark-run-20261126-1442.md (Step 4, Step 4b, Step 7).
 // Requirement text: docs/requirements/FR-NFR-harness-governance.md (FR-258, FR-261, FR-280, NFR-039).
 //

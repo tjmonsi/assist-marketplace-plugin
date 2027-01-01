@@ -3,11 +3,11 @@
 // Black-box acceptance tests for the `.agent` hygiene section of the release-check runner (item 3).
 //
 // Sources: specs/spec-release-check.md, Requirement 7 (`.agent` is ignored as a whole and nothing under it is
-// tracked) and its Change Log 2026-11-20 entry (the negation check scans four sources: the root `.gitignore`,
+// tracked; the negation check scans four sources: the root `.gitignore`,
 // every nested `.gitignore`, `.git/info/exclude`, and the global `core.excludesFile`), Requirement 8 (outside a
 // git repository is an operational error), Requirement 3 (an operational error outranks a finding);
 // docs/requirements/FR-NFR-assist-plugin.md, FR-253 (and FR-250 for the exit code).
-// Task plan: docs/task-plans/task-plan-assist-pi-backport-20261120-0314.md, Steps 15 and 16.
+// Task plan: docs/task-plans/done/task-plan-assist-pi-backport-20261120-0314.md, Steps 15 and 16.
 //
 // Traceability format: [spec-release-check R<n> -> FR-ids -> UR-ids | Scenario: <title>]. The spec carries no
 // SPEC-NNN id, so the spec file and its Requirement number stand in for it. The spec and the plan give no AC-N
@@ -509,7 +509,7 @@ test("check_negatedRuleWithShellMetacharacters_reportsFindingAndExecutesNothing"
 });
 
 // ---------------------------------------------------------------------------------------------------------------
-// Requirement 7, Change Log 2026-11-20: negation in a nested .gitignore, .git/info/exclude, and the global
+// Requirement 7: negation in a nested .gitignore, .git/info/exclude, and the global
 // excludes file (task plan Step 15 and Step 16)
 // ---------------------------------------------------------------------------------------------------------------
 

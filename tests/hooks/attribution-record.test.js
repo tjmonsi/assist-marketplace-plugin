@@ -4,7 +4,7 @@
 // that audit.jsonl holds, the human authorizer resolver, and the privacy bound on both.
 //
 // Sources: docs/requirements/FR-NFR-harness-governance.md section 2.14 (FR-227: Complete record, No human authorizer),
-// NFR-031, NFR-026; specs/spec-hooks-audit.md, Change Log 2026-11-06 (Tranche 3), "Requirement: Attribution record
+// NFR-031, NFR-026; specs/spec-hooks-audit.md, "Requirement: Attribution record
 // schema" (Scenarios: Complete record, Secret kept out of the access record) and "Requirement: Human authorizer
 // resolution" (Scenarios: Complete authorizer, No human authorizer); DECISIONS.md, 2026-10-30, "Judgement-gate evidence
 // and the /do human authorizer settled" (the authorizer is a reference to the plan approval, never message text, and

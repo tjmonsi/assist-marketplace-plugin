@@ -1,11 +1,13 @@
 flowchart TD
-  S(["/health, optional --clear"]) --> C{"User passed --clear?"}
+  S(["/health, optional flag"]) --> M{"Audit verification or evidence export?"}
+  M -->|"yes"| V(["Run that one command; report the chain result, and for an export also the counts by type"])
+  M -->|"no"| C{"User passed --clear?"}
   C -->|"no"| R1["node health-check.js --data-dir plugin data dir"]
   C -->|"yes"| R2["Same command with --clear"]
   R1 --> O{"Output is a systemMessage?"}
   R2 --> O
   O -->|"yes"| F["Treat the message as the finding; apply the matching fix row"]
-  O -->|"no"| P["Read the report: Node, self-tests, disabled guards, logs, attribution settings"]
+  O -->|"no"| P["Read the report: Node, self-tests, disabled guards, logs, attribution settings, push grants, governance profile"]
   P --> H{"Healthy?"}
   H -->|"yes"| One(["One-line healthy result"])
   H -->|"no"| Fx(["Status line, then one entry per finding with its fix"])

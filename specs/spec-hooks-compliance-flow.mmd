@@ -20,9 +20,9 @@ flowchart TD
   HIPAAON -->|"no (opted out)"| HOFF(["PHI and BAA controls do not run"])
   HIPAAON -->|"yes"| PHI{"PHI: payload matches a PHI pattern<br/>or names a PHI-tagged path?"}
   PHI -->|"yes"| DENYPHI(["Deny the outbound call (FR-233)"])
-  PHI -->|"no"| BAA{"Receiving system has a recorded BAA?"}
-  BAA -->|"no"| DENYBAA(["Deny; profile reads not ready (FR-234)"])
-  BAA -->|"yes"| ALLOWH(["PHI and BAA controls allow the call"])
+  PHI -->|"no"| BAA{"Is the receiving system listed in profile.json<br/>with no BAA reference?"}
+  BAA -->|"yes"| DENYBAA(["Deny; profile reads not ready (FR-234)"])
+  BAA -->|"no"| ALLOWH(["PHI and BAA controls allow the call"])
   FERPAON -->|"no (opted out)"| FOFF(["FERPA disclosure control does not run"])
   FERPAON -->|"yes"| FERPADISC{"Carries education-record data<br/>(student-record tag or pattern)?"}
   FERPADISC -->|"no"| ALLOWF(["FERPA disclosure control allows the call"])

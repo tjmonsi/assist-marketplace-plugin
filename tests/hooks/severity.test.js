@@ -4,17 +4,16 @@
 // (plugins/assist-plugin/hooks/lib/severity.js), task plan Step 37.
 //
 // Sources: specs/spec-hooks-code-scan.md (Requirement: Severity routing policy function, Requirement: Rule-mode store
-// governs advisory versus blocking, Requirement: Advisory baseline and precision from user labels; Change Log 2026-11-13
-// (Tranche 4 as-built reconciliation), MODIFIED Requirement: Severity routing policy function), the routing table of
+// governs advisory versus blocking, Requirement: Advisory baseline and precision from user labels), the
+// routing table of
 // plugins/assist-plugin/rules/severity-policy.md (lines 83 and 87: a rule in advisory mode routes the block-merge row as
 // inline-comment), and docs/requirements/FR-NFR-harness-governance.md (FR-237, FR-238, FR-239, NFR-034). The spec carries
 // no SPEC-NNN id, so it is cited by file name.
 //
 // Traceability format: [AC-N | spec-hooks-code-scan.md Requirement | FR/NFR ids]. AC-N is the position of the Scenario
-// inside its Requirement; a case with no Scenario of its own cites the Requirement and the as-built list of the
-// Change Log.
+// inside its Requirement; a case with no Scenario of its own cites the Requirement.
 //
-// Public interface used (module exports of hooks/lib/severity.js, as the spec Change Log lists them):
+// Public interface used (module exports of hooks/lib/severity.js, as Requirement: Severity routing policy function lists them):
 //   route(finding)             -> "block-merge" | "inline-comment" | "log-only"; pure; reads severity and confidence only
 //   applyMode(routing, mode)   -> the routing while mode is exactly "blocking"; in any other (advisory) mode a block-merge
 //                                 becomes "inline-comment" and inline-comment and log-only stay as they are
@@ -39,7 +38,7 @@ const severity = require(path.join(REPO, "plugins", "assist-plugin", "hooks", "l
 const ROUTING = "spec-hooks-code-scan.md Requirement: Severity routing policy function";
 const STORE = "spec-hooks-code-scan.md Requirement: Rule-mode store governs advisory versus blocking";
 const BASELINE = "spec-hooks-code-scan.md Requirement: Advisory baseline and precision from user labels";
-const AS_BUILT = "spec-hooks-code-scan.md Change Log 2026-11-13 (Tranche 4 as-built reconciliation)";
+const AS_BUILT = "spec-hooks-code-scan.md Requirement: Severity routing policy function";
 
 function deepFreeze(value) {
   if (value !== null && typeof value === "object" && !Object.isFrozen(value)) {

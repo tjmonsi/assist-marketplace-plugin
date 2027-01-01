@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Black-box acceptance tests for the four lane-reviewers agents and the agent counts, task plan
-// docs/task-plans/task-plan-lane-reviewers-20261222-045239.md, Step 15 (part 2).
+// docs/task-plans/done/task-plan-lane-reviewers-20261222-045239.md, Step 15 (part 2).
 //
 // Sources: specs/spec-orchestration-agents.md and specs/design-lane-reviewers.md (the four agents review-defect-depth,
 // review-test-integrity, review-architecture-safety, and document-reviewer; read-only tools; Opus; finding-id prefixes DD-F, TI-F,

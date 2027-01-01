@@ -5,10 +5,9 @@
 // (the "### SARIF file" section, moved there from skills/do/SKILL.md), and the read-only
 // reviewers. Task plan Step 37 (with a SARIF 2.1.0 schema check).
 //
-// Sources: specs/spec-orchestration-dispatch.md (Change Log 2026-11-13 (Tranche 4), Requirement 16: Write the SARIF file
-// from the reviewer output, scenarios Findings become a SARIF file, Finding without a location left out, SARIF upload
-// confirmed like a verdict; Reconciliation to as-built), specs/spec-orchestration-review-gates.md (Change Log 2026-11-13
-// (Tranche 4), Requirement 16: Reviewer returns SARIF content or findings; Reconciliation to as-built),
+// Sources: specs/spec-orchestration-dispatch.md (Requirement 16: Write the SARIF file from the reviewer output, scenarios
+// Findings become a SARIF file, Finding without a location left out, SARIF upload confirmed like a verdict),
+// specs/spec-orchestration-review-gates.md (Requirement 16: Reviewer returns SARIF content or findings),
 // docs/requirements/FR-NFR-harness-governance.md (FR-241, FR-214, FR-240, NFR-027), the severity-policy level map, and the
 // header of hooks/lib/sarif.js (the input fields and the return shape). The specs carry no SPEC-NNN id, so they are cited by
 // file name.
@@ -44,9 +43,9 @@ const sarif = require(path.join(PLUGIN, "hooks", "lib", "sarif.js"));
 const fsaPaths = require(path.join(PLUGIN, "hooks", "lib", "fsa-paths.js"));
 const severityLib = require(path.join(PLUGIN, "hooks", "lib", "severity.js"));
 
-const DISPATCH = "spec-orchestration-dispatch.md Change Log 2026-11-13 (Tranche 4) Requirement 16";
-const GATES = "spec-orchestration-review-gates.md Change Log 2026-11-13 (Tranche 4) Requirement 16";
-const AS_BUILT = "spec-orchestration-dispatch.md Reconciliation to as-built (2026-11-13)";
+const DISPATCH = "spec-orchestration-dispatch.md Requirement 16";
+const GATES = "spec-orchestration-review-gates.md Requirement 16";
+const AS_BUILT = "spec-orchestration-dispatch.md Requirement 16";
 const ROOT = "/proj";
 
 // ---------------------------------------------------------------------------

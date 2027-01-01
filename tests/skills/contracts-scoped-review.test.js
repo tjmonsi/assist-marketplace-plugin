@@ -3,16 +3,16 @@
 // Text contract tests for the feature-scoped /do review gates: the gate prompt, the wrapper and mark block, the question round,
 // the status mapping, the class-test list, the round row, the known-limitation record, the known-limitations section of the
 // requirements and spec templates, and the reviewer agents that apply them. Task plan
-// docs/task-plans/task-plan-scoped-review-20261215-2256.md, Step 10. Updated by task plan
-// docs/task-plans/task-plan-lane-reviewers-20261222-045239-part3.md, row P14: the round record gains after_cap?.
+// docs/task-plans/done/task-plan-scoped-review-20261215-2256.md, Step 10. Updated by task plan
+// docs/task-plans/done/task-plan-lane-reviewers-20261222-045239-part3.md, row P14: the round record gains after_cap?.
 //
-// Sources: specs/design-scoped-review.md, sections 1 to 6, the 2026-12-16 Change Log delta of each spec:
-//   section 1 spec-reviewer-machinery.md (Requirements 26 to 32, MODIFIED 7, 12, 19),
-//   section 2 spec-orchestration-review-gates.md (Requirements 19 to 25, MODIFIED 6 and 7),
-//   section 3 spec-orchestration-dispatch.md (MODIFIED Requirement 20),
-//   section 4 spec-decisions-layout.md (known-limitation records),
-//   section 5 spec-skills-requirements-specs.md (Known limitations section),
-//   section 6 spec-evaluation-harness.md (review rounds per covered gate),
+// Sources:
+//   specs/spec-reviewer-machinery.md (Requirements 7, 12, 19, and 26 to 32),
+//   specs/spec-orchestration-review-gates.md (Requirements 6, 7, and 19 to 25),
+//   specs/spec-orchestration-dispatch.md (Requirement 20),
+//   specs/spec-decisions-layout.md (known-limitation records),
+//   specs/spec-skills-requirements-specs.md (Known limitations section),
+//   specs/spec-evaluation-harness.md (review rounds per covered gate),
 // docs/requirements/FR-NFR-harness-governance.md (FR-330 to FR-340, FR-343 to FR-349, NFR-048, NFR-049), and
 // decisions/20261217-01-scoped-review-synced-reviewer-rules-and-one-anchor-rule.md (the one anchor rule). The specs carry no
 // SPEC-NNN id, so each is cited by file name.
@@ -432,7 +432,7 @@ test(tagReq(21, RG, "FR-337") + " dispatch.md and fix-phase-rules.md: the no-rou
 });
 
 // ---------------------------------------------------------------------------
-// The status mapping (S2 MODIFIED Requirement 7; S1 Requirement 30)
+// The status mapping (S2 Requirement 7; S1 Requirement 30)
 // ---------------------------------------------------------------------------
 
 test(tagReq(7, RG, "FR-347") + " fix-phase-rules.md: the status mapping is one table with the fixed, withdrawn, open, and Rule 1b cases", () => {
@@ -551,7 +551,7 @@ test(tagAc(4, RM, "FR-334") + " plan-format.md: the round row holds the withheld
   expectText("the Reviewer gate record", record, "| withheld | The withheld count of the round (at the Code Review Gate, the sum of the lane counts) |");
   expectText("the Reviewer gate record", record, "marked | The finding ids marked out-of-scope-security in the round");
   ["Pre-Test", "Security", "OWASP for LLM", "Testing", "Code Review", "Planning Document Review"].forEach((g) => expectText("the Reviewer gate record", record, g));
-  expectText("the Reviewer gate record", record, "The earlier per-round statuses row, with no step and no gate, is replaced from 1.17.0, and a plan written earlier keeps it.");
+  expectText("the Reviewer gate record", record, "A per-round statuses line without the `Round:` prefix is not a round row.");
 });
 
 test(tagReq(32, RM, "FR-349") + " plan-format.md: a row is a list item on its own line, and a row in a table cell or after other text is not a row", () => {

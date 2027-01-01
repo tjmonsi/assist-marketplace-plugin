@@ -9,7 +9,7 @@
 // leaves a log record); plugins/assist-plugin/rules/assist-plugin-rule.md, "Hook Fail-Open Rule" (Exception
 // for security-critical guards: the classifier must be cheap and must not throw; a stdin error, malformed
 // input, a classifier that throws, a guard disabled by hooks-disabled.json, and a guard without a classifier
-// still proceed; the exception never exits non-zero). Task plan: docs/task-plans/task-plan-harness-governance-20261028-0759.md,
+// still proceed; the exception never exits non-zero). Task plan: docs/task-plans/done/task-plan-harness-governance-20261028-0759.md,
 // Step 1 and Step 9.
 //
 // Traceability format: [NFR-ids | requirement section | Scenario title]. The requirement document carries no
@@ -24,8 +24,8 @@
 //
 // Fault injection edits no repository file: a stub guard runs from a wrapper script in a temp folder, and a
 // preload script (node --require) makes the confirmation reader of the real guard throw. Every child runs with
-// a temporary CLAUDE_PLUGIN_DATA. A timeout after the input was parsed is not covered: guard() evaluates
-// synchronously, so a black-box test cannot make evaluate hang without blocking the watchdog it tests.
+// a temporary CLAUDE_PLUGIN_DATA. A timeout after the input was parsed is covered in
+// tests/hooks/guard-timeout-fail-closed.test.js.
 //
 // Run: node --test tests/hooks/guard-fail-closed.test.js
 

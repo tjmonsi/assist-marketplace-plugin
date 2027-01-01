@@ -43,10 +43,11 @@ Ready for task planning.
 
 ## Delta Intake
 
-A task-plan delta validates the Requirement blocks of the spec's newest `## Change Log` entry instead of the whole body.
-In a Change Log entry the headings sit one level deeper, so the check reads `#### Requirement:` blocks under ADDED and MODIFIED, each with at least one `##### Scenario:`.
-A REMOVED block needs no Scenario.
-The same halt report applies when an ADDED or MODIFIED block has no Scenario.
+A task-plan delta validates the Requirement blocks of the added and changed identifiers the prompt names, not the whole spec.
+A scenario identifier, a removed one included, puts its requirement on the list while the spec still holds that requirement.
+The check reads them at body level: each `### Requirement:` block needs at least one `#### Scenario:`.
+Only a removed requirement needs no Scenario.
+The same halt report applies when a listed block has no Scenario.
 
 ## Design Reference Check (Informational)
 

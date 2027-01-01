@@ -22,7 +22,8 @@ Plan the implementation of a feature by validating its specification and produci
 Parse input: target spec file path, optional target language (detected from codebase if omitted).
 A rework (a fix pass) also gives an existing task-plan file path.
 WritePlan then changes that file with Edit hunks when it is already in `docs/task-plans/`, and writes a new timestamped file there when it is a legacy root-level plan.
-A task-plan delta is a rework that the spec's newest `## Change Log` entry drives; see [Delta form](#delta-form).
+Read a spec that holds a `## Change Log` heading by the merge rules in [delta-format.md](../spec-from-requirements/references/delta-format.md), and write nothing to it.
+A task-plan delta is a rework that the changed identifiers the prompt names drive; see [Delta form](#delta-form).
 
 `/do` runs this skill through the [task-planner](../../agents/task-planner.md) agent, which has Bash for the consistency check and a read-only search only, has no PowerShell tool, and can write or edit only a `task-plan-*.md` file directly under `docs/task-plans/` of the git root.
 
@@ -31,11 +32,12 @@ Write scope: the skill pre-approves edits only to `./docs/task-plans/task-plan-*
 ## Delta form
 
 A task-plan delta changes an existing plan to follow a spec delta, and it is the reduced-chain counterpart of the `delta` mode of [spec-from-requirements](../spec-from-requirements/references/delta-format.md).
-It applies when the prompt names an existing task-plan file in `docs/task-plans/` and a spec whose newest `## Change Log` entry changed a Requirement.
+It applies when the prompt names an existing task-plan file in `docs/task-plans/`, a spec, and the changed identifiers of that spec: those added, changed, and removed.
+An identifier is a requirement (`Requirement N`, or its heading title) or a scenario (`<requirement identifier> :: <scenario name>`).
 
-1. Run the States table below as usual, with the Intake and CheckPlan requirement list limited to the Requirements the newest Change Log entry adds or modifies.
-2. In the Change Log entry the Requirement and Scenario headings sit one level deeper (`#### Requirement:` and `##### Scenario:`), and the Intake gate reads those levels there.
-3. Edit only the steps that the spec delta requires: change a step a MODIFIED Requirement touches, add a step an ADDED Requirement needs, and update a step whose Requirement a REMOVED entry retires so it no longer cites that Requirement.
+1. Run the States table below as usual, with the Intake and CheckPlan requirement list limited to the Requirements the added and changed identifiers name. A scenario identifier, a removed one included, puts its requirement on the list while the spec still holds that requirement.
+2. Check those requirement blocks at body level (`### Requirement:` and `#### Scenario:`).
+3. Edit only the steps the changed identifiers touch: change a step a changed Requirement touches, add a step an added Requirement needs, update a step that covers a removed scenario so it stops covering it, and update a step that cites a removed Requirement so it no longer cites it.
 4. Leave every other step byte-identical, and write no second file: the named plan is the only path the delta changes.
 5. Apply each change as an Edit hunk; the write bar denies an Edit outside `docs/task-plans/task-plan-*.md`, which ends in `Error(policy-rejection)`.
 
@@ -48,7 +50,7 @@ Do not rewrite an existing plan to meet this layout.
 The rule lives in [rules/writing-standard.md](../../rules/writing-standard.md) only.
 
 A new task plan carries no Revision history table.
-The plan's own step structure, and the `## Change Log` of the spec it implements, are not a Revision history table and stay where they are.
+The plan's own step structure is not a Revision history table and stays where it is.
 The task-planner agent can write only `task-plan-*.md` directly under `docs/task-plans/`, so it leaves an existing Revision history table in place and says so in the prose above the terminal block.
 
 ## Design reference

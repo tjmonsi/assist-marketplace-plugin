@@ -6,7 +6,7 @@
 // plugins/assist-plugin/hooks/fsa-log.js, run as a SubagentStop or PostToolUse hook with one JSON document on stdin.
 //
 // Sources: docs/requirements/FR-NFR-harness-governance.md section 2.14 (FR-227: Complete record, the fsa-log.jsonl row
-// holds identity and authorizer only), NFR-031, NFR-032; specs/spec-hooks-audit.md, Change Log 2026-11-06 (Tranche 3),
+// holds identity and authorizer only), NFR-031, NFR-032; specs/spec-hooks-audit.md,
 // "Requirement: Subagent log carries identity and authorizer" (Scenarios: Report row carries identity and authorizer,
 // Size-based rotation replaces the line cap) and "Requirement: Size-based rotation with retention"; specs/spec-hooks-fsa-log.md
 // (the report sources, the record fields, the privacy rule). Task plan: docs/task-plans/task-plan-harness-governance-

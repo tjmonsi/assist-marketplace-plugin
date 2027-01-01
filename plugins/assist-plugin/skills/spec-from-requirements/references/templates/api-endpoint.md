@@ -4,7 +4,7 @@ Use when the requirement defines an HTTP endpoint, webhook receiver, or RPC meth
 
 Unique to this template: the **Endpoint contract** block and the OpenAPI 3.1 fragment derived from it. After filling the contract, parameters, request body, and responses, generate the fragment per [../openapi-output.md](../openapi-output.md) rather than hand-writing the schema twice.
 
-A spec holds no Revision history table (it lives in `specs/revision-history/<spec>.md`).
+A spec holds no Revision history table (it lives in `revision-history/<document file name>` beside the spec).
 When the endpoint has a substantial algorithm, write `specs/design-[capability].md` and link it from **Algorithmic steps**; otherwise write no design reference and no link.
 Write new and touched text one sentence or one table row per line.
 

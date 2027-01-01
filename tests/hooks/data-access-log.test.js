@@ -8,7 +8,7 @@
 // purpose), section 2.19 (FR-232: Agent action logged, Unidentified actor), section 2.14 (FR-227: the five attribution
 // fields), NFR-026, NFR-028, NFR-031, NFR-033; specs/spec-hooks-compliance.md, "Requirement: FERPA internal access log" and
 // "Requirement: HIPAA agent-level audit log"; plugins/assist-plugin/rules/assist-plugin-rule.md, "Governance profiles"
-// and "Session purpose". Task plan: docs/task-plans/task-plan-harness-governance-20261028-0759.md, Steps 25, 26, and 30.
+// and "Session purpose". Task plan: docs/task-plans/done/task-plan-harness-governance-20261028-0759.md, Steps 25, 26, and 30.
 //
 // Traceability format: [AC-N | Requirement | spec-hooks-compliance | FR-nnn | UR-nnn | BR-020]. The spec carries no
 // SPEC-NNN id, so it is cited by file name. AC-N is the position of the Scenario inside its Requirement:

@@ -4,7 +4,7 @@
 // plugins/assist-plugin/scripts/export-control-evidence.js.
 //
 // Sources: docs/requirements/FR-NFR-harness-governance.md section 2.16 (FR-229: Export for a verified range, Range with a
-// break), NFR-030, NFR-031; specs/spec-hooks-health-check.md, Change Log 2026-11-06 (Tranche 3), "Requirement: Control
+// break), NFR-030, NFR-031; specs/spec-hooks-health-check.md, "Requirement: Control
 // evidence export"; specs/spec-skills-health.md, "Requirement: Export control evidence"; plugins/assist-plugin/skills/health/
 // SKILL.md, "Export control evidence" (the exit table and the report lines). Task plan: docs/task-plans/task-plan-harness-
 // governance-20261028-0759.md, Steps 29 and 30.

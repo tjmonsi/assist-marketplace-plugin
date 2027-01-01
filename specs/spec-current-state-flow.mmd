@@ -1,0 +1,30 @@
+flowchart TD
+    A([A change names a requirements document or spec]) --> B{Does it hold a Change Log?}
+    B -- no --> E1[do keeps the earlier version]
+    E1 --> F[Editor rewrites the old text in place and adds a history row]
+    B -- yes --> C{Does the change edit this document?}
+    C -- no --> R[Agents read it by the merge rules and named decisions, and write nothing to it]
+    R --> Z([Run continues])
+    C -- yes --> O{Run under do?}
+    O -- no --> T([Stop, write nothing, point to do])
+    O -- yes --> H[do keeps the earlier version]
+    H --> D{Do the merge rules settle every item?}
+    D -- no --> Q[Ask the user, leave the document as it is]
+    Q -- answered --> W[do records a decision and names it in every later prompt]
+    W --> D
+    Q -- not answered --> U([Document stays unmerged, reported open])
+    D -- yes --> M[Editor merges the Change Log into the body]
+    M --> L[do runs check-merge-loss.js on earlier version and result]
+    L --> F
+    F --> G[Review gate: reviewer compares with the earlier version]
+    G -- returned --> X[Fix pass]
+    X --> L2[do runs the loss check again when a merge ran]
+    L2 --> G
+    G -- approved --> S[Sign-off shows the diff and each loss line with its reason]
+    S -- Cancel --> Y([do keeps and names the earlier version, build steps skipped])
+    S -- approved --> N[do removes the earlier version, build steps run]
+    N --> P{Plan in docs/task-plans/ with every step confirmed built?}
+    P -- yes --> V[do moves the plan to docs/task-plans/done/, re-points citations in documents, and lists those in instruction files, code, and tests as follow-up requests]
+    P -- no --> K[Plan stays, user is told of any unconfirmed step]
+    V --> E([Run closes])
+    K --> E

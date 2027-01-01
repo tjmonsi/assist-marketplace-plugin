@@ -6,7 +6,7 @@
 // the Markdown), docs/requirements/FR-NFR-harness-governance.md FR-382, and the schema of
 // skills/gather-requirements/references/json-output-format.md. The command line (a requirements folder holding the
 // documents of one project slug, output requirements-<slug>.json beside them) follows task plan
-// docs/task-plans/task-plan-review-gate-consistency-20261230-0626.md, Step 2. The scripts run as child processes.
+// docs/task-plans/done/task-plan-review-gate-consistency-20261230-0626.md, Step 2. The scripts run as child processes.
 //
 // Traceability format: [AC-N | spec Requirement | FR ids]. The spec carries no SPEC-NNN id.
 //
@@ -168,6 +168,40 @@ test("[AC-1 Render, deterministic | " + R + " | FR-382] two renders give identic
   const first = fs.readFileSync(set.json, "utf8");
   render(set);
   assert.strictEqual(fs.readFileSync(set.json, "utf8"), first);
+});
+
+test("[Loss check script | spec-current-state-checks.md | FR-408] a three-backtick line does not end a four-backtick fence", () => {
+  const set = makeSet();
+  const row = (id, text) => [
+    "| ID | Requirement | Traces to | Priority | Acceptance criteria |",
+    "|----|-------------|-----------|----------|---------------------|",
+    "| " + id + " | " + text + " | UR-001 | Must | 2.1 |",
+    "",
+  ];
+  fs.writeFileSync(
+    set.fr,
+    [
+      "## Demo: Functional and Non-Functional Requirements",
+      "",
+      "### 2. Functional requirements",
+      "",
+      "````",
+      "```",
+      ...row("FR-001", STATEMENT),
+      "#### FR-001: inside",
+      "```",
+      "````",
+      "",
+      ...row("FR-002", STATEMENT),
+      "#### FR-002: outside",
+      "",
+      "**Statement:** " + STATEMENT,
+      "**Traces to:** UR-001",
+      "**Priority:** Must",
+      "",
+    ].join("\n")
+  );
+  assert.deepStrictEqual(render(set).requirements.map((r) => r.id).sort(), ["BR-001", "FR-002", "UR-001"]);
 });
 
 test("[AC-2 Unreadable source | " + R + " | FR-382] a missing source folder is an operational error and writes nothing", () => {

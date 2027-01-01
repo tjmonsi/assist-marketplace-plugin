@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Toni-Jan Keith Monserrat
 // [FR-221|NFR-026|NFR-031] Gate evidence: what the gate-evidence hook (impl/gate-evidence.js) records for a test,
 // coverage, or in-plugin scanner command. Pure and dependency-free: no I/O, no require. Spec: specs/spec-orchestration-review-gates.md
-// (Change Log 2026-11-06, Requirement 14); task plan Step 17.
+// (Requirement: Clear each gate only on recorded evidence).
 //
 // Events. The hook reads two Claude Code events for the Bash tool, and only these fields of them:
 //   - PostToolUse: tool_name, tool_input.command, tool_response.{stdout, stderr, interrupted, backgroundTaskId}, tool_use_id.

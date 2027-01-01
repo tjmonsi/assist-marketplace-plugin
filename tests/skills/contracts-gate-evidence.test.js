@@ -5,16 +5,16 @@
 // skills/do/references/review-protocol.md ("Evidence for every gate (FR-221)", the Testing and judgement Gate sections),
 // skills/do/references/plan-format.md ("Review Gates" and "Gate Record (FR-221)"), and agents/qa.md ("Gate evidence").
 //
-// Sources: specs/spec-orchestration-review-gates.md (Change Log 2026-11-06: Requirement 14: Clear each gate only on
+// Sources: specs/spec-orchestration-review-gates.md (Requirement 14: Clear each gate only on
 // recorded evidence, with the fixed gate-to-scanner table; Scenarios Coverage gate with evidence, Sign-off string alone,
 // Judgement gate with scanner exit and non-producer verdict, Producer verdict does not clear a judgement gate, No external
-// scanner required, Pre-Test gate clears on a non-producer verdict; MODIFIED Requirement 9, Scenarios Coverage reported
+// scanner required, Pre-Test gate clears on a non-producer verdict; Requirement 9, Scenarios Coverage reported
 // as evidence, qa string without a record) and docs/requirements/FR-NFR-harness-governance.md v1.3 (FR-221, FR-222,
-// NFR-026, NFR-027, NFR-031, NFR-035, NFR-036). Task plan: docs/task-plans/task-plan-harness-governance-20261028-0759.md,
+// NFR-026, NFR-027, NFR-031, NFR-035, NFR-036). Task plan: docs/task-plans/done/task-plan-harness-governance-20261028-0759.md,
 // Steps 17, 18, and 20.
 //
 // Traceability format: [AC-N | spec file | FR/NFR ids | UR/BR ids]. The spec has no SPEC-NNN id, so it is cited by
-// file name. AC-N is the position of the Scenario inside Requirement 14 in the Change Log 2026-11-06 of
+// file name. AC-N is the position of the Scenario inside Requirement 14 of
 // spec-orchestration-review-gates.md:
 //   AC-1 Coverage gate with evidence, AC-2 Sign-off string alone, AC-3 Judgement gate with scanner exit and non-producer
 //   verdict, AC-4 Producer verdict does not clear a judgement gate, AC-5 No external scanner required.

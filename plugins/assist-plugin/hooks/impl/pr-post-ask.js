@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Toni-Jan Keith Monserrat
 // PreToolUse guard for Bash and PowerShell: ask the user before a command that posts to, merges, or closes a
-// pull request, in every session and for every agent (spec-hooks-pr-post-ask.md, Requirements 1 to 9).
+// pull request, in every session and for every agent (spec-hooks-pr-post-ask.md, Requirements 1 to 10).
 //   - gh: gh pr review, merge, comment, or close
 //   - bkt: bkt pr approve, comment, decline, close, or merge; bkt api that may write (a method other than GET or
 //     HEAD, a body option, an option the hook does not recognize, or a second word after the path); and any

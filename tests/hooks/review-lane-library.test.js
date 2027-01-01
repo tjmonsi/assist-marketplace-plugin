@@ -2,7 +2,7 @@
 //
 // Black-box acceptance tests for the lane-reviewers changes to the reviewer libraries
 // (plugins/assist-plugin/hooks/lib/review-report.js and review-gate.js), task plan
-// docs/task-plans/task-plan-lane-reviewers-20261222-045239.md, Step 15.
+// docs/task-plans/done/task-plan-lane-reviewers-20261222-045239.md, Step 15.
 //
 // Sources: specs/spec-reviewer-machinery.md (finding-id prefixes RV-F, CR-F, DD-F, TI-F, AS-F, DR-F; the merged status rule;
 // the round cap), the documented public interface of the two libraries:

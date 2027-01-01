@@ -5,7 +5,7 @@
 // Sources: specs/spec-spec-consistency-check.md; FR-396, NFR-053, NFR-054, KL-23
 // (docs/requirements/FR-NFR-harness-governance.md); the data file
 // plugins/assist-plugin/scripts/spec-consistency.config.json (marker syntax, task plan
-// docs/task-plans/task-plan-review-gate-spec-misses-20261231-0800.md, Step 1). The script runs as a child process;
+// docs/task-plans/done/task-plan-review-gate-spec-misses-20261231-0800.md, Step 1). The script runs as a child process;
 // its logic is never read.
 //
 // Fixtures: each tree is a synthetic project (a .git folder and docs/requirements/ with files named by the

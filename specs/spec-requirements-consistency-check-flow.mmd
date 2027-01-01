@@ -1,5 +1,5 @@
 flowchart TD
-  S(["Planning gate reached, or a fix pass settled"]) --> R["/do runs render-requirements.js:<br/>regenerate the requirements JSON from the Markdown source"]
+  S(["Planning gate reached, or a fix pass settled"]) --> R["/do runs render-requirements.js when the JSON exists or was asked for:<br/>regenerate the requirements JSON from the Markdown source"]
   R --> RC{"Renderer result"}
   RC -->|"operational error (exit != 0)"| RERR["/do reports the error, writes no partial JSON,<br/>continues the gate (advisory)"]
   RC -->|"JSON written"| CHK["/do runs check-requirements-consistency.js<br/>(advisory: exit 0 ran, exit 2 operational error, never exit 1)"]
@@ -21,7 +21,9 @@ flowchart TD
   SNAP --> FIX["Fix agent edits; an editor MAY run the check through its scoped Bash grant,<br/>enforced by the fail-closed allowlist hook (FR-384, FR-385)"]
   FIX --> DIFF["/do compares the snapshot with the written files (two-way):<br/>report each hunk no finding covers (FR-320 rejection) and<br/>each listed instance with no hunk and no stated reason (FR-380)"]
   DIFF --> WRITE["/do writes the last fix pass's unified diff to a file"]
-  WRITE --> REV["Re-review prompt: diff file PATH inside the untrusted-data wrapper,<br/>first-read focus only; full all-ten-category OWASP scope and<br/>fix-induced detection unchanged (FR-381, FR-303)"]
-  REV --> G{"Two consecutive approvals?"}
-  G -->|"no"| CHK
-  G -->|"yes"| DONE(["Gate cleared (two-approval rule and cap unchanged)"])
+  WRITE --> S
+  REV["Review pass. A re-review prompt names the diff file PATH inside the untrusted-data wrapper,<br/>first-read focus only; full all-ten-category OWASP scope and<br/>fix-induced detection unchanged (FR-381, FR-303).<br/>A confirming review gets no diff path (FR-390)"]
+  REV --> G{"Verdict"}
+  G -->|"returned"| SEARCH
+  G -->|"approved, pass rule not met yet:<br/>next pass, no fix and no new check run"| REV
+  G -->|"second consecutive approval, at least one<br/>from a confirming review (FR-390)"| DONE(["Gate cleared; the check changes<br/>no pass rule and no cap (FR-377)"])

@@ -2,11 +2,11 @@
 //
 // Black-box acceptance tests for the hardening checks of validateReport and normalizeAnchor in
 // plugins/assist-plugin/hooks/lib/review-report.js, code review finding C-1 of the scoped-review plan
-// (docs/task-plans/task-plan-scoped-review-20261215-2256.md).
+// (docs/task-plans/done/task-plan-scoped-review-20261215-2256.md).
 //
 // Sources: plugins/assist-plugin/skills/do/references/review-protocol.md ("Name the class and the anchor" bullet and "Reject an
-// incomplete report" bullet), specs/design-scoped-review.md, and dispatch.md (the gate name token passed as context.gate), and
-// the public interface:
+// incomplete report" bullet), specs/spec-reviewer-machinery.md (Requirements 27, 29, and 30), and dispatch.md (the gate name
+// token passed as context.gate), and the public interface:
 //   validateReport(report, context) -> [{code, ref}]   an empty list means the report is complete; never throws
 //   normalizeAnchor(anchor, root)   -> the anchor in its one form, or "" when the path is not in the defined form
 //   context.gate is one of Pre-Test, Security, OWASP for LLM, Testing, Code Review, Planning Document Review; absent means no

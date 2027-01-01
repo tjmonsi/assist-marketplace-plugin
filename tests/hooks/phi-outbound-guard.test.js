@@ -10,7 +10,7 @@
 // specs/spec-hooks-compliance.md, "Requirement: PHI outbound guard" and "Requirement: BAA reference and profile
 // readiness"; plugins/assist-plugin/rules/assist-plugin-rule.md, "Outbound data guards" (the covered calls, the documented
 // profile.json keys phi_patterns, data_classes, external_systems, baa_references, the profile states, the rule ids) and
-// "Hook Fail-Open Rule". Task plan: docs/task-plans/task-plan-harness-governance-20261028-0759.md, Steps 27, 28, 30.
+// "Hook Fail-Open Rule". Task plan: docs/task-plans/done/task-plan-harness-governance-20261028-0759.md, Steps 27, 28, 30.
 //
 // Traceability format: [AC-N | Requirement | spec-hooks-compliance | FR-nnn | UR-069 | BR-020 | related ids]. The spec
 // carries no SPEC-NNN id, so it is cited by file name. AC-N is the position of the Scenario inside its Requirement:

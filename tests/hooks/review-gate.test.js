@@ -2,7 +2,7 @@
 //
 // Black-box acceptance tests for the gate counting library of the reviewer machinery
 // (plugins/assist-plugin/hooks/lib/review-gate.js), task plan
-// docs/task-plans/task-plan-reviewer-machinery-20261125-0717.md, Step 21.
+// docs/task-plans/done/task-plan-reviewer-machinery-20261125-0717.md, Step 21.
 //
 // Sources: specs/spec-reviewer-machinery.md (Requirement 4: Dispatch lane reviews concurrently and record the dispatch count;
 // Requirement 9: Do not count a verdict against a changed artifact; Requirement 12: Run a design pass after repeated

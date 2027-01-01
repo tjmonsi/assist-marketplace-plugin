@@ -3,31 +3,31 @@
 // Black-box acceptance tests for the pr-post-ask self-test in the health check, follow-up to
 // release 1.12.0 (plugins/assist-plugin/hooks/impl/health-check.js and the command
 // plugins/assist-plugin/hooks/health-check.js).
-// Task plan step 21 (docs/task-plans/task-plan-post-1-12-0-followups-20261022-143806.md).
+// Task plan step 21 (docs/task-plans/done/task-plan-post-1-12-0-followups-20261022-143806.md).
 //
-// Sources: specs/spec-hooks-health-check.md (Change Log 2026-10-22: Requirement: Self-tests and
+// Sources: specs/spec-hooks-health-check.md (Requirement: Self-tests and
 // Requirement: Auto-disable and re-enable, with every Scenario cited by title below),
 // specs/spec-hooks-pr-post-ask.md (Requirement 8: the 27-case table, the Scenarios "Self-test
 // cases", "False ask disables the hook", and "Missed ask is weak protection"),
 // docs/requirements/FR-NFR-assist-plugin.md (FR-206, FR-091, FR-118), DECISIONS.md lines 238-241.
-// Release 1.13.1 (specs/spec-hooks-health-check.md, Change Log 2026-10-23, Requirement:
+// Release 1.13.1 (specs/spec-hooks-health-check.md, Requirement:
 // Self-tests, FR-118): the prose corpora of the other hooks hold prose-gate 24 allow and 38 deny
 // cases and prose-advisor 10 clean and 12 flagged cases; the pr-post-ask corpus is unchanged.
-// Harness governance Tranche 1 (specs/spec-hooks-health-check.md, Change Log 2026-11-05, Requirement:
+// Harness governance Tranche 1 (specs/spec-hooks-health-check.md, Requirement:
 // Self-tests, NFR-035, FR-214, FR-242): GUARDS lists twelve hooks, the ten of 1.13.1 plus the guard
 // pr-verdict-guard and the filter confirmation-record. The pr-post-ask hook (impl/pr-post-ask.js) is
 // unchanged by Tranche 1, so its 13 no-ask and 14 ask cases and its report line stay as they were.
-// Harness governance Tranche 2 (specs/spec-hooks-health-check.md, Change Log 2026-11-06, Requirement:
+// Harness governance Tranche 2 (specs/spec-hooks-health-check.md, Requirement:
 // Self-tests, NFR-035, FR-219, FR-221, FR-224, FR-223): GUARDS lists fifteen hooks, the twelve of Tranche 1 plus the
 // report-only filters audit-log, gate-evidence, and goal-guard. The fsa-write-bar corpus grows to 80 allow and 148 deny
 // cases for the shell write path (including the multi-source cp and mv into a protected directory), and later to
 // 84 allow and 156 deny cases (the decisions/** write protection of FR-328 and the review-findings path). The
 // pr-post-ask corpus is unchanged.
-// Harness governance Tranche 3 (specs/spec-hooks-health-check.md, Change Log 2026-11-06 (Tranche 3), Requirement:
+// Harness governance Tranche 3 (specs/spec-hooks-health-check.md, Requirement:
 // Self-tests, NFR-035, FR-230, FR-233, FR-246, FR-247, FR-086): GUARDS lists nineteen hooks, the fifteen of Tranche 2
 // plus the guards phi-outbound-guard and ferpa-disclosure-guard, the filter purpose-capture, and the report-only
 // logging filter data-access-log. The pr-post-ask corpus is unchanged.
-// Harness governance Tranche 4 (specs/spec-hooks-health-check.md, Change Log 2026-11-13 (Tranche 4), Requirement:
+// Harness governance Tranche 4 (specs/spec-hooks-health-check.md, Requirement:
 // Self-tests, NFR-035, FR-220, FR-238, FR-086): GUARDS lists twenty hooks, the nineteen of Tranche 3 plus the report-only
 // logging filter code-scan. The pr-post-ask corpus is unchanged.
 //
@@ -222,7 +222,7 @@ function pair(c) {
 }
 
 // ---------------------------------------------------------------------------
-// The 27 cases of Requirement 8 (ASK_SPEC:354-382), by number
+// The 27 cases of Requirement 8 (ASK_SPEC, Requirement 8 case table), by number
 // ---------------------------------------------------------------------------
 
 // [number, tool, command]
@@ -271,7 +271,7 @@ function keysOf(rows) {
 // The GUARDS entry
 // ---------------------------------------------------------------------------
 
-test("[Scenario: Ask-hook self-test passes (twenty-one hooks) | " + SPEC + " Self-tests (Change Log 2026-10-22, 2026-11-05, 2026-11-06 (Tranche 2 and Tranche 3), 2026-11-13 (Tranche 4), and 2026-12-30)) | FR-118 FR-206 FR-086 FR-220 FR-384 NFR-035] GUARDS lists twenty-one hooks, the nine of 1.12.0, pr-post-ask, the Tranche 1 pr-verdict-guard and confirmation-record, the Tranche 2 audit-log, gate-evidence, and goal-guard, the Tranche 3 data-access-log, phi-outbound-guard, ferpa-disclosure-guard, and purpose-capture, the Tranche 4 code-scan, and consistency-check-only", () => {
+test("[Scenario: Ask-hook self-test passes (twenty-one hooks) | " + SPEC + " Self-tests | FR-118 FR-206 FR-086 FR-220 FR-384 NFR-035] GUARDS lists twenty-one hooks, the nine of 1.12.0, pr-post-ask, the Tranche 1 pr-verdict-guard and confirmation-record, the Tranche 2 audit-log, gate-evidence, and goal-guard, the Tranche 3 data-access-log, phi-outbound-guard, ferpa-disclosure-guard, and purpose-capture, the Tranche 4 code-scan, and consistency-check-only", () => {
   assert.strictEqual(hc.GUARDS.length, 21);
   assert.ok(hc.GUARDS.some((g) => g.name === "consistency-check-only"));
   assert.ok(hc.GUARDS.some((g) => g.name === NAME));
@@ -287,7 +287,7 @@ test("[Scenario: Ask-hook self-test passes (twenty-one hooks) | " + SPEC + " Sel
   assert.ok(hc.GUARDS.some((g) => g.name === "code-scan"));
 });
 
-test("[Requirement: Self-tests, GUARDS entry | " + SPEC + " (Change Log 2026-10-22) | FR-118 FR-206] the pr-post-ask entry holds 13 allow cases and 14 deny cases", () => {
+test("[Requirement: Self-tests, GUARDS entry | " + SPEC + " | FR-118 FR-206] the pr-post-ask entry holds 13 allow cases and 14 deny cases", () => {
   const g = guard(NAME);
   assert.strictEqual(g.allow.length, 13);
   assert.strictEqual(g.deny.length, 14);
@@ -296,13 +296,13 @@ test("[Requirement: Self-tests, GUARDS entry | " + SPEC + " (Change Log 2026-10-
   assert.strictEqual(r.denyCount, 14);
 });
 
-test("[Requirement: Self-tests, GUARDS entry | " + SPEC + " (Change Log 2026-10-22) | FR-118 FR-091 FR-206] the entry is a guard: no filter flag and no reportOnly flag", () => {
+test("[Requirement: Self-tests, GUARDS entry | " + SPEC + " | FR-118 FR-091 FR-206] the entry is a guard: no filter flag and no reportOnly flag", () => {
   const g = guard(NAME);
   assert.ok(!g.filter, "no filter flag");
   assert.notStrictEqual(g.reportOnly, true, "not report-only");
 });
 
-test("[Requirement: Self-tests, GUARDS entry nouns | " + SPEC + " (Change Log 2026-10-22; Design choice 1) | FR-118 FR-206] the entry carries the six report nouns", () => {
+test("[Requirement: Self-tests, GUARDS entry nouns | " + SPEC + " ; spec-hooks-pr-post-ask.md Design choice 4 | FR-118 FR-206] the entry carries the six report nouns", () => {
   assert.deepStrictEqual(guard(NAME).nouns, {
     allow: "no-ask cases",
     deny: "ask cases",
@@ -359,7 +359,7 @@ test("[Requirement 8: V4 result changes no case | " + ASK_SPEC + " Open question
   });
 });
 
-test("[Scenario: Self-test cases (wrapper maps ask to deny) | " + SPEC + " Self-tests (Change Log 2026-10-22) | FR-118 FR-206] the entry flags every ask case and no no-ask case", () => {
+test("[Scenario: Self-test cases (wrapper maps ask to deny) | " + SPEC + " Self-tests | FR-118 FR-206] the entry flags every ask case and no no-ask case", () => {
   const g = guard(NAME);
   g.deny.forEach((c) => {
     const d = g.evaluate(c);
@@ -371,7 +371,7 @@ test("[Scenario: Self-test cases (wrapper maps ask to deny) | " + SPEC + " Self-
   });
 });
 
-test("[Scenario: Ask-hook self-test passes | " + SPEC + " Self-tests (Change Log 2026-10-22) | FR-118 FR-206] selfTest of the entry reports ok with no false deny, no false allow, and no thrown case", () => {
+test("[Scenario: Ask-hook self-test passes | " + SPEC + " Self-tests | FR-118 FR-206] selfTest of the entry reports ok with no false deny, no false allow, and no thrown case", () => {
   const r = hc.selfTest(guard(NAME));
   assert.deepStrictEqual(r.errors, []);
   assert.deepStrictEqual(r.falseDeny, []);
@@ -379,7 +379,7 @@ test("[Scenario: Ask-hook self-test passes | " + SPEC + " Self-tests (Change Log
   assert.strictEqual(r.ok, true);
 });
 
-test("[Requirement: Self-tests, header comment | " + SPEC + " (Change Log 2026-10-22) | FR-118 FR-206] the header comment of health-check.js holds the pr-post-ask is a guard line", () => {
+test("[Requirement: Self-tests, header comment | " + SPEC + " | FR-118 FR-206] the header comment of health-check.js holds the pr-post-ask is a guard line", () => {
   // The text check reads the file's comment as data; it does not interpret any code.
   const text = fs
     .readFileSync(HC_FILE, "utf8")
@@ -407,7 +407,7 @@ test("[Requirement: Self-tests, header comment | " + SPEC + " (Change Log 2026-1
   ["prose-advisor", 10, 12],
   ["fsa-write-bar", 84, 156],
 ].forEach((row) => {
-  test("[Requirement: Self-tests, corpus sizes | " + SPEC + " (Change Log 2026-10-22, 2026-10-23, 2026-11-06, and 2026-12-30) | FR-118 FR-104 FR-213 FR-223 FR-384 FR-385] " + row[0] + " has " + row[1] + " allow and " + row[2] + " deny cases", () => {
+  test("[Requirement: Self-tests, corpus sizes | " + SPEC + " | FR-118 FR-104 FR-213 FR-223 FR-384 FR-385] " + row[0] + " has " + row[1] + " allow and " + row[2] + " deny cases", () => {
     const g = guard(row[0]);
     assert.strictEqual(g.allow.length, row[1]);
     assert.strictEqual(g.deny.length, row[2]);
@@ -428,7 +428,7 @@ function withEvaluate(g, replace) {
   });
 }
 
-test("[Scenario: A no-ask case asks | " + SPEC + " Self-tests (Change Log 2026-10-22) | FR-118 FR-091 FR-206] a defect that asks on gh pr view 1 gives one false deny, no false allow, and a failing self-test", () => {
+test("[Scenario: A no-ask case asks | " + SPEC + " Self-tests | FR-118 FR-091 FR-206] a defect that asks on gh pr view 1 gives one false deny, no false allow, and a failing self-test", () => {
   const defective = withEvaluate(guard(NAME), (input) => (commandOf(input) === "gh pr view 1" && toolOf(input) === "Bash" ? { deny: true } : undefined));
   const r = hc.selfTest(defective);
   assert.strictEqual(r.falseDeny.length, 1);
@@ -462,7 +462,7 @@ test("[Scenario: Self-test cases | " + ASK_SPEC + " Requirement 8; " + SPEC + " 
   assert.deepStrictEqual(readDisabled(dataDir), {}, "a full pass disables nothing");
 });
 
-test("[Scenario: Ask-hook self-test passes | " + SPEC + " Self-tests (Change Log 2026-10-22) | FR-118 FR-206] the session-start notice does not name pr-post-ask on a full pass", () => {
+test("[Scenario: Ask-hook self-test passes | " + SPEC + " Self-tests | FR-118 FR-206] the session-start notice does not name pr-post-ask on a full pass", () => {
   const dataDir = tempDir("hc-pr-post-ask-data-");
   const res = runHealth(PLUGIN, ["--session-start"], { CLAUDE_PLUGIN_DATA: dataDir });
   assert.strictEqual(res.status, 0, res.stderr);
@@ -474,7 +474,7 @@ test("[Scenario: Ask-hook self-test passes | " + SPEC + " Self-tests (Change Log
 // Child process with fault injection: false ask disables the hook
 // ---------------------------------------------------------------------------
 
-test("[Scenario: A no-ask case asks | " + SPEC + " Self-tests (Change Log 2026-10-22) | FR-118 FR-206] the report shows pr-post-ask: FAIL (13 no-ask cases, 14 ask cases) and the line known-safe command was ASKED: Bash: gh pr view 1", () => {
+test("[Scenario: A no-ask case asks | " + SPEC + " Self-tests | FR-118 FR-206] the report shows pr-post-ask: FAIL (13 no-ask cases, 14 ask cases) and the line known-safe command was ASKED: Bash: gh pr view 1", () => {
   const dataDir = tempDir("hc-pr-post-ask-data-");
   const res = runFault({ askOn: "gh pr view 1" }, "", { CLAUDE_PLUGIN_DATA: dataDir });
   assert.strictEqual(res.status, 0, res.stderr);
@@ -482,7 +482,7 @@ test("[Scenario: A no-ask case asks | " + SPEC + " Self-tests (Change Log 2026-1
   assert.ok(/^ {4}known-safe command was ASKED: Bash: gh pr view 1$/m.test(res.stdout), "false-ask line:\n" + res.stdout);
 });
 
-test("[Scenario: False ask disables the hook | " + SPEC + " Auto-disable and re-enable (Change Log 2026-10-22) | FR-091 FR-206] a false ask adds pr-post-ask to hooks-disabled.json with the reason self-test: known-safe command asked (1 case) and reports it under Changes made", () => {
+test("[Scenario: False ask disables the hook | " + SPEC + " Auto-disable and re-enable | FR-091 FR-206] a false ask adds pr-post-ask to hooks-disabled.json with the reason self-test: known-safe command asked (1 case) and reports it under Changes made", () => {
   const dataDir = tempDir("hc-pr-post-ask-data-");
   const res = runFault({ askOn: "gh pr view 1" }, "", { CLAUDE_PLUGIN_DATA: dataDir });
   assert.strictEqual(res.status, 0, res.stderr);
@@ -496,7 +496,7 @@ test("[Scenario: False ask disables the hook | " + SPEC + " Auto-disable and re-
   );
 });
 
-test("[Scenario: False ask disables the hook (notice) | " + SPEC + " Auto-disable and re-enable (Change Log 2026-10-22) | FR-091 FR-118 FR-206] the session-start notice ends the item with '; guard disabled until a later check passes'", () => {
+test("[Scenario: False ask disables the hook (notice) | " + SPEC + " Auto-disable and re-enable | FR-091 FR-118 FR-206] the session-start notice ends the item with '; guard disabled until a later check passes'", () => {
   const dataDir = tempDir("hc-pr-post-ask-data-");
   const res = runFault({ askOn: "gh pr view 1" }, "--session-start", { CLAUDE_PLUGIN_DATA: dataDir });
   const message = notice(res);
@@ -514,7 +514,7 @@ test("[Scenario: False ask with no data folder | " + SPEC + " Session-start noti
   assert.ok(message.indexOf("guard disabled until a later check passes") === -1, message);
 });
 
-test("[Scenario: Re-enabled after a full pass | " + SPEC + " Auto-disable and re-enable (Change Log 2026-10-22) | FR-091 FR-206] a later full pass of all 27 cases removes the entry and reports pr-post-ask re-enabled: all self-tests pass", () => {
+test("[Scenario: Re-enabled after a full pass | " + SPEC + " Auto-disable and re-enable | FR-091 FR-206] a later full pass of all 27 cases removes the entry and reports pr-post-ask re-enabled: all self-tests pass", () => {
   const dataDir = tempDir("hc-pr-post-ask-data-");
   const first = runFault({ askOn: "gh pr view 1" }, "", { CLAUDE_PLUGIN_DATA: dataDir });
   assert.strictEqual(first.status, 0, first.stderr);
@@ -525,7 +525,7 @@ test("[Scenario: Re-enabled after a full pass | " + SPEC + " Auto-disable and re
   assert.ok(!(NAME in readDisabled(dataDir)), "the entry is gone from hooks-disabled.json");
 });
 
-test("[Scenario: Re-enabled after a full pass (hand-added entry) | " + SPEC + " Auto-disable and re-enable (Change Log 2026-10-22) | FR-091 FR-206] a hand-added pr-post-ask entry is removed by a full pass", () => {
+test("[Scenario: Re-enabled after a full pass (hand-added entry) | " + SPEC + " Auto-disable and re-enable | FR-091 FR-206] a hand-added pr-post-ask entry is removed by a full pass", () => {
   const dataDir = tempDir("hc-pr-post-ask-data-");
   writeDisabled(dataDir, [NAME]);
   const res = runHealth(PLUGIN, [], { CLAUDE_PLUGIN_DATA: dataDir });
@@ -534,7 +534,7 @@ test("[Scenario: Re-enabled after a full pass (hand-added entry) | " + SPEC + " 
   assert.ok(!(NAME in readDisabled(dataDir)));
 });
 
-test("[Scenario: Listed hook that still asks on a known-safe case | " + SPEC + " Auto-disable and re-enable (Change Log 2026-10-22) | FR-091 FR-206] an earlier entry stays and no re-enabled note is printed while the false ask persists", () => {
+test("[Scenario: Listed hook that still asks on a known-safe case | " + SPEC + " Auto-disable and re-enable | FR-091 FR-206] an earlier entry stays and no re-enabled note is printed while the false ask persists", () => {
   const dataDir = tempDir("hc-pr-post-ask-data-");
   writeDisabled(dataDir, [NAME]);
   const res = runFault({ askOn: "gh pr view 1" }, "", { CLAUDE_PLUGIN_DATA: dataDir });
@@ -547,7 +547,7 @@ test("[Scenario: Listed hook that still asks on a known-safe case | " + SPEC + "
 // Child process with fault injection: a missed ask is weak protection
 // ---------------------------------------------------------------------------
 
-test("[Scenario: Missed ask is weak protection | " + SPEC + " Auto-disable and re-enable (Change Log 2026-10-22) | FR-091 FR-118 FR-206] a hook that returns no decision for gh pr merge 123 reads 'pr-post-ask self-test failed (1 known posting command(s) not asked); protection is weak' and stays out of hooks-disabled.json", () => {
+test("[Scenario: Missed ask is weak protection | " + SPEC + " Auto-disable and re-enable | FR-091 FR-118 FR-206] a hook that returns no decision for gh pr merge 123 reads 'pr-post-ask self-test failed (1 known posting command(s) not asked); protection is weak' and stays out of hooks-disabled.json", () => {
   const dataDir = tempDir("hc-pr-post-ask-data-");
   const res = runFault({ missOn: "gh pr merge 123" }, "--session-start", { CLAUDE_PLUGIN_DATA: dataDir });
   assert.strictEqual(
@@ -557,7 +557,7 @@ test("[Scenario: Missed ask is weak protection | " + SPEC + " Auto-disable and r
   assert.ok(!(NAME in readDisabled(dataDir)), "the hook stays enabled");
 });
 
-test("[Scenario: Missed ask is weak protection (listed before) | " + SPEC + " Auto-disable and re-enable (Change Log 2026-10-22) | FR-091 FR-206] an earlier entry stays listed when the hook only misses an ask, with the same notice", () => {
+test("[Scenario: Missed ask is weak protection (listed before) | " + SPEC + " Auto-disable and re-enable | FR-091 FR-206] an earlier entry stays listed when the hook only misses an ask, with the same notice", () => {
   const dataDir = tempDir("hc-pr-post-ask-data-");
   writeDisabled(dataDir, [NAME]);
   const res = runFault({ missOn: "gh pr merge 123" }, "--session-start", { CLAUDE_PLUGIN_DATA: dataDir });
@@ -568,7 +568,7 @@ test("[Scenario: Missed ask is weak protection (listed before) | " + SPEC + " Au
   assert.ok(NAME in readDisabled(dataDir), "an entry leaves the list only after a full pass");
 });
 
-test("[Scenario: Missed ask is weak protection (report) | " + SPEC + " Self-tests (Change Log 2026-10-22) | FR-118 FR-206] the report shows pr-post-ask: FAIL, names the miss as NOT ASKED, and adds no hooks-disabled.json entry", () => {
+test("[Scenario: Missed ask is weak protection (report) | " + SPEC + " Self-tests | FR-118 FR-206] the report shows pr-post-ask: FAIL, names the miss as NOT ASKED, and adds no hooks-disabled.json entry", () => {
   const dataDir = tempDir("hc-pr-post-ask-data-");
   const res = runFault({ missOn: "gh pr merge 123" }, "", { CLAUDE_PLUGIN_DATA: dataDir });
   assert.strictEqual(res.status, 0, res.stderr);
@@ -579,7 +579,7 @@ test("[Scenario: Missed ask is weak protection (report) | " + SPEC + " Self-test
   assert.ok(!/Changes made:[\s\S]*pr-post-ask/.test(res.stdout), "no change is recorded for pr-post-ask");
 });
 
-test("[Scenario: Other hooks stay clean next to a pr-post-ask fault | " + SPEC + " Self-tests (Change Log 2026-10-22) | FR-118] a pr-post-ask fault fails only that hook's report line", () => {
+test("[Scenario: Other hooks stay clean next to a pr-post-ask fault | " + SPEC + " Self-tests | FR-118] a pr-post-ask fault fails only that hook's report line", () => {
   const dataDir = tempDir("hc-pr-post-ask-data-");
   const res = runFault({ askOn: "gh pr view 1" }, "", { CLAUDE_PLUGIN_DATA: dataDir });
   assert.strictEqual(res.status, 0, res.stderr);

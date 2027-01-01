@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Black-box tests for the records the promotion gate treats as unreadable (plugins/assist-plugin/scripts/promote-rule.js),
-// task plan docs/task-plans/task-plan-approval-records-20261223-095410.md, Step 6, testing gate pass 2. The security gate added
+// task plan docs/task-plans/done/task-plan-approval-records-20261223-095410.md, Step 6, testing gate pass 2. The security gate added
 // behaviors that the approved scenarios imply: a record that is not a regular file, a symlink, too many records, or too many
 // bytes is unreadable.
 //
-// Sources: specs/spec-hooks-code-scan.md (Change Log 2026-12-23 (approval records), MODIFIED Requirement: Promotion gate,
+// Sources: specs/spec-hooks-code-scan.md (Requirement: Promotion gate,
 // Scenarios Unreadable approval record and Decisions path that cannot be listed), docs/requirements/FR-NFR-harness-governance.md
 // (FR-237, NFR-028), docs/requirements/FR-NFR-assist-plugin.md (NFR-047). The spec carries no SPEC-NNN id, so it is cited by
 // file name.
@@ -35,7 +35,7 @@ const fx = require("../fixtures/audit/chain-fixture.js");
 
 const SCRIPT = path.join(fx.PLUGIN, "scripts", "promote-rule.js");
 const promote = require(SCRIPT);
-const GATE = "spec-hooks-code-scan.md Change Log 2026-12-23, MODIFIED Requirement: Promotion gate";
+const GATE = "spec-hooks-code-scan.md Requirement: Promotion gate";
 const RULE = "sql-from-input";
 const DAY = 24 * 60 * 60 * 1000;
 const POLICY_PATH = "plugins/assist-plugin/rules/severity-policy.md";

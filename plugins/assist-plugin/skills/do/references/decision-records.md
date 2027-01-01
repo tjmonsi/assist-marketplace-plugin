@@ -1,10 +1,12 @@
 # Decision records
 
-An architectural decision is a choice that binds later work: technology, structure, interface, data model, or policy. Step edits, model overrides, and scheduling answers are not architectural. Whenever the user makes one (at Clarify, PlanApproval, DocSignOff, a NeedsInput relay, or the Skip spec-first waiver):
+An architectural decision is a choice that binds later work: technology, structure, interface, data model, or policy. Step edits, model overrides, and scheduling answers are not architectural.
+Every answer to a merge's or a build's question about an unmerged document is recorded the same way, architectural or not ([current-state.md](current-state.md#questions)).
+Whenever the user makes such a decision (at Clarify, PlanApproval, DocSignOff, a NeedsInput relay, or the Skip spec-first waiver):
 
 1. Record it under `## User Decisions` in the plan file.
 2. Before the user approves, keep it in the plan only. A cancelled or edited plan must write no decision record.
-3. At Approve, write the architectural decisions recorded so far (see Where a decision goes). Write each later decision (a NeedsInput answer) when it arrives.
+3. At Approve, write the decisions recorded so far (see Where a decision goes). Write each later decision (a NeedsInput answer) when it arrives.
 4. A known-limitation answer at a review gate is written at the answer, during Dispatch, and is not a plan decision (see Known-limitation records).
 
 Each record carries the decision and the plan file path; its date is in the id (per-decision files) or the heading (the legacy log). The decision text follows the never-quote rule under Clarify: /do's wording of the chosen option plus citations, never document text.
@@ -37,7 +39,7 @@ Decision: Sessions use opaque tokens stored server-side; no JWT.
 Plan: .agent/main-plan/plan-auth-20261012.md
 ```
 
-- Regenerate the index in the same step: `node ${CLAUDE_PLUGIN_ROOT}/scripts/migrate-decisions.js index --root <root>` (the plugin-root value is stated under Dispatch in SKILL.md).
+- Regenerate the index in the same step: `node "${CLAUDE_PLUGIN_ROOT}/scripts/migrate-decisions.js" index --root '<root>'` (the plugin-root value is stated under Dispatch in SKILL.md).
 - The index lists every decision file, one row each, and is the one file in `decisions/` that is overwritten.
 - A non-zero exit from the generator is reported to the user; the decision file stays as written.
 - Readers find a decision through `decisions/index.md`, then open the named file.

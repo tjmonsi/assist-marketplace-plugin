@@ -2,7 +2,7 @@
 //
 // Black-box acceptance tests for the user-run precision and checklist-change report
 // (plugins/assist-plugin/scripts/reviewer-precision-report.js), task plan
-// docs/task-plans/task-plan-reviewer-machinery-20261125-0717.md, Step 22 (script of Step 7).
+// docs/task-plans/done/task-plan-reviewer-machinery-20261125-0717.md, Step 22 (script of Step 7).
 //
 // Sources: specs/spec-reviewer-machinery.md (Requirement 21: Report precision per lane and item, and drive checklist changes,
 // scenarios Item with labels, Item with no labels, Retirement candidate below the floor, Too few labels to retire, Addition

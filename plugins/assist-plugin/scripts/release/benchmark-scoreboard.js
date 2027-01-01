@@ -4,8 +4,8 @@
 //
 // A DEFAULT run (no benchmark request) reads the stored scoreboard (evals/scoreboard.json), prints its latest rows as detail
 // lines, and returns "clean". It starts no suite. With no stored scoreboard it prints that none is stored, returns "clean",
-// and starts no suite (ASM-2, D-15). A default run is informational and reports no finding, so the exit-code precedence of
-// release-check.js is unchanged.
+// and starts no suite (ASM-2, D-15). A default run reports no finding. An unreadable or invalid stored scoreboard is an "error",
+// which makes release-check.js exit 2.
 //
 // A benchmark request (`release-check.js --benchmark`, ASM-5) starts the Group A harness entry, eval-harness/run-benchmark.js,
 // and no second runner. The section returns "finding" when the harness reports a finding (a regression beyond the configured

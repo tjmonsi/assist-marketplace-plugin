@@ -74,6 +74,8 @@ The class-test dispatch of the Testing Gate (see dispatch.md, Class-test list) g
 - Each instance of the finding's class that the finding lists by `file:line` or `file:first-last` and that lies in the step's Writes. The fix closes every such instance. An instance on a path the Writes do not list stays unchanged and is recorded under Out of scope with the finding id and the citation
 - Each site on the required-sites list (see [Required sites](#required-sites-check-results-and-class-search))
 
+The further kinds change-check.md lists as covered (Fix-pass snapshot and hunk rejection) belong to the item they serve, so "nothing else" does not exclude them.
+
 ### What Does NOT Count
 
 - Issues the developer personally notices while fixing (must be flagged, not fixed)
@@ -126,10 +128,10 @@ They are not required edit sites.
 
 Before submitting a fix, the fixing agent (developer, developer-tester, devops, planner, solutions-architect, requirements-gatherer, task-planner) confirms ALL of the following:
 
-1. Every changed line maps to a specific reviewer finding, or to an instance of the finding's class that the finding lists in the step's Writes, or to a required site
-2. No file is touched that wasn't named in a finding or listed as an instance of a finding's class in the step's Writes, unless it is on the required-sites list
-3. No function/section is touched beyond what the finding's line range requires
-4. No new files created unless the finding explicitly required one (e.g., a missing test file, which only `developer-tester` creates). A task-plan fix edits the file named in the dispatch with hunks only when it is already in `docs/task-plans/`; a fix on a root-level plan writes a new file under `docs/task-plans/`, and the gate reviews it
+1. Every changed line maps to a specific reviewer finding, or to an instance of the finding's class that the finding lists in the step's Writes, or to a required site, or is one of the further kinds change-check.md lists as covered (Fix-pass snapshot and hunk rejection); those count as covered
+2. No file is touched that wasn't named in a finding or listed as an instance of a finding's class in the step's Writes, unless it is on the required-sites list, or is the rewritten document (its design reference included) or its history file, inside the step's Writes
+3. No function/section is touched beyond what the finding's line range requires, except for the further kinds of item 1
+4. No new files created unless the finding explicitly required one (e.g., a missing test file, which only `developer-tester` creates) or it is the history file of a covered change or receives the rewritten document's moved Revision history table (inside the step's Writes). A task-plan fix edits the file named in the dispatch with hunks only when it is already in `docs/task-plans/`; a fix on a root-level plan writes a new file under `docs/task-plans/`, and the gate reviews it
 5. No formatting/linting changes outside the touched lines
 6. No dependency, config, or unrelated import changes
 7. Commit/diff reviewed line-by-line against the findings list before resubmitting
@@ -171,7 +173,8 @@ A re-review marks a finding `fix-induced` when a change since the previous pass 
   The count restarts at zero after each design pass: the first fix-induced re-review after one gets the normal fix pass, and a second design pass needs a new streak of the configured count.
 - **Early stop.** When the same finding stays open across consecutive passes and the re-review cites no new evidence for it, `/do` stops the loop and escalates to the user with continue, waive, or abort (see review-protocol.md, "Exhausting a gate"). A re-review that cites new evidence keeps the loop going.
 
-An editor does not edit a superseded scenario in place: a later Change Log entry that names it under MODIFIED or REMOVED states the current behavior (FR-395).
+A fix rewrites the affected text where it stands, with no Change Log, delta overlay, or note that something was replaced (FR-399).
+An editor writes nothing to an unmerged document unless its step merges it ([current-state.md](current-state.md#unmerged-documents)).
 
 Both signals sit next to the existing escalation for repeated scope violations. They do not change Rule 1 or Rule 2: the fix phase still runs on Sonnet, the fixing agent still fixes only the listed findings, and the cap of 10 and the three escalation choices stay as they are.
 
@@ -210,7 +213,7 @@ If the fixing agent adds unrelated changes:
 5. Repeated scope violations (2+ in the same gate) escalate to code-reviewer for review of the fixing agent's output before continuing
 6. A gate that reaches the cap of 10 ends as review-protocol.md describes: no developer or reviewer round beyond the passes the chosen option names, and the four choices of FR-359 offered to the user
 7. Consecutive fix-induced findings add a design pass, and an open finding with no new evidence stops the loop early (see Rule 4)
-8. `/do` enforces this scope rule itself on every fix pass: it snapshots the Writes before the pass, treats a hunk that no reported finding covers as rejected, restores the snapshot, re-dispatches the fix pass once, and counts the rejection as one iteration of the cap (see change-check.md, Fix-pass snapshot and hunk rejection)
+8. `/do` enforces this scope rule itself on every fix pass: it snapshots the Writes before the pass, treats an uncovered hunk as rejected (change-check.md states what covers one), restores the snapshot, re-dispatches the fix pass once, and counts the rejection as one iteration of the cap (see change-check.md, Fix-pass snapshot and hunk rejection)
 
 ---
 

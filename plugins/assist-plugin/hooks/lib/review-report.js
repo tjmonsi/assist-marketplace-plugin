@@ -247,19 +247,19 @@ function findingErrors(report, context, reReview) {
   return errors;
 }
 
-// [spec-reviewer-machinery MOD Req 7 -> FR-330] The entry of a plain map for a prior finding id, else undefined. A value that is
+// [spec-reviewer-machinery Req 7 -> FR-330] The entry of a plain map for a prior finding id, else undefined. A value that is
 // not a plain map reads as empty.
 function mapEntry(map, id) {
   return isRecord(map) && Object.prototype.hasOwnProperty.call(map, id) ? map[id] : undefined;
 }
 
-// [spec-reviewer-machinery MOD Req 7 -> FR-330] A status entry withdraws a prior finding for "outside feature scope" when its
+// [spec-reviewer-machinery Req 7 -> FR-330] A status entry withdraws a prior finding for "outside feature scope" when its
 // status is `withdrawn` and its reason, trimmed and compared without regard to case, begins with those words.
 function withdrawsOutsideScope(entry) {
   return entry.status === "withdrawn" && typeof entry.reason === "string" && /^outside feature scope(?![A-Za-z0-9_])/i.test(entry.reason.trim());
 }
 
-// [spec-reviewer-machinery MOD Req 7 -> FR-330] A prior finding is a security finding at the Security and OWASP for LLM gates,
+// [spec-reviewer-machinery Req 7 -> FR-330] A prior finding is a security finding at the Security and OWASP for LLM gates,
 // and at any other gate when its class is a CWE id.
 function isSecurityPrior(context, id) {
   if (SECURITY_GATES.indexOf(context.gate) !== -1) return true;
@@ -267,7 +267,7 @@ function isSecurityPrior(context, id) {
   return typeof cls === "string" && CWE_CLASS.test(cls);
 }
 
-// [spec-reviewer-machinery MOD Req 7 -> FR-330] [FR-335] [FR-336] A status entry with `scope: outside` holds `severity`, the five
+// [spec-reviewer-machinery Req 7 -> FR-330] [FR-335] [FR-336] A status entry with `scope: outside` holds `severity`, the five
 // fields, and `severity-reason` when the prior finding's rule id is absent or not in the catalog.
 function statusFieldMissing(entry, context, id, catalogRuleIds) {
   if (entry.scope !== "outside") return false;
@@ -278,7 +278,7 @@ function statusFieldMissing(entry, context, id, catalogRuleIds) {
 }
 
 // [spec-reviewer-machinery Req 7 -> FR-295] On a re-review each prior finding holds exactly one of fixed, open, or withdrawn,
-// with a reason. [spec-reviewer-machinery MOD Req 7 -> FR-330] A prior security finding is never withdrawn as outside feature
+// with a reason. [spec-reviewer-machinery Req 7 -> FR-330] A prior security finding is never withdrawn as outside feature
 // scope, and an `open` status entry that carries `scope: outside` holds its out-of-scope fields.
 function priorStatusErrors(report, context) {
   const statuses = listOf(report.statuses).filter(isRecord);
@@ -354,7 +354,7 @@ function mergeKey(finding) {
   return JSON.stringify([finding.file, finding.line, finding.rule_id]);
 }
 
-// [spec-reviewer-machinery MOD Req 5 -> FR-357] [specs/design-lane-reviewers.md section 2] The tie order of the six reviewers, used when two
+// [spec-reviewer-machinery Req 5 -> FR-357] [specs/design-lane-reviewers.md section 2] The tie order of the six reviewers, used when two
 // parts of a merged finding first appeared in the same round: the part whose reviewer comes first keeps its id. The finding-id
 // prefix names the same reviewer when the finding carries no reviewer name.
 const REVIEWER_TIE = { reviewer: 1, "code-reviewer": 2, "review-defect-depth": 3, "review-test-integrity": 4, "review-architecture-safety": 5, "document-reviewer": 6 };
@@ -419,7 +419,7 @@ function mergeGroup(parts) {
   return result;
 }
 
-// [spec-reviewer-machinery Req 5 -> FR-293] [RULE-004] [spec-reviewer-machinery MOD Req 5 -> FR-294 -> FR-357] The findings of the
+// [spec-reviewer-machinery Req 5 -> FR-293 -> FR-294 -> FR-357] [RULE-004] The findings of the
 // reviewer `reports`, with findings that share a file, a line, and a rule id merged into one, and the same-defect `pairs` that /do
 // judged merged too. `pairs` is a list of [idA, idB] (a finding id or one of its aliases); a pair that names an unknown id, and a
 // `pairs` that is not a list, is ignored, so this library judges no defect itself (KL-16). The merged finding is the first finding
@@ -491,7 +491,7 @@ function mergeFindings(reports, pairs) {
   }
 }
 
-// [spec-reviewer-machinery MOD Req 5 -> FR-357] Maps each status entry of a reviewer to the merged finding it names: an entry whose id
+// [spec-reviewer-machinery Req 5 -> FR-357] Maps each status entry of a reviewer to the merged finding it names: an entry whose id
 // is a merged id stays as it is, and an entry whose id is an alias of a merged finding gets the merged id (and keeps the id it came
 // with in `alias`). /do runs this before validateReport, so a status under a reviewer's own id reaches the merged finding. An entry
 // that names no merged finding stays as it is. The inputs are not changed.

@@ -6,13 +6,13 @@ flowchart LR
   RT -->|"stdout JSON, exit 0"| CC
   RT -->|append| HLOG[("hook-health.jsonl<br/>newest 200 lines")]
   RT -->|read| DIS[("hooks-disabled.json")]
-  IMPL -->|"fsa-log appends"| FLOG[("fsa-log.jsonl<br/>newest 500 lines")]
+  IMPL -->|"fsa-log appends"| FLOG[("fsa-log.jsonl<br/>rotated at 1 MiB")]
   HC["impl/health-check.js<br/>SessionStart and /health"] -->|"self-test evaluate()"| IMPL
   HC -->|write| DIS
   HC -->|read| HLOG
   HC -->|read| FLOG
   IMPL -->|require| TABLES["lib/fsa-tables.js<br/>lib/fsa-paths.js"]
-  IMPL -->|"require: fsa-write-bar, sa-mermaid-only"| GIT["lib/git-root.js<br/>.git walk, no git process"]
+  IMPL -->|require| GIT["lib/git-root.js<br/>.git walk, no git process"]
   GIT -->|"stat .git from the input cwd upward"| PFS[("project file system")]
   SCRIPTS["scripts/check-fsa-tables.js<br/>scripts/sync-writing-standard.js"] -->|require| TABLES
   SCRIPTS -->|read| MD["agents, skills, rules<br/>markdown"]

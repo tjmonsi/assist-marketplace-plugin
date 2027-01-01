@@ -8,7 +8,7 @@
 // confirmation, Forged confirmation rejected; the store is a directory of two files with different write
 // rules) and section 2.32 (FR-245: Evidence and toggle stores denied). Rule table:
 // plugins/assist-plugin/rules/assist-plugin-rule.md, "Write guard lists" (Protected globs).
-// Task plan: docs/task-plans/task-plan-harness-governance-20261028-0759.md, Step 2 and Step 9.
+// Task plan: docs/task-plans/done/task-plan-harness-governance-20261028-0759.md, Step 2 and Step 9.
 //
 // Traceability format: [FR-ids | AC section | Scenario title]. The requirement document uses numbered
 // acceptance sections and carries no SPEC-NNN id for this feature, so none is cited.

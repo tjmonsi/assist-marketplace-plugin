@@ -4,11 +4,11 @@
 // plugins/assist-plugin/hooks/fsa-write-bar.js (command entry) and plugins/assist-plugin/hooks/impl/fsa-write-bar.js
 // (`evaluate(input, options)`, `guardedClass(input)`), registered for the Bash tool.
 //
-// Sources: specs/spec-hooks-fsa-write-bar.md (Change Log 2026-11-06: Requirement: Shell write path to protected paths,
+// Sources: specs/spec-hooks-fsa-write-bar.md (Requirement: Shell write path to protected paths,
 // Scenarios Shell append to DECISIONS.md, Shell read allowed, Shell write to the governance audit log, Shell write to
-// the confirmation store, Shell write to an unprotected path, Variable-built command not caught; MODIFIED Requirement:
+// the confirmation store, Shell write to an unprotected path, Variable-built command not caught; Requirement:
 // Scope of the bar, Scenario Bash write to a non-protected path by a role-limited agent), specs/spec-orchestration.md
-// (Change Log 2026-11-06, Scenario Producer self-approval blocked), and docs/requirements/FR-NFR-harness-governance.md
+// (Scenario Producer self-approval blocked), and docs/requirements/FR-NFR-harness-governance.md
 // v1.3 (FR-223, FR-245, FR-222, UR-064, UR-075, NFR-028, NFR-036). Task plan: docs/task-plans/task-plan-harness-
 // governance-20261028-0759.md, Steps 15 and 20.
 // Harness governance Tranche 3 (FR-245, FR-231, FR-247, UR-075; rules/assist-plugin-rule.md "## Write guard lists",

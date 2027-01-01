@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Black-box acceptance tests for the symlink refusal of plugins/assist-plugin/scripts/sync-writing-standard.js, code review
-// finding C-1 of the scoped-review plan (docs/task-plans/task-plan-scoped-review-20261215-2256.md).
+// finding C-1 of the scoped-review plan (docs/task-plans/done/task-plan-scoped-review-20261215-2256.md).
 //
 // Sources: decisions/20261217-01-scoped-review-synced-reviewer-rules-and-one-anchor-rule.md, the repository CLAUDE.md
 // ("exits 1 while any ... block differs"), and the public interface:

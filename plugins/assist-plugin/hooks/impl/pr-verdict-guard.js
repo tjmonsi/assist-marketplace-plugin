@@ -4,13 +4,14 @@
 // confirmation exists for that PR and that verdict (FR-214, task plan Tranche 1 Step 4).
 //   - gh pr review <n> with --approve, --request-changes, or --comment (parsed by ../lib/pr-verdict.js)
 //   - bkt pr approve <n> and bkt pr decline <n>
-// It does not cover gh pr merge, close, or comment, bkt pr comment, any bkt api call, or a SARIF upload; those keep the
-// ask of pr-post-ask and the confirmation flow of the skills.
+// It does not cover gh pr merge, close, or comment, bkt pr comment, any bkt api call, or a SARIF upload. pr-post-ask asks
+// for gh pr merge, close, and comment, bkt pr comment, and a bkt api call that may write. It does not cover the gh api
+// SARIF upload, which rests on the confirmation flow of /do.
 // The guard reads confirmations.jsonl, through findConfirmation of ../lib/confirmation-store.js, and nothing else. It
 // never reads pending.jsonl: a pending-action record is no confirmation, and an affirmative without the token records
 // nothing, so the guard keeps denying (FR-242). Its only I/O is those file reads and the .git walk of ../lib/git-root.js,
 // both replaceable in a test (options.findConfirmation, options.root).
-// Additive (PN-5): pr-post-ask is unchanged and still asks for a review, approve, or decline. A deny from this guard wins
+// Additive (PN-5): pr-post-ask still asks for a review, approve, or decline. A deny from this guard wins
 // over that ask; after a recorded confirmation the user may still see the pr-post-ask prompt (two prompts).
 // [NFR-028] Security-critical guard: main() passes the classifier guardedClass to guard() in ../lib/health.js, so an
 // evaluate error, an uncaught exception, or a timeout after the input was parsed denies a command that looks like a PR
@@ -101,8 +102,9 @@ function evaluate(input, options) {
 }
 
 // [NFR-028] Cheap, non-throwing classifier for the fail-closed path: true when the command holds the words gh or bkt,
-// then pr, then review, approve, or decline. It reads the words loosely on purpose (a superset of what the parser
-// accepts), because it runs only after the parser or the runtime failed.
+// then pr, then review, approve, or decline. It is a loose word match: it runs on every call, to pick the calls evaluated
+// under a time limit, and again on a failure. It is not a superset of what the parser accepts: a name split by quotes
+// (g""h) is missed.
 function guardedClass(input) {
   try {
     if (!isShellTool(input)) return false;

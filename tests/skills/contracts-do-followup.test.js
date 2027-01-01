@@ -7,9 +7,9 @@
 // plan-format.md. Two tests run commands: the Cloud link check against a stub bkt (bash), and the
 // Requirement 15 cleanup command in temporary folders (bash, and zsh when it is installed).
 //
-// Sources: specs/spec-orchestration-dispatch.md (Change Log 2026-10-22: Requirement 14 modified,
-// Requirements 5, 9, and 12 modified, Requirement 15 added), specs/spec-orchestration.md (Change
-// Log 2026-10-22: the symlink guard requirement and the Request flow change), the requirements
+// Sources: specs/spec-orchestration-dispatch.md (Requirements 5, 9, 12, 14, and 15), specs/spec-orchestration.md
+// (Requirement: /do guards every .agent write against a symlink, and Requirement: Request flow from Ingest to one
+// terminal state), the requirements
 // FR-195, FR-202, FR-203, FR-206, FR-207, FR-208, FR-063, FR-052, FR-048, FR-032, FR-012, NFR-021
 // in docs/requirements/FR-NFR-assist-plugin.md, and DECISIONS.md: the step 1 results (the Cloud
 // request-changes call carries no repository flags; the contexts filter is an array form that /do
@@ -17,8 +17,8 @@
 // cleanup by name" (the cleanup is one glob-free command, the body-hash check runs as its own
 // command before bkt pr approve, both forms work in bash and zsh).
 //
-// Harness governance Tranche 4 (specs/spec-orchestration-dispatch.md, Change Log 2026-11-13 (Tranche 4), Requirement 16
-// and Reconciliation to as-built; FR-241, FR-214): the Constraints line of SKILL.md names two user-confirmed delivery
+// Harness governance Tranche 4 (specs/spec-orchestration-dispatch.md, Requirement 16;
+// FR-241, FR-214): the Constraints line of SKILL.md names two user-confirmed delivery
 // exceptions, posting a PR review draft with gh or bkt and uploading a review's SARIF file with gh api. The one test that
 // read the one-exception wording asserts both.
 //
@@ -36,7 +36,7 @@
 // The pointers to pr-review-flow.md inside those references are bare file names, and the tests assert that form.
 //
 // Traceability format: [Ax | Scenario title | spec section | FR/NFR ids]. Ax is the acceptance row
-// of the task plan docs/task-plans/task-plan-post-1-12-0-followups-20261022-143806.md. The specs
+// of the task plan docs/task-plans/done/task-plan-post-1-12-0-followups-20261022-143806.md. The specs
 // use named requirement blocks and carry no SPEC-NNN id, so none is cited.
 //
 // The executed tests need bash (and for the zsh runs, zsh) on PATH. Without the shell they are
@@ -697,7 +697,7 @@ test("Symlink guards: the plan-file and snapshot guard commands, where each runs
   has(g, "`/do` edits the plan file in place and never runs `rm -f` on it.");
   has(g, "Snapshot guard, only when the session has no scratchpad directory, so snapshots go to `'<root>/.agent/change-check/'`:");
   has(g, "The command that then writes a snapshot file starts its `&&` chain with `rm -f --` of that file, so a planted link at the target is never followed. Snapshots in the scratchpad get no guard: they sit outside `<root>/.agent`.");
-  has(g, "`test ! -L` on a path that does not exist exits 0, so a first write into a missing folder proceeds and the folder is created as before; the guards add no `mkdir`.");
+  has(g, "`test ! -L` on a path that does not exist exits 0, so a first write into a missing folder proceeds and the folder is created; the guards add no `mkdir`.");
   has(g, "A non-zero exit means a symlink, because `test` has no other failure for these operands.");
   has(g, "`/do` writes nothing, writes no Status to any plan file, and ends in `Error(policy-rejection)` at the state that tried the write. The reply alone names the symlinked path and the state.");
   has(g, "In Dispatch, `/do` sends no new dispatch and no SendMessage, names the steps still running in the reply, and ends.");
@@ -732,7 +732,7 @@ test("the guards sit at the states that write: Branch path, resume, Dispatch, th
 // ---------------------------------------------------------------------------
 
 test("SKILL.md PR-flow pointers name both hosts: Decompose, the plan line, Dispatch, the Done bullet, Failed steps, and Constraints", () => {
-  // [A14 | Scenario: Host that is not supported; Bitbucket remote (ORCH); Declined post completes the step | spec-orchestration-dispatch.md Requirement 14; Requirement 5; Requirement 9 | FR-195 | FR-048 | FR-052; Tranche 4 | spec-orchestration-dispatch.md Change Log 2026-11-13 (Tranche 4), Reconciliation to as-built: the Constraints line names two user-confirmed delivery exceptions | FR-241 | FR-214]
+  // [A14 | Scenario: Host that is not supported; Bitbucket remote (ORCH); Declined post completes the step | spec-orchestration-dispatch.md Requirement 14; Requirement 5; Requirement 9 | FR-195 | FR-048 | FR-052; Tranche 4 | spec-orchestration-dispatch.md Requirement 16: the Constraints line names two user-confirmed delivery exceptions | FR-241 | FR-214]
   const dec = sectionText(DO, "### PR review requests");
   has(dec, "The flow supports `github.com` remotes with `gh` and Bitbucket remotes with `bkt` after the host pin; `/do` runs no `bkt` command at Decompose. Any other host fails the step at start with `precondition-failed` and a message that names both options.");
   const plan = linesOf(sectionText(DO, "### Show the plan in chat")).find((l) => l.indexOf("- For a PR review step:") === 0);

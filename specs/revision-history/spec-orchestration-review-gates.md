@@ -8,3 +8,36 @@
 | 1.9 delta, fix pass 1 (Review) | 2026-12-31 | Toni-Jan Keith Monserrat | Requirement 46: the class search reads each Writes entry at every depth and reports an entry that matches nothing (rule 7), the terms file is a `.lst` file, and document discovery orders all paths of a type in one call (FR-398). |
 | 1.9 delta, fix pass 2 (Review) | 2026-12-31 | Toni-Jan Keith Monserrat | Requirement 46: one `find` pattern covers every `**/` of a glob; `project` leaves out `.agent` and `node_modules` unless a Writes entry names them; an entry that exists as written is not a glob; an entry with `..`, outside the root, or a symlink is not searched; no operand means no command; the legacy log is read only within the matched entries (FR-398). |
 | 1.9 delta, fix pass 3 (Review) | 2026-12-31 | Toni-Jan Keith Monserrat | Requirement 46 matches the built `search-fallback.md`: the `Feature:` searches match whole lines through a CRLF-doubled terms file built by a fixed command; the class search leaves out the terms file; a glob listing skips `.agent` and `node_modules` unless a Writes entry names them; a trailing carriage return is dropped from printed lines; an escaped bar in a known limitations cell prints as `?`; a search outside a step names its terms files with the fixed token `run`; the legacy log is read only when `DECISIONS.md` exists; four scenarios added. Ahead of the built file: the Root notes count runs only when its file exists, and an absent file counts as 0 (FR-398). |
+| 1.10 cleanup merge (1.21.0) | 2027-01-01 | Toni-Jan Keith Monserrat | Merged the Change Log entries of 2026-10-16, 2026-11-05, 2026-11-06, 2026-11-13 (Tranche 4), 2026-12-13, 2026-12-16, 2026-12-21, 2026-12-23 (policy readiness), 2026-12-30, and 2026-12-31, with section 2 of design-scoped-review.md, into the body. Renamed Requirement 43 from "Carry the superseded-text rule in every spec or design gate prompt" to "Carry the superseded-text field in each gate prompt that names an unmerged document". |
+
+## Removed text
+
+### Requirement 4 :: Bound reached (removed 2027-01-01)
+
+```markdown
+#### Scenario: Bound reached
+
+- **GIVEN** a gate reaches 10 iterations without approval
+- **WHEN** `/do` runs the binding code-reviewer pass
+- **THEN** `/do` SHALL set the step `completed` on `approved` and `failed` on `returned`, and SHALL NOT rewrite the artifact itself
+```
+
+### Requirement 5 :: Missing ID after three rounds (removed 2027-01-01)
+
+```markdown
+#### Scenario: Missing ID after three rounds
+
+- **GIVEN** a findings document that still cites `FR-999`, which no requirements document defines, after 3 rounds
+- **WHEN** the gate ends
+- **THEN** the step SHALL read `failed`
+```
+
+### Requirement 13 :: Gate exhausted (removed 2027-01-01)
+
+```markdown
+##### Scenario: Gate exhausted (PLANNED, 1.12.0)
+
+- **GIVEN** the OWASP for LLM Gate reached 10 iterations without 2 consecutive `approved` verdicts
+- **WHEN** `/do` ends the gate
+- **THEN** `/do` SHALL run one `code-reviewer` pass whose verdict is binding, set the step `completed` on `approved` and `failed` on `returned`, and SHALL NOT rewrite the artifact itself
+```

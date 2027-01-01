@@ -2,10 +2,10 @@
 //
 // Black-box acceptance tests for the undecided-profile report of the health check
 // (plugins/assist-plugin/hooks/impl/health-check.js, governanceReport), task plan
-// docs/task-plans/task-plan-approval-records-20261223-095410.md, Step 6 (release 1.18.1).
+// docs/task-plans/done/task-plan-approval-records-20261223-095410.md, Step 6 (release 1.18.1).
 //
-// Sources: specs/spec-hooks-health-check.md (Change Log 2026-12-23 (approval records), MODIFIED Requirement: Governance profile
-// report, its nine Scenarios), specs/spec-hooks-compliance.md (Change Log 2026-12-23, MODIFIED Requirement: Profile
+// Sources: specs/spec-hooks-health-check.md (Requirement: Governance profile
+// report, its nine Scenarios), specs/spec-hooks-compliance.md (Requirement: Profile
 // disablement is logged and recorded), specs/spec-decisions-layout.md (Requirement: Readers of decision records read both
 // layouts, Scenarios Decision recorded in a decisions file and Frozen log unchanged by the readers),
 // docs/requirements/FR-NFR-harness-governance.md (FR-244, NFR-036), docs/requirements/FR-NFR-assist-plugin.md (NFR-047,
@@ -40,7 +40,7 @@ const dataClass = require(path.join(PLUGIN, "hooks", "lib", "data-class.js"));
 const FLAG = dataClass.FLAG_NAME;
 
 const SPEC = "spec-hooks-health-check.md";
-const REQ = SPEC + " MODIFIED Requirement: Governance profile report";
+const REQ = SPEC + " Requirement: Governance profile report";
 
 after(() => {
   fx.cleanup();

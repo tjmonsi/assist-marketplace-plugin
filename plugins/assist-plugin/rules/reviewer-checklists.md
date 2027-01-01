@@ -41,7 +41,7 @@
 | AS-05 | architecture-safety | A failed privacy or permission check denies the operation | The failure path at file:line | code |
 | AS-06 | architecture-safety | Untrusted text that reaches rendered output cannot create a live control or link | The escaping at file:line | code |
 
-At the Code Review gate and in a PR review run, the lane agents `review-defect-depth`, `review-test-integrity`, and `review-architecture-safety` each apply their own lane only. For a planning document, TI-05, TI-06, and AS-04 are applied by `document-reviewer` only, and no lane agent lists them (FR-361). The `Applies to` cells above keep the canonical artifact types: TI-05 (code, test), TI-06 (planning document), and AS-04 (config, planning document) are the canonical values (TI-05 no longer lists planning document), and this note carries the owner rule: TI-05 applies to a planning document only through `document-reviewer`. The items of the code-review and document checklists are in `rules/code-review-checklist.md`, `rules/document-checklist-requirements.md`, `rules/document-checklist-spec.md`, `rules/document-checklist-task-plan.md`, and `rules/document-checklist-signals.md`.
+At the Code Review gate and in a PR review run, the lane agents `review-defect-depth`, `review-test-integrity`, and `review-architecture-safety` each apply their own lane only. For a planning document, TI-05, TI-06, and AS-04 are applied by `document-reviewer` only, and no lane agent lists them (FR-361). The `Applies to` cells above keep the canonical artifact types: TI-05 (code, test), TI-06 (planning document), and AS-04 (config, planning document) are the canonical values, and this note carries the owner rule: TI-05 applies to a planning document only through `document-reviewer`. The items of the code-review and document checklists are in `rules/code-review-checklist.md`, `rules/document-checklist-requirements.md`, `rules/document-checklist-spec.md`, `rules/document-checklist-task-plan.md`, and `rules/document-checklist-signals.md`.
 
 ## Lane-to-gate table
 
@@ -51,7 +51,7 @@ At the Code Review gate and in a PR review run, the lane agents `review-defect-d
 | test-integrity | Testing Gate (applied by `qa`, D-17); Code Review Gate (review-test-integrity, also in a PR review run when selected); Planning Document Review Gate (TI-05, TI-06, by document-reviewer only) |
 | architecture-safety | Code Review Gate (review-architecture-safety, also in a PR review run when selected); Planning Document Review Gate (AS-04, by document-reviewer only) |
 
-No new gate and no new cap is added. The cap of FR-218 and every gate bound stay unchanged. The `qa` agent owns applying the test-integrity lane in the Testing Gate (D-17 settled; `DECISIONS.md`, 2026-11-25).
+The lanes add no gate and no cap; the cap of FR-218 applies. The `qa` agent owns applying the test-integrity lane in the Testing Gate (D-17 settled; `DECISIONS.md`, 2026-11-25).
 
 ## Validation
 

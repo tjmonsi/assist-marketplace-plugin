@@ -53,6 +53,15 @@ Order: [one line, for example "1a and 1b in parallel, then 2, then 3"]
 
 ---
 
+## Earlier Versions
+
+[Omit when no sign-off document was edited and no plan moved.]
+
+- `[document path]` | `[earlier-version run file]` | `[sha256]`
+- Moved: `[old task-plan path]` to `[new path]`
+
+---
+
 ## Step Details
 
 ### Step 1: [Action Title]
@@ -124,7 +133,7 @@ The table under `## Steps` is the canonical step summary. The `do` skill prints 
 
 - **#:** Execution order. Steps in the same wave may share a number with letter suffixes (1a, 1b).
 - **Step:** Action title, matching the `### Step N` heading below.
-- **Agent, Model, Effort:** Same values as the step's detail fields.
+- **Agent, Model, Effort:** Same values as the step's detail fields. Model and Effort come from [model-routing.md](model-routing.md), or the user's override.
 - **Runs:** Where the step sits in the execution order:
   - `Wave N, parallel with X`: starts together with step X
   - `After step N`: waits for step N to finish
@@ -132,15 +141,32 @@ The table under `## Steps` is the canonical step summary. The `do` skill prints 
   - `After wave N`: waits for every step in wave N to finish
   - `Starts first`: a lone first step
   - `Running now`: already in flight when the plan is shown
-- **Build:** `yes` or `no`, from the step's Build field. A reader sees at approval which steps wait for document sign-off.
+- **Build:** `yes` or `no`, from the step's Build field. Show the column for every plan; a reader sees at approval which steps wait for document sign-off.
 - **Files:** Key files only, comma-separated.
 - **Order line:** One line under the table that reads the waves in sequence, for example "Order: 1a and 1b in parallel, then 2, then 3 to 5 in parallel, then 6."
 
+Example of the table and Order line as printed in chat:
+
+```markdown
+| # | Step | Agent | Model | Effort | Runs | Build | Files |
+|---|---|---|---|---|---|---|---|
+| 1a | Find every call site of the old auth helper | explore | Haiku | low | Wave 1, parallel with 1b | no | `src/` |
+| 1b | Draft the token refresh spec | solutions-architect | Opus | high | Wave 1, parallel with 1a | no | `docs/auth.md` |
+| 2 | Implement token refresh | developer | Sonnet | medium | After wave 1 | yes | `src/auth/` |
+| 3 | Review the implementation | reviewer | Opus | xhigh | After step 2 | no | `src/auth/` |
+
+Order: 1a and 1b in parallel, then 2, then 3.
+```
+
 ### User Decisions
 
-One bullet per answer the user gave: clarifications, step edits, model overrides, plan-specific choices, and answers to an agent's `NeedsInput` questions. A bullet holds citations (`file:line`) and /do's own wording of the option the user chose, never text from a document or the reviewer's paraphrase of it (the user's own typed words may be kept). The first bullet is "Approved: YYYY-MM-DD HH:mm", written at Approve with the marker `Writer: orchestrator` (a plan that skipped approval reads "None (single read-only step, approval skipped)"). `resume` checks for it. The orchestrator records the other answers as they arrive. A waived intake review is a bullet too, and so is a spec-first waiver ("Spec-first waived: YYYY-MM-DD HH:mm"), which also goes to `DECISIONS.md`. The bullet is a record only; `/do` reads the waiver state from `Documents approved` in the Spec-First section, never from a bullet. The document sign-off timestamp is not a bullet either. Architectural decisions stay in this section until the user approves; then they are appended to `DECISIONS.md` at the target project root (append-only, dated, citing this plan file), and later ones are appended as they arrive.
+One bullet per answer the user gave: clarifications, step edits, model overrides, plan-specific choices, and answers to an agent's `NeedsInput` questions. A bullet holds citations (`file:line`) and /do's own wording of the option the user chose, never text from a document or the reviewer's paraphrase of it (the user's own typed words may be kept). The first bullet is "Approved: YYYY-MM-DD HH:mm", written at Approve with the marker `Writer: orchestrator` (a plan that skipped approval reads "None (single read-only step, approval skipped)"). `resume` checks for it. The orchestrator records the other answers as they arrive. A waived intake review is a bullet too, and so is a spec-first waiver ("Spec-first waived: YYYY-MM-DD HH:mm"), which is also recorded as a decision. The bullet is a record only; `/do` reads the waiver state from `Documents approved` in the Spec-First section, never from a bullet. The document sign-off timestamp is not a bullet either. Architectural decisions stay in this section until the user approves; then each is recorded as [decision-records.md](decision-records.md), "Where a decision goes", states, citing this plan file, and later ones are recorded as they arrive. An answer is recorded the same way when it is architectural or when it answers a question about an unmerged document.
 
 Two bullets have a fixed form: the lane answer "Lanes: <lanes>, plan <slug>, YYYY-MM-DD HH:mm", written once at the first Code Review Gate (review-protocol.md, "Reading the lane question"), and one bullet for each answer to a contradiction question (review-protocol.md, "Contradiction question"), which names the chosen finding id and the finding set aside.
+
+### Earlier Versions
+
+One line per document that has a recorded earlier version: the document path, the run file, and its sha256. `/do` alone writes it, never writes over a recorded copy, and removes a line only as [current-state.md](current-state.md#earlier-versions) states. A later run finds a record by document path. A run file that is not directly in `<root>/.agent/review/` with a name starting `before-` is no record, and `/do` tells the user. A moved task plan has a `Moved:` line, and its new path replaces the old one in the plan file, the approved-hash entry included.
 
 ### Intake Findings
 
@@ -206,7 +232,7 @@ For a gate that ran `reviewer` or `code-reviewer`, and for the Testing Gate run 
   Example: `Round: step 4a; gate Code Review; round 2; new 1; fixed 2; open 0; withdrawn 0; fix-induced 0; withheld 3; marked F-2 fix, F-5; loopGuard quiet`.
   A Security or OWASP for LLM row always shows `withheld 0`: every finding at those gates is a security finding and none is withheld.
   A first round whose report held no statuses: `Round: step 4a; gate Pre-Test; round 1; new 3; fixed no status data; open no status data; withdrawn no status data; fix-induced 0; withheld 0; marked none`.
-  The earlier per-round statuses row, with no step and no gate, is replaced from 1.17.0, and a plan written earlier keeps it.
+  A per-round statuses line without the `Round:` prefix is not a round row.
 - **round row fields:**
 
   | Field | Value |
@@ -266,9 +292,9 @@ Implement JWT-based user authentication with register/login endpoints, test cove
 |---|---|---|---|---|---|---|---|
 | 1 | Requirements | requirements-gatherer | Sonnet | medium | Starts first | no | `docs/requirements/FR-NFR-auth.md` |
 | 2 | API Specification | solutions-architect | Opus | high | After step 1 | no | `specs/spec-auth.md` |
-| 3 | Task Plan | task-planner | Sonnet | high | After step 2 | no | `docs/task-plans/task-plan-auth-*.md` |
-| 4 | Implementation | developer | Sonnet | high | After step 3 | yes | `src/auth/`, `src/middleware/`, `src/types/auth.ts` |
-| 5 | Test Suite | qa | Sonnet | high | Wave 5, parallel with 6 | yes | `tests/auth/`, `tests/integration/` |
+| 3 | Task Plan | task-planner | Sonnet | medium | After step 2 | no | `docs/task-plans/task-plan-auth-*.md` |
+| 4 | Implementation | developer | Sonnet | medium | After step 3 | yes | `src/auth/`, `src/middleware/`, `src/types/auth.ts` |
+| 5 | Test Suite | qa | Sonnet | medium | Wave 5, parallel with 6 | yes | `tests/auth/`, `tests/integration/` |
 | 6 | Security Review | reviewer | Opus | xhigh | Wave 5, parallel with 5 | no | `src/auth/`, `src/middleware/` |
 
 Order: 1, then 2, then 3, then document sign-off, then 4, then 5 and 6 in parallel.
@@ -300,7 +326,7 @@ Order: 1, then 2, then 3, then document sign-off, then 4, then 5 and 6 in parall
 **Effect:** write  
 **Chain:** yes  
 **Build:** no  
-**Writes:** docs/requirements/FR-NFR-auth.md  
+**Writes:** docs/requirements/FR-NFR-auth.md, docs/requirements/revision-history/FR-NFR-auth.md  
 **Reads:** none  
 **Relevant Files:**
 - docs/requirements/FR-NFR-auth.md
@@ -321,7 +347,7 @@ Order: 1, then 2, then 3, then document sign-off, then 4, then 5 and 6 in parall
 **Effect:** write  
 **Chain:** yes  
 **Build:** no  
-**Writes:** specs/spec-auth.md, specs/spec-auth.json, specs/openapi/*, specs/*.mmd, specs/*.png, specs/*.svg, specs/*.pdf  
+**Writes:** specs/spec-auth.md, specs/revision-history/spec-auth.md, specs/spec-auth.json, specs/openapi/*, specs/*.mmd, specs/*.png, specs/*.svg, specs/*.pdf  
 **Reads:** docs/requirements/FR-NFR-auth.md  
 **Relevant Files:**
 - specs/spec-auth.md
@@ -339,7 +365,7 @@ Order: 1, then 2, then 3, then document sign-off, then 4, then 5 and 6 in parall
 **Goal:** Turn the spec into ordered coding steps  
 **Agent:** task-planner  
 **Model:** Sonnet  
-**Effort:** high  
+**Effort:** medium  
 **Background:** no  
 **Effect:** write  
 **Chain:** yes  
@@ -359,7 +385,7 @@ Order: 1, then 2, then 3, then document sign-off, then 4, then 5 and 6 in parall
 **Goal:** Write authentication service, controllers, middleware  
 **Agent:** developer  
 **Model:** Sonnet  
-**Effort:** high  
+**Effort:** medium  
 **Background:** no  
 **Effect:** write  
 **Build:** yes  
@@ -383,7 +409,7 @@ Order: 1, then 2, then 3, then document sign-off, then 4, then 5 and 6 in parall
 **Goal:** Write unit + integration tests for auth flows  
 **Agent:** qa  
 **Model:** Sonnet  
-**Effort:** high  
+**Effort:** medium  
 **Background:** yes  
 **Effect:** write  
 **Build:** yes  

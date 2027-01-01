@@ -3,8 +3,8 @@
 // Wording tests for the /do search fallback, the --root argument of the spec check, and the editor agents' search text.
 //
 // Sources: specs/spec-orchestration-review-gates.md Requirements 44 and 46 (FR-397, FR-398);
-// specs/spec-orchestration-agents.md Change Log 2026-12-30 (FR-384, FR-385, FR-386); the shared wording W1 to W8 and
-// the Step 3 and 4 developer notes of docs/task-plans/task-plan-editor-search-and-spec-check-20261231-1800.md.
+// specs/spec-orchestration-agents.md, Requirement: Editor agents hold LSP and the planning-chain editors hold a scoped Bash grant (FR-384, FR-385, FR-386); the shared wording W1 to W8 and
+// the Step 3 and 4 developer notes of docs/task-plans/done/task-plan-editor-search-and-spec-check-20261231-1800.md.
 //
 // Run: node --test tests/skills/search-fallback-wording.test.js
 
@@ -134,11 +134,11 @@ test("[AC-4 Spec in a submodule, AC-3 Before the first review and after every fi
 });
 
 // ---------------------------------------------------------------------------
-// Editor agents (spec-orchestration-agents Change Log 2026-12-30) and the shared wording
+// Editor agents (spec-orchestration-agents) and the shared wording
 // ---------------------------------------------------------------------------
 
 const PLANNING = ["requirements-gatherer", "solutions-architect", "task-planner", "planner"];
-const AGENTS_REQ = "spec-orchestration-agents Change Log 2026-12-30";
+const AGENTS_REQ = "spec-orchestration-agents Requirement: Editor agents hold LSP and the planning-chain editors hold a scoped Bash grant";
 const W = "[AC-3 Planning-chain editor search text | " + AGENTS_REQ + " | FR-384 FR-385]";
 
 PLANNING.forEach((agent) => {

@@ -45,15 +45,6 @@ A spec's own Requirements are numbered per file as `REQ-spec-NNN`. **These IDs a
       "traces_to": ["FR-045", "NFR-012"],
       "verified_by": "integration test / design review / acceptance"
     }
-  ],
-  "change_log": [
-    {
-      "date": "YYYY-MM-DD",
-      "source": "FR-052 added in FR-NFR-[slug].md v1.2",
-      "added": ["REQ-spec-004"],
-      "modified": ["REQ-spec-002"],
-      "removed": ["REQ-spec-003"]
-    }
   ]
 }
 ```
@@ -71,7 +62,6 @@ A spec's own Requirements are numbered per file as `REQ-spec-NNN`. **These IDs a
 | `traceability[].requirement_id` | A `REQ-spec-NNN` from this file. |
 | `traceability[].traces_to` | The requirement IDs from `gather-requirements` output. Every ID here also appears in `metadata.requirement_refs`. |
 | `traceability[].verified_by` | Names the verifying artifact (test suite, review, audit), not the requirement. |
-| `change_log` | Present only when the spec has change log sections. IDs reference `requirements[].id`. |
 
 ## Example
 

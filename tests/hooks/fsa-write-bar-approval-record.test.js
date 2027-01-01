@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Black-box test that a subagent cannot write a severity-policy approval record, task plan
-// docs/task-plans/task-plan-approval-records-20261223-095410.md, Step 6 (release 1.18.1). It stands beside
+// docs/task-plans/done/task-plan-approval-records-20261223-095410.md, Step 6 (release 1.18.1). It stands beside
 // tests/hooks/fsa-write-bar-decisions-dir.test.js, which holds the general decisions/** cases.
 //
-// Sources: specs/spec-decisions-layout.md (Change Log 2026-12-23: Requirement: A severity-policy approval is a decision record,
+// Sources: specs/spec-decisions-layout.md (Requirement: A severity-policy approval is a decision record,
 // Scenario Subagent writes an approval record), specs/spec-hooks-fsa-write-bar.md (decisions/** is orchestrator-only),
 // docs/requirements/FR-NFR-assist-plugin.md (FR-328, NFR-047), docs/requirements/FR-NFR-harness-governance.md (FR-237). The
 // specs carry no SPEC-NNN id, so each is cited by file name.

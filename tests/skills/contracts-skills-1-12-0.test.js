@@ -13,13 +13,13 @@
 // specs/spec-skills-health.md (FR-118, FR-166), specs/spec-skills.md (NFR-004, NFR-013,
 // NFR-015), and docs/requirements/FR-NFR-assist-plugin.md (version 1.2).
 //
-// The 2026-10-22 follow-up (task plan docs/task-plans/task-plan-post-1-12-0-followups-20261022-143806.md,
+// The 2026-10-22 follow-up (task plan docs/task-plans/done/task-plan-post-1-12-0-followups-20261022-143806.md,
 // step 27) changes the pr-review skill text: Bitbucket Cloud posts a comment and then makes a
 // request-changes call, Data Center posts a comment only, and the /do flow supports both hosts.
 // The pr-review assertions below follow that text. The new Bitbucket forms are tested in
 // tests/skills/contracts-pr-review-followup.test.js.
 //
-// Lane reviewers (task plan docs/task-plans/task-plan-lane-reviewers-20261222-045239-part3.md, row P20): the agents
+// Lane reviewers (task plan docs/task-plans/done/task-plan-lane-reviewers-20261222-045239-part3.md, row P20): the agents
 // folder holds 20 files (the four lane agents added to the sixteen).
 //
 // Traceability format: [Scenario title | spec section | FR/NFR ids]. The specs use named
@@ -197,7 +197,7 @@ const BUMP_STRATEGY = read("skills/bump/references/bump-strategy.md");
 const BUMP_HINT = "[patch | minor | major | auto] [--path PATH] [--no-tag] [--no-commit] [--no-changelog]";
 
 test("bump argument-hint lists --no-changelog beside the other three flags and equals the fixed hint string", () => {
-  // [Scenario: Argument hint | spec-skills-git.md "Bump argument hint" | FR-138]
+  // [Scenario: Argument hint | spec-skills-git.md "Version files and changelog entry" | FR-138]
   const hint = fmValue(BUMP, "argument-hint");
   assert.strictEqual(hint, BUMP_HINT);
   ["--path PATH", "--no-tag", "--no-commit", "--no-changelog"].forEach((f) => {
@@ -206,14 +206,14 @@ test("bump argument-hint lists --no-changelog beside the other three flags and e
 });
 
 test("bump Options table lists --no-changelog and the SKILL says the flag skips the changelog", () => {
-  // [Scenario: No changelog | spec-skills-git.md "Bump argument hint" | FR-138]
+  // [Scenario: No changelog | spec-skills-git.md "Version files and changelog entry" | FR-138]
   const opts = joined(section(BUMP, "## Options"));
   assert.ok(/\| `--no-changelog` \|/.test(opts), "Options table has no --no-changelog row");
   assert.ok(/Skipped with `--no-changelog`/.test(joined(section(BUMP, "### 4. Changelog Generation"))));
 });
 
 test("bump refuses on a HEAD tag before it checks commits since the last release", () => {
-  // [Scenario: Current version tag at HEAD; Already released wins over no commits | spec-skills-git.md "Bump refuses only a released HEAD" | FR-137]
+  // [Scenario: Current version tag at HEAD; Already released wins over no commits | spec-skills-git.md "Bump preconditions" | FR-137]
   const lines = linesOf(joined(section(BUMP, "## Constraints")));
   const head = lines.findIndex((l) => /Refuses only when a tag of the current version points at HEAD/.test(l));
   const since = lines.findIndex((l) => /Requires at least one commit since/.test(l));
@@ -232,7 +232,7 @@ test("bump HEAD-tag refusal names the three tag forms and lets an older tag pass
 });
 
 test("bump --path commit message is 'chore: bump <dir> to X.Y.Z' and the tag is <tagdir>-vX.Y.Z", () => {
-  // [Scenario: Path commit and tag; Path option with the decided names | spec-skills-git.md "Bump --path naming" | FR-139 | FR-138]
+  // [Scenario: Path commit and tag; Path option with the decided names | spec-skills-git.md "Bump commit and tag"; "Version files and changelog entry" | FR-139 | FR-138]
   const s = joined(section(BUMP, "### 5. Commit & Tag (optional)"));
   assert.ok(s.indexOf("`chore: bump <dir> to X.Y.Z`") !== -1);
   assert.ok(s.indexOf("`<tagdir>-vX.Y.Z`") !== -1);
@@ -316,7 +316,7 @@ test("bump-strategy.md subproject section names the decided commit and tag forms
 });
 
 test("bump Version Update resolves the changelog target before any version file changes", () => {
-  // [Scenario: Stop offers three answers and the run continues | spec-skills-git.md "Pointer changelogs" | FR-200]
+  // [Scenario: Stop offers three answers and the run continues | spec-skills-git.md "Pointer changelog definition and bounded follow" | FR-200]
   const v = joined(section(BUMP, "### 3. Version Update"));
   assert.ok(/Resolves the changelog target first/.test(v));
   assert.ok(/leaves every version file unchanged/.test(v));
@@ -327,7 +327,7 @@ test("bump Version Update resolves the changelog target before any version file 
 test("bump Changelog Generation follows a pointer-only CHANGELOG.md one hop under the stated checks", () => {
   // [Scenario: One hop to the root changelog; Pointer target not allowed; Not a pointer; Changelog with release headings;
   //  Fresh Keep a Changelog file with external links only; Link to another file name; Pointer chain
-  //  | spec-skills-git.md "Pointer changelogs" | FR-200]
+  //  | spec-skills-git.md "Pointer changelog definition and bounded follow" | FR-200]
   const c = joined(section(BUMP, "### 4. Changelog Generation"));
   assert.ok(/pointer-only `CHANGELOG\.md` sends the entry to the file it points to/.test(c));
   assert.ok(/no `## \[x\.y\.z\]` heading and exactly one relative link to a local file/.test(c));
@@ -344,7 +344,7 @@ test("bump Changelog Generation follows a pointer-only CHANGELOG.md one hop unde
 
 test("bump stop on a changelog target offers exactly three answers and continues the same run", () => {
   // [Scenario: Stop offers three answers and the run continues; Named target fails the checks; Named target does not exist yet
-  //  | spec-skills-git.md "Pointer changelogs" | FR-200]
+  //  | spec-skills-git.md "Pointer changelog definition and bounded follow" | FR-200]
   const c = joined(section(BUMP, "### 4. Changelog Generation"));
   assert.ok(/write nothing, change no version file, and ask the user to choose one answer/.test(c));
   assert.ok(/write the entry in place/.test(c));
@@ -364,7 +364,7 @@ test("bump-strategy.md subproject section repeats the pointer rule and the three
 });
 
 test("bump uses the developer's own git identity and sets no AI identity through git config, --author, or -c", () => {
-  // [Scenario: Developer's own git identity; Instruction to commit as the assistant | spec-skills-git.md "Commit identity" | FR-136]
+  // [Scenario: Developer's own git identity; Instruction to commit as the assistant | spec-skills-git.md "No AI attribution in commit and bump messages" | FR-136]
   const c = joined(section(BUMP, "## Constraints"));
   assert.ok(/developer['’]s own git identity/.test(c));
   assert.ok(c.indexOf("`--author`") !== -1);
@@ -380,7 +380,7 @@ test("bump uses the developer's own git identity and sets no AI identity through
 const COMMIT = read("skills/commit/SKILL.md");
 
 test("commit front matter holds 'model: haiku' and the Model section agrees", () => {
-  // [Scenario: Field supported; Model field | spec-skills-git.md "Commit skill model" | FR-196]
+  // [Scenario: Field supported; Model field | spec-skills-git.md "Commit skill sets its model in frontmatter" | FR-196]
   assert.strictEqual(fmValue(COMMIT, "model"), "haiku");
   const m = joined(section(COMMIT, "## Model"));
   assert.ok(/always runs on \*\*Haiku\*\*/.test(m));
@@ -395,7 +395,7 @@ test("commit front matter keeps its effort, tool grant, and argument hint beside
 });
 
 test("commit identity rule names --author and -c user.name= / -c user.email=", () => {
-  // [Scenario: Instruction to commit as the assistant | spec-skills-git.md "Commit identity" | FR-136]
+  // [Scenario: Instruction to commit as the assistant | spec-skills-git.md "No AI attribution in commit and bump messages" | FR-136]
   const c = joined(section(COMMIT, "## Constraints"));
   const rule = linesOf(c).find((l) => /Do not set `git config user\.name`/.test(l));
   assert.ok(rule, "identity rule missing under ## Constraints");
@@ -413,7 +413,7 @@ const PRR_SKILL = read("skills/pr-review/SKILL.md");
 const PRR_WORKFLOW = read("skills/pr-review/references/review-workflow.md");
 
 test("no file under skills/pr-review says the reviewer invokes, calls, or submits through /pr-review", () => {
-  // [Scenario: Old claim left in place | spec-skills-pr-review.md "Reviewer does not call /pr-review" | FR-195 | FR-143]
+  // [Scenario: Old claim left in place | spec-skills-pr-review.md "Skill text matches the /do PR review flow" | FR-195 | FR-143]
   const hits = sentenceHits("skills/pr-review", (s) => {
     return /\breviewer\b/i.test(s) && /\b(invokes?|invoking|calls?|calling|submits?|submitting)\b/i.test(s) && !NEGATION.test(s);
   });
@@ -433,12 +433,11 @@ test("no file under skills/pr-review holds the old literals 'reviewer invokes', 
   assert.deepStrictEqual(bad, [], bad.join("\n"));
 });
 
-// The 2026-10-17 test "no file under skills/pr-review claims that /do runs bkt" is removed: the
-// follow-up withdraws that scenario ("/do bkt claim in the skill text", spec-skills-pr-review.md
-// Change Log 2026-10-22) because the skill text now says that /do runs bkt for a Bitbucket remote.
+// No test claims that /do runs no bkt command: spec-skills-pr-review.md "Skill text matches the /do
+// PR review flow" has /do run bkt for a Bitbucket remote.
 
 test("pr-review names no 'bkt pr decline' command and its verdict table never maps a verdict to a decline", () => {
-  // [Scenario: Decline is not a verdict | spec-skills-pr-review.md "Bitbucket verdict mapping" | FR-143]
+  // [Scenario: Decline is not a verdict | spec-skills-pr-review.md "Verdict confirmation gate" | FR-143]
   const files = walk(path.join(PLUGIN, "skills/pr-review"));
   files.forEach((p) => {
     assert.ok(!/bkt pr decline/.test(fs.readFileSync(p, "utf8")), rel(p) + " still names bkt pr decline");
@@ -450,7 +449,7 @@ test("pr-review names no 'bkt pr decline' command and its verdict table never ma
 
 test("pr-review maps Bitbucket Cloud changes-requested to a comment and then a request-changes call, Data Center to a comment that leaves the PR open, and GitHub to a merge block", () => {
   // [Scenario: Changes requested on Bitbucket Cloud; Changes requested on Bitbucket Data Center; Changes requested on GitHub
-  //  | spec-skills-pr-review.md "Verdict confirmation gate" (2026-10-22) | FR-143]
+  //  | spec-skills-pr-review.md "Verdict confirmation gate" | FR-143]
   const step4 = joined(section(PRR_SKILL, "### 4. Review Submission (Confirmation Required)"));
   assert.ok(/\| Bitbucket Cloud, changes requested \| `bkt pr comment` with the draft, then the `bkt api` request-changes call \|/.test(step4), "Cloud sequence: comment, then the request-changes call");
   assert.ok(/\| Bitbucket Data Center, changes requested \| `bkt pr comment` with the draft; the PR stays open \|/.test(step4), "Data Center sequence: comment only");
@@ -466,7 +465,7 @@ test("pr-review maps Bitbucket Cloud changes-requested to a comment and then a r
 });
 
 test("pr-review confirmation gate names --approve, --changes-requested, --comment, bkt pr approve, and bkt pr comment", () => {
-  // [Scenario: Comment-only post; Pre-supplied flag still asks | spec-skills-pr-review.md "Confirmation gate" | FR-143]
+  // [Scenario: Comment-only post; Pre-supplied flag still asks | spec-skills-pr-review.md "Verdict confirmation gate" | FR-143]
   const gate = joined(section(PRR_WORKFLOW, "## Confirmation Gate (Required Before Any State Change)"));
   ["`--approve`", "`--changes-requested`", "`--comment`", "`bkt pr approve`", "`bkt pr comment`"].forEach((c) => {
     assert.ok(gate.indexOf(c) !== -1, "gate does not name " + c);
@@ -474,10 +473,10 @@ test("pr-review confirmation gate names --approve, --changes-requested, --commen
   assert.ok(/never executed without an explicit, affirmative confirmation/.test(gate));
 });
 
-test("pr-review constraint: confirmation applies even when the reviewer drafted the verdict or the flag was pre-supplied", () => {
+test("pr-review constraint: confirmation applies even when a reviewer agent chose the verdict or the flag was pre-supplied", () => {
   // [Scenario: Pre-supplied flag still asks | spec-skills-pr-review.md | FR-143]
   const cons = joined(section(PRR_SKILL, "## Constraints"));
-  assert.ok(/applies even when the `reviewer` agent drafted the verdict or the flag was pre-supplied on the command line/.test(cons));
+  assert.ok(/applies even when a reviewer agent chose the verdict or the flag was pre-supplied on the command line/.test(cons));
   assert.ok(/Do you approve this verdict\? \(yes\/no\)/.test(PRR_SKILL), "the direct run still asks");
 });
 
@@ -489,7 +488,7 @@ test("pr-review mentions no override flag", () => {
 });
 
 test("pr-review SKILL.md Workflow Integration: /do fetches and posts with gh for a github.com remote and with bkt after the host pin for a Bitbucket remote, and names both options for any other host", () => {
-  // [Scenario: Workflow Integration describes both hosts | spec-skills-pr-review.md (2026-10-22; replaces the 2026-10-17 GitHub-only scenario) | FR-195]
+  // [Scenario: Workflow Integration describes both hosts | spec-skills-pr-review.md "Skill text matches the /do PR review flow" | FR-195]
   const w = joined(section(PRR_SKILL, "## Workflow Integration"));
   assert.ok(/`\/do` does not call `\/pr-review` in this flow|\/do does not call \/pr-review/.test(w), "no statement that /do calls no /pr-review");
   assert.ok(/\/do fetches/.test(w), "/do is not named as the fetching step");
@@ -500,11 +499,11 @@ test("pr-review SKILL.md Workflow Integration: /do fetches and posts with gh for
   assert.ok(/supports a `github\.com` remote with `gh`, and a `bitbucket\.org` remote or a Data Center remote whose host matches exactly one `bkt` context with `bkt`, after the same host pin/.test(w));
   assert.ok(/names both options: run `\/pr-review` directly where it supports the host, or set up a `bkt` context for a Data Center host/.test(w), "both options for any other host are not named");
   assert.ok(!/Bitbucket included/.test(w), "the 1.12.0 Bitbucket-included sentence is still there");
-  assert.ok(/The `reviewer` agent only drafts text/.test(w));
+  assert.ok(/`code-reviewer` only drafts text/.test(w));
 });
 
 test("pr-review review-workflow.md Agent-Assisted Review: /do fetches and posts with gh for github.com and with bkt for a Bitbucket remote, with both options for any other host", () => {
-  // [Scenario: Agent-Assisted Review and Step 3 describe both hosts | spec-skills-pr-review.md (2026-10-22) | FR-195]
+  // [Scenario: Agent-Assisted Review and Step 3 describe both hosts | spec-skills-pr-review.md "Skill text matches the /do PR review flow" | FR-195]
   const a = joined(section(PRR_WORKFLOW, "### Agent-Assisted Review"));
   assert.ok(/\/do fetches the PR through Bash with gh, for a github\.com remote, and with bkt after the host pin, for a Bitbucket remote/.test(a));
   assert.ok(/\/do posts the confirmed draft with gh pr review/.test(a));
@@ -518,7 +517,7 @@ test("pr-review review-workflow.md Agent-Assisted Review: /do fetches and posts 
 });
 
 test("pr-review review-workflow.md Step 4 shows the /pr-review commands as the direct-run form and names the /do post for both hosts", () => {
-  // [Scenario: Agent-Assisted Review and Step 3 describe both hosts | spec-skills-pr-review.md (2026-10-22) | FR-195]
+  // [Scenario: Agent-Assisted Review and Step 3 describe both hosts | spec-skills-pr-review.md "Skill text matches the /do PR review flow" | FR-195]
   const s = joined(section(PRR_WORKFLOW, "### Step 4: Confirm, Then Submit Review"));
   assert.ok(/direct-run form of `\/pr-review`/.test(s));
   assert.ok(/for a `github\.com` remote, `\/do` shows the draft once and posts it with `gh pr review/.test(s));
@@ -529,7 +528,7 @@ test("pr-review review-workflow.md Step 4 shows the /pr-review commands as the d
 });
 
 test("pr-review review-workflow.md says /do runs no /pr-review and keeps the direct run's own confirmation gate", () => {
-  // [Scenario: Direct run unchanged; Bitbucket PR reviewed by a direct run | spec-skills-pr-review.md | FR-195 | FR-143]
+  // [Scenario: Direct run unchanged | spec-skills-pr-review.md | FR-195 | FR-143]
   assert.ok(/A `\/do review PR #123` run does not call this skill/.test(PRR_WORKFLOW));
   assert.ok(/direct `\/pr-review` run keeps its own \[Confirmation Gate\]/.test(PRR_WORKFLOW));
   assert.ok(/`bkt pr comment`/.test(PRR_WORKFLOW), "the direct run keeps the Bitbucket comment mapping");
@@ -542,14 +541,14 @@ test("pr-review review-workflow.md says /do runs no /pr-review and keeps the dir
 const REVIEW_MD = read("skills/review-md/SKILL.md");
 
 test("review-md Automated mode names ask and do as the only callers", () => {
-  // [Scenario: Caller list | spec-skills-docs-review.md "review-md callers" | FR-148]
+  // [Scenario: Caller list | spec-skills-docs-review.md "Automatic report review before presentation" | FR-148]
   const auto = joined(section(REVIEW_MD, "### Automated"));
   const names = (auto.match(/`[a-z-]+`/g) || []).map((s) => s.slice(1, -1));
   assert.deepStrictEqual(names, ["ask", "do"], "callers named: " + JSON.stringify(names));
 });
 
 test("review-md 'What It Checks' checks all three categories on every run and has no stop rule", () => {
-  // [Scenario: Later categories still checked; Stop rule gone from the skill text | spec-skills-docs-review.md "review-md checks every category" | FR-147]
+  // [Scenario: Later categories still checked; Stop rule gone from the skill text | spec-skills-docs-review.md "Read-only review of markdown reports" | FR-147]
   const w = joined(section(REVIEW_MD, "## What It Checks"));
   assert.ok(/Check all three categories on every run/.test(w));
   assert.ok(!/stop and report/i.test(w), "stop rule still in What It Checks");
@@ -587,7 +586,7 @@ function gatherSkillRule() {
 
 test("untrusted-input rule of requirements-gatherer states the answer N, block M numbering", () => {
   // [Scenario: Rule text states the numbering; Numbering across relays; Numbering not reset by a phase; Two questions answered in one call
-  //  | spec-skills-untrusted-input.md "Untrusted-input numbering" | FR-175]
+  //  | spec-skills-untrusted-input.md "Untrusted-input section in the requirements agent"; "Untrusted-input rule in gather-requirements" | FR-175]
   assertNumbering(joined(section(read("agents/requirements-gatherer.md"), "## Untrusted input")), "requirements-gatherer");
 });
 
@@ -622,7 +621,7 @@ test("spec-from-requirements rule cites a spec by its path and line and keeps th
 });
 
 test("gather-requirements writes [Author] in a new document, runs no git config, and keeps an existing author on update", () => {
-  // [Scenario: New document; Git identity is set; Update keeps the author | spec-skills-requirements-specs.md "Author field" | FR-197]
+  // [Scenario: New document; Git identity is set; Update keeps the author | spec-skills-requirements-specs.md "Gather-requirements leaves the author for the user" | FR-197]
   const skill = read("skills/gather-requirements/SKILL.md");
   const rule = linesOf(skill).find((l) => /Never hardcode an author name/.test(l));
   assert.ok(rule, "author rule missing from SKILL.md");
@@ -635,7 +634,7 @@ test("gather-requirements writes [Author] in a new document, runs no git config,
 });
 
 test("no file of the gather-requirements skill mentions git config", () => {
-  // [Scenario: Git identity is set | spec-skills-requirements-specs.md "Author field" | FR-197]
+  // [Scenario: Git identity is set | spec-skills-requirements-specs.md "Gather-requirements leaves the author for the user" | FR-197]
   const hits = [];
   walk(path.join(PLUGIN, "skills/gather-requirements")).forEach((p) => {
     linesOf(fs.readFileSync(p, "utf8")).forEach((line, i) => {
@@ -646,7 +645,7 @@ test("no file of the gather-requirements skill mentions git config", () => {
 });
 
 test("the three document templates leave [Author] for the user and the Author field reads [Author]", () => {
-  // [Scenario: New document | spec-skills-requirements-specs.md "Author field" | FR-197]
+  // [Scenario: New document | spec-skills-requirements-specs.md "Gather-requirements leaves the author for the user" | FR-197]
   ["brd-template.md", "urd-template.md", "fr-nfr-template.md"].forEach((n) => {
     const t = read("skills/gather-requirements/references/" + n);
     assert.ok(/Leave `\[Author\]` for the user to complete/.test(t), n + ": leave-for-the-user rule");
@@ -656,7 +655,7 @@ test("the three document templates leave [Author] for the user and the Author fi
 });
 
 test("spec-from-requirements diagram-generation tells the agent to write and render beside the spec in the folder the prompt names", () => {
-  // [Scenario: Spec step prompt in a subdirectory session (diagram text) | spec-orchestration-spec-first.md / spec-skills-requirements-specs.md | FR-190 | FR-093]
+  // [Scenario: Spec step prompt in a subdirectory session (diagram text) | spec-orchestration-dispatch.md | FR-190 | FR-093]
   const t = read("skills/spec-from-requirements/references/diagram-generation.md");
   const line = linesOf(t).find((l) => l.indexOf("beside the spec") !== -1);
   assert.ok(line, "no 'beside the spec' instruction");
@@ -672,7 +671,7 @@ test("spec-from-requirements diagram-generation tells the agent to write and ren
 // ---------------------------------------------------------------------------
 
 test("task-plan example: every code reference resolves to a file under skills/code/references", () => {
-  // [Scenario: Example code references exist; Example cites a missing reference | spec-skills-plan-test.md "Task-plan example" | FR-157]
+  // [Scenario: Example code references exist; Example cites a missing reference | spec-skills-plan-test.md "Ordered coding steps with sources" | FR-157]
   const text = read("skills/task-plan/SKILL.md");
   const lines = linesOf(joined(section(text, "### 4. Plan Coding Steps (states: PlanSteps, CheckPlan)")));
   const refLine = lines.find((l) => /\*\*Code references:\*\*/.test(l));
@@ -699,7 +698,7 @@ function healthOverview() {
 }
 
 test("health overview no longer says writing-context has no self-test", () => {
-  // [Scenario: Overview no longer says there is no self-test | spec-skills-health.md "Health skill text" | FR-118 | FR-166]
+  // [Scenario: Overview describes the writing-context self-test | spec-skills-health.md "Short summary with a fix per finding" | FR-118 | FR-166]
   const overview = healthOverview();
   assert.ok(!/no self-test/i.test(overview), "the overview still says there is no self-test");
   const sentence = overview.split(/(?<=[.!?])\s+/).filter((s) => s.indexOf("`writing-context` adds") !== -1).join(" ");
@@ -714,7 +713,7 @@ test("health overview says a failed writing-context self-test is reported and ne
 });
 
 test("health findings table has a 'writing-context self-test FAIL' row with meaning and fix", () => {
-  // [Scenario: Failed writing-context self-test | spec-skills-health.md "Health skill text" | FR-118 | FR-166]
+  // [Scenario: Failed writing-context self-test | spec-skills-health.md "Short summary with a fix per finding" | FR-118 | FR-166]
   const rows = joined(section(HEALTH, "## Findings and fixes"));
   const row = linesOf(rows).find((l) => /^\| `writing-context` self-test FAIL \|/.test(l));
   assert.ok(row, "no `writing-context` self-test FAIL row in the findings table");

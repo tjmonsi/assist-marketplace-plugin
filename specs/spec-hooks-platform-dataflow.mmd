@@ -26,7 +26,10 @@ flowchart TD
   Z5 --> LOG
   Z6 --> LOG
   ZT --> LOG
-  LOG --> W["Print systemMessage warning"]
+  LOG --> FC{"Security-critical hook and the call<br/>in its guarded class?"}
+  FC -->|no| W["Print systemMessage warning"]
+  FC -->|yes| M
+  FC -->|"yes, goal-guard withholds"| N
   Z1 --> X(["exit 0"])
   W --> X
   Z4 --> X

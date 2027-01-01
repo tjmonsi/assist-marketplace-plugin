@@ -4,10 +4,11 @@
 // Step 13): the `--session-start` path of plugins/assist-plugin/hooks/health-check.js.
 //
 // Sources: specs/spec-hooks-audit.md (Requirement: Logging from the first session and logged disablement: AC-1
-// Fresh install, AC-2 Guard disabled), specs/spec-hooks-health-check.md (Change Log 2026-11-06, Requirement:
+// Fresh install, AC-2 Guard disabled
+// logged once per project across sessions), specs/spec-hooks-health-check.md (Requirement:
 // Disablement logging at session start: Scenario "Disabled guard logged once"), and
 // docs/requirements/FR-NFR-harness-governance.md v1.3 (FR-228, NFR-026, NFR-032, NFR-031). Task plan:
-// docs/task-plans/task-plan-harness-governance-20261028-0759.md, Steps 13 and 20.
+// docs/task-plans/done/task-plan-harness-governance-20261028-0759.md, Steps 13 and 20.
 //
 // Traceability format: [AC-N | spec file | FR/NFR ids | UR/BR ids]. The spec has no SPEC-NNN id, so it is cited by
 // file name.

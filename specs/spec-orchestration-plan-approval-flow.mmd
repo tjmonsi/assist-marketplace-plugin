@@ -7,7 +7,7 @@ flowchart TD
   X -->|"yes"| AP0["Status Approved;<br/>approval-skipped line"]
   AP0 --> PF
   X -->|"no"| PA["PlanApproval: table, Order line,<br/>one AskUserQuestion call"]
-  PA -->|"Approve, or Proceed without the review"| AP["Status Approved; Approved: timestamp;<br/>append decisions to DECISIONS.md"]
+  PA -->|"Approve, or Proceed without the review"| AP["Status Approved; Approved: timestamp;<br/>write decision records"]
   PA -->|"Skip spec-first with Approve"| W["Drop chain steps;<br/>Documents approved: waived"]
   W --> AP
   PA -->|"Edit steps or Change models"| ED["Rerun Decompose to Branch"]

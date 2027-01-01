@@ -17,7 +17,9 @@
 // Residual limit: the token is the only signal. The hook does not parse "yes" or "no", so a message that holds the
 // token confirms; the flow text tells the user to leave the token out to decline.
 // Fail-open for the prompt: any failure shows a systemMessage and lets the message through (see ../lib/health.js).
-// It is a record writer, not a security boundary on its own: a shell command can still reach the store until Step 15.
+// It is a record writer, not a security boundary on its own. fsa-write-bar denies every caller of the write tools a write
+// of confirmations.jsonl and denies a subagent Bash write of it in the forms lib/shell-writes.js reads. The main session,
+// PowerShell, and the limits listed in that file are not covered.
 "use strict";
 
 const health = require("../lib/health.js");

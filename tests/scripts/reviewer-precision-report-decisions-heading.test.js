@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Black-box test for the checklist-change report heading of plugins/assist-plugin/scripts/reviewer-precision-report.js, task plan
-// docs/task-plans/task-plan-approval-records-20261223-095410.md, Step 6 (release 1.18.1).
+// docs/task-plans/done/task-plan-approval-records-20261223-095410.md, Step 6 (release 1.18.1).
 //
-// Sources: specs/spec-reviewer-machinery.md (Change Log 2026-12-23 (approval records), Files that change with this entry:
-// reviewer-precision-report.js:187, "Report run: the heading line names a `decisions/` file and no `DECISIONS.md` entry";
-// MODIFIED Requirement 24), docs/requirements/FR-NFR-harness-governance.md (FR-315, NFR-036), docs/requirements/
+// Sources: specs/spec-reviewer-machinery.md (Requirement 24: Change a reviewer checklist only by a user-approved edit),
+// docs/requirements/FR-NFR-harness-governance.md (FR-315, NFR-036), docs/requirements/
 // FR-NFR-assist-plugin.md (NFR-047). The spec carries no SPEC-NNN id, so it is cited by file name.
 //
 // Traceability format: [AC-N | spec-reviewer-machinery | FR-nnn]. AC-N is the Scenario position of Requirement 24 (Approved

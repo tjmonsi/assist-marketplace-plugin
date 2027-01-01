@@ -4,11 +4,12 @@
 // (new) and hooks/sa-mermaid-only.js (amended to admit the check form). Both run as external processes: PreToolUse
 // JSON on stdin, deny JSON or nothing on stdout.
 //
-// Sources: specs/spec-hooks-bash-guards.md, Change Log 2026-12-30 (ADDED Requirement: Consistency-check command
-// allowlist, rules 1 to 6; MODIFIED Requirement: Mermaid guard command forms); FR-384, FR-385, FR-386, NFR-052.
+// Sources: specs/spec-hooks-bash-guards.md, Requirement: Consistency-check command
+// allowlist (rules 1 to 6) and Requirement: Mermaid guard command forms); FR-384, FR-385, FR-386, NFR-052.
 //
 // Traceability format: [AC-N | spec Requirement | FR/NFR ids]. The spec carries no SPEC-NNN id. AC-N is the position
-// of the Scenario inside its Requirement in that Change Log.
+// of the Scenario inside Requirement: Consistency-check command allowlist. In Requirement: Mermaid guard command forms, AC-1
+// is Check form allowed for solutions-architect and AC-2 is Command of no permitted form.
 //
 // Run: node --test tests/hooks/consistency-check-only.test.js
 
@@ -26,8 +27,8 @@ const PLUGIN = path.join(REPO, "plugins", "assist-plugin");
 const CHECK_HOOK = path.join(PLUGIN, "hooks", "consistency-check-only.js");
 const MERMAID_HOOK = path.join(PLUGIN, "hooks", "sa-mermaid-only.js");
 
-const ALLOW_REQ = "spec-hooks-bash-guards.md (2026-12-30) Requirement: Consistency-check command allowlist";
-const MERMAID_REQ = "spec-hooks-bash-guards.md (2026-12-30) MODIFIED Requirement: Mermaid guard command forms";
+const ALLOW_REQ = "spec-hooks-bash-guards.md Requirement: Consistency-check command allowlist";
+const MERMAID_REQ = "spec-hooks-bash-guards.md Requirement: Mermaid guard command forms";
 
 const EDITORS = ["requirements-gatherer", "solutions-architect", "task-planner", "planner"];
 const SCRIPT = PLUGIN + "/scripts/check-requirements-consistency.js";
@@ -181,7 +182,7 @@ test("[AC-1 Check form allowed for solutions-architect | " + MERMAID_REQ + " | F
   allow(MERMAID_HOOK, "assist-plugin:solutions-architect", CHECK);
 });
 
-test("[AC-2 Non-mermaid, non-check command still denied | " + MERMAID_REQ + " | FR-385] sa-mermaid-only denies other commands and near-check forms", () => {
+test("[AC-2 Command of no permitted form | " + MERMAID_REQ + " | FR-385] sa-mermaid-only denies other commands and near-check forms", () => {
   [
     "rm -rf build",
     "node " + PLUGIN + "/scripts/render-requirements.js docs",
@@ -210,8 +211,9 @@ test("[AC-7 Other agent unaffected, non-Bash tool | " + ALLOW_REQ + " | FR-385] 
 });
 
 // ---------------------------------------------------------------------------
-// Fail closed (NFR-052). A timeout or an internal exception cannot be forced from outside the process, so these
-// cases use a judged call that cannot be evaluated.
+// Fail closed (NFR-052). These cases use a judged call that cannot be evaluated. The shared guard() paths are
+// tested with stub guards: an internal exception in tests/hooks/guard-fail-closed.test.js, a timeout in
+// tests/hooks/guard-timeout-fail-closed.test.js.
 // ---------------------------------------------------------------------------
 
 test("[AC-8 Evaluation error fails closed | " + ALLOW_REQ + " rule 5 | NFR-052] an unresolved plugin root denies the check form", () => {

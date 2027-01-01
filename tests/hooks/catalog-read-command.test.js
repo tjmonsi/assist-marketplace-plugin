@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Black-box acceptance tests for the catalog-read command that `/do` runs at the checklist precheck, task plan
-// docs/task-plans/task-plan-policy-readiness-edits-20261223-192712.md, Step 4b row 9 (release 1.18.2).
+// docs/task-plans/done/task-plan-policy-readiness-edits-20261223-192712.md, Step 4b row 9 (release 1.18.2).
 //
-// Sources: specs/spec-reviewer-machinery.md, Change Log 2026-12-23 (policy readiness): ADDED Requirement 38 (the catalog is absent,
-// malformed, or over the size cap exactly when the command prints `[]`; a non-zero exit, empty output, or output that is not a JSON
-// array of identifier strings is a failed read; the identifier pattern) and its "Traceability added" row (the command prints `[]` for
-// a missing file and for empty, malformed, and over-cap text; a unit case runs the command with a severity.js path that does not
-// exist and checks the non-zero exit and empty output). The command text is the fenced block of
+// Sources: specs/spec-reviewer-machinery.md, Requirement 38 (the catalog is absent, malformed, or over the size cap exactly
+// when the command prints `[]`; a non-zero exit, empty output, or output that is not a JSON array of identifier strings is a
+// failed read; the identifier pattern) and its Traceability row (the command prints `[]` for a missing file and for empty,
+// malformed, and over-cap text; a unit case runs the command with a severity.js path that does not exist and checks the
+// non-zero exit and empty output). The command text is the fenced block of
 // plugins/assist-plugin/skills/do/references/dispatch.md ("Reading the reports"); the identifier pattern is the text of
 // plugins/assist-plugin/skills/do/references/review-protocol.md, "Prechecks". Public interface used:
 // plugins/assist-plugin/hooks/lib/severity.js exports MAX_CATALOG_CHARS (the documented size cap, 65,536). The implementation body
@@ -32,7 +32,7 @@ const RULES = path.join(PLUGIN, "rules");
 const SEVERITY_JS = path.join(PLUGIN, "hooks", "lib", "severity.js");
 const severity = require(SEVERITY_JS);
 
-const TRACE = "spec-reviewer-machinery.md Change Log 2026-12-23 (policy readiness) Requirement 38";
+const TRACE = "spec-reviewer-machinery.md Requirement 38";
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "catalog-read-"));
 
 after(() => {

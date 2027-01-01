@@ -4,6 +4,7 @@
 // (task plan steps 29 of 1.11.1 and 13 of 1.13.1).
 //
 //   FR-174  requirements in docs/requirements/, task plans in docs/task-plans/, specs under specs/
+//   FR-405  a finished task plan sits in docs/task-plans/done/
 //   FR-178  version agreement between the manifests and the newest root CHANGELOG heading
 //   FR-104  the prose hooks exempt only the system temp directory and allowlisted paths
 //   FR-213  files under docs/tts/ are judged like other prose, with fenced blocks exempt
@@ -16,9 +17,9 @@
 //
 // Sources: specs/spec-skills-manifests-docs.md (Requirement: Self-hosted requirements, specs, and
 // plans; Requirement: Manifest versions agree at release; Requirement: Agent and skill counts agree
-// in eight files), specs/spec-skills.md (Change Log 2026-10-23: Requirement: Documents describe
+// in eight files), specs/spec-skills.md (Requirement: Documents describe
 // voice scripts as gated prose, rules 1 to 5 and F1 to F5, with its six scenarios),
-// specs/spec-skills-health.md (Change Log 2026-10-23: Requirement: Short summary with a fix per
+// specs/spec-skills-health.md (Requirement: Short summary with a fix per
 // finding, Scenario: Overview names no docs/tts skip), and docs/requirements/FR-NFR-assist-plugin.md.
 // Upstream ids: UR-058 (voice scripts without em dashes), UR-016, BR-008.
 //
@@ -92,11 +93,26 @@ test("specs/spec-*.md matches at least one file", () => {
   assert.ok(hits.length >= 1, "no file matches ./specs/spec-*.md");
 });
 
-test("docs/task-plans/task-plan-*.md matches at least one file", () => {
-  // [Task plan folder holds the plan | spec-skills-manifests-docs.md "Self-hosted requirements, specs, and plans" (task plans in docs/task-plans/) | FR-174 | FR-184 | UR-048 | BR-014]
-  // Valid: the approved 1.11.1 task plan lives in the task-plans folder.
-  const hits = globNames(repoPath("docs/task-plans"), "task-plan-", ".md");
-  assert.ok(hits.length >= 1, "no file matches ./docs/task-plans/task-plan-*.md");
+// Open plans sit in docs/task-plans/, finished plans in docs/task-plans/done/.
+const PLAN_FOLDERS = ["docs/task-plans", "docs/task-plans/done"];
+
+test("docs/task-plans/ or docs/task-plans/done/ holds at least one task-plan-*.md", () => {
+  // [Task plan folder holds the plan | spec-skills-manifests-docs.md "Self-hosted requirements, specs, and plans"; spec-current-state.md "Move a finished task plan when a run closes" | FR-174 | FR-184 | FR-405 | UR-048 | BR-014]
+  // Valid: a plan may be open (task-plans/) or finished (done/).
+  const hits = PLAN_FOLDERS.reduce(function (all, dir) {
+    return all.concat(globNames(repoPath(dir), "task-plan-", ".md"));
+  }, []);
+  assert.ok(hits.length >= 1, "no task-plan-*.md in docs/task-plans/ or docs/task-plans/done/");
+});
+
+test("no task plan file name is in both docs/task-plans/ and docs/task-plans/done/", () => {
+  // [Requirement: Move a finished task plan when a run closes, move rule (same file name) | spec-current-state.md | FR-405]
+  // Boundary: a finished plan is moved under the same file name, so one name in both folders is a duplicate.
+  const done = globNames(repoPath("docs/task-plans/done"), "task-plan-", ".md");
+  const both = globNames(repoPath("docs/task-plans"), "task-plan-", ".md").filter(function (n) {
+    return done.indexOf(n) !== -1;
+  });
+  assert.deepStrictEqual(both, [], "duplicate plan(s) to resolve, in both docs/task-plans/ and done/: " + JSON.stringify(both));
 });
 
 test("docs/requirements/BRD-assist-plugin.md exists and is found by the BRD pattern", () => {
@@ -140,17 +156,19 @@ test("no task-plan-*.md sits directly in docs/", () => {
 });
 
 test("docs/requirements/ holds no task-plan-*.md and docs/task-plans/ holds no requirements document", () => {
-  // [Scenario: Scope of documents | spec-skills-manifests-docs.md "Self-hosted requirements, specs, and plans" | FR-174 | FR-182 | FR-184 | UR-048 | BR-014]
+  // [Scenario: Scope of documents | spec-skills-manifests-docs.md "Self-hosted requirements, specs, and plans" | FR-174 | FR-182 | FR-184 | FR-405 | UR-048 | BR-014]
   // Invalid location: each document type stays in its own folder.
   assert.deepStrictEqual(globNames(repoPath("docs/requirements"), "task-plan-", ".md"), []);
-  REQUIREMENT_PATTERNS.forEach(function (p) {
-    assert.deepStrictEqual(globNames(repoPath("docs/task-plans"), p.prefix, p.suffix), [], "docs/task-plans/ holds " + p.label);
+  PLAN_FOLDERS.forEach(function (dir) {
+    REQUIREMENT_PATTERNS.forEach(function (p) {
+      assert.deepStrictEqual(globNames(repoPath(dir), p.prefix, p.suffix), [], dir + " holds " + p.label);
+    });
   });
 });
 
 // ---------------------------------------------------------------------------
 // FR-104, FR-213, FR-211: documents describe voice scripts as gated prose
-// (spec-skills.md Change Log 2026-10-23, Requirement: Documents describe voice scripts as gated prose)
+// (spec-skills.md Requirement: Documents describe voice scripts as gated prose)
 // ---------------------------------------------------------------------------
 
 // Rule 1. A sentence ends at a line break, and at . ! or ? followed by white space and a capital
@@ -243,13 +261,13 @@ const REQUIRED_SENTENCE = "Files under `docs/tts/` are judged like other prose, 
 
 HOOK_DESCRIPTION_FILES.forEach(function (rel) {
   test(rel + ": the phrase 'not the git root' is gone", () => {
-    // [Scenario: Hook descriptions name no docs/tts skip (rule 5) | spec-skills.md Change Log 2026-10-23, Requirement: Documents describe voice scripts as gated prose | FR-104 | FR-213 | UR-058 | BR-008]
+    // [Scenario: Hook descriptions name no docs/tts skip (rule 5) | spec-skills.md Requirement: Documents describe voice scripts as gated prose | FR-104 | FR-213 | UR-058 | BR-008]
     // Invalid (stale wording): the 1.13.0 text said the hooks use the hook's working directory, not the git root.
     assert.doesNotMatch(read(repoPath(rel)), /not the git root/i);
   });
 
   test(rel + ": no sentence meets F1, F2, F3, F4, or F5", () => {
-    // [Scenario: Hook descriptions name no docs/tts skip | spec-skills.md Change Log 2026-10-23, Requirement: Documents describe voice scripts as gated prose | FR-104 | FR-213 | UR-058 | BR-008]
+    // [Scenario: Hook descriptions name no docs/tts skip | spec-skills.md Requirement: Documents describe voice scripts as gated prose | FR-104 | FR-213 | UR-058 | BR-008]
     // Invalid (stale wording): a sentence that names docs/tts/ with "skip", an "exempt" without "fenced",
     // the 1.13.0 em-dash phrases, or a project-root or session-directory phrase.
     const result = judge(read(repoPath(rel)), HOOK_RULES);
@@ -257,7 +275,7 @@ HOOK_DESCRIPTION_FILES.forEach(function (rel) {
   });
 
   test(rel + ": at least one required sentence (docs/tts/, 'like other prose', 'fenced') stands as its own sentence", () => {
-    // [Scenario: Hook descriptions name no docs/tts skip (required sentence) | spec-skills.md Change Log 2026-10-23, Requirement: Documents describe voice scripts as gated prose | FR-104 | FR-213 | UR-058 | BR-008]
+    // [Scenario: Hook descriptions name no docs/tts skip (required sentence) | spec-skills.md Requirement: Documents describe voice scripts as gated prose | FR-104 | FR-213 | UR-058 | BR-008]
     // Null case: deleting the description would pass the "no forbidden sentence" test, so require the sentence.
     const result = judge(read(repoPath(rel)), HOOK_RULES);
     assert.ok(
@@ -273,7 +291,7 @@ HOOK_DESCRIPTION_FILES.forEach(function (rel) {
 });
 
 test("skills/health/SKILL.md: the overview names the temp-directory and allowlist exemptions in a sentence without docs/tts/", () => {
-  // [Scenario: Overview names no docs/tts skip (first half) | spec-skills-health.md Change Log 2026-10-23, Requirement: Short summary with a fix per finding | FR-166 | FR-104 | FR-213 | UR-018]
+  // [Scenario: Overview names no docs/tts skip (first half) | spec-skills-health.md Requirement: Short summary with a fix per finding | FR-166 | FR-104 | FR-213 | UR-018]
   // Valid (end state): one sentence holds "system temp directory" and "prose-gate-allowlist.json" and no docs/tts/.
   const text = read(repoPath("plugins/assist-plugin/skills/health/SKILL.md"));
   const hits = sentencesOf(text).filter(function (s) {
@@ -283,7 +301,7 @@ test("skills/health/SKILL.md: the overview names the temp-directory and allowlis
 });
 
 test("skills/health/SKILL.md: the required docs/tts/ sentence is its own sentence, apart from the temp-directory sentence", () => {
-  // [Scenario: Overview names no docs/tts skip (second half) | spec-skills-health.md Change Log 2026-10-23, Requirement: Short summary with a fix per finding | FR-166 | FR-104 | FR-213 | UR-018]
+  // [Scenario: Overview names no docs/tts skip (second half) | spec-skills-health.md Requirement: Short summary with a fix per finding | FR-166 | FR-104 | FR-213 | UR-018]
   const text = read(repoPath("plugins/assist-plugin/skills/health/SKILL.md"));
   const required = sentencesOf(text).filter(function (s) {
     return isRequired(s, HOOK_RULES);
@@ -295,14 +313,14 @@ test("skills/health/SKILL.md: the required docs/tts/ sentence is its own sentenc
 });
 
 test("skills/voice-script/SKILL.md: no sentence meets F1, F2, F3, or F5", () => {
-  // [Scenario: Voice-script save sentence stays | spec-skills.md Change Log 2026-10-23, Requirement: Documents describe voice scripts as gated prose | FR-104 | FR-213 | FR-211 | UR-058 | BR-008]
+  // [Scenario: Voice-script save sentence stays | spec-skills.md Requirement: Documents describe voice scripts as gated prose | FR-104 | FR-213 | FR-211 | UR-058 | BR-008]
   // Invalid (stale wording): the 1.13.0 Pauses rule, the writing-standard sentence, and the prose-hook exemption sentence.
   const result = judge(read(path.join(REPO, VOICE_SKILL)), VOICE_RULES);
   assert.deepStrictEqual(result.forbidden, [], VOICE_SKILL + " holds a forbidden sentence: " + describeForbidden(result.forbidden));
 });
 
 test("skills/voice-script/SKILL.md: the save-path sentence is present and passes, because F4 does not apply", () => {
-  // [Scenario: Voice-script save sentence stays | spec-skills.md Change Log 2026-10-23, Requirement: Documents describe voice scripts as gated prose | FR-163 | FR-213 | UR-058 | BR-008]
+  // [Scenario: Voice-script save sentence stays | spec-skills.md Requirement: Documents describe voice scripts as gated prose | FR-163 | FR-213 | UR-058 | BR-008]
   // Valid (end state): the sentence W7 names. It holds docs/tts/ and the session's working directory.
   const w7 = "Path: `docs/tts/voice-<slug>-<stamp>.md` under the session's working directory";
   const hits = sentencesOf(read(path.join(REPO, VOICE_SKILL))).filter(function (s) {
@@ -319,7 +337,7 @@ test("skills/voice-script/SKILL.md: the save-path sentence is present and passes
 // ---------------------------------------------------------------------------
 
 test("fixture, Fenced exemption sentence passes: the required sentence counts and does not meet F2", () => {
-  // [Scenario: Fenced exemption sentence passes | spec-skills.md Change Log 2026-10-23, Requirement: Documents describe voice scripts as gated prose | FR-104 | FR-213 | UR-058 | BR-008]
+  // [Scenario: Fenced exemption sentence passes | spec-skills.md Requirement: Documents describe voice scripts as gated prose | FR-104 | FR-213 | UR-058 | BR-008]
   const result = judge(REQUIRED_SENTENCE, HOOK_RULES);
   assert.strictEqual(result.required, 1);
   assert.deepStrictEqual(result.forbidden, []);
@@ -327,7 +345,7 @@ test("fixture, Fenced exemption sentence passes: the required sentence counts an
 });
 
 test("fixture, Required wording joined to the skip clause: the sentence meets F1 and no required sentence is left", () => {
-  // [Scenario: Required wording joined to the skip clause | spec-skills.md Change Log 2026-10-23, Requirement: Documents describe voice scripts as gated prose | FR-104 | FR-213 | UR-058 | BR-008]
+  // [Scenario: Required wording joined to the skip clause | spec-skills.md Requirement: Documents describe voice scripts as gated prose | FR-104 | FR-213 | UR-058 | BR-008]
   const joined =
     "Both per-write hooks skip files under the system temp directory, and files under `docs/tts/` are judged like other prose, with fenced blocks exempt.";
   const result = judge(joined, HOOK_RULES);
@@ -337,7 +355,7 @@ test("fixture, Required wording joined to the skip clause: the sentence meets F1
 });
 
 test("fixture, Stale two-root sentence: the sentence meets F1, F3, and F4, with a straight or a curly apostrophe", () => {
-  // [Scenario: Stale two-root sentence | spec-skills.md Change Log 2026-10-23, Requirement: Documents describe voice scripts as gated prose | FR-104 | FR-213 | UR-058 | BR-008]
+  // [Scenario: Stale two-root sentence | spec-skills.md Requirement: Documents describe voice scripts as gated prose | FR-104 | FR-213 | UR-058 | BR-008]
   // Boundary: both apostrophe forms of "session's working directory" are caught by F4.
   [String.fromCharCode(39), String.fromCharCode(0x2019)].forEach(function (apostrophe) {
     const stale =
@@ -353,7 +371,7 @@ test("fixture, Stale two-root sentence: the sentence meets F1, F3, and F4, with 
 });
 
 test("fixture, the session-directory phrase alone meets F4 with either apostrophe", () => {
-  // [Scenario: Stale two-root sentence (F4 phrases) | spec-skills.md Change Log 2026-10-23, Requirement: Documents describe voice scripts as gated prose | FR-104 | FR-213 | UR-058]
+  // [Scenario: Stale two-root sentence (F4 phrases) | spec-skills.md Requirement: Documents describe voice scripts as gated prose | FR-104 | FR-213 | UR-058]
   [String.fromCharCode(39), String.fromCharCode(0x2019)].forEach(function (apostrophe) {
     const s = "Files under `docs/tts/` in the session" + apostrophe + "s working directory are judged like other prose, with fenced blocks exempt.";
     assert.ok(RULES.F4(s), "F4 should match the session phrase with apostrophe code " + apostrophe.charCodeAt(0));
@@ -364,7 +382,7 @@ test("fixture, the session-directory phrase alone meets F4 with either apostroph
 });
 
 test("fixture, Stale Pauses rule: the 1.13.0 sentence meets F3, with and without docs/tts/", () => {
-  // [Scenario: Stale Pauses rule | spec-skills.md Change Log 2026-10-23, Requirement: Documents describe voice scripts as gated prose | FR-211 | FR-213 | UR-058 | BR-008]
+  // [Scenario: Stale Pauses rule | spec-skills.md Requirement: Documents describe voice scripts as gated prose | FR-211 | FR-213 | UR-058 | BR-008]
   const stalePauses = "The script text may use em dashes, ellipses, and line breaks as pause marks.";
   const staleNotes = "The script text may hold em dashes, ellipses, and line breaks as pause marks.";
   assert.deepStrictEqual(metRules(stalePauses, VOICE_RULES), ["F3"]);
@@ -374,7 +392,7 @@ test("fixture, Stale Pauses rule: the 1.13.0 sentence meets F3, with and without
 });
 
 test("fixture, Voice-script save sentence stays: it names docs/tts/ and the session's working directory and passes F1, F2, F3, and F5", () => {
-  // [Scenario: Voice-script save sentence stays | spec-skills.md Change Log 2026-10-23, Requirement: Documents describe voice scripts as gated prose | FR-163 | FR-213 | UR-058 | BR-008]
+  // [Scenario: Voice-script save sentence stays | spec-skills.md Requirement: Documents describe voice scripts as gated prose | FR-163 | FR-213 | UR-058 | BR-008]
   const save =
     "Path: `docs/tts/voice-<slug>-<stamp>.md` under the session's working directory (the primary working directory, not the git root).";
   assert.deepStrictEqual(metRules(save, VOICE_RULES), []);
@@ -383,7 +401,7 @@ test("fixture, Voice-script save sentence stays: it names docs/tts/ and the sess
 });
 
 test("fixture, the prose-hook exemption sentence meets F5 and the new fenced wording passes F2", () => {
-  // [Scenario: Voice-script save sentence stays (F5 and F2) | spec-skills.md Change Log 2026-10-23, Requirement: Documents describe voice scripts as gated prose | FR-104 | FR-213 | UR-058]
+  // [Scenario: Voice-script save sentence stays (F5 and F2) | spec-skills.md Requirement: Documents describe voice scripts as gated prose | FR-104 | FR-213 | UR-058]
   assert.deepStrictEqual(metRules("The prose-hook exemption covers this folder.", VOICE_RULES), ["F5"]);
   const hooks = "The prose hooks judge this file like other prose, with the fenced script blocks exempt.";
   assert.deepStrictEqual(metRules(hooks, VOICE_RULES), []);
@@ -392,7 +410,7 @@ test("fixture, the prose-hook exemption sentence meets F5 and the new fenced wor
 });
 
 test("fixture, rule 1 sentence splitting: a line break ends a sentence, and so does a period before a capital letter", () => {
-  // [Requirement: Documents describe voice scripts as gated prose, rule 1 | spec-skills.md Change Log 2026-10-23 | FR-104 | FR-213]
+  // [Requirement: Documents describe voice scripts as gated prose, rule 1 | spec-skills.md | FR-104 | FR-213]
   assert.strictEqual(sentencesOf("One sentence.\nTwo sentence.").length, 2);
   assert.strictEqual(sentencesOf("First. Second.").length, 2);
   assert.strictEqual(sentencesOf("First. `Code` second.").length, 2);

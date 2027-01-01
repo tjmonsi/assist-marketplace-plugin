@@ -25,11 +25,11 @@ Then use the `/do` orchestrator:
 
 ## What's Inside
 
-### assist-plugin v1.20.1
+### assist-plugin v1.21.0
 
 - The planning editors with `Bash` (`requirements-gatherer`, `solutions-architect`, `task-planner`, `planner`) can run a read-only `grep` or `find` search; when the session has no Grep or Glob tool, `/do` searches through the commands in `skills/do/references/search-fallback.md`
 - The spec consistency check reads the checked project's requirements, so it runs from an installed plugin
-- Both consistency checks no longer take quadratic time on hostile files and cut printed ids and tokens to 60 characters
+- Both consistency checks run in linear time and cut printed ids and tokens to 60 characters
 - Accepted search limits: KL-24, KL-25, KL-26, SKL-41, SKL-42 in [specs/spec-hooks-bash-guards.md](specs/spec-hooks-bash-guards.md)
 
 **18 user-invocable skills:**
@@ -44,7 +44,7 @@ Then use the `/do` orchestrator:
 - `technical-writing`: Documentation generation
 - `review-md`: Markdown report review
 - `gather-requirements`: Requirements elicitation and documentation
-- `spec-from-requirements`: Feature specs and delta change logs
+- `spec-from-requirements`: Feature specs; `delta` rewrites the spec in place
 - `task-plan`: Ordered coding steps from specs (run by the `task-planner` agent)
 - `create-test`: Black-box acceptance-criteria tests
 - `health`: Hook health: Node version, guard, injection-filter, prose-hook, FSA-hook, and writing-context self-tests, recent hook failures, subagent reports with terminal-block problems, disabled guards
@@ -61,12 +61,17 @@ Then use the `/do` orchestrator:
 **20 expert agents:**
 - ask, code-reviewer, developer, developer-tester, devops, document-reviewer, explore, general-purpose, intake-reviewer, planner, qa, requirements-gatherer, researcher, review-architecture-safety, review-defect-depth, review-test-integrity, reviewer, solutions-architect, task-planner, worker
 
+**Current state and records:**
+- Current documents and code hold only what is true now; a change rewrites old text in place
+- History goes to records: `decisions/`, `revision-history/` files, `docs/task-plans/done/`, `docs/records/`, and the changelog
+- `scripts/check-merge-loss.js` (what a merge may have lost) and `scripts/check-change-markers.js` (leftover change markers) are advisory
+
 **Spec-first builds in `/do`:**
 - SpecGate classifies a request as `build` (it writes code, config, pipelines, infrastructure, or tests) or not
 - For a build, a read-only `intake-reviewer` `conflict-check` compares the request with existing requirements, specs, task plans, and `DECISIONS.md`
 - Clarify runs up to 5 rounds for a build (2 otherwise), each question with /do's recommended answer, except a question about instruction-like text in a document, which has no recommended option
 - A chain of requirements, spec, and task plan (`requirements-gatherer`, `solutions-architect`, `task-planner`) runs before any build step
-- You approve the documents at DocSignOff before any `Build: yes` step starts; plan approval also offers "Skip spec-first", which is recorded in `DECISIONS.md`
+- You approve the documents at DocSignOff before any `Build: yes` step starts; plan approval also offers "Skip spec-first", which is recorded as a decision record (`decisions/`)
 - Docs-only edits, reviews, questions, and commits are not build steps
 
 **Governance gates:**
@@ -129,7 +134,8 @@ For a full breakdown of token savings by scenario, cost implications, and method
 - **[plugins/assist-plugin/docs/PROMOTION_RUNBOOK.md](plugins/assist-plugin/docs/PROMOTION_RUNBOOK.md)**: Runbook for switching an advisory rule to blocking
 - **[docs/requirements/](docs/requirements/)**: Requirements documents (BRD, URD, FR-NFR)
 - **[specs/](specs/)**: Feature specs
-- **[docs/task-plans/](docs/task-plans/)**: Task plans
+- **[docs/task-plans/](docs/task-plans/)**: Task plans (finished ones in `done/`)
+- **docs/records/**: Dated reports, kept as written
 - **[MARKETPLACE.md](MARKETPLACE.md)**: Marketplace overview
 
 ## Installation
@@ -163,7 +169,7 @@ The plugin works without these tools, but agents fall back or skip steps when on
 | Tool | Install | Used by | Required? |
 |------|---------|---------|-----------|
 | git | Your OS package manager | `commit`, `branch`, `bump`, `pr-review` | Yes |
-| Node.js 6+ and npm | Your OS package manager or nodejs.org | The plugin hooks (`hooks/sa-mermaid-only.js`, `hooks/doc-cli-guard.js`, `hooks/pr-post-ask.js`, `hooks/commit-attribution-guard.js`, `hooks/injection-filter.js`, `hooks/prose-gate.js`, `hooks/prose-advisor.js`, `hooks/writing-context.js`, `hooks/fsa-write-bar.js`, `hooks/fsa-log.js`, `hooks/health-check.js`). Hooks fail open: if `node` is missing or older than 6, or a hook crashes, the command still runs unchecked and you see a warning. See [Hook health](#hook-health) | Yes |
+| Node.js 6+ and npm | Your OS package manager or nodejs.org | The plugin hooks (the scripts registered in `hooks/hooks.json`, such as `hooks/pr-post-ask.js`). If `node` is missing or older than 6, the command runs unchecked and you see a warning. A hook that crashes also fails open, except the security-critical guards, which deny their guarded class when they fail after reading input. See [Hook health](#hook-health) | Yes |
 | uv | Follow the [uv installation docs](https://docs.astral.sh/uv/getting-started/installation/) | Preferred installer and runner for Python tooling (see [Python tooling](#python-tooling-uv-preferred)) | Recommended |
 | Python 3 | Your OS package manager (uv can also fetch Python itself) | Python-based scanners (Semgrep, garak, PyRIT, pip-audit); pip fallback when uv is absent | Recommended |
 
@@ -257,7 +263,7 @@ Used by the `pentest` skill ([Dependency Audit](plugins/assist-plugin/skills/pen
 | Tool | Install | Used by | Required? |
 |------|---------|---------|-----------|
 | `pwsh` (PowerShell 7) | [Install PowerShell](https://learn.microsoft.com/powershell/scripting/install/installing-powershell) | The PowerShell tool on Linux and macOS (developer, qa, researcher, worker, general-purpose, devops) | Optional |
-| LSP code-intelligence plugins | Install a code-intelligence (language server) plugin for your language | The LSP tool (developer, qa, reviewer, code-reviewer) | Optional |
+| LSP code-intelligence plugins | Install a code-intelligence (language server) plugin for your language | The LSP tool (every agent that lists `LSP` in its `tools:` line, such as `developer`, `qa`, `reviewer`, and `code-reviewer`) | Optional |
 
 ### Check what you have
 
@@ -333,20 +339,20 @@ To rewrite existing prose, run `/deslop edit <file>`; `/deslop detect <file>` li
 
 The agents `developer-tester`, `reviewer`, `code-reviewer`, `intake-reviewer`, `developer`, and `task-planner` follow a finite-state automaton: a `## States` table in the agent or skill file. Every dispatched agent, `qa` included, ends its final message with a terminal block (a fenced `fsa` block of ten fields) ([skills/do/references/fsa-template.md](plugins/assist-plugin/skills/do/references/fsa-template.md)). Two hooks check what is visible from outside the model:
 
-- **`fsa-write-bar`** (PreToolUse on `Write`, `Edit`, `MultiEdit`, `NotebookEdit`): `developer-tester` may write only test paths, and `developer` may not write them. Test paths are the globs under "Write scope" in `agents/developer-tester.md` (`**/tests/**`, `**/*.test.*`, `**/*_test.go`, and six more). A denial names the path, the rule, and that section. Other limits:
+- **`fsa-write-bar`** (PreToolUse on `Write`, `Edit`, `MultiEdit`, `NotebookEdit`, and `Bash`): `developer-tester` may write only test paths, and `developer` may not write them. Test paths are the globs under "Write scope" in `agents/developer-tester.md` (`**/tests/**`, `**/*.test.*`, `**/*_test.go`, and six more). A denial names the path, the rule, and that section. Other limits:
   - `task-planner` may Write or Edit only a `task-plan-*.md` file directly under `docs/task-plans/` of the session's git root ("Write scope" in `agents/task-planner.md`).
   - `developer-tester`, `task-planner`, `requirements-gatherer`, and `solutions-architect` are denied any path with a segment that starts with a dot and any file named `CLAUDE.md`, `CLAUDE.local.md`, or `AGENTS.md`. `devops`, `worker`, `qa`, `general-purpose`, and `developer` keep dot-path writes because CI and config files such as `.github/` are their work.
   - Every subagent, from any plugin when the call carries an `agent_id`, is denied `.agent/main-plan/**`, `.agent/review/**` (the `/do` findings artifacts), `decisions/**` (the per-decision records, anchored at the project root so `src/decisions/` stays allowed), and any file named `DECISIONS.md`, so only the orchestrator records plans, sign-off, waivers, findings, and decisions.
   - Every subagent is denied a path over 4096 characters or with a NUL character.
 
-  The main session is not affected, unless it was started with `--agent assist-plugin:<name>`; then that agent's rules apply. A path inside the session's working directory or `CLAUDE_PROJECT_DIR` is judged relative to it, so a project that sits under a directory named `tests` is not all test paths; when both directories contain the path, `developer` is denied if any relative form matches a test glob, and `developer-tester` is allowed only if a form matches and no denial applies.
+  Apart from `.agent/governance/confirmations/confirmations.jsonl` and `.agent/governance/session-purpose.json`, which no caller may write with a write tool, the main session is not affected, unless it was started with `--agent assist-plugin:<name>`; then that agent's rules apply. A path inside the session's working directory or `CLAUDE_PROJECT_DIR` is judged relative to it, so a project that sits under a directory named `tests` is not all test paths; when both directories contain the path, `developer` is denied if any relative form matches a test glob, and `developer-tester` is allowed only if a form matches and no denial applies.
 
-  **Limits of the bar:** it covers the `Write`, `Edit`, `MultiEdit`, and `NotebookEdit` tools only. A `Bash` command can still write any path, and the bar does not see it. Paths are judged as written: symlinks are not resolved, so a link inside a test directory that points elsewhere passes. The test-glob and `task-plan-*.md` matches are case-sensitive, so `Tests/a.js` is not a test path; the protected names (`DECISIONS.md`, `.agent/main-plan/**`, `.agent/review/**`, `decisions/**`, `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`) match without regard to case, trailing dots or spaces, or a `:stream` suffix. The bar is a guardrail, not a security boundary.
-- **`fsa-log`** (SubagentStop, PostToolUse on `SubagentHandback`, PostToolUse on `Agent`): reads the last `fsa` block of each report from those seven agents, checks its `trace`, `state`, `error_class`, and `verdict` against the agent's transition table (`qa` has no table, so only state, error class, and verdict), and appends one line to `fsa-log.jsonl` in the plugin data directory (newest 500 lines kept). A line holds timestamp, session id, event, agent type, agent id, the block's state, verdict, error class, and trace, the number of `out_of_scope` items, and the problem codes. It never holds prompts, report text, artifact paths, questions, out-of-scope items, or file contents. A stop that follows the same agent's newest handback is not checked twice; the hook writes a marker line (`stop-after-handback`) in its place.
+  **Limits of the bar:** the agent path rules above cover the `Write`, `Edit`, `MultiEdit`, and `NotebookEdit` tools. On `Bash`, the bar only denies a subagent command that writes a protected path (the plan files, findings artifacts, decision records, `DECISIONS.md`, and the governance audit log, stores, and settings files) through redirection, `tee`, `sed -i`, `cp`, `mv`, or `rm`; reads stay allowed, and the main session's commands are not judged. It does not catch a command built from a variable, a command string run by another program, a script piped into a shell, or PowerShell write verbs. Paths are judged as written: symlinks are not resolved, so a link inside a test directory that points elsewhere passes. The test-glob and `task-plan-*.md` matches are case-sensitive, so `Tests/a.js` is not a test path; the protected names (`DECISIONS.md`, `.agent/main-plan/**`, `.agent/review/**`, `decisions/**`, `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`) match without regard to case, trailing dots or spaces, or a `:stream` suffix. The bar is a guardrail, not a security boundary.
+- **`fsa-log`** (SubagentStop, PostToolUse on `SubagentHandback`, PostToolUse on `Agent`): reads the last `fsa` block of each report from those seven agents, checks its `trace`, `state`, `error_class`, and `verdict` against the agent's transition table (`qa` has no table, so only state, error class, and verdict), and appends one line to `fsa-log.jsonl` in the plugin data directory (the file rotates at 1 MiB, and rotated segments are kept at least 12 months). A line holds timestamp, session id, event, agent type, agent id, plugin version, the human authorizer (or `none` with a reason), the chain hash of the previous line (`prev`), the block's state, verdict, error class, and trace, the number of `out_of_scope` items, and the problem codes. It never holds prompts, report text, artifact paths, questions, out-of-scope items, or file contents. A stop that follows the same agent's newest handback is not checked twice; the hook writes a marker line (`stop-after-handback`) in its place.
 
 `fsa-log` runs in warn mode. When a final report has no block or an illegal one, you see one line, `assist-plugin fsa: <agent> final report <problem summary>; see /assist-plugin:health`, and the run continues unchanged: the hook never blocks a subagent, never sends it back, and never adds context, because either would make the subagent keep running. The session-start check counts new problem reports since the last notice, and `/assist-plugin:health` lists them with the problem codes.
 
-Both hooks fail open like the rest: any crash, bad input, timeout, or disabled hook lets the write or the report through with a one-line warning. The tables in `hooks/lib/fsa-tables.js` mirror the markdown tables. After you edit a `## States` table, a Write scope table (`agents/developer-tester.md` or `agents/task-planner.md`), or the `## Write guard lists` in `rules/assist-plugin-rule.md`, run `node plugins/assist-plugin/scripts/check-fsa-tables.js --check`; it exits 1 and lists each difference while the code and the markdown disagree. The markdown wins, so edit the JavaScript to match, except that a write guard value found only in `lib/fsa-paths.js`, or a task-plan glob change, needs a user decision recorded in a decision record (a `decisions/` file or a `DECISIONS.md` entry) first (the script prints this line).
+`fsa-log` fails open like the rest, and so does `fsa-write-bar` for the write tools: any crash, bad input, timeout, or disabled hook lets the write or the report through with a one-line warning. The `Bash` route of `fsa-write-bar` fails closed: a crash or timeout after the input was read denies a subagent command that names a protected path, and so does a subagent command too long or too deeply nested to read. Bad input or a disabled hook still lets the command run. The tables in `hooks/lib/fsa-tables.js` mirror the markdown tables. After you edit a `## States` table, a Write scope table (`agents/developer-tester.md` or `agents/task-planner.md`), or the `## Write guard lists` in `rules/assist-plugin-rule.md`, run `node plugins/assist-plugin/scripts/check-fsa-tables.js --check`; it exits 1 and lists each difference while the code and the markdown disagree. The markdown wins, so edit the JavaScript to match, except that a write guard value found only in `lib/fsa-paths.js`, or a task-plan glob change, needs a user decision recorded in a decision record (a `decisions/` file or a `DECISIONS.md` entry) first (the script prints this line).
 
 ## Marketplace Structure
 
@@ -359,16 +365,17 @@ assist-marketplace-plugin/
 ├── CLAUDE.md (repo quick reference)
 ├── MARKETPLACE.md (marketplace overview)
 ├── README.md (this file)
-├── DECISIONS.md (decision log)
-├── docs/ (requirements/ for BRD, URD, and FR-NFR documents; task-plans/ for task plans)
-├── specs/ (feature specs)
+├── DECISIONS.md (frozen decision log)
+├── decisions/ (one file per decision)
+├── docs/ (requirements/ for BRD, URD, and FR-NFR documents; task-plans/ for task plans, done/ for finished ones; records/ for dated reports)
+├── specs/ (feature specs; revision-history/ holds their history)
 ├── tests/ (node:test files for the hooks, scripts, skills, and documents)
 ├── plugins/
 │   └── assist-plugin/
 │       ├── .claude-plugin/plugin.json (plugin metadata)
 │       ├── agents/ (20 agent definitions)
 │       ├── skills/ (22 skills: 18 user-invocable, 4 internal)
-│       ├── hooks/ (fail-open guards, injection filter, prose hooks, and health check)
+│       ├── hooks/ (guards, audit and access records, injection filter, prose hooks, and health check)
 │       │   ├── hooks.json (hook registration)
 │       │   ├── sa-mermaid-only.js (entry: restricts solutions-architect Bash to mmdc, .mmd input and .svg, .png, or .pdf output under specs/, as a relative path or an absolute path under the git root, plus the consistency check and a read-only search)
 │       │   ├── doc-cli-guard.js (entry: guards firecrawl and ctx7 commands)
@@ -381,11 +388,22 @@ assist-marketplace-plugin/
 │       │   ├── fsa-write-bar.js (entry: per-agent write limits and the protected .agent/main-plan/**, .agent/review/**, decisions/**, and DECISIONS.md paths)
 │       │   ├── fsa-log.js (entry: logs and checks subagent terminal blocks, warn mode)
 │       │   ├── health-check.js (entry: SessionStart self-test and /health report)
-│       │   ├── impl/ (guard, PR posting ask, injection-filter, prose-hook, FSA-hook, and health-check logic)
-│       │   └── lib/ (Node version gate, fail-open runtime, health log, injection-rules.js, prose-rules.js, prose-diff.js, git-root.js, fsa-tables.js, fsa-paths.js, shell-lex.js, shell-program.js, attribution-rules.js)
+│       │   ├── consistency-check-only.js (entry: limits the planning editors' Bash to the consistency check and a read-only search)
+│       │   ├── pr-verdict-guard.js (entry: denies a PR verdict post with no recorded confirmation)
+│       │   ├── confirmation-record.js (entry: records the user's typed PR verdict confirmation)
+│       │   ├── phi-outbound-guard.js (entry: denies outbound calls that carry PHI)
+│       │   ├── ferpa-disclosure-guard.js (entry: checks and records education-record disclosures)
+│       │   ├── code-scan.js (entry: scans code-file writes for insecure patterns)
+│       │   ├── goal-guard.js (entry: checks web and MCP results for goal hijacking)
+│       │   ├── purpose-capture.js (entry: records the session purpose)
+│       │   ├── data-access-log.js (entry: logs access to tagged data)
+│       │   ├── audit-log.js (entry: appends one access record per tool call)
+│       │   ├── gate-evidence.js (entry: records test, coverage, and scanner results)
+│       │   ├── impl/ (guard, PR posting ask, and the other logic behind each entry file)
+│       │   └── lib/ (Node version gate, hook runtime, health log, and rule libraries)
 │       ├── output-styles/ (terse.md: opt-in `assist-plugin:terse` output style)
 │       ├── rules/ (governance, writing-standard.md, writing-standard-compact.md)
-│       ├── scripts/ (sync-writing-standard.js: syncs the Report Writing Standard blocks; check-fsa-tables.js: checks the FSA tables against the markdown)
+│       ├── scripts/ (sync-writing-standard.js: syncs the Report Writing Standard blocks; check-fsa-tables.js: checks the FSA tables against the markdown; check-merge-loss.js and check-change-markers.js: advisory current-state checks)
 │       ├── docs/ (comprehensive documentation)
 │       ├── Claude.md (quick reference)
 │       ├── NOTICE (attribution)

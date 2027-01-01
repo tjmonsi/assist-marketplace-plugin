@@ -7,13 +7,17 @@
 //   - A hook blocks only when its evaluate() function positively returns {deny: true}. The deny
 //     mechanism is the PreToolUse JSON below with exit 0. No code path exits with status 2.
 //   - Every failure (thrown error, uncaught exception, unhandled rejection, stdin error,
-//     malformed input, timeout, unsupported Node, disable flag) lets the command proceed:
-//     print only {"systemMessage": ...} on stdout, exit 0. If writing fails, exit 0 silently.
+//     malformed input, input that never arrives, unsupported Node, disable flag) lets the command proceed:
+//     print only {"systemMessage": ...} on stdout, exit 0. If writing fails, exit 0 silently. A call with no
+//     evaluation limit (see below) that hangs in evaluate() prints and logs nothing: Claude Code ends the hook.
 //   - [NFR-028] Exception: a guard that passes a failClosedFor(input) classifier to guard() denies its own guarded
 //     call class when evaluate throws, an uncaught exception, an unhandled rejection, or a timeout occurs after
 //     the input was parsed. The deny is the same PreToolUse JSON with exit 0 (never a non-zero exit). A call the
 //     classifier does not assign to the class, an input that could not be read or parsed, and a disabled guard
 //     still proceed.
+//   - [NFR-028] The watchdog timer covers the wait for input only: a timer cannot fire while evaluate() or a filter
+//     runs synchronously. For a call in a fail-closed class they run under a vm time limit (evaluateBounded), which
+//     ends a hung loop or a runaway regular expression; every other call runs with no limit here.
 //   - transform() runs a PostToolUse / PreToolUse / UserPromptSubmit filter. It emits output only when the
 //     filter positively returns {stdout}; every failure path above prints nothing or a systemMessage and exits 0.
 //   - [NFR-028] A filter may also pass failClosedFor(input) and closedOutput(hook, kind, input) to transform(). When
@@ -40,6 +44,10 @@ var DISABLED_FILE = "hooks-disabled.json";
 var STATE_FILE = "health-state.json";
 var MAX_LOG_LINES = 200;
 var WATCHDOG_MS = 3000;
+// [NFR-028] The shortest evaluation limit, used when reading the input already took most of WATCHDOG_MS.
+var MIN_EVALUATE_MS = 100;
+// The global that holds the call while vm runs it: code run in this context sees globals, not local variables.
+var BOUNDED_CALL = "__assistPluginBoundedCall";
 var DEFAULT_SUFFIX = "this command was not checked";
 
 var TS_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/;
@@ -415,7 +423,34 @@ function installHandlers(hook, options) {
   });
 }
 
-// A hung hook would stall the command until the Claude Code timeout; give up first.
+// [NFR-028|NFR-052] Runs evaluate(input) and returns its result. For a call in the fail-closed class it runs under a vm
+// time limit: WATCHDOG_MS less the time since `started`, at least MIN_EVALUATE_MS and never over WATCHDOG_MS. V8 ends the execution, so a
+// try/catch inside evaluate cannot swallow the limit, and the finally blocks inside evaluate do not run. A blocking
+// native call (a read of a FIFO or a stalled share) is not ended. Any other call runs directly.
+function evaluateBounded(evaluate, input, failure, started) {
+  if (!inGuardedClass(failure.failClosedNow)) return evaluate(input);
+  var limit = Math.min(WATCHDOG_MS, Math.max(MIN_EVALUATE_MS, WATCHDOG_MS - (Date.now() - started)));
+  var vm = require("vm");
+  global[BOUNDED_CALL] = function () {
+    return evaluate(input);
+  };
+  try {
+    return vm.runInThisContext(BOUNDED_CALL + "()", { timeout: limit });
+  } finally {
+    delete global[BOUNDED_CALL];
+  }
+}
+
+// The failure path for an error out of evaluateBounded: the vm time limit is a timeout, anything else an exception.
+function failEvaluation(hook, detail, err, options) {
+  if (err && /Script execution timed out/.test(String(err.message))) {
+    failOpen(hook, "timeout", "no result within " + WATCHDOG_MS + " ms", null, options);
+    return;
+  }
+  failOpen(hook, "exception", detail, err, options);
+}
+
+// Gives up on input that never arrives, before the Claude Code timeout. It cannot fire while synchronous code runs.
 function startWatchdog(hook, ms, options) {
   var timer = setTimeout(function () {
     failOpen(hook, "timeout", "no result within " + ms + " ms", null, options);
@@ -786,17 +821,17 @@ function askOutput(reason) {
 
 // Runs a PreToolUse guard. evaluate(input) returns {deny, ask, reason}: deny and ask are booleans, reason a string.
 // The command is blocked only when evaluate positively returns deny === true; deny wins over ask. The user is asked
-// only when evaluate positively returns ask === true (and deny is not true). Only pr-post-ask returns ask: true;
-// every other guard is unchanged. The ask path writes no hook-health record: it is a decision, not a failure.
+// only when evaluate positively returns ask === true (and deny is not true). Only pr-post-ask returns ask: true. The ask path writes no hook-health record: it is a decision, not a failure.
 //
 // [NFR-026] A deny or ask also appends a decision record (logDecision) to the governance audit log, after the output is
 // written. The rule id is evaluate's optional `rule` (a lowercase identifier) or else the guard name. An allow is not
 // logged. A logging failure never changes the outcome.
 //
 // [NFR-028] options.failClosedFor(input) is an optional classifier for a security-critical guard. It must be cheap,
-// must not throw, and returns true when the call belongs to the guard's guarded class. When evaluate throws, an
+// must not throw, and returns true when the call belongs to the guard's guarded class. It runs on every parsed call,
+// before evaluate and outside the time limit, and again on a failure. When evaluate throws, an
 // uncaught exception, an unhandled rejection, or a timeout occurs after the input was parsed, and the classifier
-// returns true, the call is denied (deny JSON, exit 0) and the failure is logged; any other call proceeds as before.
+// returns true, the call is denied (deny JSON, exit 0) and the failure is logged; any other call proceeds.
 // An absent configuration file is not an error: the guard's evaluate decides log-only behavior itself. A classifier
 // that throws counts as "not in the class". Stdin errors, malformed input, and a disabled guard still proceed.
 function guard(name, evaluate, options) {
@@ -815,6 +850,7 @@ function guard(name, evaluate, options) {
     }
   };
   installHandlers(name, failure);
+  var started = Date.now();
   startWatchdog(name, WATCHDOG_MS, failure);
   readStdin(function (stdinError, raw) {
     if (finished) return;
@@ -850,9 +886,9 @@ function guard(name, evaluate, options) {
     parsed = true;
     var decision;
     try {
-      decision = evaluate(input);
+      decision = evaluateBounded(evaluate, input, failure, started);
     } catch (evalError) {
-      failOpen(name, "exception", "guard logic failed", evalError, failure);
+      failEvaluation(name, "guard logic failed", evalError, failure);
       return;
     }
     if (decision && decision.deny === true) {
@@ -887,8 +923,9 @@ function disabledNoticeShown(name, entry) {
 }
 
 // Runs a filter hook (PostToolUse, PreToolUse, UserPromptSubmit). fn(input) returns null (emit
-// nothing) or {stdout: object, logKind?: string, message?: string}. Nothing here blocks: the only
-// stdout is the object fn returned, or a {"systemMessage"} warning. Always exits 0.
+// nothing) or {stdout: object, logKind?: string, message?: string}. The runner adds no block of
+// its own except the fail-closed output below; the object fn returns may be a deny. Otherwise stdout is that object or a
+// {"systemMessage"} warning. Always exits 0.
 // options: {suffix: tail of the failure warning, disabledNote: tail of the one-time disabled notice}.
 // A hook listed in hooks-disabled.json passes through with a one-time systemMessage.
 //
@@ -903,7 +940,7 @@ function disabledNoticeShown(name, entry) {
 //                              hook input, so the output can follow the tool's own result shape)
 //   onFailClosed(input)        optional audit hook, run after the closed output is written; its failure never changes it
 // When the failure happens before the input was parsed, for an input outside the class, or for a hook that is disabled, the
-// filter still proceeds with a warning, as before. Without failClosedFor the behavior is unchanged.
+// filter still proceeds with a warning. Without failClosedFor, every failure fails open.
 function transform(name, fn, options) {
   options = options || {};
   var failClosedFor = typeof options.failClosedFor === "function" ? options.failClosedFor : null;
@@ -925,6 +962,7 @@ function transform(name, fn, options) {
     };
   }
   installHandlers(name, failure);
+  var started = Date.now();
   startWatchdog(name, WATCHDOG_MS, failure);
   readStdin(function (stdinError, raw) {
     if (finished) return;
@@ -962,9 +1000,9 @@ function transform(name, fn, options) {
     parsed = true;
     var result;
     try {
-      result = fn(input);
+      result = evaluateBounded(fn, input, failure, started);
     } catch (evalError) {
-      failOpen(name, "exception", "filter logic failed", evalError, failure);
+      failEvaluation(name, "filter logic failed", evalError, failure);
       return;
     }
     if (result && typeof result.logKind === "string" && NAME_PATTERN.test(result.logKind)) {

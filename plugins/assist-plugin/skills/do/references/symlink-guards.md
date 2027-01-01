@@ -18,7 +18,13 @@ test ! -L '<root>/.agent' && test ! -L '<root>/.agent/change-check'
 
 The command that then writes a snapshot file starts its `&&` chain with `rm -f --` of that file, so a planted link at the target is never followed. Snapshots in the scratchpad get no guard: they sit outside `<root>/.agent`.
 
-`test ! -L` on a path that does not exist exits 0, so a first write into a missing folder proceeds and the folder is created as before; the guards add no `mkdir`. A non-zero exit means a symlink, because `test` has no other failure for these operands. A folder swapped for a symlink after the guard and before the write is not caught, and fsa-write-bar resolves no symlinks, so a symlinked alias of a protected path escapes its `Bash` judge as well.
+Finding-store guard, before every append to `<root>/.agent/governance/review-findings.jsonl` (dispatch.md, "Lane dispatch, merge, and records"):
+
+```bash
+test ! -L '<root>/.agent' && test ! -L '<root>/.agent/governance' && test ! -L '<root>/.agent/governance/review-findings.jsonl'
+```
+
+`test ! -L` on a path that does not exist exits 0, so a first write into a missing folder proceeds and the folder is created; the guards add no `mkdir`. A non-zero exit means a symlink, because `test` has no other failure for these operands. A folder swapped for a symlink after the guard and before the write is not caught, and fsa-write-bar resolves no symlinks, so a symlinked alias of a protected path escapes its `Bash` judge as well.
 
 On a non-zero exit:
 
@@ -27,3 +33,4 @@ On a non-zero exit:
 - A terminal Status write that the plan-file guard blocks is reported as `Error(policy-rejection)` in place of the terminal it was about to write, with no Status written. That covers `Complete`, `Partial`, and `Paused` from Cleanup, `Cancelled` from the PlanApproval cancel and the Preflight stop, and an `Error` of another class, the `Error(plan-invalid)` rows included.
 - A non-zero plan-file or snapshot guard exit takes this outcome ahead of every other outcome of the state, `resume` at Ingest and the terminal choices at Cleanup included.
 - Only the plan-file and snapshot guards raise this Error. A symlink found by the PR-file guard fails only the PR step (see pr-review-flow.md), and one found by the Cleanup sweep or the removal after a post changes no terminal.
+- The finding-store guard, and any other guard that no file gives an outcome (such as the findings artifact's guard before a search-terms write outside a step, `terms-run.lst`), counts as a plan-file guard for every rule in this list.

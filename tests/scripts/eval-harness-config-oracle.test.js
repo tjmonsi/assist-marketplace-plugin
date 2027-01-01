@@ -5,8 +5,8 @@
 // (`loadConfig(filePath, { require, requireOracle, env })`) and run-benchmark.js (`loadSettings(configPath)`,
 // `runBenchmark(options)`).
 //
-// Sources: specs/spec-evaluation-harness.md, the 2026-11-26 Change Log delta (ADDED Requirement: Oracle-location resolution
-// from an uncommitted override, Scenarios 1 to 5; MODIFIED Requirement: Configured values settled provisionally (OQ-14));
+// Sources: specs/spec-evaluation-harness.md, Requirement: Oracle-location resolution
+// from an uncommitted override (Scenarios 1 to 5), and the section Configured values (provisionally settled), OQ-14;
 // docs/task-plans/task-plan-eval-benchmark-run-20261126-1442.md (Step 1, Step 2, Step 3). Requirement text:
 // docs/requirements/FR-NFR-harness-governance.md (FR-259, FR-260, FR-261, FR-271, FR-277, FR-281, FR-285, FR-287, NFR-039).
 //
@@ -17,7 +17,7 @@
 //   AC-3 Override preferred over the committed placeholder
 //   AC-4 No override and no usable committed location
 //   AC-5 Committed config holds no machine path
-// The MODIFIED OQ-14 requirement carries no Scenario block, so its tests carry the plan short name R-C in place of an AC
+// The OQ-14 configured values section carries no Scenario block, so its tests carry the plan short name R-C in place of an AC
 // number. The retry-setting test reuses the existing AC-2 label of the retry-until-pass Scenario (FR-287) from
 // eval-harness-config.test.js.
 //
@@ -556,7 +556,7 @@ test("[R-C | spec-evaluation-harness | FR-286] the committed config keeps the pr
 });
 
 test("[R-C | spec-evaluation-harness | FR-271 | FR-277 | FR-259 | FR-285 | FR-281] the loader still errors on an unset OQ-14 number in the committed values and substitutes no default", () => {
-  // Spec: "Each stays a configured value; the loader still errors on an unset or non-numeric field."
+  // Spec: "Each stays a configured value the harness reads; the loader still errors naming any field that is unset or non-numeric and substitutes no default"
   const raw = JSON.parse(fs.readFileSync(SHIPPED_CONFIG, "utf8"));
   OQ14_KEYS.forEach((key) => {
     const copy = Object.assign({}, raw);

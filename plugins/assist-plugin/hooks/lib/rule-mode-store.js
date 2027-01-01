@@ -33,7 +33,7 @@ function read(root) {
 // "valid" (the strict parser accepts the text), "rejected" (the strict parser threw; `reason` is its fixed code
 // "duplicate-key", "depth", or "syntax", and read() runs every rule advisory), or "unreadable" (an I/O error, a root that
 // is not a path, or a file over the size limit; `reason` is a fixed code). The result never holds file text, a key, or a
-// parser message [NFR-016]. Never throws; read() is unchanged.
+// parser message [NFR-016]. Never throws.
 function status(root) {
   if (typeof root !== "string" || root.length === 0) return { state: "unreadable", reason: "no-root" };
   try {

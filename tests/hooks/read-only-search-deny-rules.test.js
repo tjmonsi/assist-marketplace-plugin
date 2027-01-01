@@ -4,7 +4,7 @@
 // applies.
 //
 // Sources: specs/spec-hooks-bash-guards.md (Requirement: Read-only search form, rule 8 and its Scenarios); FR-384,
-// FR-385, NFR-052; docs/task-plans/task-plan-editor-search-and-spec-check-20261231-1800.md, Steps 7, 11, 16, and 17.
+// FR-385, NFR-052; docs/task-plans/done/task-plan-editor-search-and-spec-check-20261231-1800.md, Steps 7, 11, 16, and 17.
 // Public interface: isReadOnlySearch(command, cwd, options) of hooks/lib/search-command.js, and evaluate(input,
 // options) of hooks/impl/consistency-check-only.js and hooks/impl/sa-mermaid-only.js; options isRegularFile,
 // readDenyRuleApplies, managedDir, findGitRoot.

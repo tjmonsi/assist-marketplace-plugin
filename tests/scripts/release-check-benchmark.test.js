@@ -7,8 +7,8 @@
 //
 // Sources: specs/spec-evaluation-harness.md (Requirement: Benchmark section and release-over-release comparison, Scenarios
 // Plain release check does not run the suites, Requested run, Scoreboard row missing), the FR-250 benchmark scoreboard
-// statement in docs/requirements/FR-NFR-assist-plugin.md (line 5346), specs/spec-release-check.md (Change Log 2026-11-25,
-// Requirement 9), and docs/task-plans/task-plan-evaluation-harness-20261125-0717.md (ASM-2, ASM-5, Step 13, Step 17).
+// statement in docs/requirements/FR-NFR-assist-plugin.md, specs/spec-release-check.md
+// (Requirement 9), and docs/task-plans/task-plan-evaluation-harness-20261125-0717.md (ASM-2, ASM-5, Step 13, Step 17).
 // Requirement text: FR-250, FR-273, FR-274, FR-276, FR-277, UR-044, UR-051, UR-079, D-15, OQ-13 (settled).
 //
 // Traceability format: [AC-N | spec file | FR/NFR ids | UR ids]. The spec has no SPEC-NNN id, so it is cited by file

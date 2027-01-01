@@ -10,7 +10,7 @@
 // new grant: AC-1 Guardrail holds no write tools; Fails open and records to the audit log: AC-1 Check error withholds
 // nothing), specs/spec-hooks-audit.md (the log that holds the records), and
 // docs/requirements/FR-NFR-harness-governance.md v1.3 (FR-219, FR-238, NFR-026, NFR-027, NFR-031, NFR-035). Task plan:
-// docs/task-plans/task-plan-harness-governance-20261028-0759.md, Steps 19 and 20.
+// docs/task-plans/done/task-plan-harness-governance-20261028-0759.md, Steps 19 and 20.
 //
 // Traceability format: [AC-N | spec file | FR/NFR ids | UR/BR ids]. The spec has no SPEC-NNN id, so it is cited by
 // file name. AC-N is the position of the Scenario inside its Requirement in the spec. A test with no Scenario carries

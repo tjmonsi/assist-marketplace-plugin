@@ -13,8 +13,8 @@
 // the passes the chosen option names, and the user gets four choices (FR-359): fix then one final review, up to
 // 2 more rounds, waive, or abort; a waive is recorded in the plan file by the orchestrator. At the cap FR-218
 // wins over the older "one binding code-reviewer pass at the bound" of "Exhausting a gate". Task plan:
-// docs/task-plans/task-plan-harness-governance-20261028-0759.md, Steps 8 and 9; the four choices come from
-// docs/task-plans/task-plan-lane-reviewers-20261222-045239-part3.md (rows P2 to P18).
+// docs/task-plans/done/task-plan-harness-governance-20261028-0759.md, Steps 8 and 9; the four choices come from
+// docs/task-plans/done/task-plan-lane-reviewers-20261222-045239-part3.md (rows P2 to P18).
 //
 // Traceability format: [FR-ids | AC section | Scenario title]. The requirement document uses numbered
 // acceptance sections and carries no SPEC-NNN id for this feature, so none is cited.

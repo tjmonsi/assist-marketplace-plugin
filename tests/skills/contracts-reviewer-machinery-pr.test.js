@@ -2,7 +2,7 @@
 //
 // Text contract tests for the PR post-step guards of the reviewer machinery: skills/do/references/pr-review-flow.md (the post
 // step of a /do PR review) and skills/pr-review/references/review-workflow.md (the post step of the /pr-review skill). Task plan
-// docs/task-plans/task-plan-reviewer-machinery-20261125-0717.md, Step 24 (text of Steps 16 and 17).
+// docs/task-plans/done/task-plan-reviewer-machinery-20261125-0717.md, Step 24 (text of Steps 16 and 17).
 //
 // Sources: specs/spec-reviewer-machinery.md (Requirement 16: Post a PR review only against the current head, scenarios Head
 // unchanged and Head moved; Requirement 17: Read back the PR reviews after an unknown posting outcome, scenarios Review exists

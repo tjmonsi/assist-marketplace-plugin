@@ -51,6 +51,10 @@ Produce RCA document matching [rca-template.md](rca-template.md):
 - Evidence? (code/logs that prove it)
 - Reproduction steps? (how to trigger it)
 
+## Saved report
+
+When the report is written to a file, write it to `docs/records/` under the project root. It is a dated record: no one edits it after its gate ends, or after the run when it has no gate.
+
 ## Constraints
 
 - **No code changes**: Analyze only

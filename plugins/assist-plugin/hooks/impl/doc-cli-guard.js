@@ -68,7 +68,7 @@ function looseWords(cmd) {
 }
 
 // Skips VAR=value words and wrappers (see ../lib/shell-program.js). Returns the index of the program word,
-// whether an endpoint variable was assigned on the way, or -1 when no program is found. Kept as built: it
+// whether an endpoint variable was assigned on the way, or -1 when no program is found. It
 // takes no runner or PowerShell option (injection-filter reads findProgram from ../lib/shell-program.js).
 function findProgram(words) {
   return shellProgram.findProgram(words, { isEndpoint: (word) => ENDPOINT_VARIABLE.test(word) });

@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| **Feature** | Dependency-free strict JSON parser and its wiring into three governance readers |
+| **Feature** | Dependency-free strict JSON parser and its wiring into the readers of three governance files |
 | **Parent feature** | spec-hooks-platform.md |
 | **Sub-features** | None |
 | **Requirement refs** | FR-248, FR-249, UR-059, UR-068, UR-069, UR-071, UR-075, NFR-016, NFR-028 |
@@ -17,7 +17,7 @@ Paths are relative to `plugins/assist-plugin/` unless they start at the reposito
 
 ## Description
 
-A dependency-free strict JSON parser rejects a governance-config file that holds a duplicate object key at any nesting depth or nests deeper than 32 levels, so a later value cannot silently override an earlier one in a file the plugin trusts. Its error carries a character position and never a slice of the input, matching the no-echo rule of NFR-016 (`specs/spec-hooks-platform.md:458`, `:548`) that keeps a parser message from quoting input that may hold a secret. This release wires the parser into exactly three readers (`parseRuleModes` in `hooks/lib/severity.js`, the `hooks/lib/data-class.js` profile reader, and the `hooks/lib/confirmation-store.js` record reader); a rejection routes through each reader's existing malformed-file path and adds no new state.
+A dependency-free strict JSON parser rejects a governance-config file that holds a duplicate object key at any nesting depth or nests deeper than 32 levels, so a later value cannot silently override an earlier one in a file the plugin trusts. Its error carries a character position and never a slice of the input, matching the no-echo rule of NFR-016 (spec-hooks-platform.md, Requirement: Health log content, privacy, and cap) that keeps a parser message from quoting input that may hold a secret. Four hook-side modules call the parser, on three governance files: `parseRuleModes` in `hooks/lib/severity.js` and `status` in `hooks/lib/rule-mode-store.js` (`rule-modes.json`), the profile reader in `hooks/lib/data-class.js` (`profile.json`), and the record reader in `hooks/lib/confirmation-store.js` (the confirmation store). A reader's rejection routes through its existing malformed-file path and adds no new state; `status` reports the rejection to the health check (Requirement 8).
 
 ## Triggered by
 
@@ -25,7 +25,8 @@ A dependency-free strict JSON parser rejects a governance-config file that holds
 |---|---|---|
 | Called by feature | `parseRuleModes` in `hooks/lib/severity.js` reading `.agent/governance/rule-modes.json` | A hook reads the rule-mode store |
 | Called by feature | The profile reader in `hooks/lib/data-class.js` reading `.agent/governance/profile.json` | A hook classifies a path or loads PHI patterns, data-class globs, or BAA references |
-| Called by feature | The record reader in `hooks/lib/confirmation-store.js` reading `confirmations.jsonl` | The PR-posting guard reads one confirmation record per line |
+| Called by feature | `status` in `hooks/lib/rule-mode-store.js` reading `.agent/governance/rule-modes.json` | The health check asks how the rule-mode store reads |
+| Called by feature | The record reader in `hooks/lib/confirmation-store.js` reading `confirmations.jsonl` and `pending.jsonl` | The PR-posting guard reads one confirmation record per line; the confirmation hook matches a typed token against the pending records |
 
 ## Required data
 
@@ -112,7 +113,7 @@ The strict parser SHALL return the same value as `JSON.parse` for a valid text w
 
 - **GIVEN** valid, duplicate-free `rule-modes.json` of depth 32 or less
 - **WHEN** a hook reads the rule-mode store
-- **THEN** the result SHALL equal the result before this change
+- **THEN** the modes read SHALL equal those of `JSON.parse` on the same text
 
 ### Requirement 6: The profile reader denies guarded operations on a rejection
 
@@ -127,22 +128,49 @@ The profile reader in `hooks/lib/data-class.js` SHALL parse `.agent/governance/p
 
 ### Requirement 7: The confirmation-store reader drops a rejected record
 
-The record reader in `hooks/lib/confirmation-store.js` SHALL parse each `confirmations.jsonl` line with the strict parser and SHALL drop a rejected record as it drops any unparseable line (spec-hooks-pr-post-ask.md). A rejected record SHALL NOT stop the reader from reading the other valid records.
+The record reader in `hooks/lib/confirmation-store.js` SHALL parse each `confirmations.jsonl` line with the strict parser and SHALL drop a rejected record as it drops any unparseable line (spec-hooks-pr-post-ask.md). A rejected record SHALL NOT stop the reader from reading the other valid records. The `readRecords` read SHALL be capped at 1 MiB, `MAX_FILE_BYTES` in `hooks/lib/confirmation-store.js` (`1024 * 1024`, the same value as in `hooks/lib/data-class.js`); a file over the cap SHALL yield no records, so the fail-closed PR-verdict guard reads no confirmation for the PR and verdict and denies the verdict post (the NFR-028 direction). The 1 MiB cap SHALL apply to every store-file read, including the read inside `markPendingUsed` (`hooks/lib/confirmation-store.js`), not only the `readRecords` path; a read of an over-cap store file SHALL be refused fail-closed, so `markPendingUsed` SHALL mark nothing and return `false`, matching the record reader yielding no records (NFR-028).
 
 #### Scenario: Rejected confirmation record
 
 - **GIVEN** `confirmations.jsonl` holds one record with a duplicate key and one valid record
 - **WHEN** the PR-posting guard reads the store
 - **THEN** the guard SHALL ignore the rejected record
-- **AND** the guard SHALL read the valid record as before
+- **AND** the guard SHALL read the valid record
+
+#### Scenario: Confirmation store over the size cap
+
+- **GIVEN** `.agent/governance/confirmations/confirmations.jsonl` is larger than 1 MiB
+- **WHEN** the PR-verdict guard reads the store
+- **THEN** `readRecords` SHALL yield no records
+- **AND** the guard SHALL find no confirmation for the PR and verdict and deny the verdict post (NFR-028 direction)
+
+#### Scenario: Confirmation store at or under the cap unchanged
+
+- **GIVEN** `confirmations.jsonl` is 1 MiB or smaller with one duplicate-key record and one valid record
+- **WHEN** the PR-verdict guard reads the store
+- **THEN** the guard SHALL ignore the rejected record
+- **AND** the guard SHALL read the valid record
+
+#### Scenario: Over-cap store file in markPendingUsed
+
+- **GIVEN** a confirmation-store file larger than 1 MiB
+- **WHEN** `markPendingUsed` reads it
+- **THEN** the read SHALL be refused
+- **AND** `markPendingUsed` SHALL mark nothing and return `false`
+
+#### Scenario: At-cap store file in markPendingUsed unchanged
+
+- **GIVEN** a valid confirmation-store file of 1 MiB or smaller
+- **WHEN** `markPendingUsed` reads it
+- **THEN** it SHALL mark the pending record used and return `true` when the store holds a matching unused record
 
 ### Requirement 8: The health check reports a rejected rule-modes.json or profile.json
 
-The health check SHALL report a strict-parse failure of `.agent/governance/rule-modes.json` or `.agent/governance/profile.json`, so the rejection is not silent.
+The health check SHALL report a strict-parse failure of `.agent/governance/rule-modes.json` or `.agent/governance/profile.json`, so the rejection is not silent, and SHALL distinguish a plain JSON syntax error, reported as "malformed JSON (syntax)", from a duplicate-key or depth rejection, reported as "strict-parse failure", so a reader of the health report can tell the two apart.
 
 #### Scenario: Health check surfaces a rejection
 
-- **GIVEN** `rule-modes.json` or `profile.json` is rejected by the strict parser
+- **GIVEN** `rule-modes.json` or `profile.json` is rejected by the strict parser for a duplicate key or for nesting deeper than 32 levels
 - **WHEN** `/assist-plugin:health` runs
 - **THEN** the report SHALL name the file and the strict-parse failure
 
@@ -152,15 +180,39 @@ The health check SHALL report a strict-parse failure of `.agent/governance/rule-
 - **WHEN** `/assist-plugin:health` runs
 - **THEN** the report SHALL show no strict-parse finding for either file
 
-### Requirement 9: Other JSON.parse readers keep JSON.parse this release
+#### Scenario: Syntax error labeled apart from a strict-parse failure
 
-A reader of any other JSON file that uses `JSON.parse` SHALL keep `JSON.parse` in this release; only the three readers of Requirements 5 to 7 use the strict parser.
+- **GIVEN** `.agent/governance/profile.json` holds a plain JSON syntax error that carries no duplicate key and nests 32 levels or less
+- **WHEN** `/assist-plugin:health` runs
+- **THEN** the report SHALL label it "malformed JSON (syntax)"
+- **AND** the report SHALL NOT label it "strict-parse failure"
+
+#### Scenario: Duplicate-key rejection labeled as a strict-parse failure
+
+- **GIVEN** `.agent/governance/profile.json` or `.agent/governance/rule-modes.json` holds a duplicate key
+- **WHEN** `/assist-plugin:health` runs
+- **THEN** the report SHALL name the file and label it "strict-parse failure"
+
+### Requirement 9: Other JSON.parse readers keep JSON.parse
+
+A reader of any other JSON file that uses `JSON.parse` SHALL keep `JSON.parse`; among the hook-side modules, only `hooks/lib/severity.js`, `hooks/lib/rule-mode-store.js`, `hooks/lib/data-class.js`, and `hooks/lib/confirmation-store.js` call the strict parser, each on one of the three files of Requirements 5 to 7. A PR review run also parses its inline-comment files with it (`skills/do/references/pr-review-flow.md`).
 
 #### Scenario: Other readers untouched
 
-- **GIVEN** a reader of any JSON file other than `rule-modes.json`, `profile.json`, and the confirmation store
-- **WHEN** this change is applied
-- **THEN** that reader SHALL keep `JSON.parse` (follow-up in section 4 of `FR-NFR-harness-governance.md`)
+- **GIVEN** a hook that reads a JSON file other than `rule-modes.json`, `profile.json`, and the confirmation store
+- **WHEN** it reads its file
+- **THEN** it SHALL use `JSON.parse` (follow-up in section 4 of `FR-NFR-harness-governance.md`)
+
+### Requirement 10: The confirmation-store diagnostics hold the basename and errno code only
+
+The `store-read-failed` and `store-write-failed` diagnostics of `hooks/lib/confirmation-store.js` SHALL record the store file basename and the errno code only and SHALL NOT record the OS error message, which can embed an absolute path (NFR-016).
+
+#### Scenario: Store diagnostic holds no OS message
+
+- **GIVEN** a store read or write fails with an OS error whose message holds an absolute path
+- **WHEN** the `store-read-failed` or `store-write-failed` diagnostic is recorded
+- **THEN** it SHALL hold the store file basename and the errno code
+- **AND** it SHALL NOT hold the OS error message or any absolute path
 
 ## Business rules
 
@@ -185,7 +237,7 @@ A reader of any other JSON file that uses `JSON.parse` SHALL keep `JSON.parse` i
 | Parsed value | Return value | The value for valid duplicate-free JSON of depth 32 or less, deep-equal to `JSON.parse` |
 | Rejection error | Thrown or returned error | Carries a character position; holds no slice of the input |
 | Reader outcome | State in the calling hook | All-advisory (`rule-modes.json`), guarded-operation deny (`profile.json`), or a dropped record (confirmation store) |
-| Health finding | Report line | A named strict-parse failure of `rule-modes.json` or `profile.json` |
+| Health finding | Report line | A named `rule-modes.json` or `profile.json` failure, labeled "strict-parse failure" or "malformed JSON (syntax)" |
 
 ## Error handling
 
@@ -193,7 +245,9 @@ A reader of any other JSON file that uses `JSON.parse` SHALL keep `JSON.parse` i
 |---|---|---|
 | Duplicate key at any depth | Reject with a position-only error | The reader follows its existing malformed-file path |
 | Depth over 32 | Reject with a position-only error | The reader follows its existing malformed-file path |
-| Malformed JSON that `JSON.parse` would also reject | Reject with a position-only error | Same malformed-file path; behavior unchanged from before this change |
+| Malformed JSON that `JSON.parse` would also reject | Reject with a position-only error | The reader follows its existing malformed-file path |
+| Confirmation store file over 1 MiB | Refuse the read | No records, and `markPendingUsed` returns `false`; the PR-verdict guard denies the verdict post (NFR-028) |
+| Confirmation store read or write fails | Record the file basename and errno code only | No OS message or absolute path reaches a log (NFR-016) |
 | Secret present in the rejected input | The error holds a position only | No input slice reaches a log (NFR-016) |
 
 ## Events emitted
@@ -202,7 +256,7 @@ Not applicable: the parser returns a value or an error and emits no event.
 
 ## Events consumed
 
-Not applicable: the parser is called synchronously by its three readers.
+Not applicable: the parser is called synchronously by its callers.
 
 ## Sub-feature breakdown
 
@@ -222,11 +276,12 @@ The per-write budget of NFR-029 is a write-path metric and does not bind these r
 | Requirement | Spec section | Verified by |
 |---|---|---|
 | FR-248 | Requirements 1 to 4 | Unit test: duplicate key at top level and at depth 5 reject; depth 33 rejects, depth 32 accepts; error holds a position and no input slice; valid input deep-equals `JSON.parse` |
-| FR-249 (wiring) | Requirements 5 to 7 | Integration test: `rule-modes.json` duplicate to all-advisory; `profile.json` duplicate denies guarded operations; one duplicate `confirmations.jsonl` line dropped, valid line read |
-| FR-249 (health) | Requirement 8 | Health-check test: a rejected `rule-modes.json` or `profile.json` is named in the report |
-| FR-249 (unchanged) | Requirements 5, 9 | Regression test: valid files give the pre-change result; other `JSON.parse` readers are not changed |
-| NFR-016 | Requirement 3 | Unit test: the error carries no input slice |
-| NFR-028 | Requirement 6 | Integration test: a malformed `profile.json` denies guarded operations until fixed |
+| FR-249 (wiring) | Requirements 5 to 7 | Integration test: `rule-modes.json` duplicate to all-advisory; `profile.json` duplicate denies guarded operations; one duplicate `confirmations.jsonl` line dropped, valid line read; a `confirmations.jsonl` over 1 MiB yields no records and the PR-verdict guard denies the verdict post; `markPendingUsed` on an over-cap store file marks nothing and returns `false`; a store at or under the cap reads its valid records and marks a matching pending record used |
+| FR-249, UR-069 (health) | Requirement 8 | Health-check test: a rejected `rule-modes.json` or `profile.json` is named in the report; a plain syntax error is labeled "malformed JSON (syntax)" and a duplicate key "strict-parse failure" |
+| FR-249 (unchanged) | Requirements 5, 9 | Regression test: valid files give the `JSON.parse` result; hook readers of other files use `JSON.parse` |
+| FR-249 (diagnostics) | Requirement 10 | Unit test: a `store-read-failed` or `store-write-failed` diagnostic holds the file basename and errno code and no OS message or absolute path |
+| NFR-016 | Requirements 3, 10 | Unit test: the error carries no input slice; a `store-read-failed` or `store-write-failed` diagnostic holds the file basename and errno code and no OS message or absolute path |
+| NFR-028 | Requirements 6, 7 | Integration test: a malformed `profile.json` denies guarded operations until fixed; an over-cap confirmation store denies the verdict post |
 
 ## Data flow
 
@@ -242,124 +297,9 @@ flowchart TD
   DUP -->|"no"| DEP{"Nesting depth over 32?"}
   DEP -->|"yes"| REJ
   DEP -->|"no"| OK["Return the parsed value"]
-  OK --> USE(["Reader uses the value as before this change"])
+  OK --> USE(["Reader uses the value"])
   REJ --> ROUTE{"Which reader?"}
   ROUTE -->|"rule-modes.json"| ADV["Fall to all-advisory; health check reports it"]
   ROUTE -->|"profile.json"| DENY["Deny guarded operations until fixed (FR-231, NFR-028); health check reports it"]
   ROUTE -->|"confirmation record"| DROP["Drop the record as any unparseable line"]
 ```
-
-## Change Log: 2026-11-20
-
-**Source:** Backport follow-up items from the assist-pi backport task plan `docs/task-plans/task-plan-assist-pi-backport-20261120-0314.md` (Steps 3 and 5 for the health-report labels, Step 4 for the confirmation-store reader): FR-249, NFR-028 (the confirmation-store size cap and its fail-closed direction), and FR-249, UR-069 (the health-report label distinction). FR-248 is unchanged. This spec received a delta, so its Status is set to `Review` (delta rule 6, no same-turn approval).
-
-### Direct edits in this pass (no behavior change)
-
-- "single-pass" replaced by "one scan, then `JSON.parse`" wording in Data transformations (the `JSON text` row), Performance considerations (the Added read cost row), and the per-write-budget note below that table. The parser does one scan for duplicate keys and depth and then calls `JSON.parse` (task plan Step 1, "After the scan passes, return `JSON.parse(text)`"), so "single-pass" misdescribed it. No behavior changes; the three edits align the wording with the implementation.
-
-### MODIFIED Requirements
-
-#### Requirement 7: The confirmation-store reader drops a rejected record
-
-**Was:** The record reader in `hooks/lib/confirmation-store.js` SHALL parse each `confirmations.jsonl` line with the strict parser and SHALL drop a rejected record as it drops any unparseable line (spec-hooks-pr-post-ask.md). A rejected record SHALL NOT stop the reader from reading the other valid records.
-
-**Now:** The record reader in `hooks/lib/confirmation-store.js` SHALL parse each `confirmations.jsonl` line with the strict parser and SHALL drop a rejected record as it drops any unparseable line (spec-hooks-pr-post-ask.md). A rejected record SHALL NOT stop the reader from reading the other valid records. The `readRecords` read SHALL be capped at 1 MiB, the data-class `MAX_FILE_BYTES` (`hooks/lib/data-class.js:105`, `1024 * 1024`); a file over the cap SHALL yield no records, so the fail-closed PR-verdict guard reads no confirmation for the PR and verdict and denies the verdict post (the NFR-028 direction).
-
-**Reason:** The original wiring changed `parseLines` only. The 1 MiB cap extends the same fail-closed posture to the `readRecords` path, matching the oversized-file handling of the profile reader (`data-class.js`, `MAX_FILE_BYTES`): an over-cap confirmation store yields no records, the guard finds no confirmation, and it denies (fail closed), rather than reading an unbounded file.
-
-##### Scenario: Confirmation store over the size cap
-
-- **GIVEN** `.agent/governance/confirmations/confirmations.jsonl` is larger than 1 MiB
-- **WHEN** the PR-verdict guard reads the store
-- **THEN** `readRecords` SHALL yield no records
-- **AND** the guard SHALL find no confirmation for the PR and verdict and deny the verdict post (NFR-028 direction)
-
-##### Scenario: Confirmation store at or under the cap unchanged
-
-- **GIVEN** `confirmations.jsonl` is 1 MiB or smaller with one duplicate-key record and one valid record
-- **WHEN** the PR-verdict guard reads the store
-- **THEN** the guard SHALL ignore the rejected record
-- **AND** the guard SHALL read the valid record as before
-
-#### Requirement 8: The health check reports a rejected rule-modes.json or profile.json
-
-**Was:** The health check SHALL report a strict-parse failure of `.agent/governance/rule-modes.json` or `.agent/governance/profile.json`, so the rejection is not silent.
-
-**Now:** The health check SHALL report a strict-parse failure of `.agent/governance/rule-modes.json` or `.agent/governance/profile.json`, so the rejection is not silent, and SHALL distinguish a plain JSON syntax error, reported as "malformed JSON (syntax)", from a duplicate-key or depth rejection, reported as "strict-parse failure", so a reader of the health report can tell the two apart.
-
-**Reason:** The strict-parse case already reads "strict-parse failure" today (the `profile-strict-parse` code, and the `rejected` state of the rule-mode store). The plain syntax case (one `JSON.parse` would also reject) still renders the raw `profile-malformed` token in the report (the profile line of `hooks/impl/health-check.js`), so the two cases do not read apart. This delta introduces the distinction: its code follow-up (task plan Steps 3, 5) relabels the plain syntax case as "malformed JSON (syntax)" while keeping the `profile-malformed` problem code for `profile.json`, so a reader of the report can tell a plain syntax error from a duplicate-key or depth rejection. The report still holds no parser message and no input slice (NFR-016).
-
-##### Scenario: Syntax error labeled apart from a strict-parse failure
-
-- **GIVEN** `.agent/governance/profile.json` holds a plain JSON syntax error that carries no duplicate key and nests 32 levels or less
-- **WHEN** `/assist-plugin:health` runs
-- **THEN** the report SHALL label it "malformed JSON (syntax)"
-- **AND** the report SHALL NOT label it "strict-parse failure"
-
-##### Scenario: Duplicate-key rejection labeled as a strict-parse failure
-
-- **GIVEN** `.agent/governance/profile.json` or `.agent/governance/rule-modes.json` holds a duplicate key
-- **WHEN** `/assist-plugin:health` runs
-- **THEN** the report SHALL name the file and label it "strict-parse failure"
-
-### REMOVED Requirements
-
-None.
-
-### Traceability added
-
-| Requirement | Spec section | Verified by |
-|---|---|---|
-| FR-249, NFR-028 | Change Log 2026-11-20: MODIFIED Requirement 7 (size cap) | Integration test: a `confirmations.jsonl` over 1 MiB yields no records and the PR-verdict guard denies the verdict post; a store at or under the cap reads its valid records as before |
-| FR-249, UR-069 | Change Log 2026-11-20: MODIFIED Requirement 8 (report labels) | Health-check test for the post-change labels the code follow-up introduces: a plain-syntax-error `profile.json` is labeled "malformed JSON (syntax)" and not "strict-parse failure"; a duplicate-key `profile.json` or `rule-modes.json` is labeled "strict-parse failure" |
-
-## Change Log: 2026-11-23
-
-**Source:** FR-249 (PLANNED (1.14.6) statements) in `docs/requirements/FR-NFR-harness-governance.md`: the read-cap statement (every store-file read, including the read inside `markPendingUsed`), the over-cap-refusal statement (fail-closed, NFR-028), and the diagnostic-fields statement (NFR-016). This spec received a delta, so its Status stays `Review` (delta rule 6, no same-turn approval).
-
-### MODIFIED Requirements
-
-#### Requirement 7: The confirmation-store reader drops a rejected record
-
-**Was:** The record reader in `hooks/lib/confirmation-store.js` SHALL parse each `confirmations.jsonl` line with the strict parser and SHALL drop a rejected record as it drops any unparseable line (spec-hooks-pr-post-ask.md). A rejected record SHALL NOT stop the reader from reading the other valid records. The `readRecords` read SHALL be capped at 1 MiB, the data-class `MAX_FILE_BYTES` (`hooks/lib/data-class.js:105`, `1024 * 1024`); a file over the cap SHALL yield no records, so the fail-closed PR-verdict guard reads no confirmation for the PR and verdict and denies the verdict post (the NFR-028 direction).
-
-**Now:** The record reader in `hooks/lib/confirmation-store.js` SHALL parse each `confirmations.jsonl` line with the strict parser and SHALL drop a rejected record as it drops any unparseable line (spec-hooks-pr-post-ask.md). A rejected record SHALL NOT stop the reader from reading the other valid records. The `readRecords` read SHALL be capped at 1 MiB, the data-class `MAX_FILE_BYTES` (`hooks/lib/data-class.js:105`, `1024 * 1024`); a file over the cap SHALL yield no records, so the fail-closed PR-verdict guard reads no confirmation for the PR and verdict and denies the verdict post (the NFR-028 direction). The 1 MiB cap SHALL apply to every store-file read, including the read inside `markPendingUsed` (`hooks/lib/confirmation-store.js:299`), not only the `readRecords` path; a read of an over-cap store file SHALL be refused fail-closed, so `markPendingUsed` SHALL mark nothing and return `false`, matching the record reader yielding no records (NFR-028).
-
-**Reason:** The 2026-11-20 delta capped the `readRecords` path only; `markPendingUsed` read the pending file with no cap (`confirmation-store.js:299` reads with `fs.readFileSync` and no size check, unlike `readRecords` at `:141`, which refuses a file over `MAX_FILE_BYTES`). FR-249 (PLANNED 1.14.6) extends the same fail-closed cap to that read, so an over-cap `pending.jsonl` marks no token and returns false rather than reading an unbounded file.
-
-##### Scenario: Over-cap store file in markPendingUsed
-
-- **GIVEN** a confirmation-store file larger than 1 MiB
-- **WHEN** `markPendingUsed` reads it
-- **THEN** the read SHALL be refused
-- **AND** `markPendingUsed` SHALL mark nothing and return `false`
-
-##### Scenario: At-cap store file in markPendingUsed unchanged
-
-- **GIVEN** a valid confirmation-store file of 1 MiB or smaller
-- **WHEN** `markPendingUsed` reads it
-- **THEN** it SHALL behave as before this change
-
-### ADDED Requirements
-
-#### Requirement 10: The confirmation-store diagnostics hold the basename and errno code only
-
-The `store-read-failed` and `store-write-failed` diagnostics of `hooks/lib/confirmation-store.js` SHALL record the store file basename and the errno code only and SHALL NOT record the OS error message, which can embed an absolute path (NFR-016).
-
-##### Scenario: Store diagnostic holds no OS message
-
-- **GIVEN** a store read or write fails with an OS error whose message holds an absolute path
-- **WHEN** the `store-read-failed` or `store-write-failed` diagnostic is recorded
-- **THEN** it SHALL hold the store file basename and the errno code
-- **AND** it SHALL NOT hold the OS error message or any absolute path
-
-### REMOVED Requirements
-
-None.
-
-### Traceability added
-
-| Requirement | Spec section | Verified by |
-|---|---|---|
-| FR-249, NFR-028 | Change Log 2026-11-23: MODIFIED Requirement 7 (markPendingUsed cap) | Integration test: `markPendingUsed` on a store file over 1 MiB refuses the read, marks nothing, and returns false; a store at or under the cap behaves as before |
-| FR-249, NFR-016 | Change Log 2026-11-23: ADDED Requirement 10 (diagnostic fields) | Unit test: a `store-read-failed` or `store-write-failed` diagnostic holds the store file basename and the errno code and holds no OS error message or absolute path |

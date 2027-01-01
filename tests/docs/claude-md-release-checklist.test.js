@@ -2,10 +2,10 @@
 //
 // Black-box acceptance tests for the CLAUDE.md release checklist (item 1, task plan Step 14).
 //
-// Sources: specs/spec-skills-manifests-docs.md (Change Log 2026-11-20: the MODIFIED requirements "Manifest
+// Sources: specs/spec-skills-manifests-docs.md (the requirements "Manifest
 // versions agree at release" and "Release checklist names every file that carries the version"),
 // specs/spec-release-check.md (Requirements 4 and 5), and the task plan acceptance row "Sixth file in the
-// checklist" in docs/task-plans/task-plan-assist-pi-backport-20261120-0314.md (Step 12 and Step 14).
+// checklist" in docs/task-plans/done/task-plan-assist-pi-backport-20261120-0314.md (Step 12 and Step 14).
 //
 // Traceability format: [spec-skills-manifests-docs "<requirement>" | FR-ids | UR-ids]. The specs carry no
 // SPEC-NNN id, so the spec file name and the requirement title stand in for it (the convention of the task plan).

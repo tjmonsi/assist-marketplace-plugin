@@ -4,8 +4,7 @@
 // (plugins/assist-plugin/scripts/baseline-report.js), task plan Step 37.
 //
 // Sources: specs/spec-hooks-code-scan.md (Requirement: Advisory baseline and precision from user labels, scenarios
-// Unlabelled finding is not counted and Precision from the user's labels; Change Log 2026-11-13 (Tranche 4 as-built
-// reconciliation), the labelOf rule), docs/requirements/FR-NFR-harness-governance.md (FR-238, NFR-034, NFR-031, scenario
+// Unlabelled finding is not counted and Precision from the user's labels; the labelOf rule of that Requirement), docs/requirements/FR-NFR-harness-governance.md (FR-238, NFR-034, NFR-031, scenario
 // Agent self-judgment does not set precision), and the usage header of the script (the command line, the window, and the
 // exit codes). The spec carries no SPEC-NNN id, so it is cited by file name.
 //
@@ -185,7 +184,7 @@ test("[AC-1 | " + BASELINE + " | FR-238 | NFR-034] an unlabelled finding is show
   });
 });
 
-test("[AC-1 | " + SPEC + " Change Log 2026-11-13 (Tranche 4 as-built reconciliation), labelOf | FR-238 | NFR-034] a label that is the string true is unlabelled and never counted", () => {
+test("[AC-1 | " + SPEC + " Requirement: Advisory baseline and precision from user labels, labelOf | FR-238 | NFR-034] a label that is the string true is unlabelled and never counted", () => {
   // Type-mismatch: 2 true and 2 false labels (50%) plus 3 records whose label is the string "true".
   const res = run(makeRoot(labelled(RULE, [true, true, false, false, "true", "true", "true"])));
   assert.strictEqual(res.status, 0, res.out);

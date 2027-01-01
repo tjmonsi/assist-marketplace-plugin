@@ -5,10 +5,10 @@
 // plugins/assist-plugin/hooks/health-check.js that calls the same module.
 //
 // Sources: specs/spec-hooks-audit.md (Requirement: Chain verification: AC-1 Intact chain, AC-2 Edited line, AC-3
-// Tamper detection), specs/spec-hooks-health-check.md (Change Log 2026-11-06, Requirement: Verify the governance audit
-// chain: Intact chain, Broken chain), specs/spec-skills-health.md (Change Log 2026-11-06), and
+// Tamper detection), specs/spec-hooks-health-check.md (Requirement: Verify the governance audit
+// chain: Intact chain, Broken chain), specs/spec-skills-health.md, and
 // docs/requirements/FR-NFR-harness-governance.md v1.3 (FR-225, FR-224, NFR-030, NFR-031, NFR-032). Task plan:
-// docs/task-plans/task-plan-harness-governance-20261028-0759.md, Steps 14 and 20.
+// docs/task-plans/done/task-plan-harness-governance-20261028-0759.md, Steps 14 and 20.
 //
 // Traceability format: [AC-N | spec file | FR/NFR ids | UR/BR ids]. The spec has no SPEC-NNN id, so it is cited by
 // file name.

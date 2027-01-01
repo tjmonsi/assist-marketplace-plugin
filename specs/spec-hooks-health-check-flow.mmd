@@ -1,15 +1,17 @@
 flowchart TD
   S(["node hooks/health-check.js with its arguments"]) --> A["--data-dir DIR sets CLAUDE_PLUGIN_DATA when DIR is non-empty"]
-  A --> B["Self-test 10 hooks, pr-post-ask and writing-context included, against fixed cases"]
-  B --> C["Update hooks-disabled.json: disable on a false deny (guards; a false ask of pr-post-ask counts) or any failure (the three filters); never for writing-context; remove on a full pass"]
-  C --> D["Read hook-health.jsonl, fsa-log.jsonl, health-state.json"]
+  A --> V{"--verify-audit or --export-evidence?"}
+  V -->|yes| W["Verify the audit chain or export evidence; no self-test, no file change"]
+  V -->|no| B["Self-test 21 hooks against fixed cases"]
+  B --> C["Update hooks-disabled.json: disable on a false deny (guards; a false ask of pr-post-ask counts) or any failure (filters); never for a report-only hook; remove on a full pass"]
+  C --> D["With --session-start, first append disablement events to the governance audit log; then read hook-health.jsonl, fsa-log.jsonl, health-state.json"]
   D --> E{"--session-start?"}
   E -->|yes| F{"Any problem?"}
   F -->|yes| G["Print one systemMessage"]
   F -->|no| H["Print nothing"]
   E -->|no| I{"--clear?"}
   I -->|yes| J["Truncate hook-health.jsonl; the report keeps the entries read before"]
-  I -->|no| K["Read attribution settings, read-only"]
+  I -->|no| K["Read attribution, push-grant, and governance profile settings, read-only"]
   J --> K
   K --> L["Print the report"]
   G --> M["Record notice timestamps in health-state.json"]

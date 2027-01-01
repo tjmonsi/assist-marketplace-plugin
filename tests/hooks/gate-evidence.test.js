@@ -5,12 +5,12 @@
 // (`evaluate(input)`, `EVENT`), and plugins/assist-plugin/hooks/lib/gate-evidence.js (`classify`, `parseExitStatus`,
 // `parseCoverage`, `SUCCESS_EVENT`, `FAILURE_EVENT`, `KIND_TEST`, `KIND_SCANNER`).
 //
-// Sources: specs/spec-orchestration-review-gates.md (Change Log 2026-11-06: Requirement 14: Clear each gate only on
-// recorded evidence, Scenarios Coverage gate with evidence, Sign-off string alone; MODIFIED Requirement 9, Scenarios
-// Coverage reported as evidence, qa string without a record), specs/spec-hooks-health-check.md (Change Log 2026-11-06,
-// Requirement: Self-tests, the gate-evidence row), skills/do/references/review-protocol.md and plan-format.md (the
+// Sources: specs/spec-orchestration-review-gates.md (Requirement 14: Clear each gate only on
+// recorded evidence, Scenarios Coverage gate with evidence, Sign-off string alone; Requirement 9, Scenarios
+// Coverage reported as evidence, qa string without a record), specs/spec-hooks-health-check.md
+// (Requirement: Self-tests, the gate-evidence row), skills/do/references/review-protocol.md and plan-format.md (the
 // reader-side dedupe rule), and docs/requirements/FR-NFR-harness-governance.md v1.3 (FR-221, NFR-026, NFR-031).
-// Task plan: docs/task-plans/task-plan-harness-governance-20261028-0759.md, Steps 17 and 20.
+// Task plan: docs/task-plans/done/task-plan-harness-governance-20261028-0759.md, Steps 17 and 20.
 //
 // Traceability format: [AC-N | spec file | FR/NFR ids | UR/BR ids]. The spec has no SPEC-NNN id, so it is cited by
 // file name. AC-N is the position of the Scenario inside Requirement 14 of spec-orchestration-review-gates.md:

@@ -6,7 +6,7 @@
 // Sources: docs/requirements/FR-NFR-harness-governance.md, section 2.29 (FR-242: User confirmation recorded,
 // Affirmative without the token rejected, Expired or reused token rejected, Pending record is not a
 // confirmation, Forged confirmation rejected), section 2.32 (FR-245), NFR-031 (no token or message text in
-// records). Task plan: docs/task-plans/task-plan-harness-governance-20261028-0759.md, Step 2 and Step 9.
+// records). Task plan: docs/task-plans/done/task-plan-harness-governance-20261028-0759.md, Step 2 and Step 9.
 //
 // Traceability format: [FR-ids | AC section | Scenario title]. The requirement document uses numbered
 // acceptance sections and carries no SPEC-NNN id for this feature, so none is cited.

@@ -1,12 +1,20 @@
 flowchart TD
-  S(["PreToolUse Write, Edit, MultiEdit, NotebookEdit"]) --> A{"assist-plugin agent_type, or a non-empty agent_id?"}
-  A -->|no| OK["Allow, no output"]
-  A -->|yes| B{"Path string present?"}
+  S(["PreToolUse Write, Edit, MultiEdit, NotebookEdit, or Bash"]) --> K{"Bash call?"}
+  K -->|yes| BA{"Non-empty agent_id?"}
+  BA -->|no| OK["Allow, no output"]
+  BA -->|yes| BW{"A write target is protected, or cannot be judged?"}
+  BW -->|yes| DENY["Deny with the reason"]
+  BW -->|no| OK
+  K -->|no| B{"Path string present?"}
   B -->|no| OK
-  B -->|yes| C{"Over 4096 characters or holds NUL?"}
-  C -->|yes| DENY["Deny with the agent's reason"]
+  B -->|yes| S1{"Any form is confirmations.jsonl or the session purpose record?"}
+  S1 -->|yes| DENY
+  S1 -->|no| A{"assist-plugin agent_type, or a non-empty agent_id?"}
+  A -->|no| OK
+  A -->|yes| C{"Over 4096 characters or holds NUL?"}
+  C -->|yes| DENY
   C -->|no| D["Relative forms against input cwd and CLAUDE_PROJECT_DIR"]
-  D --> E{"Any form protected: .agent/main-plan/** or DECISIONS.md, case folded?"}
+  D --> E{"Any form protected (PROTECTED_GLOBS or DECISIONS.md), case folded?"}
   E -->|yes| DENY
   E -->|no| F{"assist-plugin agent?"}
   F -->|no| OK

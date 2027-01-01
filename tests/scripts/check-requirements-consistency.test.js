@@ -6,9 +6,10 @@
 // line per mismatch, exits 0 or 2, and resolves its own configuration; treats its arguments and input files as hostile
 // data) and docs/requirements/FR-NFR-harness-governance.md (FR-375, FR-376, NFR-053, NFR-054). The command line
 // (one folder or Markdown path, optional --retired-terms <file> or =<file>) and the two bundled data file names come
-// from task plan docs/task-plans/task-plan-review-gate-consistency-20261230-0626.md, Step 1. The script runs as a
+// from task plan docs/task-plans/done/task-plan-review-gate-consistency-20261230-0626.md, Step 1. The script runs as a
 // child process; its logic is never read. JSON projections are produced by the renderer (FR-382: a fresh render
-// agrees with the Markdown) and then mutated.
+// agrees with the Markdown) and then mutated. Removed ids in history files: specs/spec-current-state.md,
+// Requirement: Keep citations true (FR-404, FR-412).
 //
 // Traceability format: [AC-N | spec Requirement | FR/NFR ids]. The spec carries no SPEC-NNN id. AC-N is the position
 // of the Scenario inside its Requirement.
@@ -323,6 +324,76 @@ test("[AC-5 Unresolved cross-reference | " + COMPARES + " | FR-375] a citation o
   const r = run(CHECK, [set.dir]);
   assertRan(r);
   assertLine(r, /\bFR-999\b/);
+});
+
+// ---------------------------------------------------------------------------
+// Removed ids in history files (spec-current-state.md, Requirement: Keep citations true)
+// ---------------------------------------------------------------------------
+
+const KEEP = "spec-current-state.md Requirement: Keep citations true";
+
+function removedBlock(heading, id) {
+  return ["", heading, "", "### " + id + " (removed 2026-12-31)", "", "```", "The demo service SHALL export each order.", "```", ""].join("\n");
+}
+
+function historyTable(cell) {
+  return "| Version | Date | Author | Changes |\n|---------|------|--------|---------|\n| 1.1 | 2026-12-31 | [Author] | " + cell + " |\n";
+}
+
+// files: {name: text} written into the set's revision-history folder.
+function withHistory(files, opts) {
+  const set = makeSet(opts);
+  const dir = path.join(set.dir, "revision-history");
+  fs.mkdirSync(dir);
+  Object.keys(files).forEach((name) => fs.writeFileSync(path.join(dir, name), files[name]));
+  return set;
+}
+
+test("[Removed text | " + KEEP + " | FR-404, FR-412] a history file that cites an id its own Removed text heading names prints nothing", () => {
+  const set = withHistory({ "FR-NFR-demo.md": historyTable("Dropped FR-004") + removedBlock("## Removed text", "FR-004") });
+  const r = run(CHECK, [set.dir]);
+  assertRan(r);
+  assert.deepStrictEqual(r.lines, [], r.stdout);
+});
+
+test("[Removed text, same folder | " + KEEP + " | FR-404, FR-412] another history file of the same folder may cite the removed id", () => {
+  const set = withHistory({
+    "FR-NFR-demo.md": historyTable("Removed one requirement") + removedBlock("## Removed text", "FR-004"),
+    "URD-demo.md": historyTable("No longer traced from FR-004"),
+  });
+  const r = run(CHECK, [set.dir]);
+  assertRan(r);
+  assert.deepStrictEqual(r.lines, [], r.stdout);
+});
+
+test("[Removed text, control: current document | " + KEEP + " | FR-404, FR-412] the same citation in a current document is still a mismatch", () => {
+  const set = withHistory(
+    { "FR-NFR-demo.md": historyTable("Dropped FR-004") + removedBlock("## Removed text", "FR-004") },
+    { statements: { "FR-001": "The demo service SHALL accept the order that FR-004 describes." } }
+  );
+  const r = run(CHECK, [set.dir]);
+  assertRan(r);
+  // The document states the citation twice (table row and Statement line), so each one is reported.
+  assert.strictEqual(r.lines.length, 2, r.stdout);
+  r.lines.forEach((line) => {
+    assert.ok(/\bFR-004\b/.test(line), "the line does not name FR-004: " + line);
+    assert.ok(CITATION.test(line), "no file:line citation in: " + line);
+    assert.ok(!/revision-history/.test(line), "the mismatch is in the current document: " + line);
+  });
+});
+
+test("[Removed text, invalid: id no heading names | " + KEEP + " | FR-404] a history file that cites another missing id is still reported", () => {
+  const set = withHistory({ "FR-NFR-demo.md": historyTable("Dropped FR-998") + removedBlock("## Removed text", "FR-004") });
+  const r = run(CHECK, [set.dir]);
+  assertRan(r);
+  assertLine(r, /\bFR-998\b/);
+});
+
+test("[Removed text, invalid: heading outside the section | " + KEEP + " | FR-404] a (removed) heading under another section does not accept the id", () => {
+  const set = withHistory({ "FR-NFR-demo.md": historyTable("Dropped FR-004") + removedBlock("## Notes", "FR-004") });
+  const r = run(CHECK, [set.dir]);
+  assertRan(r);
+  assertLine(r, /\bFR-004\b/);
 });
 
 function retiredCase(flag) {

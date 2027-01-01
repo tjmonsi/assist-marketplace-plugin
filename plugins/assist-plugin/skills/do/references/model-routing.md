@@ -18,7 +18,6 @@ Decision table for assigning Claude models to agents in the `do` orchestrator.
   - [Guidance](#guidance)
   - [Planner Cost Savings (Sonnet default)](#planner-cost-savings-sonnet-default)
   - [Cost Savings vs. Token Context](#cost-savings-vs-token-context)
-- [When migrating to Opus 5.5 or Sonnet 5.5](#when-migrating-to-opus-55-or-sonnet-55)
 
 ## Model Tier Assignment
 
@@ -40,7 +39,7 @@ Decision table for assigning Claude models to agents in the `do` orchestrator.
 | **code-reviewer** | Opus | No | Always use Opus for critical sign-off |
 | **review-defect-depth**, **review-test-integrity**, **review-architecture-safety**, **document-reviewer** | Opus | No | Read-only lane and document reviewers; Opus at high effort, no override |
 | **explore** | Haiku | No | Always Haiku (pure search, no reasoning) |
-| **commit** | Haiku | No | Always Haiku (mechanical formatting, no reasoning) |
+| **commit** (skill, not an agent) | Haiku | No | Always Haiku (`model: haiku` in `skills/commit/SKILL.md`; mechanical formatting) |
 | **general-purpose** | Sonnet | Yes | Can upgrade based on task complexity |
 | **worker** | Sonnet | Yes | Can upgrade for complex cross-cutting work |
 
@@ -50,7 +49,8 @@ Decision table for assigning Claude models to agents in the `do` orchestrator.
 
 ### Low Cost (Haiku)
 - Minimal reasoning needed
-- **Agents:** explore, commit
+- **Agents:** explore
+- **Skills:** commit
 - **Use case:** Code search, finding locations, mechanical commit formatting
 
 ### Medium Cost (Sonnet): Core Development
@@ -64,7 +64,7 @@ Decision table for assigning Claude models to agents in the `do` orchestrator.
 - Critical decisions that determine project direction
 - **Agents:** orchestrator, reviewer, code-reviewer, review-defect-depth, review-test-integrity, review-architecture-safety, document-reviewer, solutions-architect, researcher
 - **Strategy:** Premium quality for foundational decisions
-- **Note:** planner no longer defaults here; see Planner Cost Savings below
+- **Note:** planner defaults to Sonnet; see Planner Cost Savings below
 
 ---
 
@@ -78,7 +78,7 @@ Decision table for assigning Claude models to agents in the `do` orchestrator.
 | developer-tester | medium | Test design (black-box), acceptance criteria coverage |
 | reviewer | xhigh | Security + code quality (critical) |
 | planner | high | Architecture, roadmap, risk analysis (Sonnet tier + iteration) |
-| commit | low | Message formatting, staging (no reasoning) |
+| commit (skill) | low | Message formatting, staging (no reasoning) |
 | qa | medium | Test design, coverage, validation |
 | solutions-architect | high | API/schema design, complex specs (Opus tier) |
 | requirements-gatherer | medium | Requirements elicitation |
@@ -118,7 +118,7 @@ When should you override the default model?
 - **code-reviewer:** Always Opus (non-negotiable)
 - **review-defect-depth, review-test-integrity, review-architecture-safety, document-reviewer:** Always Opus (non-negotiable)
 - **explore:** Always Haiku (non-negotiable)
-- **commit:** Always Haiku (non-negotiable; mechanical formatting only)
+- **commit** (skill): Always Haiku (non-negotiable; mechanical formatting only)
 - **researcher:** Always Opus (comprehensive research quality)
 - **requirements-gatherer:** Sonnet by default (straightforward elicitation)
 - **intake-reviewer:** Always Sonnet (read-only `review` and `conflict-check`; no override needed)
@@ -139,7 +139,7 @@ When should you override the default model?
 
 ### Planner Cost Savings (Sonnet default)
 
-The planner now defaults to Sonnet instead of Opus.
+The planner defaults to Sonnet.
 
 **Why:**
 - Architecture planning is iterative by nature: plans get reviewed and revised before execution starts, regardless of model.
@@ -166,18 +166,3 @@ The 3-tier routing strategy (Haiku/Sonnet/Opus) optimizes **cost and latency**, 
 **Example:** Routing the `explore` agent (pure search, no reasoning) to Haiku saves about $0.04 per call on the 10K-token basis above (list-price estimate) vs. routing to Opus, while reading identical documentation/agent context.
 
 For per-scenario token measurements and optimization strategy, see [../../../docs/TOKEN_OPTIMIZATION.md](../../../docs/TOKEN_OPTIMIZATION.md).
-
----
-
-## When migrating to Opus 5.5 or Sonnet 5.5
-
-This section records how the per-agent effort values were adopted for the 5.5 model family.
-The per-agent effort values in the Effort Level Assignment table above were adopted on 2026-12-14 by user decision, recorded in `decisions/20261214-01-adopt-lower-reasoning-effort-defaults-for-nine-agents.md`.
-No model tier changed.
-The orchestrator, `reviewer`, `code-reviewer`, and the always-Sonnet fix phase are unchanged.
-
-- **Opus 5.5:** medium effort was the earlier proposed family default, superseded by the per-agent values.
-- **Sonnet 5.5:** high effort was the earlier proposed family default, superseded by the per-agent values.
-
-The values in the Effort Level Assignment table above stay the source of truth.
-

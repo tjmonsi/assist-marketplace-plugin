@@ -31,7 +31,7 @@ Evaluate each requirement against [quality-checklist.md](quality-checklist.md). 
 
 - Scan for contradictions between requirements.
 - Check for duplicate or overlapping requirements.
-- Verify ID numbering is sequential with no gaps or duplicates.
+- Verify no ID is duplicated and no removed ID is reused (removed IDs are the `## Removed text` headings of the history files). A gap in the numbering is not a finding.
 - Verify RFC 2119 keywords are used in uppercase and one per requirement.
 
 ### 5. Traceability check

@@ -8,7 +8,7 @@
 // Second named remote passes the check, Wildcard grant reported). The health check reads `permissions.allow`
 // from the local, project, and user Claude Code settings files, reports a wildcard or unscoped push grant, never
 // a grant that names a specific remote, and never edits a settings file. Task plan:
-// docs/task-plans/task-plan-harness-governance-20261028-0759.md, Step 7 and Step 9.
+// docs/task-plans/done/task-plan-harness-governance-20261028-0759.md, Step 7 and Step 9.
 //
 // Traceability format: [FR-ids | AC section | Scenario title]. The requirement document uses numbered
 // acceptance sections and carries no SPEC-NNN id for this feature, so none is cited.

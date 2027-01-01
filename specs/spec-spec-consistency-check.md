@@ -17,7 +17,7 @@ Status values: Draft, Review, Approved, Implemented.
 
 This feature gives the planning review-fix loop a mechanical check for a spec or design document, the way `scripts/check-requirements-consistency.js` already checks a requirements set (spec-requirements-consistency-check.md).
 `scripts/check-spec-consistency.js` reads a spec or design document and prints one line per mismatch it finds; it is advisory, writes no file, and never blocks.
-It answers the spec-gate misses recorded in `docs/rca/rca-review-gate-spec-misses-20261231.md` (cause C6): the reviewers had no mechanical check for a spec, so a searchable slip such as a stale status mark, a closed question shown as open, a numeric limit off its registry, or an enumeration out of step across files surfaced one review round at a time.
+It answers the spec-gate misses recorded in `docs/records/rca-review-gate-spec-misses-20261231.md` (cause C6): the reviewers had no mechanical check for a spec, so a searchable slip such as a stale status mark, a closed question shown as open, a numeric limit off its registry, or an enumeration out of step across files surfaced one review round at a time.
 Only the requirement-id-existence check runs on every spec; the other four checks run when the spec carries the marker they read and are skipped-and-reported when it does not (FR-396, KL-23); two of the four also need a JSON projection to compare against.
 How `/do` runs the script at the planning gate and gives each reviewer the "spec checks" line is in spec-orchestration-review-gates.md (FR-397); this spec holds the script contract.
 
@@ -48,7 +48,7 @@ The valid requirement-id set is the union of the id sets of every requirements s
 A set whose chosen file is unreadable (including one over the size cap or with unparseable JSON), or whose files define no id, is skipped and reported, and the run continues on the readable sets.
 While a set is skipped, the script does not report as unknown an id that set could define: it lists each id absent from the readable sets as uncertain pending the skipped set, in the skip report that names the set, not as a mismatch line.
 
-**Requirement refs:** FR-396, NFR-053 | **Status:** Draft | **Source:** FR-NFR-harness-governance.md FR-396 (section 2.166); `docs/rca/rca-review-gate-spec-misses-20261231.md` cause C6; the contract mirrors the requirements check (FR-376)
+**Requirement refs:** FR-396, NFR-053 | **Status:** Draft | **Source:** FR-NFR-harness-governance.md FR-396 (section 2.166); `docs/records/rca-review-gate-spec-misses-20261231.md` cause C6; the contract mirrors the requirements check (FR-376)
 
 The requirement-id-existence check is unconditional: it runs whether or not the document carries any optional marker.
 The script does not judge whether a status or a behavior is correct; a reviewer judges that (as for the requirements check, FR-375).

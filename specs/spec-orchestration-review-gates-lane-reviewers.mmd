@@ -5,14 +5,17 @@ flowchart TD
   LQ -->|"yes"| PRE
   ASK --> PRE{"Checklist and catalog check"}
   G -->|"Planning Document Review gate"| PDPRE{"Checklist and catalog check: type checklist from the path, signal items, lane file, catalog entries"}
-  PDPRE -->|"an item with no catalog entry"| FAILP
+  PDPRE -->|"an item with no catalog entry, or the catalog absent,<br/>malformed, over the size cap, or unreadable"| FAILP
   PDPRE -->|"a type, signal, or lane checklist file missing"| PDNOC["Dispatch as planned; the document-reviewer report counts toward no approval; tell the user"]
   PDPRE -->|"present"| PD["Dispatch set: reviewer and document-reviewer"]
   PDNOC --> PD
-  G -->|"Pre-Test, Security, Testing, OWASP for LLM"| OG["Current reviewer, no lane question, no lane agent"]
+  G -->|"Pre-Test, Security, Testing"| SPRE{"Checklist and catalog check"}
+  SPRE -->|"a catalog exit, or reviewer-checklists.md missing"| FAILP
+  SPRE -->|"present"| OG["Current reviewer, no lane question, no lane agent"]
+  G -->|"OWASP for LLM"| OG
   G -->|"Report Quality Gate"| RQ["review-md, cap of 3, own pass rule"]
-  PRE -->|"an item with no catalog entry"| FAILP["Step failed: precondition-failed; nothing dispatched"]
-  PRE -->|"code-review-checklist.md or the lane checklist file missing"| NOC["Dispatch as section 5 states; the pass counts toward no approval; tell the user"]
+  PRE -->|"an item with no catalog entry, or the catalog absent,<br/>malformed, over the size cap, or unreadable"| FAILP["Step failed: precondition-failed; nothing dispatched"]
+  PRE -->|"code-review-checklist.md or the lane checklist file missing"| NOC["Dispatch as design-lane-reviewers.md, section 5, states; the pass counts toward no approval; tell the user"]
   PRE -->|"present"| CR["Dispatch set: code-reviewer plus the selected lane agents, at most 4 at once"]
   NOC --> CR
   CR --> M["Merge: wait for every dispatched reviewer; FR-293 exact merge; cross-reviewer dedupe keeps the highest severity and every rule id"]

@@ -4,9 +4,9 @@
 // and returns the values every later harness step uses.
 //
 // The OQ-14 numbers (run count k, regression margin, reference validation run count, judge run count, new tasks per
-// release) ship UNSET. This loader errors naming a field that is missing or not numeric and never substitutes a default
-// number for one. The judge-agreement floor is the one configured value that ships with a number: the provisional
-// setting, returned together with its label, replaced by an override when the file holds one.
+// release) ship as provisional values in harness.config.json. This loader errors naming a field that is unset or not
+// numeric and never substitutes a default number for one. The judge-agreement floor is the provisional setting, returned
+// together with its label, replaced by an override when the file holds one.
 //
 // The private oracle location resolves from three sources, first present wins (FR-260, FR-261): the environment variable
 // ASSIST_EVAL_ORACLE_DIR, then the `oracleLocation` key of the uncommitted override file harness.config.local.json beside the
@@ -23,7 +23,7 @@ const path = require("path");
 
 const DEFAULT_CONFIG_PATH = path.join(__dirname, "..", "..", "evals", "harness.config.json");
 
-// [FR-271|FR-277|FR-259|FR-285|FR-281] The OQ-14 estimates to confirm. The key names are a plan choice (ASM-5).
+// [FR-271|FR-277|FR-259|FR-285|FR-281] The provisionally settled OQ-14 values. The key names are a plan choice (ASM-5).
 const OQ14_FIELDS = [
   { key: "runCount", requirement: "FR-271", kind: "positive-integer" },
   { key: "regressionMargin", requirement: "FR-277", kind: "fraction" },

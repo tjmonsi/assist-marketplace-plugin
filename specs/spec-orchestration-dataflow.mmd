@@ -33,7 +33,7 @@ flowchart TD
   DS -->|"cancel"| Disp["Display: results;<br/>chooses no terminal"]
   DFull -->|"all-settled"| Disp
   DStop -->|"all-settled"| Disp
-  Disp -->|"shown"| Clean{"Cleanup: sweeps the PR files, prints its own report,<br/>chooses the terminal"}
+  Disp -->|"shown"| Clean{"Cleanup: sweeps the PR files, moves finished plans,<br/>prints its own report, chooses the terminal"}
   Clean -->|"stopped"| Pau(["Paused"])
   Clean -->|"some-failed-or-skipped"| Par(["Partial"])
   Clean -->|"all-completed"| Com(["Complete"])

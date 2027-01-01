@@ -3,7 +3,7 @@
 // Black-box acceptance tests for the template filter of the harness case list (benchmark-run build, Step 4b):
 // plugins/assist-plugin/scripts/eval-harness/run-benchmark.js (`listCases({ evalsDir, benchmark, suite, caseId })`).
 //
-// Sources: specs/spec-evaluation-harness.md, the 2026-11-26 Change Log delta (ADDED Requirement: Worked-sample task as the
+// Sources: specs/spec-evaluation-harness.md, (Requirement: Worked-sample task as the
 // golden-task template, the sentence "The sample SHALL be marked a template and SHALL NOT be counted as a production
 // benchmark task", and Scenario 2 "Sample marked a template"; Requirement: Benchmark section and release-over-release
 // comparison, the held-out Scenarios); docs/task-plans/task-plan-eval-benchmark-run-20261126-1442.md (Step 4b and its

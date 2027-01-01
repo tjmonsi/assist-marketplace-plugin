@@ -2,7 +2,7 @@
 //
 // Black-box acceptance tests for the feedback-loop library of the reviewer machinery
 // (plugins/assist-plugin/hooks/lib/review-labels.js), task plan
-// docs/task-plans/task-plan-reviewer-machinery-20261125-0717.md, Step 22.
+// docs/task-plans/done/task-plan-reviewer-machinery-20261125-0717.md, Step 22.
 //
 // Sources: specs/spec-reviewer-machinery.md (Requirement 20: Record a disposition only from the user's label; Requirement 21:
 // Report precision per lane and item, and drive checklist changes; Requirement 22: Pass the user's false labels to the reviewer

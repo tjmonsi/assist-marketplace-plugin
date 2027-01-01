@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Black-box acceptance tests for the approval-record readers of the promotion gate
-// (plugins/assist-plugin/scripts/promote-rule.js), task plan docs/task-plans/task-plan-approval-records-20261223-095410.md,
+// (plugins/assist-plugin/scripts/promote-rule.js), task plan docs/task-plans/done/task-plan-approval-records-20261223-095410.md,
 // Step 6 (release 1.18.1). This file stands in for the promote-rule.test.js cases that the traceability row of
-// specs/spec-hooks-code-scan.md names, until the spec fold. Updated by task plan
-// docs/task-plans/task-plan-policy-readiness-edits-20261223-192712.md, Step 4b row 12 (release 1.18.2): the judge() and promotion
+// specs/spec-hooks-code-scan.md names. Updated by task plan
+// docs/task-plans/done/task-plan-policy-readiness-edits-20261223-192712.md, Step 4b row 12 (release 1.18.2): the judge() and promotion
 // cases for a record with and without the `Policy sha256:` and `Catalog sha256:` lines.
 //
-// Sources: specs/spec-hooks-code-scan.md (Change Log 2026-12-23 (approval records), MODIFIED Requirement: Promotion gate, all
-// twelve new Scenarios), specs/spec-decisions-layout.md (Change Log 2026-12-23: Requirement: A severity-policy approval is a
-// decision record; Requirement: Readers of decision records read both layouts; Change Log 2026-12-23 (policy readiness): the
-// Scenarios Record with the lines promotes as before and Old record without the lines still promotes), docs/requirements/
+// Sources: specs/spec-hooks-code-scan.md (Requirement: Promotion gate, the approval-record Scenarios),
+// specs/spec-decisions-layout.md (Requirement: A severity-policy approval is a decision record, with the Scenarios Record
+// with the lines promotes as before and Old record without the lines still promotes; Requirement: Readers of decision
+// records read both layouts), docs/requirements/
 // FR-NFR-harness-governance.md (FR-237, FR-238), docs/requirements/FR-NFR-assist-plugin.md (NFR-047, FR-327). The specs carry no
 // SPEC-NNN id, so each is cited by file name.
 //
@@ -44,9 +44,9 @@ const fx = require("../fixtures/audit/chain-fixture.js");
 const SCRIPT = path.join(fx.PLUGIN, "scripts", "promote-rule.js");
 const promote = require(SCRIPT);
 const SPEC = "spec-hooks-code-scan.md";
-const GATE = SPEC + " MODIFIED Requirement: Promotion gate";
+const GATE = SPEC + " Requirement: Promotion gate";
 const LAYOUT = "spec-decisions-layout.md";
-const READINESS = LAYOUT + " Change Log 2026-12-23 (policy readiness)";
+const READINESS = LAYOUT + " Requirement: A severity-policy approval is a decision record";
 const RULE = "sql-from-input";
 const DAY = 24 * 60 * 60 * 1000;
 const POLICY_PATH = "plugins/assist-plugin/rules/severity-policy.md";
@@ -86,7 +86,7 @@ function record(date, version) {
 }
 
 // The record form with the two hash lines after the version line, in the order policy then catalog (spec-decisions-layout.md,
-// Change Log 2026-12-23 (policy readiness)); each hash is 64 lowercase hexadecimal characters.
+// Requirement: A severity-policy approval is a decision record); each hash is 64 lowercase hexadecimal characters.
 function hashed(text) {
   return crypto.createHash("sha256").update(text).digest("hex");
 }
@@ -188,7 +188,7 @@ function sha(file) {
 const canChmod = process.platform !== "win32" && !(typeof process.getuid === "function" && process.getuid() === 0);
 
 // ---------------------------------------------------------------------------
-// Scenarios of the MODIFIED Requirement: Promotion gate
+// Scenarios of the Requirement: Promotion gate
 // ---------------------------------------------------------------------------
 
 test("[Scenario: Policy approved | " + GATE + " | FR-237 | NFR-047] a DECISIONS.md approval of the current version promotes the rule, exit 0", () => {

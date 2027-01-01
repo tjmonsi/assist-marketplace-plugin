@@ -5,40 +5,39 @@
 // plugins/assist-plugin/hooks/health-check.js), plus the guard test options of
 // specs/spec-hooks-platform.md (Requirement: Guard decision and deny output).
 //
-// Sources: specs/spec-hooks-health-check.md (Change Log 2016-10-16 and 2026-10-17: Requirement:
-// Self-tests, Auto-disable and re-enable, Session-start notice, with every Scenario cited by
-// title below), specs/spec-hooks-writing-context.md (Change Log 2026-10-16, Requirement:
-// Self-test coverage), specs/spec-hooks-platform.md (Change Log 2026-10-16, Requirement: Guard
-// decision and deny output, Scenarios "Reads a test can replace" and "Git walk replaced in a
-// test"), specs/spec-hooks-bash-guards.md (Scenario "Self-test case without a git-root stub"),
+// Sources: specs/spec-hooks-health-check.md (Requirements: Self-tests, Auto-disable and re-enable, Session-start
+// notice, with every Scenario cited by title below), specs/spec-hooks-writing-context.md (Requirement: Self-test
+// coverage), specs/spec-hooks-platform.md (Requirement: Guard decision and deny output, Scenarios "Reads a test
+// can replace" and "Git walk replaced in a test"), specs/spec-hooks-bash-guards.md (Scenario "Self-test case
+// without a git-root stub"),
 // docs/requirements/FR-NFR-assist-plugin.md (FR-118, FR-091, FR-088, FR-107). Decisions:
 // DECISIONS.md lines 168-171 and 198-201.
 // Task plan step 33. The Scenario "Wording in the rule file" belongs to step 37 (docs tests).
 // Follow-up to 1.12.0 (task plan step 22): the GUARDS list test names ten hooks, with pr-post-ask
-// added (specs/spec-hooks-health-check.md, Change Log 2026-10-22, Requirement: Self-tests). The
+// added (specs/spec-hooks-health-check.md, Requirement: Self-tests). The
 // pr-post-ask self-test itself is covered in tests/hooks/health-check-pr-post-ask.test.js.
-// Release 1.13.1 (specs/spec-hooks-health-check.md, Change Log 2026-10-23, Requirement:
+// Release 1.13.1 (specs/spec-hooks-health-check.md, Requirement:
 // Self-tests, FR-118): the prose corpora hold prose-gate 24 allow and 38 deny cases and
 // prose-advisor 10 clean and 12 flagged cases, because the docs/tts/ skip is gone. The other
 // corpus sizes are unchanged.
-// Harness governance Tranche 1 (specs/spec-hooks-health-check.md, Change Log 2026-11-05, Requirement:
+// Harness governance Tranche 1 (specs/spec-hooks-health-check.md, Requirement:
 // Self-tests, NFR-035, FR-214, FR-242): the GUARDS list names twelve hooks, with the guard
 // pr-verdict-guard and the filter confirmation-record added. Their exact case counts are counted
 // from the corpus at the build, so the test asserts the minimums of the spec table (pr-verdict-guard:
 // at least 1 allow and 2 deny cases; confirmation-record: at least 3 no-record and 1 record cases).
-// Harness governance Tranche 2 (specs/spec-hooks-health-check.md, Change Log 2026-11-06, Requirement:
+// Harness governance Tranche 2 (specs/spec-hooks-health-check.md, Requirement:
 // Self-tests, NFR-035, FR-219, FR-221, FR-223, FR-224): the GUARDS list names fifteen hooks, with the
 // report-only logging filters audit-log, gate-evidence, and goal-guard added; the fsa-write-bar corpus held
 // 80 allow and 148 deny cases for the shell write path (including the multi-source cp and mv into a protected
 // directory) and now holds 84 allow and 156 deny cases (the decisions/** write protection of FR-328 and the
 // review-findings path). The report-only set is writing-context plus those three.
-// Harness governance Tranche 3 (specs/spec-hooks-health-check.md, Change Log 2026-11-06 (Tranche 3), Requirement:
+// Harness governance Tranche 3 (specs/spec-hooks-health-check.md, Requirement:
 // Self-tests, NFR-035, FR-230, FR-233, FR-246, FR-247, FR-086): the GUARDS list names nineteen hooks, every
 // script except health-check, with the guards phi-outbound-guard and ferpa-disclosure-guard, the filter
 // purpose-capture, and the report-only logging filter data-access-log added. The report-only set is
 // writing-context, audit-log, data-access-log, gate-evidence, and goal-guard. Their exact case counts are counted
 // from the corpus at the build, so the tests assert minimums only.
-// Harness governance Tranche 4 (specs/spec-hooks-health-check.md, Change Log 2026-11-13 (Tranche 4), Requirement:
+// Harness governance Tranche 4 (specs/spec-hooks-health-check.md, Requirement:
 // Self-tests and Requirement: Auto-disable and re-enable, NFR-035, FR-220, FR-238, FR-086): the GUARDS list names twenty
 // hooks, every script except health-check, with the report-only logging filter code-scan added. The report-only set is
 // writing-context, audit-log, code-scan, data-access-log, gate-evidence, and goal-guard. The code-scan case counts are
@@ -260,8 +259,8 @@ function slashes(p) {
 // Corpus sizes
 // ---------------------------------------------------------------------------
 
-// prose-gate and prose-advisor take the 1.13.1 sizes (Change Log 2026-10-23); fsa-write-bar takes its current size (84 allow
-// and 156 deny cases: the shell write path of Change Log 2026-11-06, with the multi-source cp and mv cases, plus the
+// prose-gate and prose-advisor take the 1.13.1 sizes; fsa-write-bar takes its current size (84 allow
+// and 156 deny cases: the shell write path, with the multi-source cp and mv cases, plus the
 // decisions/** and review-findings cases); the rest are unchanged.
 const SIZES = [
   ["doc-cli-guard", 16, 23],
@@ -278,7 +277,7 @@ const SIZES = [
 // The report-only set: writing-context and the five logging filters (audit-log, code-scan, data-access-log, gate-evidence, goal-guard).
 const REPORT_ONLY = ["audit-log", "code-scan", "data-access-log", "gate-evidence", "goal-guard", "writing-context"];
 
-test("[Scenario: All pass (twenty-one self-tested hooks) | " + SPEC + " Self-tests (Change Log 2026-10-16, 2026-10-22, 2026-11-05, 2026-11-06 (Tranche 2 and Tranche 3), 2026-11-13 (Tranche 4), and 2026-12-30)) | FR-118 FR-206 FR-214 FR-242 FR-219 FR-221 FR-224 FR-230 FR-233 FR-246 FR-247 FR-086 FR-220 FR-384 FR-385 FR-386 NFR-035] GUARDS lists the twenty-one hooks, every script except health-check", () => {
+test("[Scenario: All pass (twenty-one self-tested hooks) | " + SPEC + " Self-tests) | FR-118 FR-206 FR-214 FR-242 FR-219 FR-221 FR-224 FR-230 FR-233 FR-246 FR-247 FR-086 FR-220 FR-384 FR-385 FR-386 NFR-035] GUARDS lists the twenty-one hooks, every script except health-check", () => {
   const names = hc.GUARDS.map((g) => g.name).sort();
   assert.strictEqual(names.length, 21);
   assert.deepStrictEqual(names, [
@@ -306,7 +305,7 @@ test("[Scenario: All pass (twenty-one self-tested hooks) | " + SPEC + " Self-tes
   ]);
 });
 
-test("[Requirement: Self-tests, new rows | " + SPEC + " (Change Log 2026-11-05) | FR-214 FR-242 NFR-035] pr-verdict-guard is a guard with at least 1 allow and 2 deny cases; confirmation-record is a filter with at least 3 no-record and 1 record cases", () => {
+test("[Requirement: Self-tests, new rows | " + SPEC + " | FR-214 FR-242 NFR-035] pr-verdict-guard is a guard with at least 1 allow and 2 deny cases; confirmation-record is a filter with at least 3 no-record and 1 record cases", () => {
   const verdict = guard("pr-verdict-guard");
   assert.ok(!verdict.filter, "pr-verdict-guard is a guard, not a filter");
   assert.notStrictEqual(verdict.reportOnly, true, "pr-verdict-guard has no reportOnly flag");
@@ -319,7 +318,7 @@ test("[Requirement: Self-tests, new rows | " + SPEC + " (Change Log 2026-11-05) 
   assert.ok(record.deny.length >= 1, "at least one record case");
 });
 
-test("[Requirement: Self-tests, new rows | " + SPEC + " (Change Log 2026-11-06) | FR-219 FR-221 FR-224 NFR-035] audit-log, gate-evidence, and goal-guard are report-only logging filters, each with at least 1 no-record and 1 record case", () => {
+test("[Requirement: Self-tests, new rows | " + SPEC + " | FR-219 FR-221 FR-224 NFR-035] audit-log, gate-evidence, and goal-guard are report-only logging filters, each with at least 1 no-record and 1 record case", () => {
   ["audit-log", "gate-evidence", "goal-guard"].forEach((name) => {
     const g = guard(name);
     assert.strictEqual(g.filter, true, name + " is listed as a filter");
@@ -329,7 +328,7 @@ test("[Requirement: Self-tests, new rows | " + SPEC + " (Change Log 2026-11-06) 
   });
 });
 
-test("[Requirement: Self-tests, new rows | " + SPEC + " (Change Log 2026-11-06 (Tranche 3)) | FR-230 NFR-035] data-access-log is a report-only logging filter with at least 1 no-record and 1 record case", () => {
+test("[Requirement: Self-tests, new rows | " + SPEC + " | FR-230 NFR-035] data-access-log is a report-only logging filter with at least 1 no-record and 1 record case", () => {
   const g = guard("data-access-log");
   assert.strictEqual(g.filter, true, "data-access-log is listed as a filter");
   assert.strictEqual(g.reportOnly, true, "data-access-log is report-only");
@@ -337,7 +336,7 @@ test("[Requirement: Self-tests, new rows | " + SPEC + " (Change Log 2026-11-06 (
   assert.ok(g.deny.length >= 1, "at least one record case");
 });
 
-test("[Requirement: Self-tests, new rows | " + SPEC + " (Change Log 2026-11-13 (Tranche 4)) | FR-220 FR-238 NFR-035] code-scan is a report-only logging filter with at least 1 no-record case (a parameterized query or a non-code write) and 1 record case (an SQL string built from request input)", () => {
+test("[Requirement: Self-tests, new rows | " + SPEC + " | FR-220 FR-238 NFR-035] code-scan is a report-only logging filter with at least 1 no-record case (a parameterized query or a non-code write) and 1 record case (an SQL string built from request input)", () => {
   const g = guard("code-scan");
   assert.strictEqual(g.filter, true, "code-scan is listed as a filter");
   assert.strictEqual(g.reportOnly, true, "code-scan is report-only");
@@ -345,7 +344,7 @@ test("[Requirement: Self-tests, new rows | " + SPEC + " (Change Log 2026-11-13 (
   assert.ok(g.deny.length >= 1, "at least one record case");
 });
 
-test("[Requirement: Self-tests, new rows | " + SPEC + " (Change Log 2026-11-06 (Tranche 3)) | FR-233 FR-246 NFR-028 NFR-035] phi-outbound-guard and ferpa-disclosure-guard are guards (no filter flag, not report-only), each with at least 1 allow and 1 deny case", () => {
+test("[Requirement: Self-tests, new rows | " + SPEC + " | FR-233 FR-246 NFR-028 NFR-035] phi-outbound-guard and ferpa-disclosure-guard are guards (no filter flag, not report-only), each with at least 1 allow and 1 deny case", () => {
   ["phi-outbound-guard", "ferpa-disclosure-guard"].forEach((name) => {
     const g = guard(name);
     assert.ok(!g.filter, name + " is a guard, not a filter");
@@ -355,7 +354,7 @@ test("[Requirement: Self-tests, new rows | " + SPEC + " (Change Log 2026-11-06 (
   });
 });
 
-test("[Requirement: Self-tests, new rows | " + SPEC + " (Change Log 2026-11-06 (Tranche 3)) | FR-247 NFR-035] purpose-capture is a filter that is not report-only, with at least 1 no-record and 1 record case", () => {
+test("[Requirement: Self-tests, new rows | " + SPEC + " | FR-247 NFR-035] purpose-capture is a filter that is not report-only, with at least 1 no-record and 1 record case", () => {
   const g = guard("purpose-capture");
   assert.strictEqual(g.filter, true, "purpose-capture is listed as a filter");
   assert.notStrictEqual(g.reportOnly, true, "purpose-capture is not report-only");
@@ -365,7 +364,7 @@ test("[Requirement: Self-tests, new rows | " + SPEC + " (Change Log 2026-11-06 (
 
 SIZES.forEach((row) => {
   const name = row[0], allowCount = row[1], denyCount = row[2];
-  test("[Requirement: Self-tests, corpus sizes | " + SPEC + " (Change Log 2026-10-16, 2026-10-17, 2026-10-23, 2026-11-06, and 2026-12-30) | FR-118 FR-093 FR-094 FR-099 FR-104 FR-213 FR-223 FR-384 FR-385] " + name + " has " + allowCount + " allow and " + denyCount + " deny cases", () => {
+  test("[Requirement: Self-tests, corpus sizes | " + SPEC + " | FR-118 FR-093 FR-094 FR-099 FR-104 FR-213 FR-223 FR-384 FR-385] " + name + " has " + allowCount + " allow and " + denyCount + " deny cases", () => {
     const g = guard(name);
     assert.strictEqual(g.allow.length, allowCount, name + " allow corpus");
     assert.strictEqual(g.deny.length, denyCount, name + " deny corpus");
@@ -375,7 +374,7 @@ SIZES.forEach((row) => {
   });
 });
 
-test("[Requirement: Self-tests, writing-context cases | " + SPEC + " (Change Log 2026-10-16) | FR-118 FR-107] the two writing-context corpora are exported with three cases each", () => {
+test("[Requirement: Self-tests, writing-context cases | " + SPEC + " | FR-118 FR-107] the two writing-context corpora are exported with three cases each", () => {
   assert.ok(Array.isArray(hc.WRITING_CONTEXT_SILENT));
   assert.ok(Array.isArray(hc.WRITING_CONTEXT_CONTEXT));
   assert.strictEqual(hc.WRITING_CONTEXT_SILENT.length, 3);
@@ -385,7 +384,7 @@ test("[Requirement: Self-tests, writing-context cases | " + SPEC + " (Change Log
   assert.strictEqual(g.deny.length, hc.WRITING_CONTEXT_CONTEXT.length);
 });
 
-test("[Requirement: Self-tests, report-only rows | " + SPEC + " (Change Log 2026-10-16, 2026-11-06, 2026-11-06 (Tranche 3), and 2026-11-13 (Tranche 4)) | FR-118 FR-091 FR-230 FR-220 NFR-035] the report-only entries are writing-context, audit-log, code-scan, data-access-log, gate-evidence, and goal-guard, and no other", () => {
+test("[Requirement: Self-tests, report-only rows | " + SPEC + " | FR-118 FR-091 FR-230 FR-220 NFR-035] the report-only entries are writing-context, audit-log, code-scan, data-access-log, gate-evidence, and goal-guard, and no other", () => {
   assert.strictEqual(REPORT_ONLY.length, 6);
   REPORT_ONLY.forEach((name) => {
     assert.strictEqual(guard(name).reportOnly, true, name + " must be report-only");
@@ -395,7 +394,7 @@ test("[Requirement: Self-tests, report-only rows | " + SPEC + " (Change Log 2026
   });
 });
 
-test("[Requirement: Self-tests, end-to-end cases | spec-hooks-injection-filter.md (Change Log 2026-10-16 rule 8 and 2026-10-17) | FR-099 FR-198 FR-118] the injection corpus holds the PowerShell irm case and the sudo curl case, and the hook flags both", () => {
+test("[Requirement: Self-tests, end-to-end cases | spec-hooks-injection-filter.md Tool results that are filtered | FR-099 FR-198 FR-118] the injection corpus holds the PowerShell irm case and the sudo curl case, and the hook flags both", () => {
   const g = guard("injection-filter");
   // End-to-end cases are wrappers {tool_name: "InjectionFilter", label, hook: {...}}; the hook input is under .hook.
   const find = (tool, command) =>
@@ -436,7 +435,7 @@ test("[Scenario: Installed standard readable | spec-hooks-writing-context.md Sel
 // Test options that replace file-system reads (FR-088)
 // ---------------------------------------------------------------------------
 
-test("[Scenario: Reads a test can replace | " + PLATFORM + " Guard decision and deny output (Change Log 2026-10-16) | FR-088] commit-attribution-guard denies from a message the test reader returns, and writes no file", () => {
+test("[Scenario: Reads a test can replace | " + PLATFORM + " Guard decision and deny output | FR-088] commit-attribution-guard denies from a message the test reader returns, and writes no file", () => {
   const cwd = "/assist-selftest/reads-a-test-can-replace";
   const message = "feat: add login\n\nCo-Authored-By: Claude <noreply@anthropic.com>\n";
   const reader = (p) => (slashes(p) === cwd + "/msg.txt" ? message : null);
@@ -446,7 +445,7 @@ test("[Scenario: Reads a test can replace | " + PLATFORM + " Guard decision and 
   assert.ok(!fs.existsSync(cwd), "evaluate wrote no file under the made-up cwd");
 });
 
-test("[Scenario: Reads a test can replace (counter-case) | " + PLATFORM + " Guard decision and deny output (Change Log 2026-10-16) | FR-088] a reader that returns a message without attribution does not deny", () => {
+test("[Scenario: Reads a test can replace (counter-case) | " + PLATFORM + " Guard decision and deny output | FR-088] a reader that returns a message without attribution does not deny", () => {
   const cwd = "/assist-selftest/reads-a-test-can-replace";
   const reader = (p) => (slashes(p) === cwd + "/msg.txt" ? "feat: add login\n" : null);
   const input = { hook_event_name: "PreToolUse", tool_name: "Bash", cwd: cwd, tool_input: { command: "git commit -F msg.txt" } };
@@ -454,7 +453,7 @@ test("[Scenario: Reads a test can replace (counter-case) | " + PLATFORM + " Guar
   assert.ok(!(result && result.deny === true));
 });
 
-test("[Scenario: Git walk replaced in a test | " + PLATFORM + " Guard decision and deny output (Change Log 2026-10-16) | FR-088 FR-186] fsa-write-bar allows a task-plan write when the test finder returns the repo, with neither directory on disk", () => {
+test("[Scenario: Git walk replaced in a test | " + PLATFORM + " Guard decision and deny output | FR-088 FR-186] fsa-write-bar allows a task-plan write when the test finder returns the repo, with neither directory on disk", () => {
   const repo = "/assist-selftest/git-walk-replaced";
   const input = {
     hook_event_name: "PreToolUse",
@@ -485,7 +484,7 @@ function saCase(over) {
   );
 }
 
-test("[Scenario: Self-test case without a git-root stub | spec-hooks-bash-guards.md Mermaid guard paths (Change Log 2026-10-16) | FR-093 FR-118 FR-088] the sa-mermaid-only wrapper throws, naming the case, for a cwd with no findGitRoot function", () => {
+test("[Scenario: Self-test case without a git-root stub | spec-hooks-bash-guards.md Mermaid guard paths | FR-093 FR-118 FR-088] the sa-mermaid-only wrapper throws, naming the case, for a cwd with no findGitRoot function", () => {
   const bad = saCase();
   assert.throws(
     () => guard("sa-mermaid-only").evaluate(bad),
@@ -493,11 +492,11 @@ test("[Scenario: Self-test case without a git-root stub | spec-hooks-bash-guards
   );
 });
 
-test("[Scenario: Self-test case without a git-root stub | spec-hooks-bash-guards.md Mermaid guard paths (Change Log 2026-10-16) | FR-093 FR-118] a findGitRoot that is not a function also makes the wrapper throw", () => {
+test("[Scenario: Self-test case without a git-root stub | spec-hooks-bash-guards.md Mermaid guard paths | FR-093 FR-118] a findGitRoot that is not a function also makes the wrapper throw", () => {
   assert.throws(() => guard("sa-mermaid-only").evaluate(saCase({ findGitRoot: SA_ROOT })));
 });
 
-test("[Scenario: Self-test case without a git-root stub | spec-hooks-bash-guards.md Mermaid guard paths (Change Log 2026-10-16) | FR-093 FR-118 FR-091] selfTest lists the stub-less case under 'case threw', FAIL, with no false deny and no false allow", () => {
+test("[Scenario: Self-test case without a git-root stub | spec-hooks-bash-guards.md Mermaid guard paths | FR-093 FR-118 FR-091] selfTest lists the stub-less case under 'case threw', FAIL, with no false deny and no false allow", () => {
   const r = hc.selfTest(onlyCases(guard("sa-mermaid-only"), [saCase()], []));
   assert.strictEqual(r.errors.length, 1);
   assert.strictEqual(r.ok, false);
@@ -505,7 +504,7 @@ test("[Scenario: Self-test case without a git-root stub | spec-hooks-bash-guards
   assert.deepStrictEqual(r.falseAllow, []);
 });
 
-test("[Scenario: Self-test case without a git-root stub (counter-case) | spec-hooks-bash-guards.md Mermaid guard paths (Change Log 2026-10-16) | FR-093 FR-118] the same case with a stub function is judged, and a case with no cwd needs no stub", () => {
+test("[Scenario: Self-test case without a git-root stub (counter-case) | spec-hooks-bash-guards.md Mermaid guard paths | FR-093 FR-118] the same case with a stub function is judged, and a case with no cwd needs no stub", () => {
   const g = guard("sa-mermaid-only");
   let decision;
   assert.doesNotThrow(() => {
@@ -520,7 +519,7 @@ test("[Scenario: Self-test case without a git-root stub (counter-case) | spec-ho
   assert.strictEqual(decision && decision.deny, true, "an absolute path with no cwd is denied");
 });
 
-test("[Scenario: Self-test case without a git-root stub | spec-hooks-bash-guards.md Mermaid guard paths (Change Log 2026-10-16) | FR-093 FR-118] every sa-mermaid-only corpus case that has a cwd carries a findGitRoot function", () => {
+test("[Scenario: Self-test case without a git-root stub | spec-hooks-bash-guards.md Mermaid guard paths | FR-093 FR-118] every sa-mermaid-only corpus case that has a cwd carries a findGitRoot function", () => {
   const g = guard("sa-mermaid-only");
   g.allow.concat(g.deny).forEach((c, i) => {
     if (c && c.cwd !== undefined) assert.strictEqual(typeof c.findGitRoot, "function", "case " + (c.label || "#" + i) + " has a cwd and no findGitRoot function");
@@ -541,7 +540,7 @@ function withPatchedWritingContext(make, fn) {
   }
 }
 
-test("[Scenario: Right stdout presence, wrong content | " + SPEC + " Self-tests (Change Log 2026-10-16) | FR-118 FR-107] a SubagentStart answer with hookEventName SessionStart throws an Error naming the case and the condition hookEventName SubagentStart", () => {
+test("[Scenario: Right stdout presence, wrong content | " + SPEC + " Self-tests | FR-118 FR-107] a SubagentStart answer with hookEventName SessionStart throws an Error naming the case and the condition hookEventName SubagentStart", () => {
   const faulty = (original) =>
     function (input, options) {
       if (input && input.hook_event_name === "SubagentStart") {
@@ -566,7 +565,7 @@ test("[Scenario: Right stdout presence, wrong content | " + SPEC + " Self-tests 
   });
 });
 
-test("[Scenario: Writing-context case throws | " + SPEC + " Self-tests (Change Log 2026-10-16) | FR-118 FR-107] a context longer than 10,000 characters makes the over-the-cap case throw and the self-test FAIL", () => {
+test("[Scenario: Writing-context case throws | " + SPEC + " Self-tests | FR-118 FR-107] a context longer than 10,000 characters makes the over-the-cap case throw and the self-test FAIL", () => {
   const faulty = (original) =>
     function (input, options) {
       const result = original(input, options);
@@ -591,7 +590,7 @@ test("[Scenario: Writing-context case throws | " + SPEC + " Self-tests (Change L
 // writing-context: the report line and the installed standard (real tree)
 // ---------------------------------------------------------------------------
 
-test("[Scenario: Writing-context self-test passes | " + SPEC + " Self-tests (Change Log 2026-10-16, 2026-10-23, and 2026-11-06) | FR-118 FR-104 FR-213] the report line reads writing-context: PASS (3 silent cases, 3 context cases) and every hook passes with its corpus sizes", () => {
+test("[Scenario: Writing-context self-test passes | " + SPEC + " Self-tests | FR-118 FR-104 FR-213] the report line reads writing-context: PASS (3 silent cases, 3 context cases) and every hook passes with its corpus sizes", () => {
   const dataDir = tempDir("hc-1-12-0-data-");
   const res = runHealth(PLUGIN, [], { CLAUDE_PLUGIN_DATA: dataDir });
   assert.strictEqual(res.status, 0, res.stderr);
@@ -599,25 +598,25 @@ test("[Scenario: Writing-context self-test passes | " + SPEC + " Self-tests (Cha
   assert.ok(!/case threw/.test(out), "no 'case threw' entry:\n" + out);
   assert.ok(!/: FAIL\b/.test(out), "no failing hook:\n" + out);
   assert.ok(out.indexOf("  writing-context: PASS (3 silent cases, 3 context cases)") !== -1, "writing-context line:\n" + out);
-  // The 1.13.1 prose lines (Change Log 2026-10-23, Requirement: Self-tests).
+  // The 1.13.1 prose lines (Requirement: Self-tests).
   assert.ok(out.indexOf("  prose-gate: PASS (24 allow cases, 38 deny cases)") !== -1, "prose-gate line:\n" + out);
   assert.ok(out.indexOf("  prose-advisor: PASS (10 clean samples, 12 advisory samples)") !== -1, "prose-advisor line:\n" + out);
   SIZES.forEach((row) => {
     const re = new RegExp("^\\s+" + row[0] + ": PASS \\(" + row[1] + " [^,]+, " + row[2] + " [^)]+\\)", "m");
     assert.ok(re.test(out), row[0] + " line with " + row[1] + " and " + row[2] + " cases:\n" + out);
   });
-  // The Tranche 1 hooks (Change Log 2026-11-05): one PASS line each.
+  // The Tranche 1 hooks: one PASS line each.
   assert.ok(/^\s+pr-verdict-guard: PASS \(/m.test(out), "pr-verdict-guard line:\n" + out);
   assert.ok(/^\s+confirmation-record: PASS \(/m.test(out), "confirmation-record line:\n" + out);
-  // The Tranche 2 logging filters (Change Log 2026-11-06): one PASS line each.
+  // The Tranche 2 logging filters: one PASS line each.
   ["audit-log", "gate-evidence", "goal-guard"].forEach((name) => {
     assert.ok(new RegExp("^\\s+" + name + ": PASS \\(", "m").test(out), name + " line:\n" + out);
   });
-  // The Tranche 3 hooks (Change Log 2026-11-06 (Tranche 3)): one PASS line each.
+  // The Tranche 3 hooks: one PASS line each.
   ["data-access-log", "phi-outbound-guard", "ferpa-disclosure-guard", "purpose-capture"].forEach((name) => {
     assert.ok(new RegExp("^\\s+" + name + ": PASS \\(", "m").test(out), name + " line:\n" + out);
   });
-  // The Tranche 4 hook (Change Log 2026-11-13 (Tranche 4)): one PASS line.
+  // The Tranche 4 hook: one PASS line.
   ["code-scan"].forEach((name) => {
     assert.ok(new RegExp("^\\s+" + name + ": PASS \\(", "m").test(out), name + " line:\n" + out);
   });
@@ -631,7 +630,7 @@ test("[Scenario: Writing-context self-test passes | " + SPEC + " Self-tests (Cha
   ["CLAUDE_PLUGIN_ROOT unset", false],
   ["CLAUDE_PLUGIN_ROOT set to the copy", true],
 ].forEach((variant) => {
-  test("[Scenario: Compact standard unreadable | " + SPEC + " Self-tests (Change Log 2026-10-16) | FR-118 FR-091 FR-107] --session-start prints the failure with no suffix and writes no writing-context entry (" + variant[0] + ")", () => {
+  test("[Scenario: Compact standard unreadable | " + SPEC + " Self-tests | FR-118 FR-091 FR-107] --session-start prints the failure with no suffix and writes no writing-context entry (" + variant[0] + ")", () => {
     const dataDir = tempDir("hc-1-12-0-data-");
     const extra = { CLAUDE_PLUGIN_DATA: dataDir };
     if (variant[1]) extra.CLAUDE_PLUGIN_ROOT = noStandardCopy;
@@ -649,7 +648,7 @@ test("[Scenario: Installed standard missing | spec-hooks-writing-context.md Self
   assert.deepStrictEqual(Object.keys(readDisabled(dataDir)), []);
 });
 
-test("[Scenario: Writing-context failure never disables it | " + SPEC + " Auto-disable and re-enable (Change Log 2026-10-16) | FR-091 FR-118] report mode shows FAIL and the missed context case and leaves hooks-disabled.json without writing-context", () => {
+test("[Scenario: Writing-context failure never disables it | " + SPEC + " Auto-disable and re-enable | FR-091 FR-118] report mode shows FAIL and the missed context case and leaves hooks-disabled.json without writing-context", () => {
   const dataDir = tempDir("hc-1-12-0-data-");
   const res = runHealth(noStandardCopy, [], { CLAUDE_PLUGIN_DATA: dataDir });
   assert.strictEqual(res.status, 0, res.stderr);
@@ -663,7 +662,7 @@ test("[Scenario: Writing-context failure never disables it | " + SPEC + " Auto-d
 // Child process: re-enable and orphan entries
 // ---------------------------------------------------------------------------
 
-test("[Scenario: Hand-added writing-context entry and a full pass | " + SPEC + " Auto-disable and re-enable (Change Log 2026-10-16) | FR-091 FR-118] report mode removes the entry and prints writing-context re-enabled: all self-tests pass", () => {
+test("[Scenario: Hand-added writing-context entry and a full pass | " + SPEC + " Auto-disable and re-enable | FR-091 FR-118] report mode removes the entry and prints writing-context re-enabled: all self-tests pass", () => {
   const dataDir = tempDir("hc-1-12-0-data-");
   writeDisabled(dataDir, ["writing-context"]);
   const res = runHealth(PLUGIN, [], { CLAUDE_PLUGIN_DATA: dataDir });
@@ -672,7 +671,7 @@ test("[Scenario: Hand-added writing-context entry and a full pass | " + SPEC + "
   assert.ok(!("writing-context" in readDisabled(dataDir)), "the entry is gone from hooks-disabled.json");
 });
 
-test("[Scenario: Entry for a hook without a self-test | " + SPEC + " Auto-disable and re-enable (Change Log 2026-10-16) | FR-091 FR-118] an entry for retired-hook is named at --session-start and again at every later session start", () => {
+test("[Scenario: Entry for a hook without a self-test | " + SPEC + " Auto-disable and re-enable | FR-091 FR-118] an entry for retired-hook is named at --session-start and again at every later session start", () => {
   const dataDir = tempDir("hc-1-12-0-data-");
   writeDisabled(dataDir, ["retired-hook"]);
   const first = notice(runHealth(PLUGIN, ["--session-start"], { CLAUDE_PLUGIN_DATA: dataDir }));
@@ -686,7 +685,7 @@ test("[Scenario: Entry for a hook without a self-test | " + SPEC + " Auto-disabl
 // Child process with fault injection: weak protection
 // ---------------------------------------------------------------------------
 
-test("[Scenario: Weak guard | " + SPEC + " Session-start notice (Change Log 2026-10-16) | FR-118] a doc-cli-guard that allows a known-prohibited case reads protection is weak and stays enabled", () => {
+test("[Scenario: Weak guard | " + SPEC + " Session-start notice | FR-118] a doc-cli-guard that allows a known-prohibited case reads protection is weak and stays enabled", () => {
   const dataDir = tempDir("hc-1-12-0-data-");
   const res = runFault(pristineCopy, "doc-cli-guard", ["false-allow"], "--session-start", { CLAUDE_PLUGIN_DATA: dataDir });
   assert.strictEqual(
@@ -696,7 +695,7 @@ test("[Scenario: Weak guard | " + SPEC + " Session-start notice (Change Log 2026
   assert.ok(!("doc-cli-guard" in readDisabled(dataDir)), "the guard stays enabled");
 });
 
-test("[Scenario: Weak guard with a thrown case | " + SPEC + " Session-start notice (Change Log 2026-10-16) | FR-118] one false allow and one thrown case read (1 known-prohibited command(s) allowed, 1 case(s) threw); protection is weak", () => {
+test("[Scenario: Weak guard with a thrown case | " + SPEC + " Session-start notice | FR-118] one false allow and one thrown case read (1 known-prohibited command(s) allowed, 1 case(s) threw); protection is weak", () => {
   const dataDir = tempDir("hc-1-12-0-data-");
   const res = runFault(pristineCopy, "doc-cli-guard", ["false-allow", "throw"], "--session-start", { CLAUDE_PLUGIN_DATA: dataDir });
   assert.strictEqual(
@@ -706,7 +705,7 @@ test("[Scenario: Weak guard with a thrown case | " + SPEC + " Session-start noti
   assert.ok(!("doc-cli-guard" in readDisabled(dataDir)), "a thrown case never disables a guard");
 });
 
-test("[Scenario: Listed guard that only misses | " + SPEC + " Session-start notice (Change Log 2026-10-16) | FR-118 FR-091] an earlier hooks-disabled.json entry for doc-cli-guard gets the same ending and the entry stays", () => {
+test("[Scenario: Listed guard that only misses | " + SPEC + " Session-start notice | FR-118 FR-091] an earlier hooks-disabled.json entry for doc-cli-guard gets the same ending and the entry stays", () => {
   const dataDir = tempDir("hc-1-12-0-data-");
   writeDisabled(dataDir, ["doc-cli-guard"]);
   const res = runFault(pristineCopy, "doc-cli-guard", ["false-allow"], "--session-start", { CLAUDE_PLUGIN_DATA: dataDir });
@@ -717,7 +716,7 @@ test("[Scenario: Listed guard that only misses | " + SPEC + " Session-start noti
   assert.ok("doc-cli-guard" in readDisabled(dataDir), "an entry leaves the list only after a full pass");
 });
 
-test("[Scenario: Listed guard that now only misses a deny | " + SPEC + " Auto-disable and re-enable (Change Log 2026-10-16) | FR-091 FR-118] report mode keeps the listed guard in hooks-disabled.json and prints no re-enabled note for it", () => {
+test("[Scenario: Listed guard that now only misses a deny | " + SPEC + " Auto-disable and re-enable | FR-091 FR-118] report mode keeps the listed guard in hooks-disabled.json and prints no re-enabled note for it", () => {
   const dataDir = tempDir("hc-1-12-0-data-");
   writeDisabled(dataDir, ["doc-cli-guard"]);
   const res = runFault(pristineCopy, "doc-cli-guard", ["false-allow"], "", { CLAUDE_PLUGIN_DATA: dataDir });
@@ -726,7 +725,7 @@ test("[Scenario: Listed guard that now only misses a deny | " + SPEC + " Auto-di
   assert.ok(res.stdout.indexOf("doc-cli-guard re-enabled") === -1, "no re-enable for a guard that still fails:\n" + res.stdout);
 });
 
-test("[Scenario: Self-test case without a git-root stub | spec-hooks-bash-guards.md Mermaid guard paths (Change Log 2026-10-16) | FR-093 FR-118 FR-091] report mode lists the stub-less sa-mermaid-only case under 'case threw', shows FAIL, and leaves the guard out of hooks-disabled.json", () => {
+test("[Scenario: Self-test case without a git-root stub | spec-hooks-bash-guards.md Mermaid guard paths | FR-093 FR-118 FR-091] report mode lists the stub-less sa-mermaid-only case under 'case threw', shows FAIL, and leaves the guard out of hooks-disabled.json", () => {
   const dataDir = tempDir("hc-1-12-0-data-");
   const res = runFault(pristineCopy, "sa-mermaid-only", ["stubless"], "", { CLAUDE_PLUGIN_DATA: dataDir });
   assert.strictEqual(res.status, 0, res.stderr);
@@ -739,7 +738,7 @@ test("[Scenario: Self-test case without a git-root stub | spec-hooks-bash-guards
 // Child process with fault injection: writing-context is report-only
 // ---------------------------------------------------------------------------
 
-test("[Scenario: Writing-context failure never disables it | " + SPEC + " Auto-disable and re-enable (Change Log 2026-10-16) | FR-091 FR-118] a false deny in the writing-context self-test is reported with no suffix and adds no entry (CLAUDE_PLUGIN_DATA set)", () => {
+test("[Scenario: Writing-context failure never disables it | " + SPEC + " Auto-disable and re-enable | FR-091 FR-118] a false deny in the writing-context self-test is reported with no suffix and adds no entry (CLAUDE_PLUGIN_DATA set)", () => {
   const dataDir = tempDir("hc-1-12-0-data-");
   const res = runFault(pristineCopy, "writing-context", ["silent-flagged"], "--session-start", { CLAUDE_PLUGIN_DATA: dataDir });
   const message = notice(res);
@@ -751,7 +750,7 @@ test("[Scenario: Writing-context failure never disables it | " + SPEC + " Auto-d
   assert.ok(!("writing-context" in readDisabled(dataDir)), "writing-context is never added");
 });
 
-test("[Scenario: Writing-context failure never disables it | " + SPEC + " Session-start notice (Change Log 2026-10-16) | FR-118 FR-091] with CLAUDE_PLUGIN_DATA unset the notice has neither 'could not disable it' nor 'protection is weak' for writing-context", () => {
+test("[Scenario: Writing-context failure never disables it | " + SPEC + " Session-start notice | FR-118 FR-091] with CLAUDE_PLUGIN_DATA unset the notice has neither 'could not disable it' nor 'protection is weak' for writing-context", () => {
   const res = runFault(pristineCopy, "writing-context", ["silent-flagged"], "--session-start", {});
   const message = notice(res);
   assert.ok(message.indexOf("writing-context self-test failed") !== -1, message);

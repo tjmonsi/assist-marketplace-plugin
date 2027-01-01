@@ -3,10 +3,10 @@
 // Black-box acceptance tests for the 1.14.6 confirmation-store hardening:
 // plugins/assist-plugin/hooks/lib/confirmation-store.js.
 //
-// Sources: specs/spec-hooks-strict-json.md, Change Log 2026-11-23 (MODIFIED Requirement 7: the 1 MiB read cap also
-// covers the read inside markPendingUsed; ADDED Requirement 10: the store-read-failed and store-write-failed
+// Sources: specs/spec-hooks-strict-json.md (Requirement 7: the 1 MiB read cap also
+// covers the read inside markPendingUsed; Requirement 10: the store-read-failed and store-write-failed
 // diagnostics hold the file basename and the errno code only), docs/requirements/FR-NFR-harness-governance.md
-// (FR-249, NFR-028, NFR-016). Task plan: docs/task-plans/task-plan-followup-nits-20261123-1027.md, Step 3.
+// (FR-249, NFR-028, NFR-016). Task plan: docs/task-plans/done/task-plan-followup-nits-20261123-1027.md, Step 3.
 //
 // Traceability format: [strict-json R<n> | FR-nnn | NFR-nnn | Scenario title]. The spec carries no SPEC-NNN id, so
 // it is cited by file stem and requirement number ("strict-json R7").

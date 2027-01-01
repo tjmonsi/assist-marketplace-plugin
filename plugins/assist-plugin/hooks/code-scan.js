@@ -2,7 +2,9 @@
 // Copyright (C) 2026 Toni-Jan Keith Monserrat
 // Hook entry point. ES5 syntax only: the Node version gate in lib/launch.js runs before the real
 // module (impl/code-scan.js) is loaded, so an unsupported Node prints a warning instead of a SyntaxError.
-// Fail-open: any failure lets the write proceed unscanned (see lib/health.js). Never exits 2.
+// Fail-open while every rule is advisory: a failure lets the write proceed unscanned (see lib/health.js). While a code rule
+// is blocking, a code-file write is denied when the scan fails after its input was parsed. A failure to load the module
+// lets the write proceed. Never exits 2.
 "use strict";
 try {
   require("./lib/launch.js").launch("code-scan", "impl/code-scan.js", __dirname);

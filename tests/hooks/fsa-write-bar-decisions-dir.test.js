@@ -7,8 +7,8 @@
 // plugins/assist-plugin/hooks/impl/fsa-write-bar.js (`evaluate(input, options)`), registered for the Write, Edit,
 // MultiEdit, NotebookEdit, and Bash tools.
 //
-// Sources: specs/spec-hooks-fsa-write-bar.md (Change Log 2026-12-13: ADDED Requirement "decisions/** is
-// orchestrator-only", MODIFIED Requirement "Task-planner write scope in docs/task-plans/") and
+// Sources: specs/spec-hooks-fsa-write-bar.md (Requirement "decisions/** is orchestrator-only", Requirement
+// "Task-planner write scope in docs/task-plans/") and
 // docs/requirements/FR-NFR-assist-plugin.md (FR-328, FR-319, FR-110, FR-186, FR-112, FR-113, FR-223).
 // The spec has no SPEC-NNN id, so it is cited by file name.
 //
@@ -18,7 +18,7 @@
 //     AC-1 Subagent Write, AC-2 Subagent shell write, AC-3 Subagent shell read, AC-4 Orchestrator write,
 //     AC-5 Spelling variant, AC-6 Deeper decisions folder is outside.
 //     (AC-7, Guard list drift, belongs to check-fsa-tables.js and tests/skills/contracts.test.js.)
-//   Requirement: Task-planner write scope in docs/task-plans/ (MODIFIED)
+//   Requirement: Task-planner write scope in docs/task-plans/
 //     AC-1 Edit on its own task plan, AC-2 Edit outside the task-plan glob, AC-3 Edit of a legacy root-level plan.
 //     (AC-4, Glob unchanged, belongs to check-fsa-tables.js and tests/skills/contracts.test.js.)
 //
@@ -506,7 +506,7 @@ test("[AC-6 | spec-hooks-fsa-write-bar | FR-328 | FR-114] the command entry prin
 });
 
 // ---------------------------------------------------------------------------
-// task-planner Edit scope (MODIFIED Requirement: Task-planner write scope in docs/task-plans/)
+// task-planner Edit scope (Requirement: Task-planner write scope in docs/task-plans/)
 // ---------------------------------------------------------------------------
 
 const PLAN = R + "/docs/task-plans/task-plan-x-1.md";

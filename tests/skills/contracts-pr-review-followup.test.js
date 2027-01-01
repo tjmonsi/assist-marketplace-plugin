@@ -8,19 +8,19 @@
 // against a stub bkt, the body-hash check against a stub bkt, and the run folder cleanup command in
 // temp folders under bash and under zsh.
 //
-// Sources: specs/spec-skills-pr-review.md (Change Log 2026-10-22; MODIFIED Requirements Platform
-// detection, PR identification and fetch, Verdict confirmation gate, Review text posted through a
-// file, Skill text matches the /do PR review flow; ADDED Requirements Bitbucket command forms,
-// Bitbucket host pin in a direct run, Fetched PR text is untrusted and capped, Posted review holds
-// only findings on the diff), docs/requirements/FR-NFR-assist-plugin.md (FR-142, FR-143, FR-144,
+// Sources: specs/spec-skills-pr-review.md (Requirements Platform detection, PR identification and
+// fetch, Verdict confirmation gate, Review text posted through a file, Skill text matches the /do PR
+// review flow, Bitbucket command forms, Bitbucket host pin in a direct run, Fetched PR text is
+// untrusted and capped, Posted review holds only findings on the diff),
+// docs/requirements/FR-NFR-assist-plugin.md (FR-142, FR-143, FR-144,
 // FR-195, FR-202, FR-203, FR-204, FR-205, FR-206, NFR-012, NFR-014), and DECISIONS.md: the step 1
 // results (the Cloud request-changes call carries no repository flags, the identity pattern stays,
 // the contexts filter and the branch filters are array forms, --jq prints strings JSON-quoted) and
 // the 2026-10-22 entry "PR file cleanup by name" (no glob in the cleanup; the body-hash check runs
 // as its own command before bkt pr approve; both forms work in bash and zsh).
 //
-// Lane reviewers (task plan docs/task-plans/task-plan-lane-reviewers-20261222-045239.md, Step 15; spec-skill-pr-review.md
-// 2026-12-21, FR-372, FR-373): the GitHub forms now carry --repo '<host>/<owner>/<repo>' (the direct-run branch search
+// Lane reviewers (task plan docs/task-plans/done/task-plan-lane-reviewers-20261222-045239.md, Step 15; spec-skills-pr-review.md
+// FR-372, FR-373): the GitHub forms now carry --repo '<host>/<owner>/<repo>' (the direct-run branch search
 // included), the skill holds the one gh api inline-comment form, and the Step 3 text names the reviewer set and one
 // code-reviewer drafting dispatch.
 //
@@ -30,7 +30,7 @@
 // check itself is run in tests/skills/contracts-pr-review-set-check.test.js.
 //
 // Traceability format: [Ax | Scenario title | spec section | FR/NFR ids]. Ax is the acceptance row
-// of the task plan docs/task-plans/task-plan-post-1-12-0-followups-20261022-143806.md. The specs
+// of the task plan docs/task-plans/done/task-plan-post-1-12-0-followups-20261022-143806.md. The specs
 // use named requirement blocks and carry no SPEC-NNN id, so none is cited.
 //
 // The executed tests need bash (and for the zsh runs, zsh) on PATH. Without the shell they are
@@ -190,7 +190,7 @@ function bktInvocations(text) {
 
 test("SKILL.md Platform Detection: GitHub first, then one matching bkt context, then a Bitbucket-looking remote with no context, then the fallback", () => {
   // [A16 | Scenario: Data Center remote matched by a context; Bitbucket host with no context; Bitbucket Cloud remote
-  //  | spec-skills-pr-review.md MODIFIED Platform detection | FR-142 | FR-203]
+  //  | spec-skills-pr-review.md Platform detection | FR-142 | FR-203]
   const d = sectionText(SKILL, "### 1. Platform Detection");
   const items = [
     "1. A URL that contains `github.com` or `github.` selects GitHub and the `gh` CLI.",
@@ -213,7 +213,7 @@ test("SKILL.md Platform Detection: GitHub first, then one matching bkt context, 
 });
 
 test("pr-detection.md Detection Algorithm states the same four rules in order and the Data Center remote forms", () => {
-  // [A16, A17 | Scenario: Data Center remote matched by a context; Wrong tool with the same name | spec-skills-pr-review.md MODIFIED Platform detection | FR-142 | FR-203]
+  // [A16, A17 | Scenario: Data Center remote matched by a context; Wrong tool with the same name | spec-skills-pr-review.md Platform detection | FR-142 | FR-203]
   const a = sectionText(DETECT, "## Detection Algorithm");
   const rules = [
     "1. **GitHub.** The URL contains `github.com` or `github.`",
@@ -241,7 +241,7 @@ test("pr-detection.md Detection Algorithm states the same four rules in order an
 });
 
 test("the identity pattern is the same in all three files, matches bitbucket-cli's version line, and rejects dimo414/bkt", () => {
-  // [A16 | Scenario: Wrong tool with the same name | spec-skills-pr-review.md MODIFIED Platform detection (DECISIONS.md step 1 V5: the pattern stays) | FR-202 | FR-142]
+  // [A16 | Scenario: Wrong tool with the same name | spec-skills-pr-review.md Platform detection (DECISIONS.md step 1 V5: the pattern stays) | FR-202 | FR-142]
   ALL.forEach((f) => has(f[1], IDENTITY, f[0] + " lacks the identity pattern"));
   const re = new RegExp(IDENTITY);
   assert.ok(re.test("bkt version v0.34.0"), "bitbucket-cli version line with v");
@@ -479,7 +479,7 @@ test("no file presents bkt pr get, bkt pr reviewers, bkt pr request-changes, --q
 });
 
 test("no verdict maps to bkt pr decline", () => {
-  // [A16 | Scenario: Decline is not a verdict (carried from 2026-10-16) | spec-skills-pr-review.md Verdict confirmation gate | FR-143]
+  // [A16 | Scenario: Decline is not a verdict | spec-skills-pr-review.md Verdict confirmation gate | FR-143]
   ALL.forEach((f) => assert.ok(!/bkt pr decline/.test(f[1]), f[0] + " names bkt pr decline"));
   has(SKILL, "Declining a PR is a manual choice outside the verdict mapping");
   has(WORKFLOW, "declining the PR is a manual choice");
@@ -702,12 +702,12 @@ test("the posting rule covers text the skill drafts: only findings on the diff, 
 // A16, A17: the other places that describe the flow
 // ---------------------------------------------------------------------------
 
-test("Workflow Integration names gh for github.com and bkt after the host pin for a Bitbucket remote, says the reviewer only drafts, and names both options for any other host", () => {
+test("Workflow Integration names gh for github.com and bkt after the host pin for a Bitbucket remote, says code-reviewer only drafts, and names both options for any other host", () => {
   // [A17 | Scenario: Workflow Integration describes both hosts | spec-skills-pr-review.md Skill text matches the /do PR review flow | FR-195 | FR-202]
   const w = sectionText(SKILL, "## Workflow Integration");
   has(w, "`/do` does not call `/pr-review` in this flow");
   has(w, "with gh for a github.com remote and with bkt after the host pin for a Bitbucket remote");
-  has(w, "The `reviewer` agent only drafts text; `/do` fetches the PR and posts the confirmed draft.");
+  has(w, "`code-reviewer` only drafts text; `/do` fetches the PR and posts the confirmed draft.");
   has(w, "The `/do` flow supports a `github.com` remote with `gh`, and a `bitbucket.org` remote or a Data Center remote whose host matches exactly one `bkt` context with `bkt`, after the same host pin.");
   has(w, "For any other host, `/do` fails the step and names both options: run `/pr-review` directly where it supports the host, or set up a `bkt` context for a Data Center host.");
   assert.ok(!/Bitbucket included/.test(w), "the 1.12.0 Bitbucket-included sentence is still there");
@@ -730,7 +730,7 @@ test("review-workflow.md Step 3, Step 4, and Agent-Assisted Review describe the 
   has(a, "or with bkt pr approve / bkt pr comment (and, on Cloud, the request-changes call) for Bitbucket (no /pr-review call)");
   has(a, "The flow is the same for both hosts.");
   has(a, optionText);
-  has(a, "The reviewer agent only drafts, and its own confidence is never sufficient.");
+  has(a, "`code-reviewer` only drafts, and its own confidence is never sufficient.");
   [s3, s4, a].forEach((t) => {
     assert.ok(!/runs no Bitbucket command/.test(t), "a section still says /do runs no Bitbucket command");
     assert.ok(!/Bitbucket included/.test(t), "a section still says Bitbucket included");
@@ -1204,7 +1204,7 @@ test("executed run folder cleanup under zsh: the same cases, including a folder 
 });
 
 test("executed tests, skip guard: each executed test carries a non-empty skip reason when its shell or tool is missing and none when it is present", () => {
-  // [A16, A17 | Scenario: Cloud link check; No fixed body path | docs/task-plans Check Commands TESTS row | FR-203 | FR-144]
+  // [A16, A17 | Scenario: Cloud link check in a direct run; No fixed body path | docs/task-plans Check Commands TESTS row | FR-203 | FR-144]
   [[BASH, SKIP_BASH], [ZSH, SKIP_ZSH]].forEach((p) => {
     if (p[0]) {
       assert.strictEqual(p[1], false);

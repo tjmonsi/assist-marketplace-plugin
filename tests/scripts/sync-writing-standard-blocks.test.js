@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Black-box acceptance tests for the synced-block check of plugins/assist-plugin/scripts/sync-writing-standard.js, task plan
-// docs/task-plans/task-plan-scoped-review-20261215-2256.md, Step 10.
+// docs/task-plans/done/task-plan-scoped-review-20261215-2256.md, Step 10.
 //
 // Sources: decisions/20261217-01-scoped-review-synced-reviewer-rules-and-one-anchor-rule.md ("scripts/sync-writing-standard.js
 // is extended from one synced block to a table of blocks, so its --check keeps the copies in agents/reviewer.md,

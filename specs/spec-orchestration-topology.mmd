@@ -2,7 +2,7 @@ flowchart LR
   User(["User"]) <-->|"AskUserQuestion, chat"| Do["/do Communicator<br/>main session, Opus"]
   Refs["/do references<br/>agent-registry, model-routing,<br/>plan-format, fsa-template,<br/>review-protocol, fix-phase-rules"] -->|"Read"| Do
   Do -->|"Write, Edit"| Plan[("Plan file<br/>.agent/main-plan/")]
-  Do -->|"Write once, then Edit append"| Dec[("DECISIONS.md")]
+  Do -->|"Write once per decision"| Dec[("decisions/")]
   Do -->|"Bash: git status, hashes"| Snap[("Change-check snapshots<br/>session scratchpad")]
   Do -->|"Agent, run_in_background"| Agents["Registry agents<br/>assist-plugin:name"]
   Do -->|"SendMessage: answers, retry"| Agents
@@ -10,7 +10,7 @@ flowchart LR
   Agents -->|"Write, Edit within Writes"| Files[("Project files")]
   Do -.->|"Bash: gh, or bkt after the host pin; fetch,<br/>then post the confirmed draft"| PR[("PR host<br/>github.com or Bitbucket")]
   PR -.->|"Bash redirect, 200 KB cap,<br/>never in /do's context"| PRS[(".agent/pr-review/<br/>pr-N.diff, pr-N-review.body;<br/>removed after use")]
-  PRS -.->|"Read by the reviewer step"| Agents
-  AskHook["pr-post-ask hook, Area B"] -.->|"ask before each post"| Do
+  PRS -.->|"Read by the reviewers"| Agents
+  AskHook["pr-post-ask hook, Area B"] -.->|"ask before gh pr and bkt posts"| Do
   Hooks["Hooks, Area B<br/>fsa-write-bar, sa-mermaid-only,<br/>injection-filter, fsa-log"] -.->|"deny or warn"| Agents
   Agents -.->|"SubagentStop, handback"| Log[("fsa-log.jsonl")]

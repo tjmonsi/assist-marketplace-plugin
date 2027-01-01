@@ -3,7 +3,7 @@
 // Black-box acceptance tests for doc-cli-guard, release 1.12.0
 // (plugins/assist-plugin/hooks/impl/doc-cli-guard.js, evaluate(input)).
 //
-// Sources: specs/spec-hooks-bash-guards.md (Change Log 2026-10-16 and 2026-10-17: Requirement:
+// Sources: specs/spec-hooks-bash-guards.md (Requirement:
 // Documentation CLI program detection, rules 1 to 9, and Requirement: Documentation CLI denial
 // rules, with every Scenario cited by title below) and docs/requirements/FR-NFR-assist-plugin.md
 // (FR-094 PowerShell coverage, per-part judging, endpoint rule; FR-198 package runners, Windows
@@ -28,7 +28,7 @@
 //   R5   <p> <sub> writes config or credentials; ask the user to run it themselves
 //   R6   <p>: -o, --output, --base-url, and --api-url are not allowed
 //
-// Known gaps (rule 9, Change Log 2026-10-17, DECISIONS.md:198-201 and :213-216) are NOT pinned
+// Known gaps (Documentation CLI program detection, rule 9; DECISIONS.md:198-201 and :213-216) are NOT pinned
 // here: a program word from a variable, brace expansion, a glob, xargs or find -exec, eval of a
 // quoted string, env -S, PowerShell typographic quotes, block comments, the dot-source operator,
 // typed or scoped or compound assignments, leading redirections, and `sudo --user root`. No test
@@ -167,7 +167,7 @@ table("Windows program name in capitals", "Documentation CLI program detection",
   ["Bash", "CTX7 login", allow()],
 ]);
 
-table("Case in Bash stays as built", "Documentation CLI program detection (Change Log 2026-10-16)", "FR-198", [
+table("Case in Bash stays as built", "Documentation CLI program detection", "FR-198", [
   ["Bash", "CTX7 login", allow()],
   ["Bash", "CTX7.EXE login", allow()],
 ]);
@@ -274,7 +274,7 @@ table("sudo, exec, and eval as wrappers", "Documentation CLI program detection",
   ["Bash", "sudo -u root ctx7 docs /a/b --json", allow()],
 ]);
 
-table("Long sudo option with an attached value", "Documentation CLI program detection (Change Log 2026-10-17)", "FR-198 FR-094", [
+table("Long sudo option with an attached value", "Documentation CLI program detection", "FR-198 FR-094", [
   ["Bash", "sudo --user=root ctx7 login", r5("ctx7", "login")],
 ]);
 

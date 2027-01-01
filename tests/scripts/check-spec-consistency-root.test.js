@@ -5,7 +5,7 @@
 // Sources: specs/spec-spec-consistency-check.md (Requirement: The spec check reads the checked project's requirements
 // sets; usage line and rules 1 to 5; the status comparison of the marker-gated checks; Unreadable input; Id ranges
 // over the limit; Requirement: The spec check ships with tests); FR-396, FR-397, NFR-053; the script's header comment
-// (output line forms); step 14 of docs/task-plans/task-plan-editor-search-and-spec-check-20261231-1800.md (the form
+// (output line forms); step 14 of docs/task-plans/done/task-plan-editor-search-and-spec-check-20261231-1800.md (the form
 // of a printed set name); the declarations of expandIds(text, limit) and parseDocument(text, historyFile) in
 // scripts/lib/requirements-markdown.js; the marker forms in scripts/spec-consistency.config.json; the marker bounds
 // (limit value of 100 characters, enumeration of 500 distinct members, malformed-marker). The projection of a

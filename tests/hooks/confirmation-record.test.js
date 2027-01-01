@@ -8,7 +8,7 @@
 // Affirmative without the token rejected, Expired or reused token rejected, Forged confirmation rejected),
 // section 2.1 (FR-214: the guard still denies), NFR-031. Rule: plugins/assist-plugin/rules/assist-plugin-rule.md,
 // "PR Confirmation Token Rule" (token format, quote and code-fence lines ignored, single use, 5 minute window).
-// Task plan: docs/task-plans/task-plan-harness-governance-20261028-0759.md, Step 3 and Step 9.
+// Task plan: docs/task-plans/done/task-plan-harness-governance-20261028-0759.md, Step 3 and Step 9.
 //
 // Traceability format: [FR-ids | AC section | Scenario title]. The requirement document uses numbered
 // acceptance sections and carries no SPEC-NNN id for this feature, so none is cited.

@@ -4,15 +4,15 @@
 // the governance part of the report that `node plugins/assist-plugin/hooks/health-check.js` prints.
 //
 // Sources: specs/spec-hooks-strict-json.md (Requirement 8: The health check reports a rejected rule-modes.json
-// or profile.json; Scenarios "Health check surfaces a rejection" and "No rejection, no finding"; its Change Log
-// 2026-11-20 entry, which adds the Scenarios "Syntax error labeled apart from a strict-parse failure" and
+// or profile.json; Scenarios "Health check surfaces a rejection" and "No rejection, no finding"; which also holds
+// the Scenarios "Syntax error labeled apart from a strict-parse failure" and
 // "Duplicate-key rejection labeled as a strict-parse failure"; RULE-003),
 // docs/requirements/FR-NFR-harness-governance.md (FR-249, NFR-016, NFR-028), docs/requirements/URD-harness-governance.md
-// (UR-069). Task plan: docs/task-plans/task-plan-assist-pi-backport-20261120-0314.md, Steps 5 and 8.
+// (UR-069). Task plan: docs/task-plans/done/task-plan-assist-pi-backport-20261120-0314.md, Steps 5 and 8.
 //
 // Traceability format: [AC-N | spec-hooks-strict-json R8 | FR-249 | UR-069 | NFR-nnn]. The spec carries no SPEC-NNN
-// id, so it is cited by file name. AC-N is the position of the Scenario inside Requirement 8, counting the body
-// Scenarios first and the Change Log 2026-11-20 Scenarios after them:
+// id, so it is cited by file name. AC-N is the position of the Scenario inside Requirement 8, in the order they
+// appear there:
 //   AC-1 Health check surfaces a rejection, AC-2 No rejection, no finding,
 //   AC-3 Syntax error labeled apart from a strict-parse failure,
 //   AC-4 Duplicate-key rejection labeled as a strict-parse failure
@@ -26,7 +26,7 @@
 //     the file and the strict-parse failure code; a rejected `.agent/governance/profile.json` shows in the existing
 //     profile line, which names the file and says "strict-parse failure"; nothing is added for an absent or valid
 //     file; the report never holds a parser message or any input slice.
-//   Label contract (spec Requirement 8, Change Log 2026-11-20; task plan Step 5): a plain JSON syntax error in
+//   Label contract (spec Requirement 8; task plan Step 5): a plain JSON syntax error in
 //     either file is reported as "malformed JSON (syntax)" and never as "strict-parse failure"; a duplicate-key
 //     rejection or a depth rejection (nesting over 32 levels) is reported as "strict-parse failure". Each label is
 //     checked against the lines that name the one file (the file name is on the same line as its label), so a label
@@ -212,7 +212,7 @@ test("[AC-2 | spec-hooks-strict-json R8 | FR-249 | UR-069] a plain syntax error 
 });
 
 // ---------------------------------------------------------------------------
-// AC-3 and AC-4: a syntax error is labeled apart from a strict-parse failure (Change Log 2026-11-20, Step 8)
+// AC-3 and AC-4: a syntax error is labeled apart from a strict-parse failure (Step 8)
 // ---------------------------------------------------------------------------
 
 // Plain JSON syntax errors: no duplicate key, nesting well under 33 levels.

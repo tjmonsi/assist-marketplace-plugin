@@ -2,7 +2,7 @@
 //
 // Black-box decision tests for the pr-post-ask hook, follow-up to release 1.12.0
 // (plugins/assist-plugin/hooks/impl/pr-post-ask.js, evaluate(input)).
-// Task plan step 19 (docs/task-plans/task-plan-post-1-12-0-followups-20261022-143806.md).
+// Task plan step 19 (docs/task-plans/done/task-plan-post-1-12-0-followups-20261022-143806.md).
 //
 // Sources: specs/spec-hooks-pr-post-ask.md (Requirements 1 to 9, the 27-case self-test table of
 // Requirement 8, with every Scenario cited by title below), docs/requirements/FR-NFR-assist-plugin.md

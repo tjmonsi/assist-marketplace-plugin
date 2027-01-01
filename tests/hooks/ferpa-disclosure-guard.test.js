@@ -9,7 +9,7 @@
 // section 2.33 (FR-246), section 3.2 (NFR-028 fail closed), NFR-026 (a decision leaves a log record), NFR-031 (no
 // education-record content in a log), NFR-033 (status stays "to verify"); plugins/assist-plugin/rules/assist-plugin-rule.md,
 // "Governance profiles" and "Outbound data guards" (the documented configuration keys, declaration form, decision
-// order, and known limits). Task plan: docs/task-plans/task-plan-harness-governance-20261028-0759.md, Step 27b.
+// order, and known limits). Task plan: docs/task-plans/done/task-plan-harness-governance-20261028-0759.md, Step 27b.
 //
 // Traceability format: [AC-N | FR-246 | 2.33 | spec-hooks-compliance | related ids]. The spec carries no SPEC-NNN id, so
 // it is cited by file name. AC-N is the position of the Scenario inside the Requirement:

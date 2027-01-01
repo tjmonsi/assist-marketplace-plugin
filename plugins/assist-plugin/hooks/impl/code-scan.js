@@ -7,8 +7,9 @@
 // ADVISORY BY DEFAULT (FR-238). Every rule is advisory unless .agent/governance/rule-modes.json names it "blocking", and an
 // absent, unreadable, or malformed store means advisory for every rule (lib/rule-mode-store.js, lib/severity.js
 // parseRuleModes), so a store defect never turns a rule blocking. In advisory mode the hook records the finding and allows
-// the write: it prints nothing, and an evaluation error, a timeout, or an unreadable store lets the write proceed with a
-// note in hook-health.jsonl (fail open).
+// the write and prints nothing. An evaluation error lets the write proceed with a systemMessage and a note in
+// hook-health.jsonl (fail open). A scan that hangs has no limit of its own: Claude Code ends the hook at its timeout, with no
+// output and no record. An unreadable store reads as every rule advisory and leaves no note.
 //
 // BLOCKING (FR-220, set by a user-run promotion). The deny that names the rule id and line applies to a finding that route()
 // sends to "block-merge" for a rule the store marks "blocking". Only the user-run scripts/promote-rule.js writes that mode;
@@ -26,9 +27,11 @@
 //
 // [NFR-029] RULE-BASED, NO MODEL, NO NETWORK. The scan is a pattern match over the written text (lib/code-rules.js). This
 // module imports no model client, makes no network request, and spawns no process. A write to a file outside the code set
-// returns before any scan, and a code write with no match returns before the store is read, so the common write costs the
-// path check and one pass over the text. [NFR-027] The hook holds no write tool: its one side effect is the append of a
-// finding line to the baseline store, which it writes with fs, as the audit-log writer does.
+// returns before any scan. The classifier (blockingFailClosedFor) reads the rule-mode store once for every code-file write,
+// to choose whether the scan runs under the time limit of lib/health.js; run() reads it again only after a match. The common
+// code write costs that read, the path check, and one pass over the text. [NFR-027] The hook holds no write tool. It makes three writes with fs: a finding
+// line to the baseline store, a decision record to the audit log for a deny, and a note in hook-health.jsonl for a
+// failure (a failed append included).
 //
 // A finding record is {id, rule_id, severity, confidence, file, line, timestamp, review_id} (lib/severity.js checkFinding).
 // [NFR-031] It holds the rule id, the severity and confidence, the path relative to the project root, and the line number;
@@ -189,7 +192,7 @@ function denyReason(file, hit) {
 // sink accepted, `deny` true only for a "block-merge" finding of a rule the store marks "blocking" (never while the store is
 // advisory, the default). options: {root, modes, readFile, sink} replace the project-root lookup, the store read, the
 // file read, and the baseline write (the self-test, which reads and writes nothing real). The sink gets a record and returns
-// false when it could not store it; a failed append is noted in hook-health.jsonl and the write proceeds.
+// false when it could not store it; a failed append is noted in hook-health.jsonl and does not change the decision.
 function run(input, options) {
   const opts = options || {};
   if (targetOf(input) === null) return ALLOW;

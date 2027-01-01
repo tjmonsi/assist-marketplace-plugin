@@ -19,9 +19,11 @@
 //                                   must write .github/, .gitlab-ci.yml, and similar dot paths.
 //   every assist-plugin:* agent     may not write a path over 4096 characters or with a NUL character.
 //   every subagent (a call with a non-empty agent_id, any agent_type: other plugins and built-ins included)
-//                                   may not write .agent/main-plan/** (the /do plan files, which hold sign-off and
-//                                   waiver state), anything under decisions/ at the project root (FR-328), or a file
-//                                   named DECISIONS.md, in any directory. These names match without regard to case,
+//                                   may not write a protected path (PROTECTED_GLOBS and PROTECTED_FILES in
+//                                   lib/fsa-paths.js): .agent/main-plan/** (the /do plan files, which hold sign-off and
+//                                   waiver state), .agent/review/**, the governance audit log, stores, and profile,
+//                                   .claude/settings.json, anything under decisions/ at the project root (FR-328), or a
+//                                   file named DECISIONS.md, in any directory. These names match without regard to case,
 //                                   trailing dots or spaces, or a `:stream` suffix.
 //                                   An over-long or NUL path is denied for them too, so it cannot hide one.
 //   every caller, the main session included
@@ -30,7 +32,9 @@
 //                                   confirmation hook writes it, with fs, which this hook does not judge. The sibling
 //                                   pending.jsonl holds the pending PR actions that the main-session /do orchestrator
 //                                   writes, so it is denied to subagents only (the rule above).
-// The main session is untouched (allowed, no output) except for that one file, and so are other agents for every other rule. A call with
+//                                   may not write session-purpose.json in .agent/governance/ either (FR-247). Only
+//                                   the UserPromptSubmit purpose-capture hook writes it.
+// The main session is untouched (allowed, no output) except for those two files, and so are other agents for every other rule. A call with
 // an agent_type but no agent_id (a main session started with --agent) is a main-session call, except for
 // assist-plugin:* agent types, whose rules key on agent_type alone. The test globs are in lib/fsa-paths.js and
 // are checked against the Write scope table by scripts/check-fsa-tables.js.
@@ -142,7 +146,7 @@ function protectedReason(file, rule) {
     "Do not write it. List the path in the out_of_scope field of the terminal block (or end in Error(policy-rejection) if the task cannot continue) and name it in the prose above the block.";
 }
 
-// [FR-242] confirmations.jsonl is denied to every caller. A subagent also gets the way out of the task; the main session
+// [FR-242] [FR-247] confirmations.jsonl and session-purpose.json are denied to every caller. A subagent also gets the way out of the task; the main session
 // is told how a confirmation is recorded.
 function sealedReason(file, rule, subagent) {
   // [FR-247] The session purpose record has its own writer and its own way forward.
@@ -201,7 +205,7 @@ function shellForms(file, roots) {
 }
 
 // [FR-223] [FR-245] A subagent Bash command is denied when it writes a protected path. Returns ALLOW for the main session
-// and for a command with no protected target. Its only I/O is a directory check of a `cp` or `mv` destination written without a trailing slash (options.isDirectory replaces it in tests).
+// and for a command with no protected target. Its only I/O is a directory check of a `cp`, `mv`, `install`, or `ln` destination written without a trailing slash (options.isDirectory replaces it in tests).
 function judgeShell(input, options) {
   const subagent = typeof input.agent_id === "string" && input.agent_id.length > 0;
   const command = input.tool_input.command;
@@ -253,7 +257,8 @@ function decodeEscapes(text) {
 
 // [NFR-028] Cheap, non-throwing classifier for the fail-closed path: a subagent Bash command that holds, loosely, the name
 // of a protected path. Quotes, backslashes, backticks, and dollar signs are dropped first, so DECI""SIONS.md still counts.
-// It is a superset of what the parser accepts on purpose, because it runs only after the parser or the runtime failed.
+// It is a loose word match: it runs on every call, to pick the calls evaluated under a time limit, and again on a
+// failure. It is not a superset of what the parser judges: a name written with a wildcard (DECIS*) is missed.
 function guardedClass(input) {
   try {
     if (!input || input.tool_name !== "Bash" || typeof input.agent_id !== "string" || input.agent_id.length === 0) return false;
@@ -320,8 +325,9 @@ function judgePlanner(file, cwd, options) {
   return paths.isTaskPlanFile(relative) ? ALLOW : { deny: true, reason: plannerReason(relative) };
 }
 
-// Decision function. The only I/O is the .git walk of the task-planner branch (lib/git-root.js).
-// options: {roots, findGitRoot} for tests.
+// Decision function. The only I/O is the .git walk of the task-planner branch (lib/git-root.js) and the directory check of
+// a shell `cp`, `mv`, `install`, or `ln` destination (destinationIsDirectory).
+// options: {roots, findGitRoot, isDirectory} for tests.
 function evaluate(input, options) {
   if (!input || typeof input !== "object" || !input.tool_input || typeof input.tool_input !== "object") return ALLOW;
   if (input.tool_name === "Bash") return judgeShell(input, options);
@@ -335,7 +341,7 @@ function evaluate(input, options) {
   if (typeof file !== "string" || file.length === 0) return ALLOW;
   const roots = rootsFor(input, options);
   const forms = paths.relativeForms(file, roots);
-  // [FR-242] [FR-245] confirmations.jsonl is denied to every caller, so this runs before the gate that lets the main
+  // [FR-242] [FR-245] [FR-247] confirmations.jsonl and session-purpose.json are denied to every caller, so this runs before the gate that lets the main
   // session through. An unusable path (empty forms) is no write to a file that exists, so it needs no denial here.
   for (let i = 0; i < forms.length; i++) {
     const sealed = paths.allCallerRule(forms[i]);
@@ -352,7 +358,8 @@ function evaluate(input, options) {
     return { deny: true, reason: planner ? plannerReason(file, "limit") : limitReason(file) };
   }
   if (forms.length === 0) return ALLOW;
-  // Every subagent: the plan files and the decision log are the user's to change.
+  // Every subagent: no write to a protected path (paths.protectedRule: plan files, review findings, decision records and
+  // log, and the governance stores and settings files).
   for (let i = 0; i < forms.length; i++) {
     const rule = paths.protectedRule(forms[i]);
     if (rule) return { deny: true, reason: protectedReason(forms[i], rule) };

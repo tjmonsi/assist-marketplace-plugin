@@ -6,10 +6,10 @@
 //
 // Checklist items come from the task's rubric.json, "deterministic" group (key names are a plan choice, ASM-5):
 //   { "id": "req-has-scenario", "source": "spec-from-requirements:completeness", "check": "every-requirement-has-scenario" }
-// Every item declares a source: a `spec-from-requirements` review check (SKILL.md:140-149) or a `gather-requirements`
-// quality criterion (SKILL.md:99-101). An item with no known source, an unknown check, or a missing parameter is
+// Every item declares a source: a `spec-from-requirements` review check ("Review mode" in its SKILL.md) or a
+// `gather-requirements` quality criterion ("Quality criteria" in its SKILL.md). An item with no known source, an unknown check, or a missing parameter is
 // rejected. Only mechanically checkable parts of those checks have a built-in check. Style and the judgment criteria stay
-// with the judge rubric, so "spec-from-requirements:style" is not a known source (the user confirms the split, Step 7).
+// with the judge rubric, so "spec-from-requirements:style" is not a known source.
 //
 // Reference coverage uses a DECLARED item list in the rubric metadata (ASM-8), with no inference from the reference:
 //   "referenceItems": [

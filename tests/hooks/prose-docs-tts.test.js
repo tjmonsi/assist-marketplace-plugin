@@ -3,11 +3,9 @@
 // Black-box tests for voice scripts under docs/tts/ as the prose hooks judge them, release 1.13.1
 // (plugins/assist-plugin/hooks/impl/prose-gate.js and prose-advisor.js, `evaluate(input, options)`).
 //
-// Sources: specs/spec-hooks-prose-hooks.md (Change Log 2026-10-23: Requirement: Voice scripts
-// judged like other prose files; Requirement: Path exemptions as built; Requirement: Self-test
-// isolation for the project root; REMOVED Requirement: Voice-script exemption under the project
-// root and the session directory), specs/spec-hooks-platform.md (Change Log 2026-10-23:
-// Requirement: Guard decision and deny output, Scenario: Prose-gate reads only the target file and
+// Sources: specs/spec-hooks-prose-hooks.md (Requirement: Voice scripts judged like other prose files; Requirement:
+// Path exemptions as built; Requirement: Self-test isolation for the project root), specs/spec-hooks-platform.md
+// (Requirement: Guard decision and deny output, Scenario: Prose-gate reads only the target file and
 // the allowlist), and docs/requirements/FR-NFR-assist-plugin.md (FR-213, FR-104, FR-105, FR-088,
 // NFR-019; FR-181 appears only as retired history: built in 1.11.1, retired in 1.13.1).
 // Upstream ids: UR-058 (voice scripts without em dashes), UR-016 (prose hooks), BR-008.
@@ -155,7 +153,7 @@ function check(s) {
 // ---------------------------------------------------------------------------
 
 test("voice script header with an em dash is denied with rule em-dash/char and the standard deny reason", () => {
-  // [Scenario: Voice script header with an em dash | spec-hooks-prose-hooks.md Change Log 2026-10-23, Requirement: Voice scripts judged like other prose files | FR-213 | FR-104 | UR-058]
+  // [Scenario: Voice script header with an em dash | spec-hooks-prose-hooks.md Requirement: Voice scripts judged like other prose files | FR-213 | FR-104 | UR-058]
   // Valid input: cwd is the project root, relative target, em dash in the header outside the fence.
   const content = voiceScript({ header: "Calm " + EM + " warm delivery." });
   const result = gate.evaluate(gateInput(P, "docs/tts/" + VOICE, content), options());
@@ -275,17 +273,17 @@ test("a voice script saved before 1.13.1 stays editable: an Edit that adds no ne
 });
 
 // ---------------------------------------------------------------------------
-// Requirement: Path exemptions as built (MODIFIED)
+// Requirement: Path exemptions as built
 // ---------------------------------------------------------------------------
 
 test("voice script from the project root is denied (no root exemption)", () => {
-  // [Scenario: Voice script from the project root | spec-hooks-prose-hooks.md Change Log 2026-10-23, Requirement: Path exemptions as built | FR-104 | UR-016]
+  // [Scenario: Voice script from the project root | spec-hooks-prose-hooks.md Requirement: Path exemptions as built | FR-104 | UR-016]
   check({ cwd: P, target: "docs/tts/" + VOICE, exempt: false });
   check({ cwd: P, target: P + "/docs/tts/" + VOICE, exempt: false });
 });
 
 test("voice script from a session started in a subdirectory with CLAUDE_PROJECT_DIR set is denied", () => {
-  // [Scenario: Voice script from a session started in a subdirectory | spec-hooks-prose-hooks.md Change Log 2026-10-23, Requirement: Path exemptions as built | FR-104 | FR-213 | UR-016]
+  // [Scenario: Voice script from a session started in a subdirectory | spec-hooks-prose-hooks.md Requirement: Path exemptions as built | FR-104 | FR-213 | UR-016]
   // The environment variable gives no exemption: the project root no longer matters.
   process.env.CLAUDE_PROJECT_DIR = P;
   try {
@@ -297,7 +295,7 @@ test("voice script from a session started in a subdirectory with CLAUDE_PROJECT_
 });
 
 test("hook called with no options and CLAUDE_PROJECT_DIR set: the docs/tts target is judged", () => {
-  // [Scenario: Voice script from a session started in a subdirectory (no options) | spec-hooks-prose-hooks.md Change Log 2026-10-23, Requirement: Path exemptions as built | FR-104 | FR-213 | UR-016]
+  // [Scenario: Voice script from a session started in a subdirectory (no options) | spec-hooks-prose-hooks.md Requirement: Path exemptions as built | FR-104 | FR-213 | UR-016]
   // Shape boundary: evaluate is called with the input alone, as the live hook does; the environment is the only context.
   process.env.CLAUDE_PROJECT_DIR = "/assist-test/solo";
   try {
@@ -315,7 +313,7 @@ test("session directory outside the project: its docs/tts and the project's docs
 });
 
 test("listed path stays exempt: an allowlist entry for docs/tts/ silences both hooks", () => {
-  // [Scenario: Listed path stays exempt | spec-hooks-prose-hooks.md Change Log 2026-10-23, Requirement: Path exemptions as built | FR-104 | UR-016]
+  // [Scenario: Listed path stays exempt | spec-hooks-prose-hooks.md Requirement: Path exemptions as built | FR-104 | UR-016]
   const opts = { allowlist: ["docs/tts/"] };
   check({ cwd: P, target: P + "/docs/tts/a.md", exempt: true, options: opts });
   check({ cwd: P + "/src", target: P + "/docs/tts/a.md", exempt: true, options: opts });
@@ -370,7 +368,7 @@ test("a relative target with a missing, empty, or relative cwd is still judged",
 // ---------------------------------------------------------------------------
 
 test("a caller that still passes projectDir and findGitRoot gets the same result as one that does not", () => {
-  // [Scenario: Case without the project-root keys | spec-hooks-prose-hooks.md Change Log 2026-10-23, Requirement: Self-test isolation for the project root, and REMOVED Migration (Callers) | FR-118 | FR-091 | FR-104]
+  // [Scenario: Case without the project-root keys | spec-hooks-prose-hooks.md Requirement: Self-test isolation for the project root | FR-118 | FR-091 | FR-104]
   // The keys have nothing left to replace: changes() copies its options and reads only the keys it uses.
   const targets = [
     { cwd: P + "/src", target: P + "/docs/tts/" + VOICE },
@@ -396,7 +394,7 @@ test("a caller that still passes projectDir and findGitRoot gets the same result
 });
 
 test("a real CLAUDE_PROJECT_DIR does not change either hook's result", () => {
-  // [Scenario: Real project variable during SessionStart | spec-hooks-prose-hooks.md Change Log 2026-10-23, Requirement: Self-test isolation for the project root | FR-118 | FR-091 | FR-104]
+  // [Scenario: Real project variable during SessionStart | spec-hooks-prose-hooks.md Requirement: Self-test isolation for the project root | FR-118 | FR-091 | FR-104]
   const baseline = {
     gate: gate.evaluate(gateInput(P + "/src", P + "/docs/tts/" + VOICE), options()),
     advisor: advisor.evaluate(advisorInput(P + "/src", P + "/docs/tts/" + VOICE), options()),
@@ -415,7 +413,7 @@ test("a real CLAUDE_PROJECT_DIR does not change either hook's result", () => {
 // ---------------------------------------------------------------------------
 
 test("prose-gate reads only the target file and the allowlist: no .git path is checked and the reader is the only read", (t) => {
-  // [Scenario: Prose-gate reads only the target file and the allowlist | spec-hooks-platform.md Change Log 2026-10-23, Requirement: Guard decision and deny output | FR-088 | FR-104 | FR-213]
+  // [Scenario: Prose-gate reads only the target file and the allowlist | spec-hooks-platform.md Requirement: Guard decision and deny output | FR-088 | FR-104 | FR-213]
   process.env.CLAUDE_PROJECT_DIR = "/p";
   const readerCalls = [];
   const reader = (p) => {
@@ -457,7 +455,7 @@ const FIXED_NOTES = [
 ];
 
 test("a saved voice script with the fixed notes of the header-notes rule passes prose-gate", () => {
-  // [Scenario: Header under the standard | spec-skills-deslop-voice-clarify.md Change Log 2026-10-23, Requirement: Writing standard scope in the voice-script skill, and Requirement: Header notes for swaps and kept tells | FR-213 | FR-212 | NFR-019 | UR-058]
+  // [Scenario: Header under the standard | spec-skills-deslop-voice-clarify.md Requirement: Writing standard scope in the voice-script skill, and Requirement: Header notes for swaps and kept tells | FR-213 | FR-212 | NFR-019 | UR-058]
   // The count note, the curly-quote note, and two kept-tell flags name the tell by family and line, never its text.
   const content = voiceScript({ notes: FIXED_NOTES, fence: "Plain words, one pause, and an end." });
   assert.ok(!denied(gate.evaluate(gateInput(P, "docs/tts/" + VOICE, content), options())));

@@ -7,8 +7,8 @@
 // Not a full shell: it exists to find message arguments and program words, and anything it cannot read is
 // skipped. Pure: no I/O, no dependencies.
 //
-// lex(command, powershell, raw) -> [{words, heredocs}]. With raw off (the default) the segments are exactly
-// those of 1.11.1. With raw true, each segment also carries raw, the part's text as written, trimmed of
+// lex(command, powershell, raw) -> [{words, heredocs}]. With raw off (the default) a segment holds only words and
+// heredocs. With raw true, each segment also carries raw, the part's text as written, trimmed of
 // surrounding blanks: it starts where the lexer reads the segment's first character (after the separator and
 // after any heredoc bodies consumed there) and ends at the next separator. A heredoc body is never part of any
 // raw; the heredoc operator stays in the raw of the part that opened it. A comment stays in raw. With raw true,

@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Black-box acceptance tests for the severity functions under no catalog, task plan
-// docs/task-plans/task-plan-policy-readiness-edits-20261223-192712.md, Step 4b row 10 (release 1.18.2).
+// docs/task-plans/done/task-plan-policy-readiness-edits-20261223-192712.md, Step 4b row 10 (release 1.18.2).
 //
-// Sources: specs/spec-reviewer-machinery.md, Change Log 2026-12-23 (policy readiness): MODIFIED Requirement 18 and its
-// "Traceability added" row (catalogEntry(null, id) returns null for every identifier of every shipped checklist;
+// Sources: specs/spec-reviewer-machinery.md, Requirement 18 and its
+// Traceability row (catalogEntry(null, id) returns null for every identifier of every shipped checklist;
 // resolveSeverity(finding, null) keeps the reviewer's severity with source `no-catalog` and `unmapped` false). Public interface of
 // plugins/assist-plugin/hooks/lib/severity.js as documented in tests/hooks/severity-catalog.test.js: catalogEntry(catalog, ruleId)
 // returns the entry or null; resolveSeverity(finding, catalog) returns {rule_id, source, severity, reviewer_severity, differs,
@@ -26,7 +26,7 @@ const REPO = path.resolve(__dirname, "..", "..");
 const PLUGIN = path.join(REPO, "plugins", "assist-plugin");
 const severity = require(path.join(PLUGIN, "hooks", "lib", "severity.js"));
 
-const TRACE = "spec-reviewer-machinery.md Change Log 2026-12-23 (policy readiness) MODIFIED Requirement 18";
+const TRACE = "spec-reviewer-machinery.md Requirement 18";
 
 const CHECKLISTS = [
   "reviewer-checklists.md",

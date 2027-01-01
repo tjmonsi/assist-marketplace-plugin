@@ -3,7 +3,20 @@ flowchart TD
   K -->|"plan file, Write or Edit"| GP["One Bash command: test ! -L on root/.agent,<br/>root/.agent/main-plan, and the plan file"]
   K -->|"snapshot file, no scratchpad"| GS["One Bash command: test ! -L on root/.agent<br/>and root/.agent/change-check"]
   K -->|"snapshot file in the scratchpad"| SKIP(["Outside root/.agent: no guard"])
-  K -->|"PR file"| GR["guard of the PR flow, built in 1.12.0:<br/>test ! -L on root/.agent and root/.agent/pr-review, then mkdir -p"]
+  K -->|"review file in .agent/review"| GV["test ! -L on root/.agent, root/.agent/review, and the file"]
+  K -->|"SARIF file"| GF["test ! -L on root/.agent, root/.agent/reviews, and the file"]
+  GV -->|"exit 0"| WV(["Write or remove the review file"])
+  GV -->|"non-zero: a symlink"| FV(["On a write in a gated step: step failed, policy-rejection; no run-level Error.<br/>At the final removal: nothing removed, no terminal changes"])
+  GV -->|"non-zero: search-terms write outside a step"| EP
+  K -->|"finding store, append"| GG["test ! -L on root/.agent, root/.agent/governance, and the file"]
+  GG -->|"exit 0"| WG(["Append to the finding store"])
+  GG -->|"non-zero: a symlink"| EP
+  K -->|"call file in .agent/review"| GC["test ! -L on root/.agent and root/.agent/review, then mkdir -p"]
+  GC -->|"exit 0"| WC["rm -f the call file, then write"]
+  GC -->|"non-zero"| FC(["Nothing written; the check did not run; the gate stays open"])
+  GF -->|"exit 0"| WF(["Write the SARIF file"])
+  GF -->|"non-zero: a symlink"| FF(["Nothing written; noted in the Done field; gate outcome stays"])
+  K -->|"PR file"| GR["guard of the PR flow:<br/>test ! -L on root/.agent and root/.agent/pr-review, then mkdir -p"]
   GP -->|"exit 0"| WP["Write or Edit the plan file in place; no rm -f"]
   GS -->|"exit 0"| WS["rm -f the snapshot file in the same command that writes it"]
   GR -->|"exit 0"| WR["rm -f each target, then write"]

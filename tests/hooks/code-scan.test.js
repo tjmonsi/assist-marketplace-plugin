@@ -7,7 +7,7 @@
 // Sources: specs/spec-hooks-code-scan.md (Requirement: Advisory scan of a code-file write, Requirement: Code-file class and
 // no overlap with prose-gate, Requirement: Rule-mode store governs advisory versus blocking, Requirement: Promotion is a
 // user-run operation and this release enables no blocking, Requirement: Fail-closed class is defined and dormant while
-// advisory; Change Log 2026-11-13 (Tranche 4 as-built reconciliation): the sixteen extensions and the finding record),
+// advisory, including the sixteen extensions and the finding record),
 // docs/requirements/FR-NFR-harness-governance.md (FR-220, FR-238, NFR-028, NFR-029, NFR-031), and the header of hooks/lib/
 // severity.js (the finding record). The spec carries no SPEC-NNN id, so it is cited by file name.
 //

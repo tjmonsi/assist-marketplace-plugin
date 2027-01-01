@@ -15,11 +15,11 @@ Status values: Draft, Review, Approved, Implemented.
 
 ## Description
 
-`scripts/check-fsa-tables.js` is a maintainer script. It compares the transition tables in `hooks/lib/fsa-tables.js` with the `## States` tables in the agent and skill files, the test globs in `hooks/lib/fsa-paths.js` with the `## Write scope` table in `agents/developer-tester.md`, and checks that every example `fsa` block in those files is a legal run of its table. The markdown is the source of truth: on drift, the JavaScript is edited to match (`docs/requirements/FR-NFR-assist-plugin.md` section 7). Requirements marked **Built** describe assist-plugin 1.11.1 (commit 41034c1).
+`scripts/check-fsa-tables.js` is a maintainer script. It compares the transition tables in `hooks/lib/fsa-tables.js` with the `## States` tables in the agent and skill files, the test globs in `hooks/lib/fsa-paths.js` with the `## Write scope` table in `agents/developer-tester.md`, and checks that every example `fsa` block in those files is a legal run of its table. The markdown is the source of truth: on drift, the JavaScript is edited to match (`docs/requirements/FR-NFR-assist-plugin.md` section 7).
 
-Release 1.11.1 added, per `DECISIONS.md` (2026-10-14, Write guard lists live in rules/assist-plugin-rule.md): a `## Write guard lists` section in `plugins/assist-plugin/rules/assist-plugin-rule.md` and a one-row table under `## Write scope` in `agents/task-planner.md` (FR-180), and checks of `verdictByStep` (FR-126), `TASK_PLAN_GLOB` (FR-127), `PROTECTED_GLOBS` and `PROTECTED_FILES` (FR-128), and `AUTO_LOADED` (FR-129) against the markdown. The task-plan glob in both task-plan tables is `docs/task-plans/task-plan-*.md`, the scope that FR-186 gave `task-planner` in the same release (`DECISIONS.md:78-86`, 2026-10-16; spec-hooks-fsa-write-bar.md, Requirement: Task-planner write scope in docs/task-plans/). The change log at the end records two parsing rules the 1.11.1 code added and the accepted limit of FR-126.
+The script also checks `verdictByStep` (FR-126), `TASK_PLAN_GLOB` (FR-127), `PROTECTED_GLOBS` and `PROTECTED_FILES` (FR-128), and `AUTO_LOADED` (FR-129) against the markdown tables: the `## States` table in `agents/intake-reviewer.md`, the `## Write guard lists` section of `rules/assist-plugin-rule.md`, and the one-row table under `## Write scope` in `agents/task-planner.md` (FR-180). The task-plan glob in both task-plan tables is `docs/task-plans/task-plan-*.md`, the write scope of `task-planner` (FR-186; spec-hooks-fsa-write-bar.md, Requirement: Task-planner write scope in docs/task-plans/).
 
-Paths below are relative to `plugins/assist-plugin/`, the script's plugin root (`scripts/check-fsa-tables.js:32`).
+Paths below are relative to `plugins/assist-plugin/`, the script's plugin root (`PLUGIN_ROOT` in `scripts/check-fsa-tables.js`).
 
 ## Triggered by
 
@@ -33,23 +33,23 @@ Paths below are relative to `plugins/assist-plugin/`, the script's plugin root (
 | Data | Source | Type | Notes |
 |---|---|---|---|
 | `TABLES`, `TERMINALS`, `ERROR_CLASSES`, `INITIAL` | `hooks/lib/fsa-tables.js` | JavaScript constants | Loaded with `require` |
-| `TEST_GLOBS`, `TASK_PLAN_GLOB`, `PROTECTED_GLOBS`, `PROTECTED_FILES`, `AUTO_LOADED` | `hooks/lib/fsa-paths.js:20-44` | JavaScript constants | The last four are inputs since 1.11.1 |
+| `TEST_GLOBS`, `TASK_PLAN_GLOB`, `PROTECTED_GLOBS`, `PROTECTED_FILES`, `AUTO_LOADED` | `hooks/lib/fsa-paths.js` | JavaScript constants | The last four feed the write guard and task-plan comparisons |
 | `## States` tables | `skills/create-test/SKILL.md`, `agents/reviewer.md`, `agents/code-reviewer.md`, `agents/intake-reviewer.md`, `agents/developer.md`, `skills/task-plan/SKILL.md`; `agents/qa.md` (must have none) | markdown | One source per `TABLES` entry |
 | Example `fsa` blocks | The table sources plus `skills/do/references/fsa-template.md`, `agents/developer-tester.md`, `agents/task-planner.md` | markdown | |
 | `## Write scope` table | `agents/developer-tester.md` | markdown | Test globs |
-| `## Write guard lists` section | `rules/assist-plugin-rule.md:418-447` | markdown | Built (1.11.1, FR-180) |
-| `## Write scope` one-row table | `agents/task-planner.md:44-46` | markdown | Built (1.11.1, FR-180) |
+| `## Write guard lists` section | `rules/assist-plugin-rule.md` | markdown | FR-180 |
+| `## Write scope` one-row table | `agents/task-planner.md` | markdown | FR-180 |
 | `--check` | Command line | flag | Exit 1 on drift only with this flag |
 
 ## Behavior
 
 ### Requirement: Markdown parsing rules
 
-The script SHALL read a section as the lines after a heading line whose trimmed text equals the heading (a `## ` line) up to the next level-1 or level-2 heading outside a code fence, and a table as the rows of the first table in those lines, without its header and separator rows, at most 38 data rows (the 40-row cap counts the header and separator rows, `scripts/check-fsa-tables.js:41`, `:117`, `:125`), splitting cells on `|` outside backtick code spans.
+The script SHALL read a section as the lines after a heading line whose trimmed text equals the heading (a `## ` line) up to the next level-1 or level-2 heading outside a code fence, and a table as the rows of the first table in those lines, without its header and separator rows, at most 38 data rows (the 40-row cap counts the header and separator rows), splitting cells on `|` outside backtick code spans.
 
 **Requirement refs:** FR-121, UR-044
 **Status:** Built
-**Source:** `scripts/check-fsa-tables.js:39-41`, `:58-131`
+**Source:** `scripts/check-fsa-tables.js` (`scanSection`, `sectionLines`, `splitRow`, `tableRows`, `firstTable`)
 
 A code fence opens on a line of up to 3 spaces and 3 to 10 backticks or tildes, and the same character closes it. Leading and trailing `|` are dropped and each cell is trimmed. `### ` lines stay inside a `## ` section.
 
@@ -71,7 +71,7 @@ The script SHALL, for each table in `hooks/lib/fsa-tables.js`, parse the first t
 
 **Requirement refs:** FR-121, UR-044, NFR-021
 **Status:** Built
-**Source:** `scripts/check-fsa-tables.js:136-187`; `hooks/lib/fsa-tables.js:17-23`, `:30-124`
+**Source:** `scripts/check-fsa-tables.js` (`parseStates`, `diffSets`, `checkTable`); `hooks/lib/fsa-tables.js` (`TABLES`, `TERMINALS`, `ERROR_CLASSES`, `INITIAL`)
 
 Row parsing: the first cell is the state; a second cell of `terminal` makes the row the terminal list (first cell split on commas); otherwise the fourth cell splits on `;`, and each segment with `->` contributes the state name that follows (`[A-Z][A-Za-z]{0,30}`) and, when present, its `(<class>)`. A tableless agent (`qa`) is drift when its source file has a line `## States`. A source file with no `## States` table is an operational error (exit 2).
 
@@ -101,7 +101,7 @@ The script SHALL check every `fsa` block, in each table source and in `skills/do
 
 **Requirement refs:** FR-121, UR-044
 **Status:** Built
-**Source:** `scripts/check-fsa-tables.js:36-38`, `:189-216`; `hooks/lib/fsa-tables.js:166-245`
+**Source:** `scripts/check-fsa-tables.js` (`EXAMPLE_FILES`, `fsaBlocks`, `checkExamples`); `hooks/lib/fsa-tables.js`
 
 A block naming no table (a placeholder such as `<agent>/<version>`) is skipped. The checks and problem codes are those of `fsa-log` (spec-hooks-fsa-log.md, Requirement: Block checks and problem codes).
 
@@ -123,9 +123,9 @@ The script SHALL compare the first cells of the `## Write scope` table in `agent
 
 **Requirement refs:** FR-121, UR-044
 **Status:** Built
-**Source:** `scripts/check-fsa-tables.js:218-224`
+**Source:** `scripts/check-fsa-tables.js` (`checkGlobs`)
 
-This comparison stays lenient about backticks; the exact-form rule of FR-180 applies only to the new tables.
+This comparison stays lenient about backticks; the exact-form rule of FR-180 applies only to the write guard and task-plan tables.
 
 #### Scenario: Extra glob in code
 
@@ -145,7 +145,7 @@ The script SHALL print one line per comparison, `ok    <label>` or `DRIFT <label
 
 **Requirement refs:** FR-121, FR-122, UR-044
 **Status:** Built
-**Source:** `scripts/check-fsa-tables.js:20-25`, `:342-372`
+**Source:** `scripts/check-fsa-tables.js` (header comment, `main`)
 
 Total line: `FSA tables match the markdown.` or `<N> difference(s) between lib and the markdown. The markdown is the source of truth.`
 
@@ -163,91 +163,52 @@ Total line: `FSA tables match the markdown.` or `<N> difference(s) between lib a
 
 ### Requirement: Write guard lists in the markdown
 
-The plugin SHALL hold the write guard lists in markdown tables whose first column gives the exact code string in backticks: four tables in `plugins/assist-plugin/rules/assist-plugin-rule.md`, each under its own subheading of `## Write guard lists` (`### Protected globs`, `### Protected files`, `### Auto-loaded names`, `### Task-plan glob`), and a one-row table for the task-plan glob under `## Write scope` in `agents/task-planner.md`. The task-plan glob in both tables is `docs/task-plans/task-plan-*.md` once FR-186 is built.
+The plugin SHALL hold the write guard lists in markdown tables whose first column gives the exact code string in backticks: four tables in `plugins/assist-plugin/rules/assist-plugin-rule.md`, each under its own subheading of `## Write guard lists` (`### Protected globs`, `### Protected files`, `### Auto-loaded names`, `### Task-plan glob`), and a one-row table for the task-plan glob under `## Write scope` in `agents/task-planner.md`. The task-plan glob in both tables is `docs/task-plans/task-plan-*.md` (FR-186).
 
 **Requirement refs:** FR-180, FR-186, UR-051, BR-015
 **Status:** Built (1.11.1)
-**Source:** `docs/requirements/FR-NFR-assist-plugin.md:2702-2716` (FR-180 in v1.1); `DECISIONS.md:68-70` (2026-10-14, Write guard lists live in rules/assist-plugin-rule.md) and `DECISIONS.md:78-86` (2026-10-16, task plans in `docs/task-plans/`); built at `rules/assist-plugin-rule.md:418-447` and `agents/task-planner.md:40-46`; `hooks/lib/fsa-paths.js:32-44`; `tests/scripts/check-fsa-tables.test.js`
+**Source:** `docs/requirements/FR-NFR-assist-plugin.md`, FR-180; `DECISIONS.md`, 2026-10-14, Write guard lists live in rules/assist-plugin-rule.md, and 2026-10-16, task plans in `docs/task-plans/`; `## Write guard lists` in `rules/assist-plugin-rule.md`; `## Write scope` in `agents/task-planner.md`; `hooks/lib/fsa-paths.js`; `tests/scripts/check-fsa-tables.test.js`
 
-Content added to `rules/assist-plugin-rule.md` in 1.11.1, as a section after `## Hook Fail-Open Rule` and before `## Governance Enforcement` (`:418-447`, read 2026-10-16 and equal to the text below). The headings and the first-column strings are binding; the second column and the opening paragraph were the proposed wording:
-
-```markdown
-## Write guard lists
-
-`fsa-write-bar` enforces these lists from `hooks/lib/fsa-paths.js`. This section is the source of truth: `node plugins/assist-plugin/scripts/check-fsa-tables.js --check` exits 1 while the code differs, and the fix is to edit the JavaScript. The first column holds the exact code string. Removing or narrowing an entry under Protected globs, Protected files, or Auto-loaded names, or any change to the Task-plan glob, needs a user decision recorded in `DECISIONS.md` before the JavaScript follows this section.
-
-### Protected globs
-
-| Glob | Meaning |
-|---|---|
-| `**/.agent/main-plan/**` | The `/do` plan files, which hold sign-off and waiver state; no subagent writes them |
-
-### Protected files
-
-| File name | Meaning |
-|---|---|
-| `DECISIONS.md` | The decision log, in any directory; no subagent writes it |
-
-### Auto-loaded names
-
-| File name | Meaning |
-|---|---|
-| `CLAUDE.md` | Claude Code loads it into later sessions |
-| `CLAUDE.local.md` | Claude Code loads it into later sessions |
-| `AGENTS.md` | Claude Code loads it into later sessions |
-
-### Task-plan glob
-
-| Glob | Meaning |
-|---|---|
-| `docs/task-plans/task-plan-*.md` | The only files `task-planner` writes: a `task-plan-*.md` file directly under `docs/task-plans/` of the git root of the session's working directory (a worktree uses its own root); root-level task plans in older projects are read, never written |
-```
-
-Content added under `## Write scope` in `agents/task-planner.md`, after the paragraph (`:44-46`):
-
-```markdown
-| Glob | Where |
-|---|---|
-| `docs/task-plans/task-plan-*.md` | Directly under `docs/task-plans/` of the session's git root (a worktree uses its own root; outside a git repository, the working directory), no deeper; a rework of a root-level plan is written here as a new file |
-```
-
-The paragraph above that table (`agents/task-planner.md:42`) states the FR-186 scope since 1.11.1. The `task-plan` skill's output folder and grant changed under FR-184 and FR-185 (Area C).
+The headings and the first-column strings are binding; the rows are in the two markdown files. The opening paragraph of `## Write guard lists` states that the section is the source of truth, and that removing or narrowing an entry under Protected globs, Protected files, or Auto-loaded names, or any change to the Task-plan glob, needs a user decision recorded in a decision record (a `decisions/` file or a `DECISIONS.md` entry) before the JavaScript follows the section.
 
 Both files are on the plugin's executable surface, so the change needs `✓ LLM Security Clear` before merge (NFR-011).
 
 #### Scenario: Tables present
 
-- **GIVEN** the rule file and the agent file after the change
+- **GIVEN** the rule file and the agent file
 - **WHEN** a test reads them with the parsing rules of Requirement: Write guard list parsing
 - **THEN** the rule file SHALL hold four tables, one under each of the four `###` subheadings of `## Write guard lists`, and the agent file SHALL hold a one-row table under `## Write scope`
 
 #### Scenario: Values equal the code
 
-- **GIVEN** the same files and `hooks/lib/fsa-paths.js` with FR-186 built (`TASK_PLAN_GLOB` is `docs/task-plans/task-plan-*.md`; the other three lists as at 4803a0d)
+- **GIVEN** the same files and `hooks/lib/fsa-paths.js` holding the same values as the tables
 - **WHEN** `check-fsa-tables.js --check` runs
 - **THEN** every write-guard comparison SHALL print `ok`
 
 #### Scenario: Tables added before the code moves
 
-- **GIVEN** both task-plan tables hold `docs/task-plans/task-plan-*.md` and `TASK_PLAN_GLOB` still holds `task-plan-*.md`, the value at 4803a0d
+- **GIVEN** both task-plan tables hold `docs/task-plans/task-plan-*.md` and `TASK_PLAN_GLOB` still holds `task-plan-*.md`
 - **WHEN** `check-fsa-tables.js --check` runs
-- **THEN** both task-plan comparisons SHALL print `DRIFT`, each naming `docs/task-plans/task-plan-*.md` as markdown-only and `task-plan-*.md` as code-only and followed by the `DECISIONS.md` line (the decision exists at `DECISIONS.md:83-86`), and the script SHALL exit 1
+- **THEN** both task-plan comparisons SHALL print `DRIFT`, each naming `docs/task-plans/task-plan-*.md` as markdown-only and `task-plan-*.md` as code-only and followed by the decision-record line, and the script SHALL exit 1
 
 ### Requirement: Write guard list parsing
 
 The script SHALL read each write guard table as the first table in the lines of its `###` subsection, where a subsection is the lines of the `## Write guard lists` section after a line whose trimmed text equals the subheading, up to the next heading of level 1 to 3 outside a code fence, accepting a data row only when its trimmed first cell is exactly one code span: a backtick, one or more characters that are not backticks, and a backtick, with nothing else.
 
 **Requirement refs:** FR-180, UR-051
-**Status:** Built (1.11.1); the code adds two drift rules this statement does not name (Change Log 2026-10-16, MODIFIED)
-**Source:** `scripts/check-fsa-tables.js:58-131` (`scanSection`, `sectionLines`, `splitRow`, `tableRows`, `firstTable`), `:267-307` (`readGuardTable`, `headingRepeats`, `guardSubsection`); `DECISIONS.md` (2026-10-14)
+**Status:** Built (1.11.1)
+**Source:** `scripts/check-fsa-tables.js` (`scanSection`, `sectionLines`, `splitRow`, `tableRows`, `firstTable`, `readGuardTable`, `headingRepeats`, `guardSubsection`); `DECISIONS.md` (2026-10-14)
 
 Rules:
-- The section comes from `scanSection(text, "## Write guard lists", 2)` (`scripts/check-fsa-tables.js:349`). `guardSubsection` (`:302-307`) takes each subsection from those lines with the same fence tracking. The task-planner table comes from `firstTable(sectionLines(text, "## Write scope"))` on `agents/task-planner.md`.
+- The section comes from `scanSection(text, "## Write guard lists", 2)`, called in `main`. `guardSubsection` takes each subsection from those lines with the same fence tracking. The task-planner table comes from `scanSection(text, "## Write scope", 2)` on `agents/task-planner.md`; `readGuardTable` reads the first table of each.
 - The value of a row is the text inside the code span, unchanged (no trimming inside the backticks).
-- A first cell in any other form is drift: `<file>, <heading>, row <n>: first cell <cell> is not one code span`, with the cell as written, cut to 80 characters.
+- A first cell in any other form is drift: `<file>, <heading>, row <n>: first cell <cell> is not one code span`, with the cell as written, cut to 80 characters. A malformed cell also stops that table's value comparison.
 - A missing section, subsection, or table is drift: `<file>: no table under <heading>`. Exit code 2 stays reserved for unreadable files (FR-122), because a malformed table is drift the maintainer fixes in the markdown, the same way as a wrong value.
 - A value listed twice in one table is drift: `<file>, <heading>: <value> is listed twice`.
 - The four code lists are compared as sets, like the existing comparisons.
+- A repeated heading is drift: `## Write guard lists` or one of its `###` subheadings appearing more than once in the rule file, or `## Write scope` appearing more than once in `agents/task-planner.md`, gives `<file>: <heading> appears <n> times`, because the parser merges the repeated sections and compares only the first table.
+- A write guard table past the 40-row cap (more than 38 data rows) is drift: `<file>, <heading>: more than 38 data rows; the rest are not read`, and that table's values are not compared.
+- A table with a header and no data rows is not missing; it has 0 rows. For a task-plan table that gives `<file>, <heading>: 0 rows; expected 1` and, because the code value is then in `lib/fsa-paths.js` only, the value problem and the decision-record line.
 
 #### Scenario: Not in exact code form
 
@@ -273,17 +234,35 @@ Rules:
 - **WHEN** the script runs
 - **THEN** it SHALL print `check-fsa-tables: <message>` to stderr and exit 2
 
+#### Scenario: Repeated subheading
+
+- **GIVEN** `rules/assist-plugin-rule.md` holds `### Protected files` twice under `## Write guard lists`
+- **WHEN** the script runs with `--check`
+- **THEN** it SHALL report `rules/assist-plugin-rule.md: ### Protected files appears 2 times` and exit 1
+
+#### Scenario: Table past the row cap
+
+- **GIVEN** the `### Protected files` table holds 39 data rows
+- **WHEN** the script runs with `--check`
+- **THEN** it SHALL report `rules/assist-plugin-rule.md, ### Protected files: more than 38 data rows; the rest are not read`, compare no value of that table, and exit 1
+
+#### Scenario: Header-only task-plan table
+
+- **GIVEN** the table under `## Write scope` in `agents/task-planner.md` holds its header and separator rows and no data row, and `TASK_PLAN_GLOB` is `docs/task-plans/task-plan-*.md`
+- **WHEN** the script runs with `--check`
+- **THEN** it SHALL report `agents/task-planner.md, ## Write scope: 0 rows; expected 1` and `TASK_PLAN_GLOB: docs/task-plans/task-plan-*.md is in lib/fsa-paths.js only`, print the decision-record line, and exit 1
+
 ### Requirement: Protected path drift check
 
 The script `scripts/check-fsa-tables.js --check` SHALL exit 1 when `PROTECTED_GLOBS` or `PROTECTED_FILES` in `hooks/lib/fsa-paths.js` differ from the strings in backticks in the first column of the tables under `### Protected globs` and `### Protected files` in the `## Write guard lists` section of `plugins/assist-plugin/rules/assist-plugin-rule.md`, with the markdown as the source of truth.
 
-**Requirement refs:** FR-128, UR-051, NFR-021
-**Status:** Built (1.11.1)
-**Source:** `hooks/lib/fsa-paths.js:37-40`; `scripts/check-fsa-tables.js:311-324`, `:350-351`
+**Requirement refs:** FR-128, NFR-021, NFR-036, NFR-047, FR-327, UR-051
+**Status:** Built (1.18.1)
+**Source:** `hooks/lib/fsa-paths.js` (`PROTECTED_GLOBS`, `PROTECTED_FILES`); `scripts/check-fsa-tables.js` (`checkGuardList`, `DECISION_NOTE`)
 
 Result labels: `write guard list PROTECTED_GLOBS (rules/assist-plugin-rule.md, ### Protected globs): <n> entries` and the same for `PROTECTED_FILES` and `### Protected files`. Problems: `PROTECTED_FILES: <value> is in the markdown only` or `PROTECTED_FILES: <value> is in lib/fsa-paths.js only`.
 
-Decision guard on the fix: a value that is in `lib/fsa-paths.js` only means that following the markdown would remove or narrow a protection the hook enforces today. When a `PROTECTED_GLOBS`, `PROTECTED_FILES`, or `AUTO_LOADED` comparison has at least one such value, the script prints, after that comparison's problems, the line `      this write guard change needs a user decision recorded in DECISIONS.md before lib/fsa-paths.js follows the markdown` (the `DECISIONS.md` line). The line adds no problem to the count. A value in the markdown only (code to gain an entry) needs no decision. The same line is printed for any `TASK_PLAN_GLOB` drift (Requirement: Task-plan glob drift check). The script never reads `DECISIONS.md`; the line tells the maintainer what must exist before the JavaScript changes.
+Decision guard on the fix: a value that is in `lib/fsa-paths.js` only means that following the markdown would remove or narrow a protection the hook enforces today. When a `PROTECTED_GLOBS`, `PROTECTED_FILES`, or `AUTO_LOADED` comparison has at least one such value, the script prints, after that comparison's problems, the line `      this write guard change needs a user decision recorded in a decisions/ file or a DECISIONS.md entry before lib/fsa-paths.js follows the markdown` (the decision-record line). The line adds no problem to the count. A value in the markdown only (code to gain an entry) needs no decision. The same line is printed for any `TASK_PLAN_GLOB` value drift (Requirement: Task-plan glob drift check). The script reads neither `decisions/` nor `DECISIONS.md`; the line tells the maintainer what must exist before the JavaScript changes.
 
 #### Scenario: Paths match
 
@@ -296,20 +275,20 @@ Decision guard on the fix: a value that is in `lib/fsa-paths.js` only means that
 - **GIVEN** `PROTECTED_FILES` lists `ROADMAP.md`, which the markdown does not
 - **WHEN** the script runs with `--check`
 - **THEN** it SHALL report `PROTECTED_FILES: ROADMAP.md is in lib/fsa-paths.js only` and exit 1
-- **AND** it SHALL print the `DECISIONS.md` line
+- **AND** it SHALL print the decision-record line, which names both `decisions/` and `DECISIONS.md`
 
 #### Scenario: Different glob form
 
 - **GIVEN** the `### Protected globs` table lists `` `.agent/main-plan/**` `` and the code holds `**/.agent/main-plan/**`
 - **WHEN** the script runs with `--check`
 - **THEN** it SHALL report both strings, one as markdown-only and one as code-only, and exit 1
-- **AND** it SHALL print the `DECISIONS.md` line, because the markdown form protects fewer paths
+- **AND** it SHALL print the decision-record line, because the markdown form protects fewer paths
 
 #### Scenario: New protected file in the markdown
 
 - **GIVEN** the `### Protected files` table adds `` `ROADMAP.md` `` and `PROTECTED_FILES` does not hold it
 - **WHEN** the script runs with `--check`
-- **THEN** it SHALL report `PROTECTED_FILES: ROADMAP.md is in the markdown only`, exit 1, and SHALL NOT print the `DECISIONS.md` line
+- **THEN** it SHALL report `PROTECTED_FILES: ROADMAP.md is in the markdown only`, exit 1, and SHALL NOT print the decision-record line
 
 ### Requirement: Auto-loaded file drift check
 
@@ -317,7 +296,7 @@ The script `scripts/check-fsa-tables.js --check` SHALL exit 1 when `AUTO_LOADED`
 
 **Requirement refs:** FR-129, UR-051, NFR-021
 **Status:** Built (1.11.1)
-**Source:** `hooks/lib/fsa-paths.js:42-44`; `scripts/check-fsa-tables.js:352`
+**Source:** `hooks/lib/fsa-paths.js` (`AUTO_LOADED`); `scripts/check-fsa-tables.js` (`checkGuardList`, `main`)
 
 Result label: `write guard list AUTO_LOADED (rules/assist-plugin-rule.md, ### Auto-loaded names): <n> entries`. The comparison is exact and case-sensitive; the hook folds case only when it matches a path. The protection guard on the fix (Requirement: Protected path drift check) applies to this list too.
 
@@ -337,7 +316,7 @@ Result label: `write guard list AUTO_LOADED (rules/assist-plugin-rule.md, ### Au
 
 - **GIVEN** the `### Auto-loaded names` table no longer lists `` `AGENTS.md` `` and `AUTO_LOADED` still holds it
 - **WHEN** the script runs with `--check`
-- **THEN** it SHALL report `AUTO_LOADED: AGENTS.md is in lib/fsa-paths.js only`, print the `DECISIONS.md` line, and exit 1
+- **THEN** it SHALL report `AUTO_LOADED: AGENTS.md is in lib/fsa-paths.js only`, print the decision-record line, and exit 1
 
 ### Requirement: Task-plan glob drift check
 
@@ -345,15 +324,15 @@ The script `scripts/check-fsa-tables.js --check` SHALL exit 1 when `TASK_PLAN_GL
 
 **Requirement refs:** FR-127, FR-186, UR-051, NFR-021
 **Status:** Built (1.11.1)
-**Source:** `docs/requirements/FR-NFR-assist-plugin.md:2649-2668` (FR-127 in v1.1); `hooks/lib/fsa-paths.js:32-35` (`docs/task-plans/task-plan-*.md` since 1.11.1; `task-plan-*.md` at 4803a0d); `agents/task-planner.md:40-46` (Write scope with its one-row table since 1.11.1; prose only at 4803a0d); `scripts/check-fsa-tables.js:326-340`, `:353-355`
+**Source:** `docs/requirements/FR-NFR-assist-plugin.md`, FR-127; `hooks/lib/fsa-paths.js` (`TASK_PLAN_GLOB`); `## Write scope` in `agents/task-planner.md`; `scripts/check-fsa-tables.js` (`checkTaskPlanGlob`, `main`)
 
 Each table is a separate comparison with its own result line: `TASK_PLAN_GLOB (rules/assist-plugin-rule.md, ### Task-plan glob)` and `TASK_PLAN_GLOB (agents/task-planner.md, ## Write scope)`. Each table holds exactly one data row; another count is drift: `<file>, <heading>: <n> rows; expected 1`. Problems: `TASK_PLAN_GLOB: <value> is in the markdown only` or `TASK_PLAN_GLOB: <value> is in lib/fsa-paths.js only`.
 
-Decision guard on the fix: any value difference in a task-plan comparison means that following the markdown would change the code value, and with it what `task-planner` may write. A wider glob such as `**/*.md` would let `task-planner` overwrite any markdown file outside hidden folders, including documents later agents read and act on (OWASP LLM04, data and model poisoning). So whenever a task-plan comparison reports a value in the markdown only or in `lib/fsa-paths.js` only, the script prints the `DECISIONS.md` line of Requirement: Protected path drift check after that comparison's problems. A row-count problem alone, with the one code value present, prints no line. The move to `docs/task-plans/task-plan-*.md` had its decision (`DECISIONS.md:83-86`, 2026-10-16, Legacy root documents and the requirements JSON), and 1.11.1 updated `TASK_PLAN_GLOB` to match, so `--check` passes for both task-plan tables.
+Decision guard on the fix: any value difference in a task-plan comparison means that following the markdown would change the code value, and with it what `task-planner` may write. A wider glob such as `**/*.md` would let `task-planner` overwrite any markdown file outside hidden folders, including documents later agents read and act on (OWASP LLM04, data and model poisoning). So whenever a task-plan comparison reports a value in the markdown only or in `lib/fsa-paths.js` only, the script prints the decision-record line of Requirement: Protected path drift check after that comparison's problems. A row-count problem alone, with the one code value present, prints no line.
 
 #### Scenario: Glob matches
 
-- **GIVEN** `TASK_PLAN_GLOB` is `docs/task-plans/task-plan-*.md` (the glob after FR-186; `task-plan-*.md` at 4803a0d) and both tables hold the same string in backticks in the first column
+- **GIVEN** `TASK_PLAN_GLOB` is `docs/task-plans/task-plan-*.md` (FR-186) and both tables hold the same string in backticks in the first column
 - **WHEN** the script runs with `--check`
 - **THEN** it SHALL exit 0
 
@@ -361,26 +340,26 @@ Decision guard on the fix: any value difference in a task-plan comparison means 
 
 - **GIVEN** `TASK_PLAN_GLOB` is `plan-*.md` and both tables hold `docs/task-plans/task-plan-*.md`
 - **WHEN** the script runs with `--check`
-- **THEN** it SHALL print two `DRIFT` lines naming `TASK_PLAN_GLOB`, each followed by the `DECISIONS.md` line, and exit 1
+- **THEN** it SHALL print two `DRIFT` lines naming `TASK_PLAN_GLOB`, each followed by the decision-record line, and exit 1
 
 #### Scenario: One table drifts
 
 - **GIVEN** `TASK_PLAN_GLOB` and the table in `agents/task-planner.md` hold `docs/task-plans/task-plan-*.md`, but the `### Task-plan glob` table still holds `task-plan-*.md`
 - **WHEN** the script runs with `--check`
-- **THEN** it SHALL print `DRIFT TASK_PLAN_GLOB (rules/assist-plugin-rule.md, ### Task-plan glob)` followed by the `DECISIONS.md` line, and `ok    TASK_PLAN_GLOB (agents/task-planner.md, ## Write scope)`, and exit 1
+- **THEN** it SHALL print `DRIFT TASK_PLAN_GLOB (rules/assist-plugin-rule.md, ### Task-plan glob)` followed by the decision-record line, and `ok    TASK_PLAN_GLOB (agents/task-planner.md, ## Write scope)`, and exit 1
 
 #### Scenario: Wider glob in the markdown
 
 - **GIVEN** `TASK_PLAN_GLOB` is `docs/task-plans/task-plan-*.md` and both tables hold `**/*.md`
 - **WHEN** the script runs with `--check`
-- **THEN** it SHALL report `TASK_PLAN_GLOB: **/*.md is in the markdown only` and `TASK_PLAN_GLOB: docs/task-plans/task-plan-*.md is in lib/fsa-paths.js only` for each table, print the `DECISIONS.md` line after each comparison, and exit 1
+- **THEN** it SHALL report `TASK_PLAN_GLOB: **/*.md is in the markdown only` and `TASK_PLAN_GLOB: docs/task-plans/task-plan-*.md is in lib/fsa-paths.js only` for each table, print the decision-record line after each comparison, and exit 1
 - **AND** the script SHALL leave `lib/fsa-paths.js` unchanged, since it only reports
 
 #### Scenario: Recorded move to docs/task-plans
 
-- **GIVEN** both tables hold `docs/task-plans/task-plan-*.md`, `TASK_PLAN_GLOB` still holds `task-plan-*.md`, and `DECISIONS.md:83-86` records the move
+- **GIVEN** both tables hold `docs/task-plans/task-plan-*.md`, `TASK_PLAN_GLOB` still holds `task-plan-*.md`, and a `DECISIONS.md` entry records the move (2026-10-16, Legacy root documents and the requirements JSON)
 - **WHEN** the maintainer runs `--check`, sets `TASK_PLAN_GLOB` to `docs/task-plans/task-plan-*.md`, and runs `--check` again
-- **THEN** the first run SHALL print two `DRIFT` lines, each followed by the `DECISIONS.md` line, and exit 1, and the second run SHALL print `ok` for both task-plan comparisons and exit 0
+- **THEN** the first run SHALL print two `DRIFT` lines, each followed by the decision-record line, and exit 1, and the second run SHALL print `ok` for both task-plan comparisons and exit 0
 
 #### Scenario: Two rows
 
@@ -394,10 +373,9 @@ The script `scripts/check-fsa-tables.js --check` SHALL exit 1 when `verdictBySte
 
 **Requirement refs:** FR-126, UR-051, NFR-021
 **Status:** Built (1.11.1)
-**Accepted limit:** OP-B12 closed 2026-10-16: only `verdictByStep` is compared, as FR-126 states (Change Log 2026-10-16, MODIFIED)
-**Source:** `docs/requirements/FR-NFR-assist-plugin.md:2628-2647` (FR-126 in v1.1); `hooks/lib/fsa-tables.js:77-94` (`verdictByStep`); `agents/intake-reviewer.md:63-77` (`## States` table and its note on the pairing); `scripts/check-fsa-tables.js:226-265`
+**Source:** `docs/requirements/FR-NFR-assist-plugin.md`, FR-126; `hooks/lib/fsa-tables.js` (`verdictByStep`); `agents/intake-reviewer.md` (`## States` table and its note on the pairing); `scripts/check-fsa-tables.js` (`parseVerdictPairs`, `checkVerdictPairing`)
 
-Markdown side: the script reads the `## States` table of `agents/intake-reviewer.md` with the existing parser and, for each row, splits the fourth (Outcome) cell on `;`. A segment whose text after `->` starts with `Done with verdict` followed by one code span names a verdict for that row's state. The markdown pairing maps each state with at least one such segment to its set of verdicts. At commit 4803a0d this gives `Decide`: `accepted`, `needs-changes`; `Verify`: `clear`, `needs-clarification`.
+Markdown side: the script reads the `## States` table of `agents/intake-reviewer.md` with the existing parser and, for each row, splits the fourth (Outcome) cell on `;`. A segment whose text after `->` starts with `Done with verdict` followed by one code span names a verdict for that row's state. The markdown pairing maps each state with at least one such segment to its set of verdicts. This gives `Decide`: `accepted`, `needs-changes`; `Verify`: `clear`, `needs-clarification`.
 
 Code side: each `verdictByStep` key is a state; its pattern's source must have the form `^(v1|v2|...)$` where each `v` is a lowercase word with hyphens. A pattern in any other form is drift: `verdictByStep.<state> is not a plain list of verdicts`.
 
@@ -405,7 +383,7 @@ Comparison: the state sets, then each state's verdict sets. Problems: `verdict s
 
 Reading the pattern's alternation gives exact set equality, which also catches an extra alternative that no markdown verdict would exercise; testing the pattern against the markdown verdicts alone would miss it.
 
-Accepted limit (OP-B12 closed 2026-10-16; FR-126 Source line and scenario, `docs/requirements/FR-NFR-assist-plugin.md:2632`, `:2644-2647`): only `verdictByStep` is compared, and only `intake-reviewer` has one. Not compared: the `Done with verdict` pairs in the other tables, such as `agents/reviewer.md:51` and `agents/code-reviewer.md:52` (`approved`, `returned`), and each table's own `verdict` pattern (`hooks/lib/fsa-tables.js:35`, `:50`, `:57`, `:69`, `:81`, `:99`, `:114`). A change to either side of those passes `--check`.
+Accepted limit (OP-B12 closed 2026-10-16; FR-126 Source line and scenario): only `verdictByStep` is compared, and only `intake-reviewer` has one. Not compared: the `Done with verdict` pairs in the other tables, such as those in `agents/reviewer.md` and `agents/code-reviewer.md` (`approved`, `returned`), and each table's own `verdict` pattern in `hooks/lib/fsa-tables.js`. A change to either side of those passes `--check`.
 
 #### Scenario: Pairing matches
 
@@ -424,6 +402,13 @@ Accepted limit (OP-B12 closed 2026-10-16; FR-126 Source line and scenario, `docs
 - **GIVEN** `verdictByStep` maps `Decide` to `^(accepted|needs-.*)$`
 - **WHEN** the script runs with `--check`
 - **THEN** it SHALL report `verdictByStep.Decide is not a plain list of verdicts` and exit 1
+
+#### Scenario: Accepted limit, other verdict patterns
+
+- **GIVEN** the verdict pattern of the `reviewer` table in `hooks/lib/fsa-tables.js` differs from the `Done with verdict` cells in `agents/reviewer.md`, and no other comparison drifts
+- **WHEN** the script runs with `--check`
+- **THEN** the script SHALL exit 0, because the check covers `verdictByStep` and the `intake-reviewer` cells only
+- **AND** an example `fsa` block whose verdict the changed pattern rejects SHALL still be reported by Requirement: Example block check, which is other drift
 
 ## Algorithmic steps
 
@@ -444,11 +429,11 @@ flowchart TD
   A -.->|"file unreadable or no States table"| X2(["stderr message, exit 2"])
 ```
 
-**Note:** PNG rendering requires mermaid-cli with its headless browser, which is missing on this machine (see spec-hooks-platform.md). Render with `mmdc -i specs/spec-hooks-fsa-table-check-flow.mmd -o specs/spec-hooks-fsa-table-check-flow.png` once it is installed.
+**Note:** The `.mmd` source is the record and no PNG is committed. Render with `mmdc -i specs/spec-hooks-fsa-table-check-flow.mmd -o specs/spec-hooks-fsa-table-check-flow.png`.
 
 1. Load `hooks/lib/fsa-tables.js` and `hooks/lib/fsa-paths.js`.
 2. Run the state table comparison for every table, then the example block check for every source file, then the test glob comparison.
-3. Run the verdict pairing, the three write-guard-list comparisons, and the two task-plan comparisons, in that order (built in 1.11.1, `scripts/check-fsa-tables.js:348-355`).
+3. Run the verdict pairing, the three write-guard-list comparisons, and the two task-plan comparisons, in that order (`main` in `scripts/check-fsa-tables.js`).
 4. Print each result and the total line; choose the exit code.
 
 ## Output / Outcome
@@ -468,7 +453,7 @@ flowchart TD
 | A `## States` table is missing in a table's source | Throw | stderr message, exit 2 |
 | Write guard section, subsection, or table missing | Drift problem | `DRIFT` line; exit 1 with `--check` |
 | First cell not one code span | Drift problem naming the cell | `DRIFT` line; exit 1 with `--check` |
-| A write guard heading repeated, or a write guard table over 38 data rows | Drift problem (Change Log 2026-10-16) | `DRIFT` line; exit 1 with `--check` |
+| A write guard heading repeated, or a write guard table over 38 data rows | Drift problem | `DRIFT` line; exit 1 with `--check` |
 
 ## Events emitted (if applicable)
 
@@ -481,7 +466,7 @@ Not applicable: the script prints and exits.
 | Node.js | Runtime | yes | ES2015 syntax, no packages |
 | `hooks/lib/fsa-tables.js`, `hooks/lib/fsa-paths.js` | Runtime | yes | The code side of every comparison |
 | Agent, skill, and rule markdown | Runtime | yes | The source of truth |
-| `CLAUDE.md` (Keeping counts in sync), `README.md` (FSA hooks), the script's header comment | Documentation | no | Name the write guard lists among the tables to check after editing: `CLAUDE.md` and the header (`scripts/check-fsa-tables.js:8-18`) do since 1.11.1 (read 2026-10-16); `README.md` was not re-checked here |
+| `CLAUDE.md` (Keeping counts in sync), `README.md` (FSA hooks), the script's header comment | Documentation | no | Each names the write guard lists among the tables to check after editing |
 | `✓ LLM Security Clear` | Process | yes | Changes to `rules/*.md`, `agents/*.md`, and `hooks/**` (NFR-011) |
 
 ## Sub-feature breakdown (if applicable)
@@ -491,6 +476,12 @@ Not applicable.
 ## Submodule scope (if applicable)
 
 Not applicable.
+
+## Known limitations
+
+| ID | Class | Anchor | Known limitation | Why accepted |
+|---|---|---|---|---|
+| SKL-1 | decision-record-not-checked | plugins/assist-plugin/scripts/check-fsa-tables.js | The script prints the decision-record line and reads no decision record, so a maintainer can narrow a write guard with no record and `--check` passes once the code follows the markdown | The script only compares code with markdown; the narrowing needs `✓ LLM Security Clear` on the `rules/` change, and every subagent is denied `decisions/**` and `DECISIONS.md` |
 
 ## Traceability
 
@@ -503,160 +494,10 @@ Not applicable.
 | FR-122 | Requirement: Output and exit codes | No-flag and missing-file scenarios |
 | FR-126 | Requirement: Verdict pairing drift check | Pairing matches and drifts scenarios |
 | FR-127 | Requirement: Task-plan glob drift check | Glob matches, drifts, one-table, two-rows scenarios |
-| FR-128 | Requirement: Protected path drift check | Paths match and extra-file scenarios |
+| FR-128 | Requirement: Protected path drift check | Paths match and extra-file scenarios; `tests/scripts/check-fsa-tables.test.js`: a code-only protected file and a drifted task-plan glob each print the decision-record line naming `decisions/` and `DECISIONS.md`, and a markdown-only value prints none |
 | FR-129 | Requirement: Auto-loaded file drift check | Names match and missing-name scenarios |
 | FR-180 | Requirement: Write guard lists in the markdown; Requirement: Write guard list parsing | Tables-present and code-form scenarios |
 | FR-186 | Requirement: Write guard lists in the markdown; Requirement: Task-plan glob drift check | The `docs/task-plans/task-plan-*.md` value in both tables; tables-added-before-the-code-moves scenario |
 | NFR-011 | Requirement: Write guard lists in the markdown; Dependencies | Merge policy review |
 | NFR-021 | Requirement: State table comparison | `--check` exit 0 at every release |
-
-## Change Log: 2026-10-16
-
-**Source:** `docs/requirements/FR-NFR-assist-plugin.md` v1.1 (2026-10-16, final and approved; baseline assist-plugin 1.11.1, commit 41034c1): FR-126 to FR-129 and FR-180 Built (1.11.1) (`:2626-2716`), FR-126 accepted limit with its scenario (`:2632`, `:2644-2647`); the answer to OP-B12 in `.agent/main-plan/plan-deferred-decisions-20261016-1059.md` (User Decisions); `scripts/check-fsa-tables.js` at 1.11.1, whose write guard checks came with commit 776355c ("compare write guard lists and verdicts in check-fsa-tables").
-
-### Body edits without a behavior change
-
-- Status: Draft -> Review.
-- Description, Triggered by, Required data, Algorithmic steps, Error handling, Dependencies, and Traceability: the FR-126 to FR-129 and FR-180 items are Built (1.11.1); the PLANNED labels are gone.
-- Requirement: Write guard lists in the markdown: Status Built (1.11.1); "Content to add" became "Content added", checked equal to `rules/assist-plugin-rule.md:418-447` and `agents/task-planner.md:44-46`.
-- Requirements: Protected path drift check, Auto-loaded file drift check, and Task-plan glob drift check: Status Built (1.11.1), with the script lines that build them.
-- Line cites of `scripts/check-fsa-tables.js` refreshed against 1.11.1: the plugin root (`:32`), the row cap (`:41`, `:117`, `:125`), the parsers (`:39-41`, `:58-131`), the state table comparison (`:136-187`), the example block check (`:36-38`, `:189-216`), the test glob comparison (`:218-224`), and the output (`:20-25`, `:342-372`).
-- Flow diagram (`spec-hooks-fsa-table-check-flow.mmd` and the copy in this file): the PLANNED labels removed. Rendering skipped (spec-hooks-platform.md, note under Data flow).
-
-### ADDED Requirements
-
-None.
-
-### MODIFIED Requirements
-
-#### Requirement: Write guard list parsing
-
-**Was:** The statement, with these drift cases in its rules: a first cell that is not one code span, a missing section, subsection, or table, and a value listed twice in one table.
-
-**Now:** The statement is unchanged, and the rules add three cases the 1.11.1 code reports:
-- A repeated heading is drift: `## Write guard lists` or one of its `###` subheadings appearing more than once in the rule file, or `## Write scope` appearing more than once in `agents/task-planner.md`, gives `<file>: <heading> appears <n> times`, because the parser merges the repeated sections and compares only the first table (`scripts/check-fsa-tables.js:58-82`, `:297-307`, `:354-355`).
-- A write guard table past the 40-row cap (more than 38 data rows) is drift: `<file>, <heading>: more than 38 data rows; the rest are not read`, and that table's values are not compared (`:110-126`, `:279-282`).
-- A table with a header and no data rows is not missing; it has 0 rows (`:267-275`). For a task-plan table that gives `<file>, <heading>: 0 rows; expected 1` and, because the code value is then in `lib/fsa-paths.js` only, the value problem and the `DECISIONS.md` line.
-
-**Reason:** FR-180 was built in 1.11.1 with these rules; this spec did not state them.
-
-**Status:** Built (1.11.1)
-
-##### Scenario: Repeated subheading
-
-- **GIVEN** `rules/assist-plugin-rule.md` holds `### Protected files` twice under `## Write guard lists`
-- **WHEN** the script runs with `--check`
-- **THEN** it SHALL report `rules/assist-plugin-rule.md: ### Protected files appears 2 times` and exit 1
-
-##### Scenario: Table past the row cap
-
-- **GIVEN** the `### Protected files` table holds 39 data rows
-- **WHEN** the script runs with `--check`
-- **THEN** it SHALL report `rules/assist-plugin-rule.md, ### Protected files: more than 38 data rows; the rest are not read`, compare no value of that table, and exit 1
-
-##### Scenario: Header-only task-plan table
-
-- **GIVEN** the table under `## Write scope` in `agents/task-planner.md` holds its header and separator rows and no data row, and `TASK_PLAN_GLOB` is `docs/task-plans/task-plan-*.md`
-- **WHEN** the script runs with `--check`
-- **THEN** it SHALL report `agents/task-planner.md, ## Write scope: 0 rows; expected 1` and `TASK_PLAN_GLOB: docs/task-plans/task-plan-*.md is in lib/fsa-paths.js only`, print the `DECISIONS.md` line, and exit 1
-
-The scenarios Not in exact code form, Code span with extra text, Section missing, and Rule file unreadable are unchanged.
-
-#### Requirement: Verdict pairing drift check
-
-**Was:** Status PLANNED (1.11.1), with comparing other tables' verdicts pending OP-B12.
-
-**Now:** Status Built (1.11.1). The limit is accepted: the check compares only `verdictByStep` with the `intake-reviewer` Outcome cells, and a difference between another table's `verdict` pattern and its `Done with verdict` cell does not make `--check` exit 1. The statement is unchanged.
-
-**Reason:** OP-B12 closed with option (a); FR-126 (`:2632`, scenario `:2644-2647`).
-
-**Status:** Built (1.11.1)
-
-##### Scenario: Accepted limit, other verdict patterns
-
-- **GIVEN** the verdict pattern of the `reviewer` table in `hooks/lib/fsa-tables.js` differs from the `Done with verdict` cells in `agents/reviewer.md`, and no other comparison drifts
-- **WHEN** the script runs with `--check`
-- **THEN** the script SHALL exit 0, because the check covers `verdictByStep` and the `intake-reviewer` cells only
-- **AND** an example `fsa` block whose verdict the changed pattern rejects SHALL still be reported by Requirement: Example block check, which is other drift
-
-The scenarios Pairing matches, Pairing drifts, and Pattern not a plain list are unchanged.
-
-### REMOVED Requirements
-
-None.
-
-## Change Log: 2026-12-23 (approval records)
-
-**Source:** `docs/requirements/FR-NFR-harness-governance.md` version 1.6 as amended on 2026-12-23: NFR-036 (section 3.2: a write-guard narrowing follows a decision record, a `decisions/` file or a `DECISIONS.md` entry) and D-2 (section 4); NFR-047 and FR-327 in `docs/requirements/FR-NFR-assist-plugin.md`.
-User decisions: `decisions/20261223-08-approval-records-profile-opt-out-records-in-decisions.md` (NFR-036 and D-2 name a decision record) and `decisions/20261223-09-approval-records-parse-each-record-separately.md` (the fix scope covers `scripts/check-fsa-tables.js` and the `CLAUDE.md` checklist item).
-Release 1.18.1.
-This spec received a delta, so its Status moves to `Review` (delta rule 6, no same-turn approval).
-The script still never reads a decision record; only the advice line changes.
-
-### Direct edits in this pass (no behavior change)
-
-- Status: Approved -> Review. Requirement refs gain NFR-036, NFR-047, and FR-327.
-
-### Body text this entry supersedes (applied at the next fold)
-
-- Requirement: Write guard lists in the markdown, the quoted rule paragraph (`:177`): "needs a user decision recorded in `DECISIONS.md` before the JavaScript follows this section" reads "needs a user decision recorded in a decision record (a `decisions/` file or a `DECISIONS.md` entry) before the JavaScript follows this section".
-- Every place that names "the `DECISIONS.md` line" (Requirement: Protected path drift check and its Scenarios Extra protected file and Different glob form; Requirement: Auto-loaded file drift check, Scenario Name dropped from the markdown; Requirement: Task-plan glob drift check and its Scenarios; Change Log 2026-10-16, Requirement: Write guard list parsing) reads "the decision-record line".
-
-### ADDED Requirements
-
-None.
-
-### MODIFIED Requirements
-
-#### Requirement: Protected path drift check
-
-**Was:** Decision guard on the fix: ... the script prints, after that comparison's problems, the line `      this write guard change needs a user decision recorded in DECISIONS.md before lib/fsa-paths.js follows the markdown` (the `DECISIONS.md` line). ... The script never reads `DECISIONS.md`; the line tells the maintainer what must exist before the JavaScript changes.
-
-**Now:** Decision guard on the fix: the conditions are unchanged, and the script prints, after that comparison's problems, the line `      this write guard change needs a user decision recorded in a decisions/ file or a DECISIONS.md entry before lib/fsa-paths.js follows the markdown` (the decision-record line). The line still adds no problem to the count, is still printed for any `TASK_PLAN_GLOB` value drift, and the script reads neither `decisions/` nor `DECISIONS.md`.
-
-**Reason:** NFR-036 and D-2 now name a decision record in either layout, and `DECISIONS.md` is frozen (NFR-047), so the advice line no longer sends the maintainer to a file that takes no new entry.
-
-**Requirement refs:** FR-128, NFR-036, NFR-047, FR-327, UR-051 | **Status:** PLANNED (approval-records, 1.18.1)
-
-##### Scenario: Extra protected file
-
-- **GIVEN** `PROTECTED_FILES` lists `ROADMAP.md`, which the markdown does not
-- **WHEN** the script runs with `--check`
-- **THEN** it SHALL report `PROTECTED_FILES: ROADMAP.md is in lib/fsa-paths.js only` and exit 1
-- **AND** it SHALL print the decision-record line, which names both `decisions/` and `DECISIONS.md`
-
-##### Scenario: New protected file in the markdown
-
-- **GIVEN** the `### Protected files` table adds `` `ROADMAP.md` `` and `PROTECTED_FILES` does not hold it
-- **WHEN** the script runs with `--check`
-- **THEN** it SHALL report `PROTECTED_FILES: ROADMAP.md is in the markdown only`, exit 1, and SHALL NOT print the decision-record line
-
-These Scenarios replace the main-body Scenarios of the same names; the other Scenarios keep their outcomes with the line renamed.
-
-### REMOVED Requirements
-
-None.
-
-### Traceability added
-
-| Requirement | Spec section | Verified by |
-|---|---|---|
-| NFR-036, FR-128 | Change Log 2026-12-23 (approval records): MODIFIED Requirement: Protected path drift check | `tests/scripts/check-fsa-tables.test.js`: a code-only protected file and a drifted task-plan glob each print the decision-record line naming `decisions/` and `DECISIONS.md`; a markdown-only value prints none |
-
-### Files that change with this entry
-
-| File and lines | Change | Verified by |
-|---|---|---|
-| `plugins/assist-plugin/scripts/check-fsa-tables.js:17` | The header comment says the change needs a user decision recorded in a `decisions/` file or a `DECISIONS.md` entry, and that the script reads neither | Read of `:15-18`: it names both sources |
-| `plugins/assist-plugin/scripts/check-fsa-tables.js:46` | `DECISION_NOTE` holds the decision-record line of this entry | The test of the Traceability row above |
-| `plugins/assist-plugin/rules/assist-plugin-rule.md:464` | "needs a user decision recorded in `DECISIONS.md`" reads "needs a user decision recorded in a decision record (a `decisions/` file or a `DECISIONS.md` entry)" | Read of `:464`: it names both sources; `✓ LLM Security Clear` on the `rules/` change (NFR-036) |
-| `CLAUDE.md` (repository root), Keeping counts in sync, the `check-fsa-tables.js --check` item | "needs a user decision recorded in `DECISIONS.md` first" reads "needs a user decision recorded in a decision record (a `decisions/` file or a `DECISIONS.md` entry) first" | Read of the item: it names both sources; `✓ LLM Security Clear` on the `CLAUDE.md` change (NFR-036) |
-
-### Known limitations
-
-This change edits `rules/` and the root `CLAUDE.md`, so FR-343 requires the section.
-The row is spec-only: the requirements hold no such entry.
-
-| ID | Class | Anchor | Known limitation | Why accepted |
-|---|---|---|---|---|
-| SKL-1 | decision-record-not-checked | plugins/assist-plugin/scripts/check-fsa-tables.js | The script prints the decision-record line and reads no decision record, so a maintainer can narrow a write guard with no record and `--check` passes once the code follows the markdown | Unchanged by this entry (the script never read `DECISIONS.md`); the narrowing needs `✓ LLM Security Clear` on the `rules/` change, and every subagent is denied `decisions/**` and `DECISIONS.md` |
+| NFR-036 | Requirement: Protected path drift check | Extra-protected-file scenario: the line names `decisions/` and `DECISIONS.md` |

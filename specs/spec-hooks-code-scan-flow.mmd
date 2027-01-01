@@ -7,6 +7,6 @@ flowchart TD
   M -->|"yes"| R["route(finding) in lib/severity.js:<br/>block-merge only at confidence High and<br/>severity HIGH or CRITICAL; else inline-comment or log-only"]
   R --> RM["Read the rule-mode store<br/>.agent/governance/rule-modes.json<br/>(absent or malformed means advisory)"]
   RM --> ADV{"Rule advisory?"}
-  ADV -->|"yes (this release)"| REC["Downgrade routing to log-only;<br/>record a would-deny finding (rule id, severity,<br/>confidence, file:line) to .agent/governance/review-findings.jsonl"]
+  ADV -->|"yes (the default)"| REC["Downgrade block-merge to inline-comment;<br/>record a would-deny finding (rule id, severity,<br/>confidence, file:line) to .agent/governance/review-findings.jsonl"]
   REC --> OK
-  ADV -->|"blocking (only after the Step 36 user-run promotion; out of scope)"| DENY["Deny the write, naming the rule id and line,<br/>when routing is block-merge"]
+  ADV -->|"blocking (only after a user-run promotion)"| DENY["Deny the write, naming the rule id and line,<br/>when routing is block-merge"]

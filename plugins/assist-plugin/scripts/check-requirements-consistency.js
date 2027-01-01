@@ -319,6 +319,15 @@ function projectionFor(dir, key, slug) {
   return found.length > 0 ? found[0] : null;
 }
 
+// [FR-404] The ids that a history file of this folder names under "## Removed text": a history file may still cite them.
+function removedIds(dir) {
+  const history = path.join(dir, "revision-history");
+  if (!fs.existsSync(history) || !fs.statSync(history).isDirectory()) return [];
+  return md.listMarkdown(history).reduce(function (ids, file) {
+    return ids.concat(md.removedHeadings(fs.readFileSync(file, "utf8")));
+  }, []);
+}
+
 // Runs every check and returns the mismatch lines. Throws on an operational error.
 function runCheck(target, options) {
   const opts = options || {};
@@ -361,6 +370,10 @@ function runCheck(target, options) {
     read(file).items.forEach(function (item) { defined.add(item.id); });
   });
 
+  // Only history files may cite a removed id; a current document that does is still a mismatch.
+  const citable = new Set(defined);
+  removedIds(dir).forEach(function (id) { citable.add(id); });
+
   const out = new Set(); // insertion order, each line once
   if (opts.json && groups.size !== 1) throw new Error("a JSON path needs a set of one project");
   groups.forEach(function (group, key) {
@@ -373,7 +386,7 @@ function runCheck(target, options) {
     const history = historyOf(file);
     [doc].concat(history ? [history] : []).forEach(function (each) {
       checkRevisionCounts(out, each);
-      checkCrossReferences(out, each, defined);
+      checkCrossReferences(out, each, each === history ? citable : defined);
     });
     checkStatusGrammar(out, doc, config);
     checkRetiredTerms(out, doc, matchTerms);

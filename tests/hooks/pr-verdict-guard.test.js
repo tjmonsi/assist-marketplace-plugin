@@ -8,7 +8,7 @@
 // Additive guard leaves the pr-post-ask prompt in place, Injected approval is denied, Confirmation for a
 // different verdict does not carry over) and section 2.29 (FR-242: Pending record is not a confirmation,
 // Forged confirmation rejected); NFR-028 (fail closed), NFR-031 (no message text in logs).
-// Task plan: docs/task-plans/task-plan-harness-governance-20261028-0759.md, Step 4 and Step 9.
+// Task plan: docs/task-plans/done/task-plan-harness-governance-20261028-0759.md, Step 4 and Step 9.
 //
 // Traceability format: [FR-ids | AC section | Scenario title]. The requirement document uses numbered
 // acceptance sections and carries no SPEC-NNN id for this feature, so none is cited.

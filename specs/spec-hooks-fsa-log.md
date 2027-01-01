@@ -7,7 +7,7 @@
 | **Feature** | FSA log: check subagent terminal blocks against their state tables, in warn mode |
 | **Parent feature** | spec-hooks-platform.md |
 | **Sub-features** | None |
-| **Requirement refs** | BR-006, BR-007, UR-023, FR-115, FR-116, FR-117, NFR-009, NFR-014, NFR-016 |
+| **Requirement refs** | BR-006, BR-007, UR-023, FR-115, FR-116, FR-117, NFR-009, NFR-016, NFR-032 |
 | **Feature type** | Functionality |
 | **Status** | Approved |
 
@@ -15,7 +15,7 @@ Status values: Draft, Review, Approved, Implemented.
 
 ## Description
 
-`fsa-log` reads the final report of each of the seven `assist-plugin` agents that have a transition table in `hooks/lib/fsa-tables.js`, parses its last `fsa` terminal block, checks the block against the table, and appends one JSON line to `${CLAUDE_PLUGIN_DATA}/fsa-log.jsonl` with the checked fields and problem codes. It runs in warn mode: a broken report gets a one-line `systemMessage` for the user and nothing else, so the subagent never continues because of the hook (UR-023). The `/do` parsing of terminal blocks and the template (`skills/do/references/fsa-template.md`) are Area A. This spec describes the behavior at commit 4803a0d, which assist-plugin 1.11.1 (commit 41034c1) keeps at every cited line of `fsa-log.js` and `fsa-tables.js` (read 2026-10-16); the self-test cite points at 1.11.1.
+`fsa-log` reads the final report of each of the seven `assist-plugin` agents that have a transition table in `hooks/lib/fsa-tables.js`, parses its last `fsa` terminal block, checks the block against the table, and appends one JSON line to `${CLAUDE_PLUGIN_DATA}/fsa-log.jsonl` with the checked fields and problem codes. It runs in warn mode: a broken report gets a one-line `systemMessage` for the user and nothing else, so the subagent never continues because of the hook (UR-023). The `/do` parsing of terminal blocks and the template (`skills/do/references/fsa-template.md`) are Area A.
 
 ## Triggered by
 
@@ -41,9 +41,9 @@ Status values: Draft, Review, Approved, Implemented.
 
 | Condition | Check | If not met |
 |---|---|---|
-| The event is one of the three sources | `source()` (`impl/fsa-log.js:74-91`) | Emit nothing |
+| The event is one of the three sources | `source()` (`impl/fsa-log.js`) | Emit nothing |
 | The agent has a table and `agent: true` | `agentFromType()` (`lib/fsa-tables.js:158-164`) | Emit nothing, write nothing |
-| The message is a string (non-empty for an Agent result) | `impl/fsa-log.js:107` | Emit nothing, write nothing |
+| The message is a string (non-empty for an Agent result) | `inspect()` (`impl/fsa-log.js`) | Emit nothing, write nothing |
 | Platform preconditions | spec-hooks-platform.md | Fail open |
 
 ## Algorithmic steps
@@ -80,7 +80,7 @@ The `fsa-log` hook SHALL read the report of a SubagentStop from `last_assistant_
 
 **Requirement refs:** FR-115, UR-023
 **Status:** Built
-**Source:** `hooks/impl/fsa-log.js:51-91`
+**Source:** `hooks/impl/fsa-log.js` (`source`, `responseText`, `collectText`)
 
 Agent-result text is gathered to depth 4 and up to 400,000 characters, joined with line breaks. An Agent result with empty text is skipped.
 
@@ -102,7 +102,7 @@ The hook SHALL check only reports from the seven agents in `hooks/lib/fsa-tables
 
 **Requirement refs:** FR-115, UR-023
 **Status:** Built
-**Source:** `hooks/lib/fsa-tables.js:156-164`; `hooks/impl/fsa-log.js:106-107`
+**Source:** `hooks/lib/fsa-tables.js:156-164`; `hooks/impl/fsa-log.js` (`inspect`)
 
 #### Scenario: Agent without a table
 
@@ -184,15 +184,18 @@ Closed error-class list: `missing-input`, `precondition-failed`, `policy-rejecti
 
 ### Requirement: Record fields and privacy
 
-The hook SHALL append one record per checked report holding only `ts`, `session_id`, `event`, `agent_type`, `agent_id`, the block fields `fsa`, `state`, `verdict`, `error_class`, and `trace`, the count `out_of_scope_count`, and `problems`, each validated, and never message text, prompts, artifact paths, questions, out-of-scope items, or file contents.
+The hook SHALL append one record per checked report holding only `ts`, `prev`, `session_id`, `event`, `agent_type`, `agent_id`, `plugin_version`, `authorizer`, `authorizer_reason` (when present), the block fields `fsa`, `state`, `verdict`, `error_class`, and `trace`, the count `out_of_scope_count`, and `problems`, each validated, and never message text, prompts, artifact paths, questions, out-of-scope items, or file contents.
 
 **Requirement refs:** FR-115, NFR-016, BR-006
 **Status:** Built
-**Source:** `hooks/impl/fsa-log.js:9-13`, `:34-36`, `:100-123`; `hooks/lib/fsa-tables.js:291-319`
+**Source:** `hooks/impl/fsa-log.js` (`inspect`, `identityOf`, `appendRecord`); `hooks/lib/fsa-tables.js` (`summarize`, `outOfScopeCount`)
 
 | Field | Rule |
 |---|---|
 | `ts` | ISO 8601 UTC |
+| `prev` | SHA-256 (hex) of the prior stored line; 64 zeros on the first line of the first segment |
+| `plugin_version` | The plugin version from `hooks/lib/identity.js`, or `unknown` |
+| `authorizer`, `authorizer_reason` | From `hooks/lib/authorizer.js`: a plan-approval or approval-message reference, or `none` with a reason |
 | `session_id`, `agent_id` | `^[A-Za-z0-9_-]{1,64}$`, else `<invalid>` |
 | `event` | `subagent-stop`, `handback`, `agent-result`, or `stop-after-handback` |
 | `agent_type` | `^[A-Za-z0-9:_-]{1,60}$`, else `<invalid>` |
@@ -216,19 +219,21 @@ The hook SHALL append one record per checked report holding only `ts`, `session_
 - **WHEN** the hook logs it
 - **THEN** the record SHALL hold `out_of_scope_count` 2 and no path
 
-### Requirement: Log cap
+### Requirement: Log rotation
 
-The hook SHALL keep only the newest 500 lines of `fsa-log.jsonl`.
+The hook SHALL append each row to `fsa-log.jsonl` as a hash-chained line with no line cap, SHALL start a new segment when the current one reaches 1 MiB, carrying the prior segment's final chain hash into the new segment, and SHALL keep each rotated segment for at least 12 months.
 
-**Requirement refs:** NFR-014, FR-115
+**Requirement refs:** NFR-032, FR-115
 **Status:** Built
-**Source:** `hooks/impl/fsa-log.js:30`, `:125-127`; `hooks/lib/health.js:196-206`
+**Source:** `hooks/impl/fsa-log.js` (`ROTATION_BYTES`, `appendRecord`); `hooks/lib/audit-chain.js` (`append`, `prune`, `RETENTION_MS`)
 
-#### Scenario: Cap reached
+The chain sets `ts` and `prev` on each line. A rotated segment is renamed `fsa-log-NNNNNN.jsonl`. Only the oldest segments past retention are deleted, never the newest rotated one. The 1 MiB rotation size is an estimate, not a measured figure. The stop-after-handback lookup and the health report read only the current segment.
 
-- **GIVEN** `fsa-log.jsonl` holds 500 lines
+#### Scenario: Rotation size reached
+
+- **GIVEN** `fsa-log.jsonl` has reached 1 MiB
 - **WHEN** another report is logged
-- **THEN** the file SHALL hold 500 lines, the oldest removed
+- **THEN** the old segment SHALL be renamed and kept, and the first line of the new `fsa-log.jsonl` SHALL hold the old segment's final chain hash in `prev`
 
 #### Scenario: Data directory unset
 
@@ -242,7 +247,7 @@ When a SubagentStop or SubagentHandback report has problems, the hook SHALL emit
 
 **Requirement refs:** FR-116, UR-023
 **Status:** Built
-**Source:** `hooks/impl/fsa-log.js:15-17`, `:39-40`, `:93-98`, `:177-182`
+**Source:** `hooks/impl/fsa-log.js` (`WARNING_EVENTS`, `summaryOf`, `evaluate`)
 
 `<summary>` is `has no fsa terminal block` for `no-block`, else `has terminal block problems: <first 3 codes joined by ", ">` plus ` and <N> more` when there are more.
 
@@ -260,11 +265,11 @@ When a SubagentStop or SubagentHandback report has problems, the hook SHALL emit
 
 ### Requirement: Stop after handback
 
-The hook SHOULD, on a SubagentStop whose `agent_id` is valid, write a `stop-after-handback` marker record (with `ts`, `session_id`, `event`, `agent_type`, `agent_id`, and an empty `problems` list) in place of a second check when the newest record for that `agent_id`, ignoring `agent-result` records, is a handback.
+The hook SHOULD, on a SubagentStop whose `agent_id` is valid, write a `stop-after-handback` marker record (with `ts`, `prev`, `session_id`, `event`, `agent_type`, `agent_id`, `plugin_version`, `authorizer`, `authorizer_reason` when present, and an empty `problems` list) in place of a second check when the newest record for that `agent_id`, ignoring `agent-result` records, is a handback.
 
 **Requirement refs:** FR-117, UR-023
 **Status:** Built
-**Source:** `hooks/impl/fsa-log.js:18-21`, `:129-169`
+**Source:** `hooks/impl/fsa-log.js` (`newestFor`, `followsHandback`, `markerFor`, `evaluate`)
 
 #### Scenario: Handback then stop
 
@@ -290,7 +295,7 @@ The hook SHALL, when appending to `fsa-log.jsonl` fails, add a health-log record
 
 **Requirement refs:** FR-115, NFR-009
 **Status:** Built
-**Source:** `hooks/impl/fsa-log.js:170-182`
+**Source:** `hooks/impl/fsa-log.js` (`evaluate`, `main`)
 
 Health-log message: `fsa-log.jsonl could not be written: <error name, code, and source line>`.
 
@@ -359,7 +364,7 @@ Not applicable: a leaf feature of spec-hooks-platform.md.
 | Concern | Target | Approach |
 |---|---|---|
 | Latency | Within the 5 s registration (NFR-007) | Bounded parse; one append; one log read on SubagentStop |
-| Log size | 500 lines (NFR-014) | Trim after append |
+| Log size | No line cap; 1 MiB segments, kept at least 12 months (NFR-032) | Rotate by size |
 | Self-test | 32 clean and 32 broken reports classified correctly (FR-118) | `impl/health-check.js:569-732`, `:914-921`; a record that holds the sentinel text, or output other than one `systemMessage`, fails the case |
 
 ## Traceability
@@ -373,5 +378,5 @@ Not applicable: a leaf feature of spec-hooks-platform.md.
 | FR-116 | Requirement: Warn mode | Broken report and Agent result scenarios |
 | FR-117 | Requirement: Stop after handback | Handback, resumed run, other-agent scenarios |
 | NFR-009 | Requirement: Log write failure; Error handling | Unwritable directory and failure-path tests |
-| NFR-014 | Requirement: Log cap | 500-line test |
 | NFR-016 | Requirement: Record fields and privacy | Sentinel test |
+| NFR-032 | Requirement: Log rotation | `tests/hooks/fsa-log-identity.test.js` |

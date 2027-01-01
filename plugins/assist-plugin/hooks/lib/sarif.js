@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Toni-Jan Keith Monserrat
 // [FR-241] SARIF 2.1.0 converter: the review findings of a reviewer or code-reviewer become a SARIF document, as pure
-// functions. Spec: specs/spec-orchestration-dispatch.md (Change Log 2026-11-13 (Tranche 4), Requirement 16) and
-// specs/spec-orchestration-review-gates.md (Requirement 16). Level map: rules/severity-policy.md, "SARIF level mapping".
+// functions. Spec: specs/spec-orchestration-dispatch.md (Requirement: Write the SARIF file from the reviewer output) and
+// specs/spec-orchestration-review-gates.md (Requirement: Reviewer returns SARIF content or findings). Level map: rules/severity-policy.md, "SARIF level mapping".
 // No I/O, no state, no model, no network. The /do orchestrator calls convert() and writes the file itself with the Write
 // tool at <root>/.agent/reviews/review-<slug>.sarif; this library writes nothing and the reviewers stay read-only.
 // [FR-214] This library never uploads. Uploading the file to GitHub is a posting action under the FR-214 confirmation

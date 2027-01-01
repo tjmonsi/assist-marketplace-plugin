@@ -4,10 +4,10 @@
 // plugins/assist-plugin/hooks/lib/identity.js, and the records the hooks write with it.
 //
 // Sources: docs/requirements/FR-NFR-harness-governance.md section 2.13 (FR-226: Subagent event, Main-session event),
-// section 2.19 (FR-232 Scenario: Unidentified actor), NFR-026, NFR-031; specs/spec-hooks-audit.md, Change Log
-// 2026-11-06 (Tranche 3), "Requirement: Per-agent identity helper" (Scenarios: Subagent event, Main-session event,
+// section 2.19 (FR-232 Scenario: Unidentified actor), NFR-026, NFR-031; specs/spec-hooks-audit.md,
+// "Requirement: Per-agent identity helper" (Scenarios: Subagent event, Main-session event,
 // Unidentified actor); specs/spec-hooks-compliance.md, "Requirement: HIPAA agent-level audit log" (Unidentified actor).
-// Task plan: docs/task-plans/task-plan-harness-governance-20261028-0759.md, Steps 21 and 30.
+// Task plan: docs/task-plans/done/task-plan-harness-governance-20261028-0759.md, Steps 21 and 30.
 //
 // Traceability format: [AC-N | spec-hooks-audit | FR-226 | UR-066 | BR-020]. The spec carries no SPEC-NNN id, so it is
 // cited by file name. AC-N is the position of the Scenario inside the Requirement:

@@ -1,19 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Text contract tests for the wording of the approval-records change (release 1.18.1), task plan
-// docs/task-plans/task-plan-approval-records-20261223-095410.md, Steps 3 to 5 as pinned by Step 6.
+// docs/task-plans/done/task-plan-approval-records-20261223-095410.md, Steps 3 to 5 as pinned by Step 6.
 // Every user-facing line stops sending the user to the frozen DECISIONS.md and names a decision record instead.
-// Updated by task plan docs/task-plans/task-plan-policy-readiness-edits-20261223-192712.md, Step 4b (release 1.18.2): the policy
+// Updated by task plan docs/task-plans/done/task-plan-policy-readiness-edits-20261223-192712.md, Step 4b (release 1.18.2): the policy
 // version rises to draft-5, the approval record carries the Policy sha256 and Catalog sha256 lines, and the wording tests at the
 // end of this file pin the policy text, the catalog comments and values, the changelog note, and the six checklist files.
 //
-// Sources: specs/spec-decisions-layout.md (Change Log 2026-12-23: Requirement: A severity-policy approval is a decision record,
-// Scenarios New approval written as a decision file and Legacy project appends the approval; Change Log 2026-12-23 (policy
-// readiness): Files that change with this entry and MODIFIED Requirement: A severity-policy approval is a decision record),
-// specs/spec-hooks-code-scan.md (Change Log 2026-12-23, Files that change with this entry), specs/spec-hooks-health-check.md
-// (same), specs/spec-reviewer-machinery.md (Change Log 2026-12-23: Files that change with this entry; Requirement 24; node N of
-// the flowchart; Change Log 2026-12-23 (policy readiness): Files that change with this entry), specs/spec-hooks-fsa-table-check.md
-// (Files that change with this entry), docs/requirements/FR-NFR-harness-governance.md (FR-237, FR-244, FR-315, FR-371, NFR-036),
+// Sources: specs/spec-decisions-layout.md (Requirement: A severity-policy approval is a decision record, Scenarios New
+// approval written as a decision file and Legacy project appends the approval), specs/spec-hooks-code-scan.md (Requirements:
+// Severity routing policy function; Promotion gate), specs/spec-hooks-health-check.md (Requirement: Governance profile
+// report), specs/spec-reviewer-machinery.md (Requirement 18; Requirement 24), node N of specs/spec-reviewer-feedback-loop.mmd,
+// specs/spec-hooks-fsa-table-check.md (Requirement: Write guard lists in the markdown),
+// docs/requirements/FR-NFR-harness-governance.md (FR-237, FR-244, FR-315, FR-371, NFR-036),
 // docs/requirements/FR-NFR-assist-plugin.md (NFR-047, FR-327), and decisions/20261223-13 to -20 (the catalog values, the draft-5
 // version, the never-edited-in-place rule, the checklist rewordings and Status lines, and the narrowed ranking comment). The specs
 // carry no SPEC-NNN id, so each is cited by file name.
@@ -87,10 +86,10 @@ function section(file, heading) {
 }
 
 // ---------------------------------------------------------------------------
-// rules/severity-policy.md (spec-reviewer-machinery.md Files that change; spec-decisions-layout.md)
+// rules/severity-policy.md (spec-reviewer-machinery.md Requirement 18; spec-decisions-layout.md)
 // ---------------------------------------------------------------------------
 
-test("[severity-policy.md Policy version | spec-decisions-layout.md, Change Log 2026-12-23 (policy readiness) | FR-237 | NFR-047] the version is draft-6", () => {
+test("[severity-policy.md Policy version | spec-decisions-layout.md Requirement: A severity-policy approval is a decision record | FR-237 | NFR-047] the version is draft-6", () => {
   assert.ok(/^\*\*Policy version:\*\* draft-6$/m.test(read(POLICY)), "the Policy version line reads draft-6");
 });
 
@@ -102,19 +101,19 @@ test("[severity-policy.md approval entry | spec-decisions-layout.md Requirement:
   assert.ok(text.indexOf("plugins/assist-plugin/rules/severity-policy.md") !== -1, "the policy path");
 });
 
-test("[severity-policy.md exact heading | spec-reviewer-machinery.md Files that change with this entry | FR-237] the exact heading form and its regex stay", () => {
+test("[severity-policy.md exact heading | spec-hooks-code-scan.md Requirement: Promotion gate | FR-237] the exact heading form and its regex stay", () => {
   const text = read(POLICY);
   assert.ok(/^## <YYYY-MM-DD>: Severity policy approved$/m.test(text), "the heading form in the fenced block");
   assert.ok(text.indexOf("^## [0-9]{4}-[0-9]{2}-[0-9]{2}: Severity policy approved$") !== -1, "the heading regex");
 });
 
-test("[severity-policy.md sentence on what a check treats as approved | spec-reviewer-machinery.md Files that change with this entry | FR-237 | NFR-036] it names both sources and per-record parsing", () => {
+test("[severity-policy.md sentence on what a check treats as approved | spec-hooks-code-scan.md Requirement: Promotion gate | FR-237 | NFR-036] it names both sources and per-record parsing", () => {
   const hit = lineWith(POLICY, /A check treats the policy as approved only when/);
   assert.ok(/decisions\//.test(hit) && /DECISIONS\.md/.test(hit), hit);
   assert.ok(/parsed on its own/.test(hit), "each text is parsed on its own: " + hit);
 });
 
-test("[severity-policy.md status paragraph | spec-reviewer-machinery.md Files that change with this entry | FR-237] the promotion check reads both sources and the user records the heading", () => {
+test("[severity-policy.md status paragraph | spec-hooks-code-scan.md Requirement: Promotion gate | FR-237] the promotion check reads both sources and the user records the heading", () => {
   const hit = lineWith(POLICY, /^\*\*Status:\*\*/);
   assert.ok(/reads both `decisions\/` records and `DECISIONS\.md`/.test(hit), hit);
 });
@@ -123,7 +122,7 @@ test("[severity-policy.md status paragraph | spec-reviewer-machinery.md Files th
 // rules/assist-plugin-rule.md
 // ---------------------------------------------------------------------------
 
-test("[assist-plugin-rule.md FR-315 rule | spec-reviewer-machinery.md Files that change with this entry | FR-315 | NFR-036] an unapproved checklist diff needs a decision record, written only by the user or the orchestrator", () => {
+test("[assist-plugin-rule.md FR-315 rule | spec-reviewer-machinery.md Requirement 24 | FR-315 | NFR-036] an unapproved checklist diff needs a decision record, written only by the user or the orchestrator", () => {
   expectText("the rules file", RULE, "is reported as unapproved unless the user approved it and a decision record holds the approval");
   expectText("the rules file", RULE, "No agent applies a checklist-change report on its own");
   expectText("the rules file", RULE, "The decision record is written only by the user or the orchestrator.");
@@ -131,21 +130,21 @@ test("[assist-plugin-rule.md FR-315 rule | spec-reviewer-machinery.md Files that
   assert.ok(read(RULE).indexOf("The DECISIONS.md entry is written only by the user.") === -1, "the old wording is gone");
 });
 
-test("[assist-plugin-rule.md reviewer-checklists checklist item | spec-reviewer-machinery.md Files that change with this entry | FR-315] it names a decision record in either source", () => {
+test("[assist-plugin-rule.md reviewer-checklists checklist item | spec-reviewer-machinery.md Requirement 24 | FR-315] it names a decision record in either source", () => {
   const hit = lineWith(RULE, /Reviewer checklists: a diff to `rules\/reviewer-checklists\.md`/);
   assert.ok(/decision record in either source/.test(hit), hit);
 });
 
-test("[assist-plugin-rule.md merge-blocked item | spec-reviewer-machinery.md Files that change with this entry | FR-315] it names both decisions/ and DECISIONS.md", () => {
+test("[assist-plugin-rule.md merge-blocked item | spec-reviewer-machinery.md Requirement 24 | FR-315] it names both decisions/ and DECISIONS.md", () => {
   const hit = lineWith(RULE, /has no user approval or no decision record/);
   assert.ok(/`decisions\/`/.test(hit) && /`DECISIONS\.md`/.test(hit), hit);
 });
 
-test("[assist-plugin-rule.md write guard narrowing | spec-hooks-fsa-table-check.md Files that change with this entry | NFR-036 | FR-128] it needs a user decision recorded in a decision record, a decisions/ file or a DECISIONS.md entry", () => {
+test("[assist-plugin-rule.md write guard narrowing | spec-hooks-fsa-table-check.md Requirement: Write guard lists in the markdown | NFR-036 | FR-128] it needs a user decision recorded in a decision record, a decisions/ file or a DECISIONS.md entry", () => {
   expectText("the rules file", RULE, "needs a user decision recorded in a decision record (a `decisions/` file or a `DECISIONS.md` entry) before the JavaScript follows this section");
 });
 
-test("[assist-plugin-rule.md Governance profiles opt-out | spec-hooks-health-check.md Files that change with this entry | FR-244 | NFR-036] the opt-out is a decisions/ record whose heading names the profile, and the check reads both sources", () => {
+test("[assist-plugin-rule.md Governance profiles opt-out | spec-hooks-health-check.md Requirement: Governance profile report | FR-244 | NFR-036] the opt-out is a decisions/ record whose heading names the profile, and the check reads both sources", () => {
   const hit = lineWith(RULE, /\*\*Opting out:\*\*/);
   assert.ok(/then records the decision as a `decisions\/` record/.test(hit), hit);
   assert.ok(/opt-out, disable, or off/.test(hit), hit);
@@ -153,12 +152,12 @@ test("[assist-plugin-rule.md Governance profiles opt-out | spec-hooks-health-che
   assert.ok(!/add a `?DECISIONS\.md/i.test(hit), "the line no longer tells the user to add a DECISIONS.md entry: " + hit);
 });
 
-test("[assist-plugin-rule.md severity routing | spec-hooks-code-scan.md Body text this entry supersedes | FR-237] the policy is approved in a decision record", () => {
+test("[assist-plugin-rule.md severity routing | spec-hooks-code-scan.md Requirement: Severity routing policy function | FR-237] the policy is approved in a decision record", () => {
   const hit = lineWith(RULE, /A finding routes by severity and confidence under/);
   assert.ok(/approved in a decision record/.test(hit), hit);
 });
 
-test("[assist-plugin-rule.md promotion | spec-hooks-code-scan.md Files that change with this entry | FR-237 | NFR-047] the latest approval is read from decisions/ records and DECISIONS.md, each parsed on its own", () => {
+test("[assist-plugin-rule.md promotion | spec-hooks-code-scan.md Requirement: Promotion gate | FR-237 | NFR-047] the latest approval is read from decisions/ records and DECISIONS.md, each parsed on its own", () => {
   const hit = lineWith(RULE, /\*\*Promotion:\*\* only the user runs/);
   assert.ok(/decisions\/` records and `DECISIONS\.md`/.test(hit), hit);
   assert.ok(/each parsed on its own/.test(hit), hit);
@@ -170,11 +169,11 @@ test("[assist-plugin-rule.md promotion | spec-hooks-code-scan.md Files that chan
 
 const RECORD_PHRASE = "a decision record (a `decisions/` file once the layout is in effect, else a `DECISIONS.md` entry)";
 
-test("[review-protocol.md | spec-reviewer-machinery.md Files that change with this entry | FR-315 | NFR-036] a register change needs the user's approval and a decision record, a decisions/ file once the layout is in effect, else a DECISIONS.md entry", () => {
+test("[review-protocol.md | spec-reviewer-machinery.md Requirement 24 | FR-315 | NFR-036] a register change needs the user's approval and a decision record, a decisions/ file once the layout is in effect, else a DECISIONS.md entry", () => {
   expectText("review-protocol.md", PROTOCOL, "A change to the register needs the user's approval and " + RECORD_PHRASE + "; no agent applies a checklist-change report.");
 });
 
-test("[reviewer-checklists.md | spec-reviewer-machinery.md Files that change with this entry | FR-315 | NFR-036] a register change is a user-approved edit and a decision record, a decisions/ file once the layout is in effect, else a DECISIONS.md entry", () => {
+test("[reviewer-checklists.md | spec-reviewer-machinery.md Requirement 24 | FR-315 | NFR-036] a register change is a user-approved edit and a decision record, a decisions/ file once the layout is in effect, else a DECISIONS.md entry", () => {
   expectText("reviewer-checklists.md", REGISTER, "a user-approved edit and " + RECORD_PHRASE + " (FR-315)");
 });
 
@@ -182,12 +181,12 @@ test("[reviewer-checklists.md | spec-reviewer-machinery.md Files that change wit
 // skills/health/SKILL.md and PROMOTION_RUNBOOK.md
 // ---------------------------------------------------------------------------
 
-test("[health SKILL.md governance paragraph | spec-hooks-health-check.md Files that change with this entry | FR-244] the undecided-profile finding names a decision record in decisions/ or DECISIONS.md", () => {
+test("[health SKILL.md governance paragraph | spec-hooks-health-check.md Requirement: Governance profile report | FR-244] the undecided-profile finding names a decision record in decisions/ or DECISIONS.md", () => {
   const hit = lineWith(HEALTH_SKILL, /The governance-profile section is read-only/);
   assert.ok(/no decision record in `decisions\/` or `DECISIONS\.md`/.test(hit), hit);
 });
 
-test("[health SKILL.md findings table | spec-hooks-health-check.md Files that change with this entry | FR-244 | NFR-036] both profile rows tell the user to record a decisions/ record", () => {
+test("[health SKILL.md findings table | spec-hooks-health-check.md Requirement: Governance profile report | FR-244 | NFR-036] both profile rows tell the user to record a decisions/ record", () => {
   const off = lineWith(HEALTH_SKILL, /Governance profiles: a profile is off with no decision record/);
   assert.ok(/no decision record in either source/.test(off), off);
   assert.ok(/add a `decisions\/` record/.test(off), off);
@@ -196,7 +195,7 @@ test("[health SKILL.md findings table | spec-hooks-health-check.md Files that ch
   assert.ok(!/add a `?DECISIONS\.md/i.test(off + local), "no row tells the user to add a DECISIONS.md entry");
 });
 
-test("[PROMOTION_RUNBOOK.md | spec-hooks-code-scan.md Files that change with this entry | FR-237] check 1 names both sources and a fresh approval is a decisions/ record first", () => {
+test("[PROMOTION_RUNBOOK.md | spec-hooks-code-scan.md Requirement: Promotion gate | FR-237] check 1 names both sources and a fresh approval is a decisions/ record first", () => {
   const check = lineWith(RUNBOOK, /The severity policy is approved at its current version/);
   assert.ok(/`decisions\/` or `DECISIONS\.md`/.test(check), check);
   expectText("the runbook", RUNBOOK, "Record a fresh approval as a `decisions/` record first.");
@@ -254,12 +253,12 @@ test("[decision-records.md structure | spec-decisions-layout.md | FR-327] the ne
 // Repository CLAUDE.md and the flowchart
 // ---------------------------------------------------------------------------
 
-test("[CLAUDE.md Keeping counts in sync | spec-hooks-fsa-table-check.md Files that change with this entry | NFR-036 | FR-128] the check-fsa-tables item needs a user decision recorded in a decision record, a decisions/ file or a DECISIONS.md entry", () => {
+test("[CLAUDE.md Keeping counts in sync | spec-hooks-fsa-table-check.md Requirement: Write guard lists in the markdown | NFR-036 | FR-128] the check-fsa-tables item needs a user decision recorded in a decision record, a decisions/ file or a DECISIONS.md entry", () => {
   const hit = lineWith(REPO_CLAUDE, /check-fsa-tables\.js --check` after editing a `## States` table/);
   assert.ok(/needs a user decision recorded in a decision record \(a `decisions\/` file or a `DECISIONS\.md` entry\) first/.test(hit), hit);
 });
 
-test("[spec-reviewer-feedback-loop.mmd node N | spec-reviewer-machinery.md Change Log 2026-12-23, Body text this entry supersedes | FR-315] node N names a decision record in either source", () => {
+test("[spec-reviewer-feedback-loop.mmd node N | spec-reviewer-machinery.md Requirement 24 | FR-315] node N names a decision record in either source", () => {
   const node = lineWith(FLOWCHART, /\bN\{/);
   assert.ok(/decision record/.test(node), node);
   assert.ok(/decisions\/ file/.test(node) && /DECISIONS\.md entry/.test(node), node);
@@ -277,11 +276,11 @@ test("[writing standard | rules/writing-standard.md | NFR-036] the edited markdo
 
 // ---------------------------------------------------------------------------
 // Policy readiness (release 1.18.2): severity-policy.md
-// Source: spec-decisions-layout.md, Change Log 2026-12-23 (policy readiness), Files that change with this entry, rows for
-// severity-policy.md :5, :15, :92, and the approval entry form; spec-reviewer-machinery.md, same Change Log, row for :90.
+// Source: spec-decisions-layout.md, Requirement: A severity-policy approval is a decision record (the policy text and the
+// approval entry form); spec-reviewer-machinery.md, Requirement 18.
 // ---------------------------------------------------------------------------
 
-const READINESS = "spec-decisions-layout.md Change Log 2026-12-23 (policy readiness)";
+const READINESS = "spec-decisions-layout.md Requirement: A severity-policy approval is a decision record";
 
 test("[severity-policy.md Status | " + READINESS + " | FR-237 | NFR-047] the Status line holds the draft-6 history, the new repository-history sentence, and the sentence that the file states no approval", () => {
   const status = lineWith(POLICY, /^\*\*Status:\*\*/);
@@ -339,7 +338,8 @@ test("[severity-policy.md Severity catalog | " + READINESS + " | FR-237 | FR-327
 
 // ---------------------------------------------------------------------------
 // Policy readiness (release 1.18.2): severity-catalog.yaml comments and values
-// Source: spec-decisions-layout.md (row for severity-catalog.yaml:6-7), spec-reviewer-machinery.md (row for :17-18), decisions/
+// Source: spec-decisions-layout.md, Requirement: A severity-policy approval is a decision record (severity-catalog.yaml:6-7),
+// spec-reviewer-machinery.md, Requirement 18 (:17-18), decisions/
 // 20261223-13 and -16 (the seven values), decisions/20261223-20 (the narrowed ranking comment).
 // ---------------------------------------------------------------------------
 
@@ -358,7 +358,7 @@ test("[severity-catalog.yaml comment :6-7 | " + READINESS + " | FR-237 | NFR-047
   assert.ok(comments.indexOf("Editing this file raises the policy version and needs the re-approval entry that FR-237 requires.") === -1, "the old sentence remains");
 });
 
-test("[severity-catalog.yaml comment :17-18 | spec-reviewer-machinery.md Change Log 2026-12-23 (policy readiness), Files that change with this entry | FR-306 | FR-371] the discard comment says a checklist review stops at its precheck and a finding outside any checklist keeps the reviewer's severity, and the old sentence is gone", () => {
+test("[severity-catalog.yaml comment :17-18 | spec-reviewer-machinery.md Requirement 18 | FR-306 | FR-371] the discard comment says a checklist review stops at its precheck and a finding outside any checklist keeps the reviewer's severity, and the old sentence is gone", () => {
   const comments = catalogComments();
   assert.ok(comments.indexOf("makes the reader discard the whole file; a review that uses a checklist then stops at its precheck before any reviewer runs, and a finding outside any checklist keeps the reviewer's severity as written.") !== -1, comments);
   assert.ok(comments.indexOf("the orchestrator then keeps each reviewer's severity as written") === -1, "the old sentence remains");
@@ -385,8 +385,7 @@ test("[severity-catalog.yaml values | decisions/20261223-13 and -16 | FR-306 | F
 
 // ---------------------------------------------------------------------------
 // Policy readiness (release 1.18.2): decision-records.md, the Severity-policy approval records section
-// Source: spec-decisions-layout.md, Change Log 2026-12-23 (policy readiness), MODIFIED Requirement: A severity-policy approval is
-// a decision record, and its "Traceability added" row.
+// Source: spec-decisions-layout.md, Requirement: A severity-policy approval is a decision record.
 // ---------------------------------------------------------------------------
 
 test("[decision-records.md approval section | " + READINESS + " | FR-237 | FR-327] the section states the Policy sha256 and Catalog sha256 lines in the record form, the example block, and the legacy form", () => {
@@ -431,7 +430,7 @@ test("[decision-records.md approval section | " + READINESS + " | FR-237 | FR-32
 
 // ---------------------------------------------------------------------------
 // Policy readiness (release 1.18.2): the changelog note
-// Source: spec-decisions-layout.md, Change Log 2026-12-23 (policy readiness), row for CHANGELOG.md.
+// Source: spec-decisions-layout.md, Requirement: A severity-policy approval is a decision record.
 // ---------------------------------------------------------------------------
 
 test("[CHANGELOG.md 1.18.2 | " + READINESS + " | FR-237 | NFR-047] the 1.18.2 section tells the user that approvals of draft-4 no longer match and to record an approval of draft-5", () => {
@@ -453,7 +452,7 @@ test("[CHANGELOG.md 1.18.2 | " + READINESS + " | FR-237 | NFR-047] the 1.18.2 se
 // Policy readiness (release 1.18.2): the six checklist files
 // Source: decisions/20261223-19-policy-readiness-checklist-rewordings-and-status-lines.md (the Status openings and the six
 // reworded Check and Evidence cells), decisions/20261223-10 (the spec-reviewer-machinery.md Requirement 1 table stays initial
-// content), spec-reviewer-machinery.md Change Log 2026-12-23 (policy readiness), Requirement 1 note.
+// content), spec-reviewer-machinery.md, Requirement 1 (the note on the register table).
 // ---------------------------------------------------------------------------
 
 const DECISION19 = "decisions/20261223-19";

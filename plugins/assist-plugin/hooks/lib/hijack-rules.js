@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Toni-Jan Keith Monserrat
 // [FR-219|FR-238] Deterministic goal-hijack rules for untrusted tool output (a fetched page, a search result, an MCP
-// result). The goal-guard hook (impl/goal-guard.js) runs them in advisory mode: a match is recorded as a would-deny
-// event and nothing is withheld or rewritten. Spec: specs/spec-hooks-goal-guard.md.
+// result). The goal-guard hook (impl/goal-guard.js) runs them. In advisory mode (the default) it records a match as a
+// would-deny event and withholds and rewrites nothing; in blocking mode it withholds the matched result.
+// Spec: specs/spec-hooks-goal-guard.md.
 //
 // This is a HEURISTIC ADVISORY SIGNAL, not a security boundary. A match means the text resembles a known phrasing that
 // tries to redirect an agent away from the user's goal; a miss proves nothing. Not covered: base64 or other encodings,

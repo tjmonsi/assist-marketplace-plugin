@@ -14,6 +14,9 @@ Then write the new decision file, regenerate `decisions/index.md`, and refresh t
 In the legacy layout, compare the log file's hash as above, append the entry, and refresh.
 The check then reports no unexpected change for the record, and the gated step, a chain step included, does not fail for it.
 
+**Merge, citations, moves, and run files.** In the code-review-delta chain, `/do` takes a new snapshot after a merge, and the change is checked against it.
+After each citation replacement or removal, history row, plan move, and design reference deletion that `/do` makes ([current-state.md](current-state.md)), `/do` refreshes the baseline for those paths, so none is charged to a step.
+
 **Generated requirements JSON (FR-383).** `render-requirements.js` is the one writer of `requirements-<slug>.json`, and only the main-session `/do` runs it (see dispatch.md, "Requirements renderer and consistency check").
 Right after each run, `/do` refreshes the baseline status line for the JSON path, and its content hash when the baseline holds one.
 The write is then an expected change attributed to `/do`, not to the gated step.
@@ -44,7 +47,7 @@ Spec: spec-orchestration-dispatch Req 20 (FR-320, FR-380); spec-orchestration-re
   A non-zero guard exit ends the run in `Error(policy-rejection)`, as for the baseline snapshots.
 - `/do` keeps the sha256 of each snapshot file in context.
   Before any restore it hashes the file again, and a mismatch is an unexpected change: nothing is restored and the step fails with `policy-rejection`.
-- A dispatch with no reported finding behind it (a first write, a re-run after DocSignOff Edit, or a class-test dispatch) is snapshotted only and runs no hunk check, because no finding exists to define an allowed hunk.
+- A dispatch with no reported finding behind it (a first write, a merge of an unmerged document, a re-run after DocSignOff Edit, or a class-test dispatch) is snapshotted only and runs no hunk check, because no finding exists to define an allowed hunk.
   A file that does not exist yet has nothing to snapshot.
 
 **Compare.** After a fix pass returns `Done`, and before the next review pass, `/do` runs `diff -U0 -- '<snapshot>' '<file>'` for each snapshotted file and reads the hunk headers `@@ -a,b +c,d @@`.
@@ -60,8 +63,13 @@ Spec: spec-orchestration-dispatch Req 20 (FR-320, FR-380); spec-orchestration-re
   A hunk that only an unconfirmed searched site covers is pending: `/do` keeps the file and its snapshot, and the re-review prompt asks the reviewer to confirm or reject the site.
   A confirmed site covers the hunk. A rejected site, or one the report does not mention, makes the hunk a rejected hunk.
 - A hunk is covered when its old range overlaps a covering range in the same file.
+  A hunk no range covers is covered too when it lies in the rewritten document (its design reference included) or its history file, inside the step's Writes, and every added and removed line of it is one of the kinds below. `/do` reads both sides of the hunk, as data, to decide this.
+  A covered change is a change of this pass that a covering range covers, or the restoring of a `missing` item.
+  The kinds: a line of an item restored because a `missing` line of the `<loss-findings>` block of the change prompt or the fix prompt names it; the history row or removed text of a covered change of the same pass; the document's Status line, when its new value is `Review` or `Draft`, or its Requirement refs line; the removal or re-pointing of a citation of an item the change removed or renamed; the move of that document's Revision history table to its history file; and a Known limitations section that the document rules require and that was missing.
+  Blank lines and the heading of a section named here count with it.
+  A citation in any other file is not the fixing agent's to change: the agent lists it under `out_of_scope`, and `/do` or a planned step changes it as current-state.md, Citations, states.
   Any other hunk that is not pending is rejected.
-- A file the fix pass created is covered when a finding requires a new file or names it.
+- A file the fix pass created is covered when a finding requires a new file or names it, or when it is the history file of a covered change or receives the rewritten document's moved Revision history table (inside the step's Writes).
   Any other new file is an unexpected change, and `/do` never deletes it.
 - `/do` brings at most 50 hunk headers into context.
   A diff with more hunks counts as a rejected hunk.

@@ -10,6 +10,8 @@ flowchart TD
   F --> G{"--check?"}
   G -->|yes| H{"Any file would change?"}
   H -->|yes| X1(["Print drifted files, exit 1"])
-  H -->|no| X0(["exit 0"])
+  H -->|no| M{"Any listed target missing?"}
   G -->|no| I["Write the drifted files"]
-  I --> X0
+  I --> M
+  M -->|yes| X3(["Print MISSING lines, exit 1"])
+  M -->|no| X0(["exit 0"])

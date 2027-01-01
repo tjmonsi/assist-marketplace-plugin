@@ -6,25 +6,45 @@
 //     request-changes, or comment
 //   - bkt pr approve <n> and bkt pr decline <n>: verdict approve or decline
 // Nothing else is a target: gh pr merge, close, and comment, bkt pr comment, merge, and close, any bkt api call, and a
-// SARIF upload stay with pr-post-ask and the flow rules. This is the narrow walk of pr-post-ask without its "may post"
+// SARIF upload. pr-post-ask asks for those gh pr and bkt pr commands and for a bkt api call that may write; the gh api
+// SARIF upload is outside it and rests on the confirmation flow of /do. This is the narrow walk of pr-post-ask without its "may post"
 // families: a command it cannot read as a verdict post is not a target. The command is split into parts with the
 // quote-aware lexer of shell-lex.js, so "gh pr review 1 --approve" inside a quoted string or a heredoc body makes no
 // part, and the program is found with shell-program.js (VAR=value words, wrappers, package runners, PowerShell call
 // operator). Bash names keep their case; PowerShell names are compared without regard to case.
+// In Bash, the arguments of eval (also behind sudo, env, or command) are joined and read again as a command, two levels
+// deep, so a quoted eval string is read. At the depth limit and in PowerShell, eval is skipped as a wrapper instead. A
+// string left unread at the limit that loosely names a verdict post gives a target with no PR and no verdict. A leading
+// >, >>, or < redirection is skipped, and builtin is a wrapper.
+// Known limits of the Bash reading, not closed. Forms it does not read include:
+//   - a redirection holding & or | before or among the words (">&2 gh", "gh 2>&1 pr ..."), and a --body-file or -F file
+//     named after one ("gh pr comment 1 2>&1 --body-file f"), which is not opened
+//   - a redirection joined to a word ("gh>/dev/null"), "<> f", and "{fd}>f"
+//   - "&>/dev/null" before the body, and a redirection between an option and its value ('--body >log "x"')
+//   - a redirection whose target holds a space, between eval or -c and its string
+//   - a $"..." string and the hex, octal, and unicode forms of $'...'
+//   - forms such as "bash -euo pipefail -c", "bash -ce", "bash -c --", and "bash --rcfile f -c"
+//   - coproc and setsid
+// parse(), and so the PR verdict guard, reads no "bash -c" string at all. At the nesting cap, literal quotes or
+// backslashes in an unquoted eval can hide the real PR number.
 // A target field is null when the command names the field in a form this parser cannot read (a word expanded at run
 // time, no PR argument, no verdict flag): the guard denies such a target, because no confirmation can match it.
 // `pr` is the PR argument as written (leading zeros and a leading # removed; a PR URL reduced to its number), so a
 // branch name stays a branch name and matches no confirmation. `repo` comes from -R/--repo, a PR URL, or
 // --workspace/--project with --repo; it is informational: the confirmation store keys on PR and verdict alone.
-// Known limits, not closed here (pr-post-ask asks about most of them): a command string run by another program
-// (bash -c, eval, xargs), an option ahead of the verb that takes a separate value this parser does not list, a
-// program word taken from a variable, a command substitution ($( ) or backticks, which the lexer keeps inside one word),
-// shell aliases, and a REST call. Pure: no I/O.
+// Known limits, not closed here (of these, pr-post-ask asks on a bkt api call that may write, an unlisted bkt option
+// before the subcommand when a word that is not an option follows it, a word expanded at run time after a literal gh or
+// bkt, up to and including the verb, and a command substitution in or before the program word that itself runs a command
+// it asks on or nests deeper than 3 levels): a command string run by another program (bash -c, xargs), an eval string
+// taken from a variable, an option
+// ahead of the verb that takes a separate value this parser does not list, a program word taken from a variable, a
+// command substitution ($( ) or backticks, which the lexer keeps inside one word), shell aliases, and a REST call.
+// A program word taken from a variable gets no ask. Pure: no I/O.
 //
 // postPayloads() is a second, wider walk for the PHI outbound guard (FR-233) and the FERPA disclosure guard: it returns, for
 // every gh pr and bkt pr command, the verb and the text it sends (--body, -b, --body-file, -F, and the bkt text options),
-// not only a verdict. It reads no file; the caller reads a file source. The sh -c string and eval argument of a part are
-// walked too (two levels). It also returns the payload of an inline-comment post, verb `inline-comment`: `gh api` with an endpoint
+// not only a verdict. It reads no file; the caller reads a file source. The sh -c string of a part is walked too (two
+// levels), and so is the eval string, as for parse(); "eval \"$X\"" is not read. It also returns the payload of an inline-comment post, verb `inline-comment`: `gh api` with an endpoint
 // that ends `pulls/<N>/comments` and `--method POST`, whose --input file (or -f/-F/--field/--raw-field value) is the payload, and
 // `bkt api` with a path that ends `/comments` and `--method POST`, whose request file or body is the payload. A source the parser cannot read (a word expanded at run time, stdin from a pipe) sets
 // `expanded`, and the caller then judges the whole command text.
@@ -44,10 +64,22 @@ const GH_VERDICT_FLAGS = new Map([
 const BKT_VALUE_OPTIONS = new Set(["-c", "--context", "--format", "--jq", "--template", "--workspace", "--project", "--repo"]);
 const BKT_VERBS = new Set(["approve", "decline"]);
 
-// The lexer splits a command at &, so a redirection with & in it never reaches the walk; these are the others.
+// A word that starts with >, >>, or < (after an optional descriptor number). Forms it does not read include a redirection
+// holding & or | (the lexer splits there), one joined to the end of a word, "<> f", and "{fd}>f"; the header lists the rest.
 const REDIRECTION = /^\d*(>>?|<)(.*)$/;
 const PR_URL = /^https?:\/\/[^/\s]+\/([^/\s]+\/[^/\s]+)\/pull\/(\d+)(?:[/?#].*)?$/;
 const PR_NUMBER = /^#?(\d+)$/;
+
+// How many levels of command strings (eval, and sh -c for payloads) are read.
+const MAX_NESTING = 2;
+// The extra wrappers of both walks: those of shell-program.js and the builtin keyword ("builtin eval ...").
+const WRAPPERS_WITH_EVAL = new Map(Array.from(shellProgram.EXTRA_WRAPPERS).concat([["builtin", new Set()]]));
+// With these wrappers eval is found as the program, so its string can be read.
+const WRAPPERS_WITHOUT_EVAL = new Map(Array.from(WRAPPERS_WITH_EVAL).filter((entry) => entry[0] !== "eval"));
+
+// The words that loosely name a post, for a command string that is left unread at MAX_NESTING.
+const VERDICT_WORDS = ["review", "approve", "decline"];
+const POST_WORDS = ["create", "edit", "comment", "review", "merge", "close", "approve", "decline", "update", "reply"];
 
 // A word the shell expands at run time, so the parser cannot read it.
 function isExpanded(word) {
@@ -124,6 +156,68 @@ function readWords(args, valueOptions) {
   return out;
 }
 
+// The words an eval or a shell re-reads have lost their quotes, so a word that holds whitespace can be a whole command
+// (">/dev/null gh pr ...") and is never read as a redirection. Returns the words to skip at args[i]: 0, 1, or 2.
+function reReadRedirectionLength(args, i) {
+  if (/\s/.test(args[i])) return 0;
+  const length = redirectionLength(args[i]);
+  return length === 2 && i + 1 < args.length && /\s/.test(args[i + 1]) ? 1 : length;
+}
+
+// The program of one part and the words after it, or null when it has none. A redirection found where the program is
+// expected (first, or after an assignment, a wrapper, or a keyword) is dropped with its target and the search repeats.
+function programOf(words, options) {
+  let rest = words;
+  for (;;) {
+    const at = shellProgram.findProgram(rest, options).index;
+    if (at === -1) return null;
+    if (redirectionLength(rest[at]) === 0) {
+      return { name: shellProgram.programName(rest[at], { powershell: options.powershell }), args: rest.slice(at + 1) };
+    }
+    // The whole run of redirections goes at once.
+    let end = at;
+    while (end < rest.length && redirectionLength(rest[end]) > 0) end += redirectionLength(rest[end]);
+    rest = rest.slice(0, at).concat(rest.slice(end));
+  }
+}
+
+// The arguments of a shell without the redirections ahead of its script, for nestedScript.
+function shellArguments(args) {
+  const out = [];
+  let i = 0;
+  while (i < args.length) {
+    const skipped = reReadRedirectionLength(args, i);
+    if (skipped > 0) {
+      i += skipped;
+      continue;
+    }
+    out.push(args[i]);
+    if (args[i].charAt(0) !== "-") return out.concat(args.slice(i + 1));
+    i += 1;
+  }
+  return out;
+}
+
+// {family, verb} when the text holds the words gh or bkt, then pr, then one of verbs, in that order, else null.
+function loosePost(text, verbs) {
+  const words = text.toLowerCase().split(/[^a-z0-9]+/);
+  const at = (list, from) => words.findIndex((word, i) => i >= from && list.indexOf(word) !== -1);
+  const tool = at(["gh", "bkt"], 0);
+  const pr = tool === -1 ? -1 : at(["pr"], tool + 1);
+  const verb = pr === -1 ? -1 : at(verbs, pr + 1);
+  return verb === -1 ? null : { family: words[tool], verb: words[verb] };
+}
+
+// {family, verb: "inline-comment"} when the text loosely names an api call on a pull request's comments, else null.
+function looseInlineComment(text) {
+  const words = text.toLowerCase().split(/[^a-z0-9]+/);
+  const at = (list, from) => words.findIndex((word, i) => i >= from && list.indexOf(word) !== -1);
+  const tool = at(["gh", "bkt"], 0);
+  const api = tool === -1 ? -1 : at(["api"], tool + 1);
+  const pull = api === -1 ? -1 : at(["pulls", "pullrequests", "pull"], api + 1);
+  return pull === -1 || at(["comments"], pull + 1) === -1 ? null : { family: words[tool], verb: "inline-comment" };
+}
+
 // {pr, repo} from the PR argument. A URL gives the number and the repository, a number may carry a leading # and zeros;
 // any other word (a branch name) is kept as written; a missing or expanded word is null.
 function readPr(word) {
@@ -178,27 +272,86 @@ function wordLists(command, powershell) {
   });
 }
 
-// Every PR verdict the command posts, in order. Returns [] for a command that posts none.
-function parse(command, powershell) {
-  const options = { runners: true, powershell, keywords: shellProgram.KEYWORDS, wrappers: shellProgram.EXTRA_WRAPPERS };
+// The findProgram options of one level: eval is the program where its string is read, and a wrapper otherwise.
+function programOptions(powershell, readEval) {
+  const wrappers = readEval ? WRAPPERS_WITHOUT_EVAL : WRAPPERS_WITH_EVAL;
+  return { runners: true, powershell, keywords: shellProgram.KEYWORDS, wrappers };
+}
+
+function withoutDashes(args) {
+  return args[0] === "--" ? args.slice(1) : args;
+}
+
+// The arguments of eval: the words after its leading redirections and "--".
+function evalArguments(args) {
+  let i = 0;
+  while (i < args.length) {
+    const skipped = reReadRedirectionLength(args, i);
+    if (skipped === 0) break;
+    i += skipped;
+  }
+  return withoutDashes(args.slice(i));
+}
+
+// The commands eval can run: its arguments joined with spaces. When a leading word was skipped as a redirection, the join
+// of all arguments is read too, because the skipped word may have been part of the string. Empty when there is none.
+function evalScripts(args) {
+  const all = withoutDashes(args);
+  const kept = evalArguments(args);
+  const readings = kept.length === all.length ? [kept] : [kept, all];
+  return readings.map((words) => nestedScript("eval", words)).filter((script) => script !== null);
+}
+
+// Adds to `into` the items of a second reading that it does not hold yet.
+function addMissing(into, items) {
+  const held = new Set(into.map((item) => JSON.stringify(item)));
+  items.forEach((item) => {
+    if (!held.has(JSON.stringify(item))) into.push(item);
+  });
+}
+
+// [FR-214] At MAX_NESTING an eval string is not read. The target returned here has no PR and no verdict, so the guard
+// denies it. It is returned when the text loosely names a verdict post and the words of the part do not show the whole
+// command: nothing was read from them, or one of them is itself a command string.
+function unreadVerdicts(words, powershell, readTargets) {
+  const found = programOf(words, programOptions(powershell, true));
+  if (found === null || found.name !== "eval") return [];
+  if (readTargets > 0 && !found.args.some((word) => /[\s;&|]/.test(word))) return [];
+  const post = loosePost(found.args.join(" "), VERDICT_WORDS);
+  return post === null ? [] : [{ family: post.family, pr: null, verdict: null, repo: null }];
+}
+
+function collectTargets(command, powershell, depth) {
+  const readEval = !powershell && depth < MAX_NESTING;
+  const options = programOptions(powershell, readEval);
   let targets = [];
-  wordLists(String(command), powershell).forEach((words) => {
-    const at = shellProgram.findProgram(words, options).index;
-    if (at === -1) return;
-    const program = shellProgram.programName(words[at], { powershell });
-    const args = words.slice(at + 1);
-    if (program === "gh") targets = targets.concat(ghTargets(args));
-    else if (program === "bkt") targets = targets.concat(bktTargets(args));
+  wordLists(command, powershell).forEach((words) => {
+    const found = programOf(words, options);
+    const name = found === null ? null : found.name;
+    if (readEval && name === "eval") {
+      const read = [];
+      evalScripts(found.args).forEach((script) => addMissing(read, collectTargets(script, false, depth + 1)));
+      targets = targets.concat(read);
+      return;
+    }
+    const own = name === "gh" ? ghTargets(found.args) : name === "bkt" ? bktTargets(found.args) : [];
+    targets = targets.concat(own);
+    // Checked for a part with no program too: a quoted string can look like an assignment or a redirection.
+    if (depth >= MAX_NESTING) targets = targets.concat(unreadVerdicts(words, powershell, own.length));
   });
   return targets;
 }
 
+// [FR-214] Every PR verdict the command posts, in order. Returns [] for a command that posts none.
+function parse(command, powershell) {
+  return collectTargets(String(command), Boolean(powershell), 0);
+}
+
 // ---- Outbound payloads (FR-233) -------------------------------------------------------------------------------------
 
-const MAX_NESTING = 2;
 const SHELLS = new Set(["sh", "bash", "zsh", "dash", "ksh"]);
 // The title is part of what a PR post sends: -t/--title on gh pr create and edit, -t/--subject on gh pr merge (confirmed in the
-// gh help). They are read for the payload only; GH_VALUE_OPTIONS stays as it is, so parse() output does not change. No gh pr verb
+// gh help). They are read for the payload only; GH_VALUE_OPTIONS leaves them out, so parse() does not treat them as value options. No gh pr verb
 // that uses -t for a flag exists, so every verb reads them as text options.
 const GH_PAYLOAD_VALUE_OPTIONS = new Set(Array.from(GH_VALUE_OPTIONS).concat(["-t", "--title", "--subject"]));
 const GH_CLOSE_VALUE_OPTIONS = new Set(Array.from(GH_PAYLOAD_VALUE_OPTIONS).concat(["-c", "--comment"]));
@@ -229,7 +382,8 @@ function segmentsOf(command, powershell) {
   });
 }
 
-// The script a shell runs: the string after -c in "bash -c '...'" (also -lc, -ec), or the arguments of eval. Null otherwise.
+// The script a command runs: the joined arguments of eval, or the string after -c in "bash -c '...'" (also -lc, -ec),
+// else null.
 function nestedScript(program, args) {
   if (program === "eval") return args.length > 0 ? args.join(" ") : null;
   if (!SHELLS.has(program)) return null;
@@ -238,6 +392,21 @@ function nestedScript(program, args) {
     if (args[i].charAt(0) !== "-") return null;
   }
   return null;
+}
+
+// [FR-233] A file word may have a redirection joined to it ("f.txt>log"), and the lexer has removed the quotes that would
+// make ">" part of the name, so both are read: first the word cut before its first > or < (the file a disclosure record
+// names), then the word as written.
+function fileReadings(value) {
+  const at = value.search(/[<>]/);
+  return at > 0 ? [value.slice(0, at), value] : [value];
+}
+
+// True when the part was cut inside a redirection ("2>&1") and words after it went to the next part: it ends in a
+// redirection with no target, and the next part holds more than the descriptor that completes it.
+function cutByRedirection(words, next) {
+  if (redirectionLength(words[words.length - 1]) !== 2 || next === undefined) return false;
+  return next.words.length !== 1 || !/^(\d+|-)$/.test(next.words[0]);
 }
 
 // {sources, expanded} of one parsed option list. Each source is {kind: "text", value} (the text as written, a command
@@ -253,12 +422,16 @@ function readSources(read, textOptions, fileOptions, heredocs) {
     if (isExpanded(occurrence.value)) expanded = true;
     if (isText) {
       sources.push({ kind: "text", value: occurrence.value });
-    } else if (occurrence.value === "-") {
-      if (heredocs.length === 0) expanded = true;
-      sources.push({ kind: "stdin", value: heredocs.join("\n") });
-    } else {
-      sources.push({ kind: "file", path: occurrence.value });
+      return;
     }
+    fileReadings(occurrence.value).forEach((value) => {
+      if (value === "-") {
+        if (heredocs.length === 0) expanded = true;
+        sources.push({ kind: "stdin", value: heredocs.join("\n") });
+      } else {
+        sources.push({ kind: "file", path: value });
+      }
+    });
   });
   return { sources, expanded };
 }
@@ -301,22 +474,79 @@ function apiPayload(family, args, heredocs) {
   return Object.assign({ family, verb: "inline-comment" }, sources, { expanded: sources.expanded || unreadable });
 }
 
-function collectPayloads(command, powershell, depth, found) {
-  const options = { runners: true, powershell, keywords: shellProgram.KEYWORDS, wrappers: shellProgram.EXTRA_WRAPPERS };
-  segmentsOf(command, powershell).forEach((segment) => {
-    const at = shellProgram.findProgram(segment.words, options).index;
-    if (at === -1) return;
-    const program = shellProgram.programName(segment.words[at], { powershell });
-    const args = segment.words.slice(at + 1);
-    let payload = null;
-    if (program === "gh") payload = ghPayload(args, segment.heredocs) || apiPayload("gh", args, segment.heredocs);
-    else if (program === "bkt") payload = bktPayload(args, segment.heredocs) || apiPayload("bkt", args, segment.heredocs);
-    if (payload !== null) {
-      found.push(payload);
+// The number of words that are no redirection and no redirection target.
+function argumentCount(args) {
+  let count = 0;
+  let i = 0;
+  while (i < args.length) {
+    const redirection = reReadRedirectionLength(args, i);
+    if (redirection === 0) count += 1;
+    i += redirection || 1;
+  }
+  return count;
+}
+
+// [FR-233] The payloads inside an eval part. Its heredocs feed the command eval runs. Joining more than one argument
+// drops their inner quoting, so those payloads are marked expanded and the caller also judges the whole command.
+function collectEvalPayloads(args, heredocs, depth, found) {
+  const read = [];
+  evalScripts(args).forEach((script) => {
+    const payloads = [];
+    collectPayloads(script, false, depth + 1, payloads, heredocs);
+    addMissing(read, payloads);
+  });
+  const joined = argumentCount(evalArguments(args)) > 1;
+  read.forEach((payload) => {
+    if (joined) payload.expanded = true;
+    found.push(payload);
+  });
+}
+
+// [FR-233] At MAX_NESTING a command string (eval, or sh -c) is not read. When it loosely names a post, a payload with no
+// source and `expanded` set stands for it, so the caller judges the whole command.
+function unreadPayload(words, powershell) {
+  const found = programOf(words, programOptions(powershell, true));
+  if (found === null) return null;
+  const script = found.name === "eval" ? nestedScript("eval", found.args) : nestedScript(found.name, shellArguments(found.args));
+  if (script === null) return null;
+  const post = loosePost(script, POST_WORDS) || looseInlineComment(script);
+  return post === null ? null : { family: post.family, verb: post.verb, sources: [], expanded: true };
+}
+
+// `inherited` is the heredoc text of the eval part the command came from.
+function collectPayloads(command, powershell, depth, found, inherited) {
+  const readEval = !powershell && depth < MAX_NESTING;
+  const options = programOptions(powershell, readEval);
+  segmentsOf(command, powershell).forEach((segment, index, segments) => {
+    const program = programOf(segment.words, options);
+    const name = program === null ? null : program.name;
+    const args = program === null ? [] : program.args;
+    const inheritedUsed = segment.heredocs.length === 0 && Boolean(inherited) && inherited.length > 0;
+    const heredocs = inheritedUsed ? inherited : segment.heredocs;
+    if (readEval && name === "eval") {
+      collectEvalPayloads(args, heredocs, depth, found);
       return;
     }
-    const script = depth < MAX_NESTING ? nestedScript(program, args) : null;
-    if (script !== null) collectPayloads(script, false, depth + 1, found);
+    let payload = null;
+    if (name === "gh") payload = ghPayload(args, heredocs) || apiPayload("gh", args, heredocs);
+    else if (name === "bkt") payload = bktPayload(args, heredocs) || apiPayload("bkt", args, heredocs);
+    // The heredoc of an outer eval may not be what "-" reads (a pipe or "< file" inside the string), so the caller also
+    // judges the whole command.
+    if (payload !== null && inheritedUsed && payload.sources.some((source) => source.kind === "stdin")) payload.expanded = true;
+    if (depth >= MAX_NESTING) {
+      // The words of an eval part do not show how the joined string reads, so what was read from them is expanded. A
+      // part with no program is checked too: a quoted string can look like an assignment or a redirection.
+      const unread = unreadPayload(segment.words, powershell);
+      if (payload !== null && unread !== null) payload.expanded = true;
+      else if (payload === null) payload = unread;
+    } else if (payload === null && program !== null) {
+      const script = nestedScript(name, shellArguments(args));
+      if (script !== null) collectPayloads(script, false, depth + 1, found);
+    }
+    if (payload === null) return;
+    // [FR-233] Words of this post were cut off into the next part, so the caller judges the whole command.
+    if (cutByRedirection(segment.words, segments[index + 1])) payload.expanded = true;
+    found.push(payload);
   });
 }
 

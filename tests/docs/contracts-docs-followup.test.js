@@ -9,7 +9,7 @@
 // and the BRD scope list.
 //
 // Sources: specs/spec-skills-pr-review.md (Requirement "LLM checklist states the direct-run PR
-// gap"), specs/spec-hooks-platform.md (Change Log 2026-10-22: Hook registration, Guard decision and
+// gap"), specs/spec-hooks-platform.md (Hook registration, Guard decision and
 // deny output), specs/spec-hooks-health-check.md (Auto-disable and re-enable),
 // specs/spec-hooks-pr-post-ask.md (Requirement 9), docs/requirements/FR-NFR-assist-plugin.md
 // (FR-086, FR-088, FR-091, FR-118, FR-206, FR-210, NFR-011), and the approved changes recorded in
@@ -29,8 +29,8 @@
 //     the data access log, the PHI outbound guard, and the FERPA disclosure guard of Tranche 3, then the
 //     code scan hook of Tranche 4). The health check self-tests 20 of the 21 scripts (every script except
 //     health-check). The Unverified sentence reads "and whether an installed mod can approve a call the hook would prompt for".
-// Release 1.19.0 (spec-hooks-bash-guards.md Change Log 2026-12-30; FR-385, NFR-052; task plan
-// docs/task-plans/task-plan-review-gate-consistency-20261230-0626.md, Steps 4, 5, and 13):
+// Release 1.19.0 (spec-hooks-bash-guards.md Consistency-check command allowlist; FR-385, NFR-052; task plan
+// docs/task-plans/done/task-plan-review-gate-consistency-20261230-0626.md, Steps 4, 5, and 13):
 //   - hooks.json registers one more script and command, consistency-check-only, so TOKEN_OPTIMIZATION.md reads
 //     22 scripts registered as 29 commands.
 //   - FR-086 and the BRD scope list record the counts up to Tranche 4. consistency-check-only is required by FR-385,
@@ -38,7 +38,7 @@
 //   - The "All hooks fail open" bullet of CLAUDE.md and Claude.md names consistency-check-only among the fail-closed
 //     guards.
 // Harness governance Tranche 1 (docs/requirements/FR-NFR-harness-governance.md, FR-214, FR-242,
-// FR-245, NFR-028; docs/task-plans/task-plan-harness-governance-20261028-0759.md, Steps 2, 3, and 4):
+// FR-245, NFR-028; docs/task-plans/done/task-plan-harness-governance-20261028-0759.md, Steps 2, 3, and 4):
 //   - "## Write guard lists" holds two more Protected globs, the confirmation store files
 //     `**/.agent/governance/confirmations/confirmations.jsonl` and `.../pending.jsonl`.
 //   - The "All hooks fail open" bullet of CLAUDE.md and Claude.md is qualified with the security-critical
@@ -61,12 +61,12 @@
 //     that goal-guard and code-scan fail closed (NFR-028) only in blocking mode, after a user-run promotion, and are
 //     advisory and fail open by default.
 //   - Open-gap row 4 of the checklist reads "Closed (was Medium)".
-// Change Log 2026-12-13 of specs/spec-hooks-fsa-write-bar.md (FR-317, FR-328):
+// specs/spec-hooks-fsa-write-bar.md (Requirements: decisions/** is orchestrator-only, .agent/review/** is orchestrator-only; FR-317, FR-328):
 //   - "## Write guard lists" holds ten Protected globs, the second and third being `**/.agent/review/**` and
 //     `decisions/**`, right after `**/.agent/main-plan/**`.
 //
 // Traceability format: [Ax | Scenario title | spec section | FR/NFR ids]. Ax is the acceptance row
-// of the task plan docs/task-plans/task-plan-post-1-12-0-followups-20261022-143806.md. The specs
+// of the task plan docs/task-plans/done/task-plan-post-1-12-0-followups-20261022-143806.md. The specs
 // use named requirement blocks and carry no SPEC-NNN id, so none is cited.
 //
 // The version-consistency checks stay in tests/docs/plugin-changelog.test.js and
@@ -257,7 +257,7 @@ test("checklist open-gap row 2 states the remaining limits and keeps the /do sen
   assert.ok(a >= 0 && a < b && b < c && c < d && d < e, "row 2 must state the unscoped Bash, the verdict guard, the ask hook, the remaining limits, then the /do sentence");
 });
 
-test("checklist changes no other open-gap row: nine rows with the same severity and category", () => {
+test("checklist changes no other open-gap row: ten rows with the same severity and category", () => {
   // [A19 | Row 2 wording (change no other row) | spec-skills-pr-review.md | FR-210]
   const got = gapRows().map((cells) => [cells[0], cells[1], cells[2]]);
   assert.deepStrictEqual(got, [
@@ -270,6 +270,7 @@ test("checklist changes no other open-gap row: nine rows with the same severity 
     ["7", "Medium", "LLM04"],
     ["8", "Low", "LLM03"],
     ["9", "Low", "LLM05"],
+    ["10", "Low", "LLM10"],
   ]);
   // Row 7 is about writes to auto-loaded files and keeps its own 'confirmation gate' wording.
   assertHas(gapRows().find((c) => c[0] === "7")[3], "No confirmation gate on writes to auto-loaded `CLAUDE.md` / `rules/` files", "row 7");
@@ -332,7 +333,7 @@ test("Hook Fail-Open Rule auto-disable line keeps its start and treats an ask on
 });
 
 test("assist-plugin-rule.md '## Write guard lists' keeps four tables; Protected globs hold the plan files, the findings directory, the decisions directory, the two confirmation-store files, the governance audit log, the project settings file, the governance profile, the session purpose record, and the rule-mode store", () => {
-  // [A6 | (## Write guard lists) | spec-hooks-platform.md Planned conformance | FR-088, FR-186; Tranche 1 | FR-242, FR-245: the store directory .agent/governance/confirmations/ holds confirmations.jsonl (denied to every caller) and pending.jsonl (denied to every subagent); Tranche 2 | FR-224, FR-245: **/.agent/logs/governance/** is the audit log; Tranche 3 | FR-245, FR-231, FR-247: **/.claude/settings.json, **/.agent/governance/profile.json, and **/.agent/governance/session-purpose.json; Tranche 4 | FR-245, FR-238: **/.agent/governance/rule-modes.json is the rule-mode store; Change Log 2026-12-13 | FR-317, FR-328: **/.agent/review/** and decisions/** follow the main-plan glob, in that order]
+  // [A6 | (## Write guard lists) | spec-hooks-platform.md Hook registration | FR-088, FR-186; Tranche 1 | FR-242, FR-245: the store directory .agent/governance/confirmations/ holds confirmations.jsonl (denied to every caller) and pending.jsonl (denied to every subagent); Tranche 2 | FR-224, FR-245: **/.agent/logs/governance/** is the audit log; Tranche 3 | FR-245, FR-231, FR-247: **/.claude/settings.json, **/.agent/governance/profile.json, and **/.agent/governance/session-purpose.json; Tranche 4 | FR-245, FR-238: **/.agent/governance/rule-modes.json is the rule-mode store; spec-hooks-fsa-write-bar.md | FR-317, FR-328: **/.agent/review/** and decisions/** follow the main-plan glob, in that order]
   const guard = joined(section(RULE, "## Write guard lists"));
   assert.ok(guard.length > 0, "## Write guard lists is missing");
   const firstColumn = (heading) => section(guard, heading)
@@ -449,7 +450,7 @@ function counts(excluded) {
 }
 
 test("hooks.json registers 29 commands from 22 scripts with pr-post-ask in the Bash|PowerShell group after doc-cli-guard", () => {
-  // [A9 | Registration count after the ask hook; Timeouts with the ask hook | spec-hooks-platform.md "Hook registration" | FR-086, FR-206, NFR-007; Tranche 1 adds confirmation-record and pr-verdict-guard | FR-214, FR-242; Tranche 2 adds audit-log, gate-evidence, goal-guard, and a second fsa-write-bar registration | FR-219, FR-221, FR-223, FR-224; Tranche 3 adds purpose-capture, data-access-log, phi-outbound-guard, and ferpa-disclosure-guard | FR-230, FR-233, FR-246, FR-247; Tranche 4 adds code-scan | FR-220; 1.19.0 adds consistency-check-only | FR-385]
+  // [A9 | Registration count; Registration timeouts | spec-hooks-platform.md "Hook registration" | FR-086, FR-206, NFR-007; Tranche 1 adds confirmation-record and pr-verdict-guard | FR-214, FR-242; Tranche 2 adds audit-log, gate-evidence, goal-guard, and a second fsa-write-bar registration | FR-219, FR-221, FR-223, FR-224; Tranche 3 adds purpose-capture, data-access-log, phi-outbound-guard, and ferpa-disclosure-guard | FR-230, FR-233, FR-246, FR-247; Tranche 4 adds code-scan | FR-220; 1.19.0 adds consistency-check-only | FR-385]
   const c = counts();
   assert.strictEqual(c.commands, 29);
   assert.strictEqual(c.scripts, 22);
@@ -480,7 +481,7 @@ test("hooks.json registers 29 commands from 22 scripts with pr-post-ask in the B
 });
 
 test("TOKEN_OPTIMIZATION.md states the hooks.json counts and names pr-post-ask.js", () => {
-  // [A9 | Registration count after the ask hook | spec-hooks-platform.md Planned conformance | FR-086, FR-206; 1.19.0 | FR-385]
+  // [A9 | Registration count | spec-hooks-platform.md Hook registration | FR-086, FR-206; 1.19.0 | FR-385]
   const text = squash(read("docs/TOKEN_OPTIMIZATION.md"));
   const m = /(\d+) scripts registered as (\d+) commands in `hooks\/hooks\.json`/.exec(text);
   assert.ok(m, "no '<n> scripts registered as <m> commands in `hooks/hooks.json`' sentence");
@@ -516,7 +517,7 @@ function frBlock(heading) {
 }
 
 test("FR-086 Statement reads 21 hook scripts as 28 commands (posting ask hook built for 1.13.0, two Tranche 1 hooks, three Tranche 2 hooks, and four Tranche 3 hooks added) and agrees with hooks.json", () => {
-  // [A9 | Registration count after the ask hook; Count in the BRD scope list | spec-hooks-platform.md "Hook registration" | FR-086; Tranche 1 | FR-214, FR-242; Tranche 2 | FR-219, FR-221, FR-223, FR-224; Tranche 3 | FR-230, FR-233, FR-246, FR-247; Tranche 4 | FR-220]
+  // [A9 | Registration count; Count in the BRD scope list | spec-hooks-platform.md "Hook registration" | FR-086; Tranche 1 | FR-214, FR-242; Tranche 2 | FR-219, FR-221, FR-223, FR-224; Tranche 3 | FR-230, FR-233, FR-246, FR-247; Tranche 4 | FR-220]
   const block = frBlock("### FR-086");
   const statement = block.find((l) => l.indexOf("**Statement:**") === 0);
   assert.ok(statement, "FR-086 has no Statement line");
@@ -530,8 +531,6 @@ test("FR-086 Statement reads 21 hook scripts as 28 commands (posting ask hook bu
   assertHas(statement, "Tranche 3 added four more scripts with one command each (`hooks/purpose-capture.js` on `UserPromptSubmit`, `hooks/data-access-log.js` on `PreToolUse` for the read and write tools, and `hooks/phi-outbound-guard.js` and `hooks/ferpa-disclosure-guard.js`, each on `PreToolUse` for `WebFetch|Bash|PowerShell`)", "FR-086 Statement");
   assertHas(statement, "the health check self-tests 20 of the 21 scripts (every script except `health-check`)", "FR-086 Statement");
   assertLacks(statement, "PLANNED", "FR-086 Statement");
-  assertHas(joined(block), "the count SHALL be 23 across 16 scripts, the added scripts being the audit log writer, the gate evidence recorder, and the goal guard", "FR-086 Tranche 2 scenario");
-  assertHas(joined(block), "the BRD scope list SHALL state 16 scripts and 23 commands", "FR-086 Tranche 2 scenario");
   assertHas(joined(block), "the count SHALL be 28 across 21 scripts, the added scripts being the purpose capture hook, the data access log, the PHI outbound guard, and the FERPA disclosure guard", "FR-086 Tranche 3 scenario");
   assertHas(joined(block), "the BRD scope list SHALL state 21 scripts and 28 commands", "FR-086 Tranche 3 scenario");
   assertHas(joined(block), "the health check SHALL self-test 20 hooks, every script except `health-check`", "FR-086 Tranche 3 scenario");
@@ -579,11 +578,11 @@ function askBullet(text, who) {
 // sentence, so the test checks the start, each guard name, and the unchanged blocking-mode sentence.
 const FAIL_OPEN_START = "- All hooks fail open except the security-critical guards";
 const BLOCKING_MODE_SENTENCE =
-  "`goal-guard` and `code-scan` fail closed (NFR-028) only in blocking mode, after a user-run `scripts/promote-rule.js` promotion; they are advisory and fail open by default this release.";
+  "`goal-guard` and `code-scan` fail closed (NFR-028) only in blocking mode, after a user-run `scripts/promote-rule.js` promotion; they are advisory and fail open by default.";
 
 [["CLAUDE.md", CLAUDE], ["plugins/assist-plugin/Claude.md", PLUGIN_CLAUDE]].forEach((pair) => {
   test(pair[0] + " has a pr-post-ask bullet after doc-cli-guard", () => {
-    // [A9 | Registration count after the ask hook (documents) | spec-hooks-platform.md | FR-206, FR-086]
+    // [A9 | Registration count (documents) | spec-hooks-platform.md | FR-206, FR-086]
     const b = askBullet(pair[1], pair[0]);
     assert.ok(b.lines[b.at - 1].indexOf("- **doc-cli-guard** ") === 0, "the pr-post-ask bullet must follow the doc-cli-guard bullet");
   });
@@ -635,7 +634,7 @@ test("CLAUDE.md lists the pr-verdict-guard bullet right after the pr-post-ask bu
   assertHas(next, "`.agent/governance/confirmations/confirmations.jsonl`", "pr-verdict-guard bullet");
   assertHas(next, "never `pending.jsonl`", "pr-verdict-guard bullet");
   assertHas(next, "Security-critical: fails closed", "pr-verdict-guard bullet");
-  assertHas(next, "Additive: `pr-post-ask` is unchanged", "pr-verdict-guard bullet");
+  assertHas(next, "`pr-post-ask` still asks", "pr-verdict-guard bullet");
 });
 
 test("CLAUDE.md and Claude.md carry the same pr-post-ask bullet", () => {
@@ -727,7 +726,7 @@ function readmeGapItems() {
 }
 
 test("README 'PR posting prompt' section describes the hook, every session, and that it never denies", () => {
-  // [A9 | Registration count after the ask hook (documents) | spec-hooks-platform.md | FR-206, FR-086]
+  // [A9 | Registration count (documents) | spec-hooks-platform.md | FR-206, FR-086]
   const intro = squash(joined(prPostingSection()));
   assertHas(intro, "The `pr-post-ask` hook (PreToolUse on `Bash` and `PowerShell`) asks you before a command that posts to, merges, or closes a pull request runs", "README");
   assertHas(intro, "It covers every session and every agent", "README");
@@ -735,7 +734,7 @@ test("README 'PR posting prompt' section describes the hook, every session, and 
 });
 
 test("README 'PR posting prompt' lists the commands it asks before and when a bkt api call passes", () => {
-  // [A9 | Registration count after the ask hook (documents) | spec-hooks-pr-post-ask.md Requirements 4 to 6 | FR-206]
+  // [A9 | Registration count (documents) | spec-hooks-pr-post-ask.md Requirements 4 to 6 | FR-206]
   const bullet = prPostingSection().find((l) => l.indexOf("- **Asks before:**") === 0);
   assert.ok(bullet, "no '- **Asks before:**' bullet");
   const t = squash(bullet);
@@ -786,13 +785,13 @@ test("README 'PR posting prompt' describes the self-test: 27 cases, false ask di
 });
 
 test("README 'Hook health' section says pr-post-ask never blocks and links to the prompt section", () => {
-  // [A9 | Registration count after the ask hook (documents) | spec-hooks-platform.md | FR-206]
+  // [A9 | Registration count (documents) | spec-hooks-platform.md | FR-206]
   const t = squash(joined(section(README, "## Hook health")));
   assertHas(t, "The `pr-post-ask` guard never blocks: it asks first (see [PR posting prompt](#pr-posting-prompt))", "Hook health");
 });
 
 test("README lists hooks/pr-post-ask.js in the file list and the tree", () => {
-  // [A9 | Registration count after the ask hook (documents) | spec-hooks-platform.md | FR-086, FR-206]
+  // [A9 | Registration count (documents) | spec-hooks-platform.md | FR-086, FR-206]
   assertHas(README, "`hooks/pr-post-ask.js`", "README file list");
   assertHas(README, "pr-post-ask.js (entry: asks before PR posting commands)", "README tree");
   assertHas(README, "impl/ (guard, PR posting ask,", "README tree impl line");

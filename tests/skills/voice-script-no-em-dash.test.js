@@ -5,14 +5,14 @@
 // files as text and assert the wording the specs fix, and they run the header and notes fixtures
 // through the public prose-gate evaluate(input, options). No test runs the skill.
 //
-// Sources: specs/spec-skills-deslop-voice-clarify.md (Change Log 2026-10-23, called SDVC below:
+// Sources: specs/spec-skills-deslop-voice-clarify.md (called SDVC below:
 // Requirement: No em dash, U+2015, or curly quote in a saved voice script; Requirement: Dash-style
 // pause marks per model file, with its pause-mark table; Requirement: Draft and header text
 // normalization; Requirement: Header notes for swaps and kept tells; Requirement: Typed values
 // with a banned character are refused; Requirement: One same-path retry after a header deny;
-// Requirement: Writing standard scope in the voice-script skill; MODIFIED Requirement: Saved
-// voice-script file), specs/spec-hooks-prose-hooks.md (Change Log 2026-10-23: Requirement: Voice
-// scripts judged like other prose files), specs/spec-skills.md (Change Log 2026-10-23: Requirement:
+// Requirement: Writing standard scope in the voice-script skill; Requirement: Saved
+// voice-script file), specs/spec-hooks-prose-hooks.md (Requirement: Voice
+// scripts judged like other prose files), specs/spec-skills.md (Requirement:
 // Prose that skills write meets the block tier), and docs/requirements/FR-NFR-assist-plugin.md
 // (FR-211, FR-212, FR-213, FR-163, NFR-019). Upstream ids: UR-058, UR-040, BR-008.
 //
@@ -164,7 +164,7 @@ ALL_FILES.forEach((file) => {
   });
 
   test(rel(file) + ": holds none of 'may use em dashes', 'may hold em dashes', and 'prose-hook exemption'", () => {
-    // [Scenario: Stale Pauses rule; Voice-script save sentence stays | spec-skills.md Change Log 2026-10-23, Requirement: Documents describe voice scripts as gated prose | FR-211 | FR-213 | UR-058 | BR-008]
+    // [Scenario: Stale Pauses rule; Voice-script save sentence stays | spec-skills.md Requirement: Documents describe voice scripts as gated prose | FR-211 | FR-213 | UR-058 | BR-008]
     const text = readFile(file).toLowerCase();
     const found = BANNED_PHRASES.filter((p) => text.indexOf(p) !== -1);
     assert.deepStrictEqual(found, [], rel(file) + " holds a banned phrase: " + found.join(", "));
@@ -369,7 +369,7 @@ const SKILL_PHRASES = [
   ["W5", "the file was not saved"],
   // [Scenarios: Header under the standard; Script text not under the full standard | SDVC Requirement: Writing standard scope in the voice-script skill | FR-213 | FR-211 | FR-212 | UR-058]
   ["W6", "governs the header, the notes, and chat replies"],
-  // [Scenario: Save folder unchanged by 1.13.1 | SDVC MODIFIED Requirement: Saved voice-script file | FR-163 | FR-213 | NFR-013 | UR-058]
+  // [Scenario: Save folder unchanged by 1.13.1 | SDVC Requirement: Saved voice-script file | FR-163 | FR-213 | NFR-013 | UR-058]
   ["W7", "Path: `docs/tts/voice-<slug>-<stamp>.md` under the session's working directory"],
 ];
 
@@ -446,7 +446,7 @@ test("prose-gate passes a full header with the count note, the curly-quote note,
 });
 
 test("a header with an em dash is denied: title, delivery direction, and note text each", () => {
-  // [Scenario: Em dash left in a voice script header | spec-skills.md Change Log 2026-10-23, Requirement: Prose that skills write meets the block tier | NFR-019 | FR-213 | UR-058]
+  // [Scenario: Em dash left in a voice script header | spec-skills.md Requirement: Prose that skills write meets the block tier | NFR-019 | FR-213 | UR-058]
   [
     savedScript({ title: "# Voice script: Intro " + EM + " part one" }),
     savedScript({ header: "Calm " + EM + " warm delivery." }),
@@ -486,7 +486,7 @@ test("the fix of a denied header passes on the same path, with the flagged text 
 });
 
 test("the save folder is unchanged: a script under docs/tts/ in the session directory is judged, not exempted", () => {
-  // [Scenario: Save folder unchanged by 1.13.1 | SDVC MODIFIED Requirement: Saved voice-script file | FR-163 | FR-213 | NFR-013 | UR-058]
+  // [Scenario: Save folder unchanged by 1.13.1 | SDVC Requirement: Saved voice-script file | FR-163 | FR-213 | NFR-013 | UR-058]
   const bad = savedScript({ header: "Calm " + EM + " warm delivery." });
   const target = P + "/docs/tts/voice-why-sleep-matters-20261023-1405.md";
   assert.ok(isDenied(gate.evaluate(writeInput(bad, target), gateOptions())));
@@ -498,7 +498,7 @@ test("the save folder is unchanged: a script under docs/tts/ in the session dire
 
 test("voice-script has a metadata.json, so tests/skills/metadata-mirror.test.js compares its frontmatter", () => {
   // The frontmatter does not change in 1.13.1. This is not a second comparison.
-  // [Scenario: Save folder unchanged by 1.13.1 (grant unchanged) | SDVC MODIFIED Requirement: Saved voice-script file | NFR-013 | FR-163]
+  // [Scenario: Save folder unchanged by 1.13.1 (grant unchanged) | SDVC Requirement: Saved voice-script file | NFR-013 | FR-163]
   assert.ok(fs.existsSync(path.join(SKILL_DIR, "metadata.json")), "skills/voice-script/metadata.json is missing");
   assert.ok(/^---\r?\n/.test(readFile(SKILL_FILE)), "SKILL.md starts with frontmatter");
 });

@@ -179,3 +179,21 @@ Each decision file is written once and never modified; a correction is a new fil
 | [20261231-10-spec-check-reads-the-checked-project](20261231-10-spec-check-reads-the-checked-project.md) | 2026-12-31 | The spec consistency check reads the checked project's requirements | new |
 | [20261231-11-spec-check-root-is-passed-by-do](20261231-11-spec-check-root-is-passed-by-do.md) | 2026-12-31 | /do passes its project root to the spec check | new |
 | [20261231-12-recursive-search-denied-under-read-deny-rules](20261231-12-recursive-search-denied-under-read-deny-rules.md) | 2026-12-31 | Editor recursive searches are denied when Read deny rules exist | new |
+| [20261231-13-later-rounds-review-edited-pieces-only](20261231-13-later-rounds-review-edited-pieces-only.md) | 2026-12-31 | Later rounds review edited pieces only | new |
+| [20261231-14-review-rounds-stop-at-four](20261231-14-review-rounds-stop-at-four.md) | 2026-12-31 | Review rounds stop at four | new |
+| [20261231-15-review-load-caps-and-shared-facts](20261231-15-review-load-caps-and-shared-facts.md) | 2026-12-31 | Review load caps and shared facts | new |
+| [20261231-16-run-context-store-written-by-do-only](20261231-16-run-context-store-written-by-do-only.md) | 2026-12-31 | Run context store is written by /do only | new |
+| [20261231-17-documents-and-code-state-only-what-is-current](20261231-17-documents-and-code-state-only-what-is-current.md) | 2026-12-31 | Documents and code state only what is current | new |
+| [20261231-18-dated-reports-move-to-a-records-folder](20261231-18-dated-reports-move-to-a-records-folder.md) | 2026-12-31 | Dated reports move to a records folder | new |
+| [20270101-01-checklist-source-lines-drop-change-log-citation](20270101-01-checklist-source-lines-drop-change-log-citation.md) | 2027-01-01 | Checklist source lines drop their Change Log citation | new |
+| [20270101-02-citation-approval-missing-mark-tagged-copies](20270101-02-citation-approval-missing-mark-tagged-copies.md) | 2027-01-01 | Approval for instruction-file citations, no Recommended mark on a missing item, warning for tagged copies | new |
+| [20270101-03-declined-citation-stays](20270101-03-declined-citation-stays.md) | 2027-01-01 | A declined citation change stays and is reported | new |
+| [20270101-04-citations-in-instruction-code-test-files-only-through-steps](20270101-04-citations-in-instruction-code-test-files-only-through-steps.md) | 2027-01-01 | Citations in instruction files, code, and tests change only through plan steps | new |
+| [20270101-05-warn-when-profile-cannot-be-read](20270101-05-warn-when-profile-cannot-be-read.md) | 2027-01-01 | Warn before copying a document when profile.json cannot be read | new |
+| [20270101-06-read-quoted-eval-in-outbound-guards](20270101-06-read-quoted-eval-in-outbound-guards.md) | 2027-01-01 | Outbound guards read a quoted eval string | new |
+| [20270101-07-guard-timeouts-must-deny](20270101-07-guard-timeouts-must-deny.md) | 2027-01-01 | Security-critical guards deny on timeout | new |
+| [20270101-08-reviewer-dispatch-cap-wording](20270101-08-reviewer-dispatch-cap-wording.md) | 2027-01-01 | The checklist states the reviewer dispatch cap | new |
+| [20270101-09-retire-fr-219](20270101-09-retire-fr-219.md) | 2027-01-01 | Retire FR-219 | new |
+| [20270101-10-verdict-guard-reads-quoted-eval](20270101-10-verdict-guard-reads-quoted-eval.md) | 2027-01-01 | The PR verdict guard also reads a quoted eval string | new |
+| [20270101-11-scan-two-common-redirection-forms](20270101-11-scan-two-common-redirection-forms.md) | 2027-01-01 | Outbound guards scan posts written with two common redirection forms | new |
+| [20270101-12-warn-for-history-and-done-paths](20270101-12-warn-for-history-and-done-paths.md) | 2027-01-01 | The tagged-document warning also covers history files and done/ plans | new |

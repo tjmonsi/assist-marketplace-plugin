@@ -2,7 +2,7 @@
 //
 // Black-box acceptance tests for the catalog-fixed severity of the reviewer machinery (the catalog additions to
 // plugins/assist-plugin/hooks/lib/severity.js and the data file plugins/assist-plugin/rules/severity-catalog.yaml), task plan
-// docs/task-plans/task-plan-reviewer-machinery-20261125-0717.md, Step 26 (implementation: Step 25).
+// docs/task-plans/done/task-plan-reviewer-machinery-20261125-0717.md, Step 26 (implementation: Step 25).
 //
 // Sources: specs/spec-reviewer-machinery.md (Requirement 18: Take severity from the catalog, scenarios Catalog severity
 // applied and Unmapped high finding; Requirement 19: Keep a critic or filtering score out of severity and inclusion),

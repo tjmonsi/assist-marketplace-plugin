@@ -254,24 +254,26 @@ test("[AC-1 | " + STATUS + " | NFR-028 | FR-233] the PHI outbound guard row (CTL
   assert.ok(row("CTL-233").cells[6].indexOf("NFR-028") !== -1, row("CTL-233").cells[6]);
 });
 
-test("[Requirement: per-regulation status | " + STATUS + " | FR-237 | FR-238 | FR-239] the severity-routing controls (FR-219, FR-220, FR-237, FR-238, FR-239) read advisory, and every one except CTL-238 cites severity-policy draft-2", () => {
+test("[Requirement: per-regulation status | " + STATUS + " | FR-237 | FR-238 | FR-239] the severity-routing controls (FR-219, FR-220, FR-237, FR-238, FR-239) read advisory, and every one except CTL-238 cites rules/severity-policy.md with no version", () => {
   ["CTL-219", "CTL-220", "CTL-237", "CTL-238", "CTL-239"].forEach((id) => {
     assert.ok(/advisory/i.test(row(id).cells[6]), id + " reads advisory: " + row(id).cells[6]);
   });
   ["CTL-219", "CTL-220", "CTL-237", "CTL-239"].forEach((id) => {
-    assert.ok(row(id).cells[6].indexOf("draft-2") !== -1, id + " cites draft-2: " + row(id).cells[6]);
+    assert.ok(row(id).cells[6].indexOf("rules/severity-policy.md") !== -1, id + " cites the policy file: " + row(id).cells[6]);
+    assert.ok(!/draft-\d/.test(row(id).cells[6]), id + " names no policy version: " + row(id).cells[6]);
   });
   ["CTL-237", "CTL-238", "CTL-239"].forEach((id) => {
     assert.ok(/^approved/i.test(row(id).cells[6]), id + " reads approved: " + row(id).cells[6]);
   });
 });
 
-test("[Requirement: per-regulation status | " + STATUS + " | FR-238] the Per-regulation status section names the five severity-routing controls and severity policy draft-2", () => {
+test("[Requirement: per-regulation status | " + STATUS + " | FR-238] the Per-regulation status section names the five severity-routing controls and rules/severity-policy.md with no version", () => {
   const bullet = statusBullet("Severity-routing controls");
   ["CTL-219", "CTL-220", "CTL-237", "CTL-238", "CTL-239"].forEach((id) => {
     assert.ok(bullet.indexOf(id) !== -1, "the bullet names " + id);
   });
-  assert.ok(bullet.indexOf("draft-2") !== -1, "the bullet cites draft-2");
+  assert.ok(bullet.indexOf("rules/severity-policy.md") !== -1, "the bullet cites the policy file");
+  assert.ok(!/draft-\d/.test(bullet), "the bullet names no policy version: " + bullet);
   assert.ok(/fail closed in blocking mode per NFR-028 and fail open in advisory mode/i.test(bullet), "the bullet states the CTL-219 and CTL-220 modes: " + bullet);
 });
 

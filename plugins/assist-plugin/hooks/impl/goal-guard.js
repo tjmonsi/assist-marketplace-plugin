@@ -40,13 +40,12 @@
 // Claude Code does not validate its output shape, so there is no shape-validation fail open to avoid: on both paths its SHAPE_KEYS
 // values become the notice and every object key is renamed (cloneWithNotice, policy.blankShape), closing the
 // discriminator-value and key-name channels. Known limit: collectText reads string values and never object key names, so a
-// hijack only in an mcp__* key name (nothing matching in any string value) is not matched and not withheld on the match path;
-// extending the scanner is deferred to the Step 36 reassessment (FR-238).
+// hijack only in an mcp__* key name (nothing matching in any string value) is not matched and not withheld on the match path.
 //
 // FAIL CLOSED IN BLOCKING MODE [NFR-028]. FR-219 joins the NFR-028 class in blocking mode only (DECISIONS.md, 2026-11-13).
 // While the store marks the hook blocking, a governed result that the hook cannot finish checking is withheld the same way
 // (health.transform with failClosedFor): the check throws, the rule library cannot be loaded, an uncaught exception or an
-// unhandled rejection occurs, or the watchdog times out after the input was parsed. The withheld result is the same bounded clone
+// unhandled rejection occurs, or the check runs past the evaluation limit of lib/health.js after the input was parsed. The withheld result is the same bounded clone
 // in blank-all mode (closedOutput): the hook cannot trust any part of a result it could not check, so every string, a short
 // url, title, query, and id included, becomes the failure notice. Blank-all is the fail-closed path only; the tool class split
 // above applies to it unchanged. The failure is still noted in hook-health.jsonl and a deny record under the rule id

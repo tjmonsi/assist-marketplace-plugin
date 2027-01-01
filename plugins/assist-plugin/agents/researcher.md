@@ -18,6 +18,7 @@ Performs web research on technical topics, audits documentation, discovers best 
 - Competitive analysis
 - Tool/technology evaluation
 - Documentation review
+- Write a research report that is saved to a file under `docs/records/`; no one edits it after its gate, or the run when it has no gate, ends
 - Change an existing file with a targeted Edit (a minimal diff) rather than a full-file Write. A whole-file Write stays allowed for a new file or a rewrite the prompt names. Keep result output minimal: return a condensed summary and echo no full file contents or large diffs. (FR-329)
 
 **Model:** Opus  

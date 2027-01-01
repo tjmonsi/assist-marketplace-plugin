@@ -13,7 +13,7 @@
 
 Status values: Draft, Review, Approved, Implemented.
 
-Paths that start with `skills/`, `agents/`, or `docs/` are relative to `plugins/assist-plugin/`. Baseline: assist-plugin 1.11.1 at commit 41034c1; 1.11.1 changed none of the cited internal skill files (`CHANGELOG.md:5-23`), and `skills/pentest/SKILL.md:1-42`, `agents/developer.md:1-10`, and `agents/qa.md:1-12` were re-read on 2026-10-16. This spec received no delta in the 2026-10-16 pass (`spec-skills.md`, Change Log 2026-10-16, Direct edits). The NFR-015 change in that Change Log (PLANNED 1.12.0, `DECISIONS.md:193-196`) rewrites reference examples such as `skills/integrated-test/references/integration-patterns/go.md:65`, whose DSN holds the literal credential `postgres:test`, to build database URLs from variables; the requirements below do not change with it.
+Paths that start with `skills/`, `agents/`, `rules/`, or `docs/` other than `docs/requirements/` are relative to `plugins/assist-plugin/`; other paths are relative to the repository root.
 
 ## Description
 
@@ -23,8 +23,8 @@ Four skills set `user-invocable: false` and reach the user only through agents. 
 
 | Trigger type | Source | Condition |
 |---|---|---|
-| Agent preload | `developer` lists `code` (`agents/developer.md:8-9`) | Every developer run |
-| Agent preload | `qa` lists `pentest`, `integrated-test`, `run-test` (`agents/qa.md:8-11`) | Every qa run |
+| Agent preload | `developer` lists `code` (`agents/developer.md`, `skills`) | Every developer run |
+| Agent preload | `qa` lists `pentest`, `integrated-test`, `run-test` (`agents/qa.md`, `skills`) | Every qa run |
 | Plan step | `/do` names the active pentest commands and target in the qa step (Area A FR-053) | Active security tests under `/do` |
 | Direct agent use | The user asks qa for an active test outside `/do` | `pentest` asks before each active test |
 
@@ -46,7 +46,7 @@ Four skills set `user-invocable: false` and reach the user only through agents. 
 
 The internal `code` skill SHALL give the `developer` agent language, framework, logging, error-handling, and pattern references and restrict documentation lookup to the exact `ctx7` and `firecrawl` command shapes listed in its `allowed-tools`.
 
-**Requirement refs:** FR-167, UR-042 | **Status:** Built | **Source:** `skills/code/SKILL.md:8-20`, `:29-40`
+**Requirement refs:** FR-167, UR-042 | **Status:** Built | **Source:** `skills/code/SKILL.md` (`allowed-tools`, Documentation Lookup)
 
 The shapes are `which ctx7`, `which firecrawl`, `firecrawl --version --auth-status`, `firecrawl search * --json`, `firecrawl scrape * --only-main-content`, `ctx7 library * --json`, and `ctx7 docs * --json`. No `-o` or `--output`, no base-URL or API-URL flag or variable, no pipes, redirects, or chaining; `firecrawl env`, `ctx7 setup`, and `ctx7 login` are never run. No secret, credential, or file content goes into a URL or query.
 
@@ -72,7 +72,7 @@ The shapes are `which ctx7`, `which firecrawl`, `firecrawl --version --auth-stat
 
 The internal `code` skill SHALL always load the logging, error-handling, and traceability-comment references and load at most two language references, one framework reference when a framework is detected, and one pattern file when the task implies an activity.
 
-**Requirement refs:** FR-167, UR-042 | **Status:** Built | **Source:** `skills/code/SKILL.md:68-137`
+**Requirement refs:** FR-167, UR-042 | **Status:** Built | **Source:** `skills/code/SKILL.md` (Classify the Technology Context, Loading Rules)
 
 #### Scenario: TypeScript CRUD endpoint on Fastify
 
@@ -90,7 +90,7 @@ The internal `code` skill SHALL always load the logging, error-handling, and tra
 
 The `developer` agent SHOULD cite in code comments only requirement or spec IDs that appear in a requirements document, a spec, or the task prompt, in the form `[FR-045]`, `[SPEC-003]`, or a chain such as `[SPEC-003 -> FR-045 -> UC-012 -> AC-2]`, and write no marker when no source provides an ID.
 
-**Requirement refs:** FR-168, UR-042, UR-049 | **Status:** Built | **Source:** `docs/TRACING_MARKERS.md:7-102`; `skills/code/SKILL.md:83-86`
+**Requirement refs:** FR-168, UR-042, UR-049 | **Status:** Built | **Source:** `docs/TRACING_MARKERS.md`; `skills/code/SKILL.md` (Core Requirements)
 
 The pairwise form `[FR-045|SPEC-003]` stays valid; the chained form is preferred when the full chain is known. `SPEC-NNN` is the spec's file-local requirement number. Markers go on code that implements a requirement, follows a spec or RFC, or enforces a written compliance rule, and not on general best practice or refactoring.
 
@@ -110,7 +110,7 @@ The pairwise form `[FR-045|SPEC-003]` stays valid; the chained form is preferred
 
 The internal `pentest` skill SHALL limit qa's active tests to detecting a vulnerability on a target the user authorized, using under `/do` only the commands the approved plan lists.
 
-**Requirement refs:** FR-169, UR-042, UR-014 | **Status:** Built | **Source:** `skills/pentest/SKILL.md:187-201`
+**Requirement refs:** FR-169, UR-042, UR-014 | **Status:** Built | **Source:** `skills/pentest/SKILL.md` (rules of engagement)
 
 The seven rules: detection only; report before fixing, with fixes only on approval; describe and confirm every active test (payloads, fuzzing, audit commands), which under `/do` happens at plan approval; test only authorized systems; store no credential; record exact reproduction steps; rate severity by real exploitability on the CRITICAL, HIGH, MEDIUM, LOW, INFO scale. An answer relayed mid-run never widens the plan.
 
@@ -142,7 +142,7 @@ The seven rules: detection only; report before fixing, with fixes only on approv
 
 The internal `pentest` skill SHALL run dependency audits only in the read-only forms its `allowed-tools` lists and never run a fix or mutating form.
 
-**Requirement refs:** FR-169, UR-014 | **Status:** Built | **Source:** `skills/pentest/SKILL.md:10-41`, `:105-155`, `:159-171`
+**Requirement refs:** FR-169, UR-014 | **Status:** Built | **Source:** `skills/pentest/SKILL.md` (`allowed-tools`, dependency audits)
 
 Pre-approved forms cover `npm audit`, `pnpm audit`, `bun audit`, `pip-audit`, `uv audit` with `--frozen` or `--locked` and `--no-python-downloads`, `govulncheck`, `cargo-audit audit --file Cargo.lock`, `bundle-audit check`, `composer audit --no-plugins`, and `osv-scanner scan source -r .`. Tools that can run repository code or read repository config that sets output paths (Gradle, Maven, mix, Conan, `pip-audit -r`, Yarn, `cargo audit`, `cargo deny`, `dotnet`, Trivy, Grype) and the dynamic and static scanners (ZAP, Nuclei, Semgrep, CodeQL, garak, promptfoo, PyRIT) always prompt. Missing tools get an install command for the user.
 
@@ -168,7 +168,7 @@ Pre-approved forms cover `npm audit`, `pnpm audit`, `bun audit`, `pip-audit`, `u
 
 The internal `integrated-test` skill SHOULD give qa testcontainers patterns, semantic-locator Playwright patterns, and monorepo test organization, and require a Playwright availability check before E2E tests.
 
-**Requirement refs:** FR-170, UR-042 | **Status:** Built | **Source:** `skills/integrated-test/SKILL.md:70-188`; `skills/integrated-test/references/playwright-availability-check.md:13-58`
+**Requirement refs:** FR-170, UR-042 | **Status:** Built | **Source:** `skills/integrated-test/SKILL.md`; `skills/integrated-test/references/playwright-availability-check.md`
 
 Integration tests use real containers over mocks, a database per suite, cleanup per test, and build tags or test directories to separate them from unit tests. Tests for one submodule go in `<submodule>/tests/`; cross-submodule tests go in root `tests/`. Playwright tests use role, label, and text locators and capture screenshots and traces only on failure. The check tries a Playwright MCP through ToolSearch first, then `npx --no playwright --version`; it runs before writing and again before running E2E tests.
 
@@ -194,7 +194,7 @@ Integration tests use real containers over mocks, a database per suite, cleanup 
 
 The internal `run-test` skill SHALL run the project's existing unit and integration suites with the exact commands in its `allowed-tools`, capture coverage, install no package, and produce one consolidated test report that lists every unrun check as skipped.
 
-**Requirement refs:** FR-171, UR-042, NFR-024 | **Status:** Built | **Source:** `skills/run-test/SKILL.md:8-39`, `:56-174`; `skills/run-test/references/test-report-template.md:1-195`; `README.md:159-164`
+**Requirement refs:** FR-171, UR-042, NFR-024 | **Status:** Built | **Source:** `skills/run-test/SKILL.md`; `skills/run-test/references/test-report-template.md`; `README.md` (Python tooling: uv preferred)
 
 For Python, uv is detected with `command -v uv` (or `uv.lock`, or `[tool.uv]`); the uv form `uv run --no-sync --no-python-downloads pytest ...` needs an existing `.venv`, checked by Glob. Plain `uv run` is never used because it syncs first. Missing dependencies get `uv add --dev pytest pytest-cov` then `uv sync`, or `python -m pip install pytest pytest-cov`, shown for the user to run. Coverage is judged against 70 percent of lines; below it, uncovered files and lines are a finding. The report verdict is `PASS`, `FAIL`, or `NEEDS ATTENTION`. Under `/do`, qa lists unrun checks in its terminal block's `skipped` field (Area A FR-081).
 
@@ -215,6 +215,34 @@ For Python, uv is detected with `command -v uv` (or `uv.lock`, or `[tool.uv]`); 
 - **GIVEN** suites pass with 55 percent line coverage on new code
 - **WHEN** the report is written
 - **THEN** the verdict SHALL be `FAIL` and the report SHALL list the uncovered files and line numbers
+
+### Requirement: The code skill prefers a targeted Edit and keeps output minimal
+
+The internal `code` skill SHALL direct the `developer` agent to change an existing file with a targeted Edit (a minimal diff) rather than a full-file Write, and to keep its result output minimal, echoing no full file contents or large diffs and returning a condensed summary; a whole-file Write stays allowed for a new file, for `developer` `create` mode, and for a rewrite the prompt names.
+
+**Requirement refs:** FR-329, UR-019, UR-025 | **Status:** Built | **Source:** `docs/requirements/FR-NFR-assist-plugin.md` (FR-329); `decisions/20261214-02-edit-over-rewrite-and-terser-subagent-output.md`
+
+This is a behavior rule the reviewer checks, with no hook; it cites FR-319 as the `task-planner` scoped-Edit precedent.
+The rule lives in the `code` skill and in each Edit-holding agent file (spec-orchestration-agents.md, Requirement: Edit-holding agents change a file with a targeted Edit and keep output minimal), not in `rules/writing-standard-compact.md`, which is prose-only, is injected into read-only agents, and is capped at 1,195 characters (NFR-002).
+The `code` grants keep Read, Write, and Edit (Dependencies table below); this rule governs which to use and adds no tool.
+
+#### Scenario: Edit over rewrite in a code change
+
+- **GIVEN** a developer task to change one function in an existing source file with the `code` skill loaded
+- **WHEN** the developer applies the change
+- **THEN** it SHALL use a targeted Edit, every line outside the change SHALL stay byte-identical, and the result SHALL be a condensed summary with no full-file echo
+
+#### Scenario: New file or named rewrite allowed
+
+- **GIVEN** a task to create a new source file, a `developer` `create` run, or a rewrite the prompt names
+- **WHEN** the developer writes the file
+- **THEN** it MAY use a whole-file Write and the reviewer SHALL NOT flag it
+
+#### Scenario: Unprompted overwrite flagged
+
+- **GIVEN** the developer overwrites an existing file with Write when no carve-out applies
+- **WHEN** the reviewer checks the change
+- **THEN** the reviewer SHALL report a finding and no hook SHALL deny the write
 
 ## Algorithmic steps
 
@@ -274,14 +302,14 @@ Not applicable: the skills run inside agents and emit no events.
 
 | Dependency | Type | Required | Notes |
 |---|---|---|---|
-| `code` grants | Runtime | yes | Read, Write, Edit, Grep, Glob, and the seven CLI shapes (`skills/code/SKILL.md:8-20`); Write and Edit are unscoped, an accepted NFR-013 exception (OP-6 decided; `spec-skills.md` Change Log 2026-10-16) |
-| `pentest` grants | Runtime | yes | Read, Grep, Glob, and 28 audit command forms: 27 exact and the wildcard `govulncheck *` (`skills/pentest/SKILL.md:10-41`); `govulncheck *` is a read-only fixed program, so it counts as scoped under NFR-013 (`DECISIONS.md:163-166`) |
-| `integrated-test` grants | Runtime | yes | Read, Write, Edit, Grep, Glob, and exact test, coverage, and Playwright forms (`skills/integrated-test/SKILL.md:9-52`); Write and Edit are unscoped, an accepted NFR-013 exception |
-| `run-test` grants | Runtime | yes | Read, Write, Grep, Glob, and exact test and coverage forms (`skills/run-test/SKILL.md:8-39`); Write is unscoped, an accepted NFR-013 exception |
+| `code` grants | Runtime | yes | Read, Write, Edit, Grep, Glob, and the seven CLI shapes (`skills/code/SKILL.md`, `allowed-tools`); Write and Edit are unscoped, an accepted NFR-013 exception (`spec-skills.md`, Requirement: Scoped write grants for the document and log skills) |
+| `pentest` grants | Runtime | yes | Read, Grep, Glob, and 28 audit command forms: 27 exact and the wildcard `govulncheck *` (`skills/pentest/SKILL.md`, `allowed-tools`); `govulncheck *` is a read-only fixed program, so it counts as scoped under NFR-013 (`DECISIONS.md`, 2026-10-16: Read-only program grants are scoped; Bitbucket returned reviews comment) |
+| `integrated-test` grants | Runtime | yes | Read, Write, Edit, Grep, Glob, and exact test, coverage, and Playwright forms (`skills/integrated-test/SKILL.md`, `allowed-tools`); Write and Edit are unscoped, an accepted NFR-013 exception |
+| `run-test` grants | Runtime | yes | Read, Write, Grep, Glob, and exact test and coverage forms (`skills/run-test/SKILL.md`, `allowed-tools`); Write is unscoped, an accepted NFR-013 exception |
 | `doc-cli-guard` hook | Runtime | no (fail open) | Area B FR-094 |
-| `ctx7`, `firecrawl` | External | no | `README.md:175-180` |
-| Docker, Playwright | External | no | `README.md:188-193` |
-| Audit tools and scanners | External | no | `README.md:197-242` |
+| `ctx7`, `firecrawl` | External | no | `README.md`, Docs lookup |
+| Docker, Playwright | External | no | `README.md`, Testing |
+| Audit tools and scanners | External | no | `README.md`, LLM security testing, Web security scanning, Dependency audit |
 | `/do` plan step for active tests | Runtime | yes under `/do` | Area A FR-053 |
 
 ## Sub-feature breakdown (if applicable)
@@ -302,51 +330,5 @@ Not applicable: the repository has no submodules. `integrated-test` places tests
 | FR-170 | Requirement: Integration patterns and Playwright check | qa E2E run with and without Playwright installed |
 | FR-171 | Requirement: Run existing suites without installing | qa runs on a uv project with and without `.venv`; report verdict at 55 percent coverage |
 | NFR-024 | Requirement: Run existing suites without installing | Report coverage line compared with 70 percent |
-| UR-014, UR-042, UR-049, BR-005, BR-010 | Requirements above, by their refs | As listed per requirement |
-
-## Change Log: 2026-12-14
-
-**Source:** `docs/requirements/FR-NFR-assist-plugin.md:5958-5987` (FR-329, PLANNED 1.16.2, settled by the user); `decisions/20261214-02-edit-over-rewrite-and-terser-subagent-output.md`.
-This spec received a delta, so its Status moves from `Approved` to `Review` (delta rule 6, no same-turn approval).
-FR-329 adds the edit-over-rewrite and minimal-output rule to the `code` skill the `developer` agent preloads; the matching per-agent rule is in spec-orchestration-agents.md (Change Log 2026-12-14, edit over rewrite and minimal output).
-The change touches `skills/`, on the LLM surface, so the OWASP for LLM Gate applies (FR-061, FR-199).
-
-### Direct edits in this pass (no behavior change)
-
-- Requirement refs gain FR-329.
-
-### ADDED Requirements
-
-#### Requirement: The code skill prefers a targeted Edit and keeps output minimal
-
-The internal `code` skill SHALL direct the `developer` agent to change an existing file with a targeted Edit (a minimal diff) rather than a full-file Write, and to keep its result output minimal, echoing no full file contents or large diffs and returning a condensed summary; a whole-file Write stays allowed for a new file, for `developer` `create` mode, and for a rewrite the prompt names.
-
-**Requirement refs:** FR-329, UR-019, UR-025 | **Status:** PLANNED | **Source:** `docs/requirements/FR-NFR-assist-plugin.md:5958-5987` (FR-329); `decisions/20261214-02-edit-over-rewrite-and-terser-subagent-output.md`
-
-This is a behavior rule the reviewer checks, with no hook; it cites FR-319 as the `task-planner` scoped-Edit precedent.
-The rule lives in the `code` skill and in each Edit-holding agent file (spec-orchestration-agents.md), not in `rules/writing-standard-compact.md`, which is prose-only, is injected into read-only agents, and is capped at 1,195 characters (NFR-002).
-The `code` grants keep Read, Write, and Edit (Dependencies table above); this rule governs which to use and adds no tool.
-
-##### Scenario: Edit over rewrite in a code change
-
-- **GIVEN** a developer task to change one function in an existing source file with the `code` skill loaded
-- **WHEN** the developer applies the change
-- **THEN** it SHALL use a targeted Edit, every line outside the change SHALL stay byte-identical, and the result SHALL be a condensed summary with no full-file echo
-
-##### Scenario: New file or named rewrite allowed
-
-- **GIVEN** a task to create a new source file, a `developer` `create` run, or a rewrite the prompt names
-- **WHEN** the developer writes the file
-- **THEN** it MAY use a whole-file Write and the reviewer SHALL NOT flag it
-
-##### Scenario: Unprompted overwrite flagged
-
-- **GIVEN** the developer overwrites an existing file with Write when no carve-out applies
-- **WHEN** the reviewer checks the change
-- **THEN** the reviewer SHALL report a finding and no hook SHALL deny the write
-
-### Traceability for this change
-
-| Requirement | Spec section | Verified by |
-|---|---|---|
-| FR-329 (PLANNED) | Change Log 2026-12-14: ADDED Requirement: The code skill prefers a targeted Edit and keeps output minimal | Developer fixtures with the `code` skill: a one-function change uses a targeted Edit and leaves untouched lines byte-identical; a new-file or named-rewrite write is not flagged; an unprompted overwrite is flagged with no hook deny |
+| FR-329 | Requirement: The code skill prefers a targeted Edit and keeps output minimal | Developer fixtures with the `code` skill: a one-function change uses a targeted Edit and leaves untouched lines byte-identical; a new-file or named-rewrite write is not flagged; an unprompted overwrite is flagged with no hook deny |
+| UR-014, UR-019, UR-025, UR-042, UR-049, BR-005, BR-010 | Requirements above, by their refs | As listed per requirement |

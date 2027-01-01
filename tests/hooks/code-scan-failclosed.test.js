@@ -5,7 +5,7 @@
 // stdin). The hook implementation is never read; its observable output is checked: stdout, the exit code, the baseline
 // store .agent/governance/review-findings.jsonl, and hook-health.jsonl.
 //
-// Sources: specs/spec-hooks-code-scan.md (Change Log 2026-11-13 (Tranche 5): Requirement: Fail-closed activation when the
+// Sources: specs/spec-hooks-code-scan.md (Requirement: Fail-closed activation when the
 // rule is promoted to blocking; Requirement: Advisory scan of a code-file write; Requirement: Rule-mode store governs
 // advisory versus blocking; Requirement: Fail-closed class is defined and dormant while advisory; Requirement: Code-file
 // class and no overlap with prose-gate), docs/requirements/FR-NFR-harness-governance.md v1.3 (FR-220, FR-238, FR-239,

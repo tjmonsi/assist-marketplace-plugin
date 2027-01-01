@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Black-box tests for the decision-record advice line of plugins/assist-plugin/scripts/check-fsa-tables.js, task plan
-// docs/task-plans/task-plan-approval-records-20261223-095410.md, Step 6 (release 1.18.1). These cases run against the real
+// docs/task-plans/done/task-plan-approval-records-20261223-095410.md, Step 6 (release 1.18.1). These cases run against the real
 // markdown tables of the plugin and force each drift through a code-side override appended to a scratch copy, so they stand
 // beside tests/scripts/check-fsa-tables.test.js, which builds its own markdown fixtures.
 //
-// Sources: specs/spec-hooks-fsa-table-check.md (Change Log 2026-12-23 (approval records), MODIFIED Requirement: Protected path
-// drift check, Scenarios Extra protected file and New protected file in the markdown; Traceability added), docs/requirements/
+// Sources: specs/spec-hooks-fsa-table-check.md (Requirement: Protected path drift check, Scenarios Extra protected file
+// and New protected file in the markdown; its Traceability rows), docs/requirements/
 // FR-NFR-harness-governance.md (NFR-036, D-2), docs/requirements/FR-NFR-assist-plugin.md (FR-128, NFR-047). The spec carries no
 // SPEC-NNN id, so it is cited by file name.
 //
@@ -35,7 +35,7 @@ const REPO = path.resolve(__dirname, "..", "..");
 const PLUGIN = path.join(REPO, "plugins", "assist-plugin");
 const PATHS_FILE = "hooks/lib/fsa-paths.js";
 
-const SPEC = "spec-hooks-fsa-table-check.md Change Log 2026-12-23, MODIFIED Requirement: Protected path drift check";
+const SPEC = "spec-hooks-fsa-table-check.md Requirement: Protected path drift check";
 const DECISION =
   "this write guard change needs a user decision recorded in a decisions/ file or a DECISIONS.md entry before lib/fsa-paths.js follows the markdown";
 const OLD_DECISION = "recorded in DECISIONS.md before lib/fsa-paths.js";

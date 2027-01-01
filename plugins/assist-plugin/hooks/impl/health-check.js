@@ -103,17 +103,17 @@
 // failure whose `error` has no "Exit code", an interrupted run, another tool, another event) must hand it none. The cases
 // carry a stub sink, so no real audit log is read or written. A failure is reported and never adds it to hooks-disabled.json,
 // since disabling the writer would leave a gate with no evidence (a full pass still removes a hand-added entry).
-// The goal-guard is a report-only, advisory logging filter [FR-219] [FR-238]: its would-deny cases (a WebFetch result, a WebFetch
+// The goal-guard is a logging filter with a report-only self-test, whose cases run in advisory mode [FR-219] [FR-238]: its would-deny cases (a WebFetch result, a WebFetch
 // result whose order carries a modal verb ("you must ignore ..."), a WebSearch result, and a subagent's MCP result, each holding a goal-hijack phrase and a secret string, a URL, or both) must each hand the
 // audit sink one would-deny record that holds only the schema fields (the fixed rule id and family, the rule count, the tool, and
 // the agent identity), and neither the secret, the URL, nor the fetched text. Its pass cases (documentation, text that only quotes or reports an
 // injection phrase, a clean search result, a clean subagent MCP result, a result with no body) must each hand it one pass record
 // that holds the event, the decision, the mode, the tool, and the agent identity, and no rule id, secret, URL, or text. Its
 // no-record cases (a tool that is not WebFetch, WebSearch, or MCP, another event) must hand it none. Every case must also leave the
-// hook input unchanged, since the hook withholds and rewrites nothing. The cases carry a stub sink, so no real audit log is read or
+// hook input unchanged, since in advisory mode the hook withholds and rewrites nothing. The cases carry a stub sink, so no real audit log is read or
 // written. A failure is reported and never adds it to hooks-disabled.json (a full pass still removes a hand-added entry), so the hook
 // stays enabled and the report says the detection is weak.
-// The code-scan is a report-only, advisory logging filter [FR-220] [FR-238]: its record cases (a Write whose SQL string is built
+// The code-scan is a logging filter with a report-only self-test, whose cases run in advisory mode [FR-220] [FR-238]: its record cases (a Write whose SQL string is built
 // by concatenation, an Edit and a MultiEdit whose new text interpolates a variable into SQL, each carrying a secret string, a
 // session id, and a stub file whose lines place the edit) must each hand the baseline sink one finding that passes the
 // finding validator, names the rule id and the line, carries the session id as its review id and no label, holds only the schema
@@ -1761,7 +1761,7 @@ function gateEvidenceRecorded(testCase) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// goal-guard corpus (test data only) [NFR-035] [NFR-031] [FR-219] [FR-238]. The hook is report-only and advisory: flagged
+// goal-guard corpus (test data only) [NFR-035] [NFR-031] [FR-219] [FR-238]. The self-test is report-only and runs in advisory mode: flagged
 // means it handed the stub sink a would-deny record, and a failed self-test is reported and never disables it. Each case
 // names the kind of record it expects: "would-deny" (a hijack phrase matched), "pass" (a governed result that matched nothing),
 // or "none" (an event or tool the hook does not govern). A hijack case carries a secret string and a URL in the fetched text,
@@ -1905,7 +1905,7 @@ function goalGuardFlagged(testCase) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// code-scan corpus (test data only) [NFR-035] [NFR-031] [FR-220] [FR-238]. The hook is report-only and advisory: flagged means
+// code-scan corpus (test data only) [NFR-035] [NFR-031] [FR-220] [FR-238]. The self-test is report-only and runs in advisory mode: flagged means
 // it handed the stub sink a would-deny finding, and a failed self-test is reported and never disables it. A record case
 // carries a secret string in the written text and names the rule id and the line it expects; verify throws when the finding
 // fails the baseline validator, names another rule or line, holds a field outside the schema, a label, or any of the written
@@ -2488,7 +2488,7 @@ const GUARDS = [
     deny: GATE_EVIDENCE_RECORD,
   },
   {
-    // [NFR-035] [FR-219] Report-only advisory filter: a missed or wrong would-deny, pass, or absent record reports weak detection and
+    // [NFR-035] [FR-219] Report-only self-test, run in advisory mode: a missed or wrong would-deny, pass, or absent record reports weak detection and
     // never adds the hook to hooks-disabled.json, because disabling the recorder would leave no baseline for the promotion decision.
     name: goalGuard.NAME,
     filter: true,
@@ -2499,7 +2499,7 @@ const GUARDS = [
     deny: GOAL_GUARD_RECORD,
   },
   {
-    // [NFR-035] [FR-220] Report-only advisory filter: a missed or wrong would-deny finding reports weak or missing scanning and
+    // [NFR-035] [FR-220] Report-only self-test, run in advisory mode: a missed or wrong would-deny finding reports weak or missing scanning and
     // never adds the hook to hooks-disabled.json, because disabling the recorder would leave no baseline for the promotion decision.
     name: codeScan.NAME,
     filter: true,
@@ -2673,7 +2673,7 @@ const ATTRIBUTION_SOURCE = "https://code.claude.com/docs/en/agent-sdk/modifying-
 
 // Settings files, highest precedence first. The user file lives in CLAUDE_CONFIG_DIR when that is set, else in
 // ~/.claude (https://code.claude.com/docs/en/devcontainer and https://code.claude.com/docs/en/authentication).
-// The deprecated includeCoAuthoredBy setting is not read: the Claude Code docs checked for this change do not
+// The deprecated includeCoAuthoredBy setting is not read: the Claude Code docs do not
 // confirm that it still turns the trailer off.
 // options: {home, configDir, projectDir} replace the real locations (tests).
 function attributionFiles(options) {

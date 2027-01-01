@@ -69,9 +69,9 @@ function isRecordable(input) {
 
 // [NFR-029] Measured 2026-11-06 on one Linux machine, Node, 200 hook processes per case, median wall time of
 // `node hooks/audit-log.js` from spawn to exit, against a project with 25 approved plans of about 15 KiB each and a valid
-// profile.json (the worst case the authorizer reads): 78.6 ms for the pre-attribution hook (git HEAD), 86.9 ms for this
-// one, so the added cost is about 8 ms (second run: 80.8 and 87.0 ms, about 6 ms). In-process, the whole evaluate-and-append path takes a
-// median 0.64 ms over 100 calls. That is inside the 30 ms per-hook budget; the figures are single-machine estimates.
+// profile.json (the worst case the authorizer reads): 86.9 ms (second run: 87.0 ms). In-process, the whole
+// evaluate-and-append path takes a median 0.64 ms over 100 calls, inside the 30 ms per-hook budget. The figures are
+// single-machine estimates.
 // [NFR-026|FR-224|FR-227] The attributed audit record for one tool event, or null for an event this hook does not record.
 // Reads the profile.json globs (the data-class tag) and the plan directory (the authorizer), both by file reads only, and
 // writes nothing. options.root is the project root that the path is made relative to (null leaves the path as given).

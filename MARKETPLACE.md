@@ -4,7 +4,7 @@ Token-optimized Claude marketplace for development plugins.
 
 ## Plugins
 
-### assist-plugin v1.20.1
+### assist-plugin v1.21.0
 
 Token-optimized software development plugin with 22 skills (18 user-invocable, 4 internal), 20 expert agents, and governance gates.
 
@@ -14,6 +14,7 @@ Token-optimized software development plugin with 22 skills (18 user-invocable, 4
 - 20 agents: ask, code-reviewer, developer, developer-tester, devops, document-reviewer, explore, general-purpose, intake-reviewer, planner, qa, requirements-gatherer, researcher, review-architecture-safety, review-defect-depth, review-test-integrity, reviewer, solutions-architect, task-planner, worker
 - Spec-first `/do`: a build request gets requirements, a spec, and a task plan, approved by the user, before any step that writes code, config, pipelines, infrastructure, or tests
 - Writing standard: `rules/writing-standard.md`, applied by the fail-open `prose-gate`, `prose-advisor`, and `writing-context` hooks; opt-in `assist-plugin:terse` output style
+- Current documents and code hold only what is true now: changes rewrite in place, history goes to records (`decisions/`, `revision-history/`, `docs/task-plans/done/`, `docs/records/`), and `check-merge-loss.js` and `check-change-markers.js` advise
 - Governance: OWASP security, >=70% test coverage, code review gates
 - Auto-detection: GitHub/Bitbucket platform detection
 - Full documentation: SPECIFICATION, ARCHITECTURE, TOKEN_OPTIMIZATION, DOCUMENTATION_STANDARD, TRACING_MARKERS
@@ -47,7 +48,7 @@ assist-marketplace-plugin/
         ├── hooks/ (guards, injection filter, prose hooks, audit and access logging, advisory code-scan, and health check; all fail open except the security-critical guards, which fail closed for their guarded class: pr-verdict-guard, phi-outbound-guard, and ferpa-disclosure-guard under NFR-028, and consistency-check-only under NFR-052)
         ├── output-styles/ (terse.md)
         ├── rules/ (governance, writing-standard.md, writing-standard-compact.md)
-        ├── scripts/ (sync-writing-standard.js, check-fsa-tables.js, check-control-register.js, scan-staged-secrets.js, verify-audit-chain.js, export-control-evidence.js, baseline-report.js, promote-rule.js, label-findings.js, release-check.js, check-reviewer-checklists.js, reviewer-precision-report.js, check-document-budget.js, migrate-decisions.js, check-requirements-consistency.js, render-requirements.js, check-spec-consistency.js)
+        ├── scripts/ (sync-writing-standard.js, check-fsa-tables.js, check-control-register.js, scan-staged-secrets.js, verify-audit-chain.js, export-control-evidence.js, baseline-report.js, promote-rule.js, label-findings.js, release-check.js, check-reviewer-checklists.js, reviewer-precision-report.js, check-document-budget.js, migrate-decisions.js, check-requirements-consistency.js, render-requirements.js, check-spec-consistency.js, check-merge-loss.js, check-change-markers.js)
         ├── docs/ (comprehensive documentation)
         ├── Claude.md (quick reference)
         ├── NOTICE (attribution)
@@ -73,7 +74,7 @@ git clone https://github.com/tjmonsi/assist-marketplace-plugin.git ~/.claude/plu
 
 ## Versioning
 
-Each plugin follows semantic versioning. Version 1.20.1 is available in `plugins/assist-plugin/`.
+Each plugin follows semantic versioning. Version 1.21.0 is available in `plugins/assist-plugin/`.
 
 Future versions will follow the same pattern: a single `plugins/assist-plugin/` directory with versioning managed through git tags (e.g., `v1.1.0`, `v2.0.0`).
 

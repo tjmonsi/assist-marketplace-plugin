@@ -2,9 +2,9 @@
 //
 // Black-box tests for the decision records the undecided-profile report treats as unreadable
 // (plugins/assist-plugin/hooks/impl/health-check.js, governanceReport), task plan
-// docs/task-plans/task-plan-approval-records-20261223-095410.md, Step 6, testing gate pass 2.
+// docs/task-plans/done/task-plan-approval-records-20261223-095410.md, Step 6, testing gate pass 2.
 //
-// Sources: specs/spec-hooks-health-check.md (Change Log 2026-12-23 (approval records), MODIFIED Requirement: Governance profile
+// Sources: specs/spec-hooks-health-check.md (Requirement: Governance profile
 // report, Scenarios Unreadable decision file records no disablement and Unreadable decisions folder records no disablement),
 // docs/requirements/FR-NFR-harness-governance.md (FR-244, NFR-028), docs/requirements/FR-NFR-assist-plugin.md (NFR-047). The
 // spec carries no SPEC-NNN id, so it is cited by file name.
@@ -34,7 +34,7 @@ const fx = require("../fixtures/audit/chain-fixture.js");
 
 const HEALTH = path.join(fx.PLUGIN, "hooks", "impl", "health-check.js");
 const FLAG = require(path.join(fx.PLUGIN, "hooks", "lib", "data-class.js")).FLAG_NAME;
-const REQ = "spec-hooks-health-check.md Change Log 2026-12-23, MODIFIED Requirement: Governance profile report";
+const REQ = "spec-hooks-health-check.md Requirement: Governance profile report";
 const HEADING = "# HIPAA profile opt-out\n";
 const RECORD = "decisions/20261223-10-hipaa-profile-opt-out.md";
 const MIB = 1024 * 1024;

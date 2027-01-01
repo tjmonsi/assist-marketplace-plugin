@@ -2,7 +2,7 @@
 //
 // Black-box acceptance tests for plugins/assist-plugin/scripts/check-reviewer-checklists.js, the validator of the reviewer
 // checklist register plugins/assist-plugin/rules/reviewer-checklists.md (task plan
-// docs/task-plans/task-plan-reviewer-machinery-20261125-0717.md, Step 19; script of Step 2).
+// docs/task-plans/done/task-plan-reviewer-machinery-20261125-0717.md, Step 19; script of Step 2).
 //
 // Sources: specs/spec-reviewer-machinery.md (Requirement 1: Keep one reviewer checklist per lane within the existing gates,
 // scenarios Checklist valid, Item without evidence, Lane assigned to no gate, Lane applied in its gate; the register and the
@@ -89,7 +89,7 @@ function registerText(items, gates) {
   gates.forEach((g) => {
     lines.push("| " + g[0] + " | " + g[1] + " |");
   });
-  lines.push("", "No new gate and no new cap is added.", "");
+  lines.push("", "The lanes add no gate and no cap; the cap of FR-218 applies.", "");
   return lines.join("\n");
 }
 

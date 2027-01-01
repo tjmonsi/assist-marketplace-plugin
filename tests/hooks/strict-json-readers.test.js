@@ -8,16 +8,16 @@
 //
 // Sources: specs/spec-hooks-strict-json.md (Requirement 5: The rule-mode reader routes a rejection to
 // all-advisory; Requirement 6: The profile reader denies guarded operations on a rejection; Requirement 7: The
-// confirmation-store reader drops a rejected record, and its Change Log 2026-11-20 entry, which adds the 1 MiB
+// confirmation-store reader drops a rejected record, which holds the 1 MiB
 // cap and the Scenarios "Confirmation store over the size cap" and "Confirmation store at or under the cap
 // unchanged"; Requirement 9: Other JSON.parse readers keep JSON.parse this release; RULE-004),
 // docs/requirements/FR-NFR-harness-governance.md (FR-248, FR-249, FR-231, NFR-028),
 // docs/requirements/URD-harness-governance.md (UR-059, UR-068, UR-069, UR-071). Task plan:
-// docs/task-plans/task-plan-assist-pi-backport-20261120-0314.md, Steps 2, 3, 4, and 7.
+// docs/task-plans/done/task-plan-assist-pi-backport-20261120-0314.md, Steps 2, 3, 4, and 7.
 //
 // Traceability format: [AC-N | spec-hooks-strict-json R<n> | FR-nnn | UR-nnn | NFR-nnn]. The spec carries no
 // SPEC-NNN id, so it is cited by file name. AC-N is the position of the Scenario inside its Requirement, counting
-// the body Scenarios first and the Change Log 2026-11-20 Scenarios after them:
+// in spec order:
 //   R5: AC-1 Duplicate key in rule-modes.json, AC-2 Valid rule-modes.json unchanged
 //   R6: AC-1 Duplicate key in profile.json
 //   R7: AC-1 Rejected confirmation record, AC-2 Confirmation store over the size cap,
@@ -459,7 +459,7 @@ test("[spec-hooks-strict-json R7 | FR-249 | UR-059] a pending record with a dupl
 });
 
 // ---------------------------------------------------------------------------
-// Requirement 7, Change Log 2026-11-20: the 1 MiB read cap (task plan Step 4 and Step 7)
+// Requirement 7: the 1 MiB read cap (task plan Step 4 and Step 7)
 //
 // A confirmations.jsonl larger than 1 MiB (1024 * 1024 bytes) yields no records, so the fail-closed PR-verdict
 // guard finds no confirmation for the PR and verdict and denies the verdict post. A file of 1 MiB or less is read

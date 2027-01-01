@@ -53,7 +53,7 @@ const REGISTER_HEADING = "## Register";
 // [spec-reviewer-machinery Req 36 -> FR-371] Two or three capital letters: DD-01 and also CR-01, DRQ-01, SGM-01.
 const ITEM_ID = /^[A-Z]{2,3}-\d{2}$/;
 // [spec-reviewer-machinery Req 36 -> FR-310] The code-review and document checklists read beside the lane register. A file that
-// does not exist adds no item, so a plugin copy with the lane register alone still reports as before.
+// does not exist adds no item, so a plugin copy with the lane register alone still reports.
 const EXTRA_CHECKLIST_FILES = [
   "code-review-checklist.md",
   "document-checklist-requirements.md",

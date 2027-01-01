@@ -4,9 +4,9 @@
 // (plugins/assist-plugin/hooks/impl/sa-mermaid-only.js, evaluate(input, options)).
 //
 // Sources: specs/spec-hooks-bash-guards.md (Requirement: Mermaid guard scope, command forms,
-// paths, metacharacters, deny reason; Change Log 2026-10-16 Requirement: Mermaid guard paths,
-// rules 1 to 8 and the proposed self-test table; Requirement: Mermaid guard deny reason; Change
-// Log 2026-10-17 Scenario "Git root at a drive root") and docs/requirements/FR-NFR-assist-plugin.md
+// paths, metacharacters, deny reason; Requirement: Mermaid guard paths,
+// rules 1 to 8 and the self-test table; Requirement: Mermaid guard deny reason;
+// Scenario "Git root at a drive root") and docs/requirements/FR-NFR-assist-plugin.md
 // (FR-093, FR-092). Decisions: DECISIONS.md lines 148-151, 158-161, 173-176.
 // Task plan step 32.
 //
@@ -133,7 +133,7 @@ const TABLE = [
 
 TABLE.forEach((row) => {
   const n = row[0], expect = row[1], cwd = row[2], root = row[3], command = row[4];
-  test("[Requirement: Mermaid guard paths, proposed self-test case " + n + " | " + SPEC + " (Change Log 2026-10-16) | FR-093] " + expect + ": " + command, () => {
+  test("[Requirement: Mermaid guard paths, self-test case " + n + " | " + SPEC + " | FR-093] " + expect + ": " + command, () => {
     const r = evalWith(command, cwd, root);
     if (expect === "allow") assert.ok(!isDenied(r.result), "expected allow, got " + (r.result && r.result.reason));
     else assert.ok(isDenied(r.result), "expected deny");
@@ -142,7 +142,7 @@ TABLE.forEach((row) => {
 });
 
 // ---------------------------------------------------------------------------
-// Scenarios of Requirement: Mermaid guard paths (2026-10-16)
+// Scenarios of Requirement: Mermaid guard paths
 // ---------------------------------------------------------------------------
 
 test("[Scenario: Absolute path under the git root from a subdirectory session | " + SPEC + " Mermaid guard paths | FR-093] allowed with no output", () => {
@@ -258,26 +258,26 @@ test("[Scenario: No rewrite | " + SPEC + " Mermaid guard deny reason | FR-092] a
 // Prefix test (rule 4): negatives and case rules
 // ---------------------------------------------------------------------------
 
-test("[Requirement: Mermaid guard paths, rule 4 prefix test | " + SPEC + " (Change Log 2026-10-16) | FR-093] a sibling directory that shares the root's prefix is denied", () => {
+test("[Requirement: Mermaid guard paths, rule 4 prefix test | " + SPEC + " | FR-093] a sibling directory that shares the root's prefix is denied", () => {
   expectDeny(mmdc(R + "2/specs/a.mmd", R + "/specs/a.png"), R, R, "project2");
   expectDeny(mmdc(R + "/specs/a.mmd", R + "-x/specs/a.png"), R, R, "project-x");
 });
 
-test("[Requirement: Mermaid guard paths, rule 4 prefix test | " + SPEC + " (Change Log 2026-10-16) | FR-093] a POSIX case change in the root is denied, because only a drive-letter root compares without case", () => {
+test("[Requirement: Mermaid guard paths, rule 4 prefix test | " + SPEC + " | FR-093] a POSIX case change in the root is denied, because only a drive-letter root compares without case", () => {
   expectDeny(mmdc("/Assist-selftest/project/specs/a.mmd", R + "/specs/a.png"), R, R);
 });
 
-test("[Requirement: Mermaid guard paths, rule 4 prefix test | " + SPEC + " (Change Log 2026-10-16) | FR-093] a drive-letter root compares without case (c:/proj against C:\\proj)", () => {
+test("[Requirement: Mermaid guard paths, rule 4 prefix test | " + SPEC + " | FR-093] a drive-letter root compares without case (c:/proj against C:\\proj)", () => {
   expectAllow(mmdc("c:/proj/specs/a.mmd", "C:/proj/specs/a.pdf"), "C:/proj", "C:\\proj");
   expectAllow(mmdc("C:/PROJ/specs/a.mmd", "c:/proj/specs/a.png"), "C:/proj", "C:\\proj");
 });
 
-test("[Requirement: Mermaid guard paths, rule 4 prefix test | " + SPEC + " (Change Log 2026-10-16) | FR-093] a root with a trailing slash still matches and a different drive does not", () => {
+test("[Requirement: Mermaid guard paths, rule 4 prefix test | " + SPEC + " | FR-093] a root with a trailing slash still matches and a different drive does not", () => {
   expectAllow(mmdc(R + "/specs/a.mmd", R + "/specs/a.png"), R, R + "/");
   expectDeny(mmdc("D:/proj/specs/a.mmd", "C:/proj/specs/a.png"), "C:/proj", "C:\\proj");
 });
 
-test("[Requirement: Mermaid guard paths, rule 4 prefix test | " + SPEC + " (Change Log 2026-10-16) | FR-093] the extension check ignores case below the root", () => {
+test("[Requirement: Mermaid guard paths, rule 4 prefix test | " + SPEC + " | FR-093] the extension check ignores case below the root", () => {
   expectAllow(mmdc(R + "/specs/A.MMD", R + "/specs/a.PNG"), R, R);
 });
 
@@ -285,22 +285,22 @@ test("[Requirement: Mermaid guard paths, rule 4 prefix test | " + SPEC + " (Chan
 // Git root at a drive root and at the file-system root
 // ---------------------------------------------------------------------------
 
-test("[Scenario: Git root at a drive root | " + SPEC + " Mermaid guard paths (Change Log 2026-10-17) | FR-093] c:/specs/a.mmd to C:/specs/a.png is allowed with the root C:\\", () => {
+test("[Scenario: Git root at a drive root | " + SPEC + " Mermaid guard paths | FR-093] c:/specs/a.mmd to C:/specs/a.png is allowed with the root C:\\", () => {
   expectAllow("mmdc -i c:/specs/a.mmd -o C:/specs/a.png", "C:/work", "C:\\");
   expectAllow("mmdc -i c:/specs/a.mmd -o C:/backend/specs/a.png", "C:/work", "C:\\");
 });
 
-test("[Scenario: Git root at a drive root | " + SPEC + " Mermaid guard paths (Change Log 2026-10-17) | FR-093] a value on another drive or outside specs/ is denied", () => {
+test("[Scenario: Git root at a drive root | " + SPEC + " Mermaid guard paths | FR-093] a value on another drive or outside specs/ is denied", () => {
   expectDeny("mmdc -i D:/specs/a.mmd -o C:/specs/a.png", "C:/work", "C:\\");
   expectDeny("mmdc -i C:/src/a.mmd -o C:/specs/a.png", "C:/work", "C:\\");
 });
 
-test("[Requirement: Mermaid guard paths, rule 4 (file-system root) | " + SPEC + " (Change Log 2026-10-16) | FR-093] with the root / the value /specs/a.mmd is allowed and /src/a.mmd is denied", () => {
+test("[Requirement: Mermaid guard paths, rule 4 (file-system root) | " + SPEC + " | FR-093] with the root / the value /specs/a.mmd is allowed and /src/a.mmd is denied", () => {
   expectAllow("mmdc -i /specs/a.mmd -o /specs/a.png", "/work", "/");
   expectDeny("mmdc -i /src/a.mmd -o /specs/a.png", "/work", "/");
 });
 
-test("[Requirement: Mermaid guard paths, rule 4 (file-system root) | " + SPEC + " (Change Log 2026-10-16) | FR-093] with the root / the value /Specs/a.mmd is denied, because the case rule applies only to a drive-letter root", () => {
+test("[Requirement: Mermaid guard paths, rule 4 (file-system root) | " + SPEC + " | FR-093] with the root / the value /Specs/a.mmd is denied, because the case rule applies only to a drive-letter root", () => {
   expectDeny("mmdc -i /Specs/a.mmd -o /specs/a.png", "/work", "/");
 });
 
@@ -308,7 +308,7 @@ test("[Requirement: Mermaid guard paths, rule 4 (file-system root) | " + SPEC + 
 // Test option, scope, and the built forms
 // ---------------------------------------------------------------------------
 
-test("[Requirement: Mermaid guard paths, rule 7 test option | " + SPEC + " (Change Log 2026-10-16) | FR-093 FR-088] a findGitRoot option that is not a function counts as absent (the real walk from a directory with no .git denies)", { skip: MADE_UP_PATH_HAS_GIT }, () => {
+test("[Requirement: Mermaid guard paths, rule 7 test option | " + SPEC + " | FR-093 FR-088] a findGitRoot option that is not a function counts as absent (the real walk from a directory with no .git denies)", { skip: MADE_UP_PATH_HAS_GIT }, () => {
   const i = input(mmdc("/assist-selftest/nogit/specs/a.mmd", "/assist-selftest/nogit/specs/a.png"), "/assist-selftest/nogit");
   ["not a function", 42, null, {}].forEach((bad) => {
     assert.ok(isDenied(guard.evaluate(i, { findGitRoot: bad })), "option " + JSON.stringify(bad));
@@ -388,7 +388,7 @@ after(() => {
   if (base) fs.rmSync(base, { recursive: true, force: true });
 });
 
-test("[Requirement: Mermaid guard paths, rule 3 default wiring | " + SPEC + " (Change Log 2026-10-16) | FR-093] evaluate(input) with no options walks the real file system from cwd and allows a path under the repo's specs folder", { skip: POSIX_ONLY }, () => {
+test("[Requirement: Mermaid guard paths, rule 3 default wiring | " + SPEC + " | FR-093] evaluate(input) with no options walks the real file system from cwd and allows a path under the repo's specs folder", { skip: POSIX_ONLY }, () => {
   const repo = slashes(path.join(base, "repo"));
   const result = guard.evaluate(input(mmdc(repo + "/specs/a.mmd", repo + "/specs/a.png"), repo + "/src"));
   assert.ok(!isDenied(result), result && result.reason);

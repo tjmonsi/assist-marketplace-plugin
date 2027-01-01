@@ -37,6 +37,15 @@ Where the skill runs decides how it asks.
 - **Main conversation** (the user invoked `/gather-requirements` directly): use `AskUserQuestion` for closed choices and plain prose for open questions.
 - **Subagent** (the `requirements-gatherer` agent launched by `/do`): `AskUserQuestion` is unavailable. End each elicitation round with the terminal `fsa` block set to `state: NeedsInput`, numbered `questions`, and `resume_at` naming the phase heading to continue from. `/do` asks the user and resumes the same agent with the answers. `/do` keeps two relay counts: a per-phase count (maximum 3) that resets when `resume_at` moves to a later phase, and a total of 10 relays per step that never resets. `/do` fails the step when either maximum is reached. Finish a phase in as few rounds as its open points allow, then move to the next.
 
+## Changing an existing document
+
+Rewrite the affected text where it stands, with no Change Log, delta overlay, ADDED, MODIFIED, or REMOVED listing, or note that something was superseded or used to differ.
+Each change adds one row to the history file naming the identifiers, and an item whose identifier leaves the document goes under `## Removed text` there.
+Remove or re-point every citation of a removed or renamed item in the document, as the Identifiers section of [delta-format.md](../spec-from-requirements/references/delta-format.md#identifiers) states.
+An unmerged document holds a `## Change Log` heading.
+A direct run that would edit an unmerged document writes nothing, stops, and tells the user to use `/do`, which merges it first.
+Read an unmerged document by the merge rules in [delta-format.md](../spec-from-requirements/references/delta-format.md), which also gives the history file format.
+
 ## Traceability chain
 
 Every requirement carries a unique ID and links upward:
@@ -122,9 +131,9 @@ Write scope: the skill pre-approves edits only to `./docs/requirements/BRD-*.md`
 ### Revision history file
 
 A new requirements document holds no Revision history table.
-The table lives in `docs/requirements/revision-history/<document>.md`, where `<document>` is the document's file name (for example `BRD-<project-slug>.md`), and that file holds only the table.
+The table (`Version`, `Date`, `Author`, `Change`) and the removed text live in `revision-history/<document file name>` beside the document (for example `docs/requirements/revision-history/BRD-<project-slug>.md`), and that file holds only the table and a `## Removed text` section.
 An existing document that carries the table moves it there when the document is next touched; an untouched document is not rewritten.
-Read the history file only when the prompt names it; an ordinary `elicit`, `document`, or `review` run never opens it.
+Open a history file only to write it, to number a new item, or when the prompt names it; a `review` run opens it only to check that no removed ID is reused, or when the prompt names it.
 The history file sits outside the pre-approved write scope above, so writing it asks the user first when the skill runs directly; under `/do` the chain step's Writes list names it.
 
 ### Line layout
@@ -145,7 +154,7 @@ Each excluded item appears in the relevant document with three fields: the item,
 
 - Do not invent requirements. Elicit them from the user or from existing artifacts.
 - Do not mix solution design into requirements; keep them implementation-free.
-- Assign unique sequential IDs: `BR-NNN`, `UR-NNN`, `FR-NNN`, `NFR-NNN`. Never renumber an issued ID.
+- Assign unique sequential IDs: `BR-NNN`, `UR-NNN`, `FR-NNN`, `NFR-NNN`. Never renumber an issued ID or reuse a removed one: number a new item one above the highest in every document and history file of `docs/requirements/` and, in an older project, in the root-level `BRD-*.md`, `URD-*.md`, and `FR-NFR-*.md` documents and the history files in `revision-history/` at the root.
 - Every FR traces to at least one UR; every UR traces to at least one BR.
 - Never hardcode an author name in an output document. Write `[Author]` in the Author field of a new document, read no name from git, and keep an existing Author value unchanged on update.
 - `review` is read-only: report findings, do not edit the document under review.

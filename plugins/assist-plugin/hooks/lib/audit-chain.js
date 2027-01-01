@@ -33,8 +33,7 @@
 //
 // Known limits, stated and not fixed here.
 //   - The chain runs backward, so it cannot confirm the final retained line, and it cannot detect that trailing lines
-//     were truncated, without an external head anchor (NFR-030 last-line limit). A head anchor is deferred to a later
-//     step's decision.
+//     were truncated, without an external head anchor (NFR-030 last-line limit). No head anchor is kept.
 //   - The chain is unkeyed SHA-256. Against a writer that has access to the store, tamper evidence rests on the FR-245
 //     write bar (lib/fsa-paths.js), not on the chain alone.
 //   - verify() takes no lock. A rotation that runs during the walk can make it report a spurious break; run it again.

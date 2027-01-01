@@ -4,7 +4,7 @@ Use when the requirement does not fit architecture, API endpoint, frontend actio
 
 Unique to this template: the **Dependencies** table, and a **Feature type** field that names the specific category instead of a fixed value.
 
-A spec holds no Revision history table (it lives in `specs/revision-history/<spec>.md`).
+A spec holds no Revision history table (it lives in `revision-history/<document file name>` beside the spec).
 When the capability has a substantial algorithm, write `specs/design-[capability].md` and link it from **Algorithmic steps**; otherwise write no design reference and no link.
 Write new and touched text one sentence or one table row per line.
 

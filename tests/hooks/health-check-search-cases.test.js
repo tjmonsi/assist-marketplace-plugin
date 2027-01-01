@@ -2,8 +2,8 @@
 //
 // Black-box tests for the read-only search cases of the two editor-guard self-test corpora.
 //
-// Sources: specs/spec-hooks-health-check.md, Change Log 2026-12-30 (review-gate-consistency), Requirement:
-// Self-tests (rules "Search cases, both guards", "Search case stubs", "Missing stub", and "Existing tests");
+// Sources: specs/spec-hooks-health-check.md, Requirement:
+// Self-tests (rules "Search cases, both guards", "Search case stubs", and "Missing stub");
 // specs/spec-hooks-bash-guards.md, Requirement: Read-only search form; NFR-035, FR-385.
 // Public interface: GUARDS and selfTest of hooks/impl/health-check.js, and the hooks/health-check.js command.
 //
@@ -20,7 +20,7 @@ const path = require("node:path");
 
 const PLUGIN = path.resolve(__dirname, "..", "..", "plugins", "assist-plugin");
 const hc = require(path.join(PLUGIN, "hooks", "impl", "health-check.js"));
-const SPEC = "spec-hooks-health-check.md Change Log 2026-12-30 Requirement: Self-tests";
+const SPEC = "spec-hooks-health-check.md Requirement: Self-tests";
 const GUARD_SPEC = "spec-hooks-bash-guards.md Requirement: Read-only search form";
 
 const NAMES = ["consistency-check-only", "sa-mermaid-only"];

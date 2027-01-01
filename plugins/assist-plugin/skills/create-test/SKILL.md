@@ -123,7 +123,7 @@ resume_at: none
 - Read only specs and public interfaces; never implementation.
 - If a spec has no Scenarios (no acceptance criteria), end in `Error(precondition-failed)` at Intake and ask the user to complete the spec first.
 - Generate tests only; never modify or run existing code.
-- Write only to test paths (see Write scope in [developer-tester](../../agents/developer-tester.md#write-scope)). A write anywhere else ends in `Error(policy-rejection)`, as does a path with a dot-prefixed segment, a file named `CLAUDE.md` or `AGENTS.md`, or a path over 4096 characters or containing NUL, even under a test glob.
+- Write only to test paths (see Write scope in [developer-tester](../../agents/developer-tester.md#write-scope)). A write anywhere else ends in `Error(policy-rejection)`, as does a path with a dot-prefixed segment, a file named `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, or `DECISIONS.md`, or a path over 4096 characters or containing NUL, even under a test glob.
 - If a test needs setup/fixtures, define them in the test file or reference the framework's standard fixture pattern (see language reference).
 - Test names must state what is being tested: `testRejectsNullInput_throwsTypeError` (good), `test1` (bad).
 - No implementation-specific mocking or spy verification: test the contract (input to output), not how it's built.

@@ -6,7 +6,7 @@
 //
 // Sources: docs/requirements/FR-NFR-harness-governance.md, section 2.2 (FR-215: Named paths staged, Request
 // to stage everything) and section 2.4 (FR-217: Clean scan commits, Staged secret stops the commit, Scanner
-// unavailable; NFR-031). Task plan: docs/task-plans/task-plan-harness-governance-20261028-0759.md, Steps 5, 6,
+// unavailable; NFR-031). Task plan: docs/task-plans/done/task-plan-harness-governance-20261028-0759.md, Steps 5, 6,
 // and 9.
 //
 // Traceability format: [FR-ids | AC section | Scenario title]. The requirement document uses numbered

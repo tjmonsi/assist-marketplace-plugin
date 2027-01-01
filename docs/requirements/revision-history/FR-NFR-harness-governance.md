@@ -35,3 +35,61 @@
 | 1.9 | 2026-12-31 | [Author] | Search for sessions without the Grep and Glob tools, and the spec check on other projects (Draft). FR-398 and KL-24 added: a fallback for every `/do` search. FR-384 and FR-385 amended: the editor grant also permits a read-only `grep` and `find` with pipes into filter commands. FR-396 amended: requirement sets come from the checked document's project. Per `decisions/20261231-09-editor-agents-get-read-only-search.md` and `decisions/20261231-10-spec-check-reads-the-checked-project.md`. FR-396 takes the project root that `/do` passes (FR-397), per `decisions/20261231-11-spec-check-root-is-passed-by-do.md` |
 | 1.10 | 2026-12-31 | [Author] | Limits on the editor search and the spec check (Draft), no new FR or NFR ID. FR-385 amended: an editor `grep` with a recursive flag or a path operand that is not an existing regular file is denied when the applying Claude settings hold a Read deny rule or an existing settings file cannot be read or parsed, per `decisions/20261231-12-recursive-search-denied-under-read-deny-rules.md`; a command longer than 8192 characters is denied before parsing. FR-396 amended: at most 64 requirement set files and 20 MiB, else not run. The 8192, 64, and 20 MiB values are not user decisions: they are the drafter's values from the code review, to bound parsing work, to confirm at document sign-off. KL-25 and KL-26 added |
 | 1.10 (note) | 2026-12-31 | [Author] | FR-385 (Draft): a settings file larger than 1 MiB (1,048,576 bytes) counts as unreadable, so a Read deny rule is taken to apply and the broad `grep` is denied; scenario "Oversized settings file" added. No version bump and no new ID |
+| 1.10 (note 2) | 2027-01-01 | [Author] | State the document in the present, per the section 4 rows of `FR-NFR-small-pieces.md`; no version bump and no new ID. FR-330 and FR-334 amended: stale text about behavior a change alters, in a touched file, is in feature scope and fixed (two scenarios added). FR-395 applies to unmerged documents only (FR-413), with three scenarios replaced. FR-350 "Clean sign-off" GIVEN adds the loss-check condition (FR-408). "Superseded", version-amendment and Draft notes rewritten to the current rule in FR-218, FR-289, FR-291, FR-292, and the extension 2 interaction table (its four "supersedes" rows removed). Status labels read Built; line citations became names; severity policy references read draft-6. FR-396 states the 5 MiB per-file cap. Review fixes: the FR-353 and FR-372 rows match their statements, and ID numbering, deferral, gap status, and scenario wording state the current rule. Removed text is below |
+| 1.10 (note 3) | 2027-01-01 | [Author] | The two assist-document ranges under "Relationship to URD" end at FR-218, because FR-219 is retired there (`decisions/20270101-09-retire-fr-219.md`). FR-219 of this document is unchanged. No version bump and no requirement change |
+
+## Removed text
+
+Removed in the 1.10 (note 2) edit.
+
+- Status line: FR-330 to FR-398 and their amendments were labeled Draft until the document chain was signed off; FR-291 and FR-292 were "superseded in part" by FR-354 and FR-356, FR-218 by FR-359, FR-289 amended by FR-370, and FR-341 and FR-342 narrowed by FR-353 and FR-368 (version 1.6); FR-347 amended by FR-379 (version 1.7).
+- ID numbering by version: "the IDs added in 1.4 start at FR-254 and NFR-037", 1.5 at FR-330 and NFR-048, 1.6 at FR-351 and NFR-050, 1.7 at FR-375 and NFR-052, 1.8 at FR-390, 1.9 FR-398.
+- FR-218: "At the cap the orchestrator MUST run no further developer or reviewer round and MUST present the unresolved findings with the choices continue, waive, or abort. Superseded in part by FR-359 (version 1.6): at the cap of a capped `/do` gate, the choices are those of FR-359; the cap of 10 is unchanged." Its "Cap reached" scenario offered continue, waive, or abort, with a note that it held for any other loop, and a scenario "Cap reached at a capped `/do` gate (version 1.6)" (GIVEN the cap is 10 and a capped `/do` gate ends iteration 10 without approval, WHEN the orchestrator escalates, THEN the user MUST receive the choices of FR-359).
+- Extension 2 interaction rows: "Lane checklists inside existing gates | FR-291 | supersedes in part | FR-354"; "Concurrent lane reviews, cap of three | FR-292 | supersedes in part; the parallel-agent cap rises from three to four for this dispatch | FR-356"; "Revision cap and escalation choices | FR-218 (cap of 10; continue, waive, or abort) | supersedes in part | FR-359"; "Report Quality Gate pass rule and rounds | FR-148 in `FR-NFR-assist-plugin.md` | supersedes in part: the outcome at the cap of 3 | FR-359".
+- FR-395 statement and scenarios: "Every gate prompt for a spec or design document, the first pass included, MUST carry the superseded-text rule in its own field. The rule states: unfolded body text that the same file's Change Log names under MODIFIED or REMOVED is not a finding; text that is contradicted and not named there is a finding; a superseded scenario is not edited in place." Scenarios "Text named in the Change Log", "Text contradicted and not named", "Superseded scenario in a fix pass".
+- NFR-041: "Restated in 1.6"; "The earlier figure was about three times one pass for three lanes".
+- Severity policy approval history: approved at `draft-1` (`DECISIONS.md`, "2026-10-30: Severity policy approved") and `draft-2` ("2026-10-31: Severity policy approved").
+- Fix-pass and "to confirm at DocSignOff" wording in Origin notes of FR-353, FR-355 to FR-359, FR-361, FR-363, FR-365, FR-366, FR-368 to FR-374, FR-385, FR-390, FR-396, and KL-26; "no hook code writes it today (BRD A-8)" in FR-224; the replaced 500-line cap of `fsa-log.jsonl` in NFR-032; the build commit a1582f0 in FR-306, FR-307, and D-14.
+- FR-353 row: "the withheld count of a PR review run MUST go in the posted review and in the `/do` step's Done field" and "at the gates that table names".
+- FR-372 row: "A PR review run MUST pass through these states in this order, and each state MUST finish before the next starts: (1) size check (FR-364); (2) size question, only when FR-365 asks it; (3) lane question (FR-355); (4) dispatch (FR-356); (5) merge (FR-357); (6) contradiction question, only when the merge holds a contradiction (FR-358); (7) draft by `code-reviewer` (FR-373); (8) confirm (FR-374); (9) post; (10) end. At the size question, the answer continue goes on to state 3. The answer split runs no reviewer (states 3 to 7 are skipped), goes to state 8 with the split recommendation as the draft (FR-366), posts at state 9 when the user confirms, and ends at state 10 with the step `completed`. A declined confirmation at state 8 ends the run at state 10 with the step `completed` and nothing posted."
+- ID note: "IDs share one sequence with `FR-NFR-assist-plugin.md`, which holds FR-200 to FR-213, FR-250 to FR-253, FR-317 to FR-329, NFR-001 to NFR-025, and NFR-043 to NFR-047, so this document skips those numbers."
+- Direct `/pr-review` row: cited heading "Review Workflow Reference".
+- NFR-049: "PR title, description, and linked issue text is deferred with FR-341". KL-3: "Deferred with FR-341 (PR title, description, and linked issue as attacker-controlled purpose text)". KL-3 and KL-8: "PR reviews are not covered in this version. The follow-up request carries the item".
+- Notes: "(version 1.6)" in the FR-341 out-of-scope row; "replaces the roadmap default of 3 and" in FR-218; "(that file is unchanged)" in the DocSignOff row; ", which replaces the earlier changed-line rule" in FR-330; "The trigger of FR-300 is unchanged except that its streak restarts" in FR-349; "which stays unchanged:" in FR-350; D-6 "size-based rotation replaces the 500-line cap".
+- "Gap:" openings in two Origin notes (the partial-read and unmapped-class rules). Gap table severities "High" (gap 2) and "Medium" (gaps 4 and 6).
+- FR-249 scenarios: "the result MUST equal the result before this change"; "it MUST behave as before this change". FR-265 Origin: "(the same section of the Report)".
+- An Origin note cited "FR-195 and FR-214 (confirmation per PR and verdict) in `FR-NFR-assist-plugin.md`"; that FR-214 is this document's own.
+- Scenario phrases: "the guard MUST read the valid record as before"; "every other section MUST behave as before"; "the orchestrator MUST record it and MUST NOT dispatch it, as before".
+- Confirming-review fixes: FR-220 without the blocking-mode qualifier in NFR-028 ("FR-219 in blocking mode only, FR-220") and D-1; "fails open per NFR-026"; the Planning Document Review row's "Pass rule: two consecutive approvals"; the FR-297 scenario GIVEN without a gate; "The choices are those of FR-218" (FR-301 Origin); "MUST mark every other finding as new" (FR-295); "a spec case and a judge configured" (judge-on scenario); "(FR-413)" without its file name; the label "U-9" in FR-304 and FR-305.
+
+### FR-218 :: Cap reached at a capped `/do` gate (version 1.6) (removed 2027-01-01)
+
+```markdown
+- **GIVEN** the cap is 10 and a capped `/do` gate ends iteration 10 without approval
+- **WHEN** the orchestrator escalates
+- **THEN** the user MUST receive the choices of FR-359
+```
+
+### FR-395 :: Text named in the Change Log (removed 2027-01-01)
+
+```markdown
+- **GIVEN** body text that the same file's Change Log names under REMOVED
+- **WHEN** a reviewer reads it
+- **THEN** the reviewer MUST NOT report it as a finding
+```
+
+### FR-395 :: Text contradicted and not named (removed 2027-01-01)
+
+```markdown
+- **GIVEN** body text that a later statement contradicts and that no Change Log entry of the file names
+- **WHEN** a reviewer reads it
+- **THEN** the reviewer MUST report a finding
+```
+
+### FR-395 :: Superseded scenario in a fix pass (removed 2027-01-01)
+
+```markdown
+- **GIVEN** a scenario that the file's Change Log supersedes
+- **WHEN** an editor runs a fix pass
+- **THEN** the editor MUST NOT edit the scenario in place
+```

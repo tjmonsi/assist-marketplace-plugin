@@ -4,15 +4,14 @@
 // (plugins/assist-plugin/scripts/promote-rule.js), task plan Step 37.
 //
 // Sources: specs/spec-hooks-code-scan.md (Requirement: Promotion gate, scenarios Policy missing refuses the switch, No
-// baseline refuses the switch, Low precision refuses the switch; Change Log 2026-11-13 (Tranche 4 as-built reconciliation),
-// MODIFIED Requirement: Promotion gate, scenarios Unreadable store refuses the switch and Exactly 90% passes; Requirement:
+// baseline refuses the switch, Low precision refuses the switch, Unreadable store refuses the switch, and Exactly 90%
+// passes; Requirement:
 // Promotion is a user-run operation and this release enables no blocking), docs/requirements/FR-NFR-harness-governance.md
 // (FR-237, FR-238, NFR-034), and the usage header of the script (the command line and the exit codes). The spec carries no
 // SPEC-NNN id, so it is cited by file name.
 //
 // Traceability format: [AC-N | spec-hooks-code-scan.md Requirement | FR/NFR ids]. AC-N is the position of the Scenario
-// inside its Requirement; the Scenarios the Change Log adds to the Promotion gate follow the three original ones, so
-// "Unreadable store" is AC-4 and "Exactly 90%" is AC-5.
+// inside its Requirement, so "Unreadable store" is AC-4 and "Exactly 90%" is AC-5.
 //
 // Contract used (documented behavior; the script body is never read):
 //   node scripts/promote-rule.js <rule-id> [--root DIR]
@@ -243,29 +242,29 @@ test("[AC-2 | " + GATE + " | FR-238] findings that belong to another rule leave 
   assertRefused(run(root, RULE), "missing-baseline", root);
 });
 
-test("[AC-2 | " + SPEC + " Change Log 2026-11-13 MODIFIED Requirement: Promotion gate | FR-238 | NFR-034] a window with 19 distinct review ids is still open, even after 30 days", () => {
+test("[AC-2 | " + SPEC + " Requirement: Promotion gate | FR-238 | NFR-034] a window with 19 distinct review ids is still open, even after 30 days", () => {
   // Boundary: one review short of 20.
   const root = readyRoot({ count: 19, reviews: 19, ageDays: 30, trueCount: 19 });
   assertRefused(run(root, RULE), "missing-baseline", root);
 });
 
-test("[AC-2 | " + SPEC + " Change Log 2026-11-13 MODIFIED Requirement: Promotion gate | FR-238 | NFR-034] a window of 20 review ids is still open until 14 days have passed since the first finding", () => {
+test("[AC-2 | " + SPEC + " Requirement: Promotion gate | FR-238 | NFR-034] a window of 20 review ids is still open until 14 days have passed since the first finding", () => {
   // The window ends at the later of the two moments: 20 reviews is not enough on day 5.
   const root = readyRoot({ count: 20, reviews: 20, ageDays: 5, trueCount: 20 });
   assertRefused(run(root, RULE), "missing-baseline", root);
 });
 
-test("[AC-2 | " + SPEC + " Change Log 2026-11-13 MODIFIED Requirement: Promotion gate | FR-238] many findings from one review id do not make 20 reviews", () => {
+test("[AC-2 | " + SPEC + " Requirement: Promotion gate | FR-238] many findings from one review id do not make 20 reviews", () => {
   const root = readyRoot({ count: 25, reviews: 1, ageDays: 30, trueCount: 25 });
   assertRefused(run(root, RULE), "missing-baseline", root);
 });
 
-test("[AC-2 | " + SPEC + " Change Log 2026-11-13 MODIFIED Requirement: Promotion gate | FR-238] findings with no review id count toward the days only, so 20 of them leave the window open", () => {
+test("[AC-2 | " + SPEC + " Requirement: Promotion gate | FR-238] findings with no review id count toward the days only, so 20 of them leave the window open", () => {
   const root = readyRoot({ count: 20, reviews: 0, ageDays: 30, trueCount: 20 });
   assertRefused(run(root, RULE), "missing-baseline", root);
 });
 
-test("[AC-2 | " + SPEC + " Change Log 2026-11-13 MODIFIED Requirement: Promotion gate | FR-238 | NFR-034] a complete window with no user label is no baseline", () => {
+test("[AC-2 | " + SPEC + " Requirement: Promotion gate | FR-238 | NFR-034] a complete window with no user label is no baseline", () => {
   const root = readyRoot({ count: 20, reviews: 20, ageDays: 30 });
   assertRefused(run(root, RULE), "missing-baseline", root);
 });
@@ -286,7 +285,7 @@ test("[AC-3 | " + GATE + " | FR-238 | NFR-034] a baseline precision of 70% refus
   assert.ok(/70/.test(res.out), "the refusal prints the value 70; output: " + res.out);
 });
 
-test("[AC-3 | " + SPEC + " Change Log 2026-11-13 MODIFIED Requirement: Promotion gate | NFR-034] a precision just under 90% (8 true, 1 false) refuses", () => {
+test("[AC-3 | " + SPEC + " Requirement: Promotion gate | NFR-034] a precision just under 90% (8 true, 1 false) refuses", () => {
   // Boundary: 88.9%. The bar is an integer comparison, so no rounding carries it over.
   const root = readyRoot({ trueCount: 8, falseCount: 1 });
   assertRefused(run(root, RULE), "precision", root);
@@ -297,7 +296,7 @@ test("[AC-3 | " + GATE + " | NFR-034] a precision of 0% (every label false) refu
   assertRefused(run(root, RULE), "precision", root);
 });
 
-test("[AC-3 | " + SPEC + " Change Log 2026-11-13 MODIFIED Requirement: Promotion gate | NFR-034] a label that is the string true is no label: 8 true and 1 false plus 20 string-true records still refuses", () => {
+test("[AC-3 | " + SPEC + " Requirement: Promotion gate | NFR-034] a label that is the string true is no label: 8 true and 1 false plus 20 string-true records still refuses", () => {
   // Type-mismatch: counted as labels, the 20 string values would lift precision to 28 of 29.
   const root = readyRoot({ count: 29, reviews: 29, trueCount: 8, falseCount: 1, stringTrue: 20 });
   assertRefused(run(root, RULE), "precision", root);
@@ -307,13 +306,13 @@ test("[AC-3 | " + SPEC + " Change Log 2026-11-13 MODIFIED Requirement: Promotion
 // success, including the exact-90% boundary
 // ---------------------------------------------------------------------------
 
-test("[AC-5 | " + SPEC + " Change Log 2026-11-13 MODIFIED Requirement: Promotion gate | FR-238 | NFR-034] exactly 90% (18 true, 2 false) passes and the store marks the rule blocking", () => {
+test("[AC-5 | " + SPEC + " Requirement: Promotion gate | FR-238 | NFR-034] exactly 90% (18 true, 2 false) passes and the store marks the rule blocking", () => {
   const root = readyRoot({ trueCount: 18, falseCount: 2 });
   const res = run(root, RULE);
   assertPromoted(res, root);
 });
 
-test("[AC-5 | " + SPEC + " Change Log 2026-11-13 MODIFIED Requirement: Promotion gate | NFR-034] exactly 90% passes when only 10 of 20 findings are labelled (9 true, 1 false, 10 unlabelled)", () => {
+test("[AC-5 | " + SPEC + " Requirement: Promotion gate | NFR-034] exactly 90% passes when only 10 of 20 findings are labelled (9 true, 1 false, 10 unlabelled)", () => {
   // An unlabelled finding is not counted, so the 10 unlabelled findings change nothing.
   const root = readyRoot({ trueCount: 9, falseCount: 1 });
   assertPromoted(run(root, RULE), root);
@@ -352,7 +351,7 @@ test("[AC-3 | " + RELEASE + " | FR-238] a refusal leaves an existing store byte 
 // store-unreadable (ahead of the other three refusals)
 // ---------------------------------------------------------------------------
 
-test("[AC-4 | " + SPEC + " Change Log 2026-11-13 MODIFIED Requirement: Promotion gate | FR-238 | FR-245] a store that is not a JSON object refuses with store-unreadable and is left unchanged", () => {
+test("[AC-4 | " + SPEC + " Requirement: Promotion gate | FR-238 | FR-245] a store that is not a JSON object refuses with store-unreadable and is left unchanged", () => {
   // Approved policy and a complete baseline above 90%: only the store can refuse.
   ["{not json", "[1,2]", "42", "{"].forEach((content) => {
     const root = readyRoot({ trueCount: 20 });
@@ -364,7 +363,7 @@ test("[AC-4 | " + SPEC + " Change Log 2026-11-13 MODIFIED Requirement: Promotion
   });
 });
 
-test("[AC-4 | " + SPEC + " Change Log 2026-11-13 MODIFIED Requirement: Promotion gate | FR-238] store-unreadable is checked ahead of missing-policy, missing-baseline, and precision", () => {
+test("[AC-4 | " + SPEC + " Requirement: Promotion gate | FR-238] store-unreadable is checked ahead of missing-policy, missing-baseline, and precision", () => {
   const root = fx.tempRoot("promote-");
   writeFile(root, ".agent/governance/rule-modes.json", "{not json");
   const res = run(root, RULE);

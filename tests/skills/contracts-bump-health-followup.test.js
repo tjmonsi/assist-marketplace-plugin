@@ -7,11 +7,11 @@
 // pr-verdict-guard and confirmation-record rows of the /health overview and findings table), for
 // Tranche 2 (the overview names the audit-log hook and a second fail-closed exception, the Bash route
 // of fsa-write-bar), and for Tranche 3 (the overview names the purpose-capture hook and the phi-outbound-guard
-// and ferpa-disclosure-guard exceptions, so it says all hooks fail open except four cases).
+// and ferpa-disclosure-guard exceptions, and it says all hooks fail open except seven cases).
 //
-// Sources: specs/spec-skills-git.md (Change Log 2026-10-22: ADDED Requirement "--path value
-// validated before it names anything", MODIFIED Requirement "Bump commit and tag"),
-// specs/spec-skills-health.md (Change Log 2026-10-22: MODIFIED Requirement "Short summary with a
+// Sources: specs/spec-skills-git.md (Requirements "--path value
+// validated before it names anything", "Bump commit and tag"),
+// specs/spec-skills-health.md (Requirement "Short summary with a
 // fix per finding"), docs/requirements/FR-NFR-assist-plugin.md (FR-139, FR-209, FR-166, FR-118,
 // FR-206), and the approved changes recorded in DECISIONS.md (2026-10-22: /bump tag names and
 // pr-post-ask gaps found in review; pr-post-ask is a best-effort guard):
@@ -24,24 +24,25 @@
 //     lists no bkt api gap, says a deny from another hook beats the ask, states the prompt behavior
 //     by mode, and names three unverified items.
 // Harness governance Tranche 1 (docs/requirements/FR-NFR-harness-governance.md, FR-214, FR-242,
-// NFR-028, NFR-035; docs/task-plans/task-plan-harness-governance-20261028-0759.md, Steps 3 and 4;
-// specs/spec-hooks-health-check.md Change Log 2026-11-05):
+// NFR-028, NFR-035; docs/task-plans/done/task-plan-harness-governance-20261028-0759.md, Steps 3 and 4;
+// specs/spec-hooks-health-check.md Requirement: Self-tests):
 //   - The overview names `pr-verdict-guard` among the PreToolUse guards, after `pr-post-ask`, and
 //     names the `confirmation-record` hook.
 //   - The findings table holds four pr-verdict-guard rows and four confirmation-record rows next to
 //     the two pr-post-ask rows. Only the two pr-post-ask self-test rows start with `pr-post-ask`.
 // Harness governance Tranche 2 (FR-223, FR-224, NFR-028, NFR-035; the same task plan, Steps 12 and 15;
-// specs/spec-skills-health.md Change Log 2026-11-06):
+// specs/spec-skills-health.md Requirement: Short summary with a fix per finding):
 //   - The overview names the `audit-log` hook after the `confirmation-record` hook, and says all hooks fail
 //     open except two cases: `pr-verdict-guard` and the `Bash` route of `fsa-write-bar`.
-// Harness governance Tranche 3 (FR-233, FR-246, FR-247, NFR-028, NFR-035; specs/spec-skills-health.md Change Log
-// 2026-11-06 (Tranche 3)):
+// Harness governance Tranche 3 (FR-233, FR-246, FR-247, NFR-028, NFR-035; specs/spec-skills-health.md Requirement:
+// Short summary with a fix per finding):
 //   - The overview names the `purpose-capture` hook after the `confirmation-record` hook, and says all hooks fail
-//     open except four cases: `pr-verdict-guard`, the `Bash` route of `fsa-write-bar`, and the pair
-//     `phi-outbound-guard` and `ferpa-disclosure-guard`.
+//     open except seven cases: `pr-verdict-guard`, the `Bash` route of `fsa-write-bar`, the pair
+//     `phi-outbound-guard` and `ferpa-disclosure-guard`, `consistency-check-only`, and `goal-guard`
+//     and `code-scan` in blocking mode.
 //
 // Traceability format: [Ax | Scenario title | spec section | FR/NFR ids]. Ax is the acceptance row
-// of the task plan docs/task-plans/task-plan-post-1-12-0-followups-20261022-143806.md. The specs
+// of the task plan docs/task-plans/done/task-plan-post-1-12-0-followups-20261022-143806.md. The specs
 // use named requirement blocks and carry no SPEC-NNN id, so none is cited.
 //
 // The skills are prompt text, so most tests read them as text. The one executed test runs the
@@ -195,7 +196,7 @@ function normalizeStepText() {
 }
 
 test("bump SKILL.md --path validation has three steps in order: normalize, validate, name", () => {
-  // [A12 | Validation runs before any version file is read; Invalid path builds no name | spec-skills-git.md ADDED Requirement | FR-209, FR-139]
+  // [A12 | Validation runs before any version file is read; Invalid path builds no name | spec-skills-git.md Requirement: --path value validated before it names anything | FR-209, FR-139]
   const v = validation();
   const a = v.indexOf("1. **Normalize.**");
   const b = v.indexOf("2. **Validate**");
@@ -207,13 +208,13 @@ test("bump SKILL.md --path validation has three steps in order: normalize, valid
 });
 
 test("bump SKILL.md puts the --path validation under Constraints", () => {
-  // [A12 | Validation runs before any version file is read | spec-skills-git.md Planned conformance (SKILL.md Constraints) | FR-209]
+  // [A12 | Validation runs before any version file is read | spec-skills-git.md Requirement: --path value validated before it names anything | FR-209]
   const constraints = joined(section(BUMP, "## Constraints"));
   assert.ok(constraints.indexOf("### `--path` validation") !== -1, "the validation section is not under ## Constraints");
 });
 
 test("bump SKILL.md Normalize step decides absolute before it removes anything and reads \\ as /", () => {
-  // [A12 | Backslash spelling still works; File-system root is not the repository root | spec-skills-git.md ADDED Requirement | FR-209, FR-139]
+  // [A12 | Backslash spelling still works; File-system root is not the repository root | spec-skills-git.md Requirement: --path value validated before it names anything | FR-209, FR-139]
   const raw = normalizeStepText();
   const t = squash(raw);
   assertHas(t, "Take the git root `R` from `git rev-parse --show-toplevel`", "Normalize");
@@ -227,7 +228,7 @@ test("bump SKILL.md Normalize step decides absolute before it removes anything a
 });
 
 test("bump SKILL.md Normalize step removes one leading ./ and one trailing / from a relative value", () => {
-  // [A12 | Root path counts as no --path; Valid relative path | spec-skills-git.md ADDED Requirement | FR-209]
+  // [A12 | Root path counts as no --path; Valid relative path | spec-skills-git.md Requirement: --path value validated before it names anything | FR-209]
   const t = squash(normalizeStepText());
   assert.ok(/A relative value loses one leading `\.\/` and one trailing `\/`/.test(t));
   assert.ok(/It counts as no `--path` when it is then empty or `\.`/.test(t));
@@ -236,7 +237,7 @@ test("bump SKILL.md Normalize step removes one leading ./ and one trailing / fro
 });
 
 test("bump SKILL.md Normalize step handles an absolute value: root part kept, R, prefix strip, R1", () => {
-  // [A12 | Valid absolute path inside the root; Absolute path outside the git root; File-system root is not the repository root; Root path counts as no --path | spec-skills-git.md ADDED Requirement | FR-209]
+  // [A12 | Valid absolute path inside the root; Absolute path outside the git root; File-system root is not the repository root; Root path counts as no --path | spec-skills-git.md Requirement: --path value validated before it names anything | FR-209]
   const t = squash(normalizeStepText());
   assert.ok(/An absolute value loses one trailing `\/` only when more than the root part \(`\/`, or a drive letter, `:`, and `\/`\) remains, so `\/` and `C:\/` keep their slash/.test(t));
   assert.ok(/when it equals `R` it counts as no `--path`/.test(t));
@@ -246,14 +247,14 @@ test("bump SKILL.md Normalize step handles an absolute value: root part kept, R,
 });
 
 test("bump SKILL.md: a stripped absolute value that is empty or . means no --path", () => {
-  // [A12 | Root path counts as no --path | spec-skills-git.md ADDED Requirement | FR-209; approved change: empty or "." after the strip]
+  // [A12 | Root path counts as no --path | spec-skills-git.md Requirement: --path value validated before it names anything | FR-209; approved change: empty or "." after the strip]
   const t = squash(normalizeStepText());
   assert.ok(/and it counts as no `--path` when it is then empty or `\.` \(so `<root>\/\.` and `<root>\/\/` mean the root\)/.test(t));
   assert.ok(/No `--path` means the default names and root tags apply, and steps 2 and 3 are skipped/.test(t));
 });
 
 test("bump SKILL.md Validate step lists the rules in the documented order with R8 before the file-system checks", () => {
-  // [A12 | Parent segment; Shell characters; Segment starts with a hyphen; Dots-only segment; Directory does not exist; Symlink leaves the repository | spec-skills-git.md ADDED Requirement | FR-209; approved change: R8]
+  // [A12 | Parent segment; Shell characters; Segment starts with a hyphen; Dots-only segment; Directory does not exist; Symlink leaves the repository | spec-skills-git.md Requirement: --path value validated before it names anything | FR-209; approved change: R8]
   assert.deepStrictEqual(validateOrder(), [2, 3, 4, 5, 8, 6, 7]);
   assertHas(itemFor(2), "`^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$`", "R2");
   assertHas(itemFor(3), "No segment is `..`", "R3");
@@ -268,7 +269,7 @@ test("bump SKILL.md Validate step lists the rules in the documented order with R
 });
 
 test("bump SKILL.md R6 is test -d with no -- and the operand starts with the absolute root", () => {
-  // [A12 | Directory does not exist | spec-skills-git.md ADDED Requirement | FR-209; approved change: R6 has no --]
+  // [A12 | Directory does not exist | spec-skills-git.md Requirement: --path value validated before it names anything | FR-209; approved change: R6 has no --]
   const r6 = itemFor(6);
   assertHas(r6, "`test -d \"$(git rev-parse --show-toplevel)/<dir>\"` exits 0 (R6)", "R6");
   assertHas(r6, "needs no `--`", "R6");
@@ -279,7 +280,7 @@ test("bump SKILL.md R6 is test -d with no -- and the operand starts with the abs
 });
 
 test("bump SKILL.md R7 compares two realpath outputs that read the root through the substitution", () => {
-  // [A12 | Symlink leaves the repository; Git root name holds a quote | spec-skills-git.md ADDED Requirement | FR-209]
+  // [A12 | Symlink leaves the repository; Git root name holds a quote | spec-skills-git.md Requirement: --path value validated before it names anything | FR-209]
   const r7 = itemFor(7);
   assertHas(r7, "followed by `/` (R7)", "R7");
   assertHas(r7, "a symlink that leaves the repository is refused", "R7");
@@ -295,7 +296,7 @@ test("bump SKILL.md R7 compares two realpath outputs that read the root through 
 });
 
 test("bump SKILL.md: the raw --path text never reaches a shell command, only a validated <dir> does", () => {
-  // [A12 | Shell characters; Validation runs before any version file is read | spec-skills-git.md ADDED Requirement | FR-209]
+  // [A12 | Shell characters; Validation runs before any version file is read | spec-skills-git.md Requirement: --path value validated before it names anything | FR-209]
   const t = squash(validation());
   assertHas(t, "The raw `--path` text never reaches a shell command; only a value that passed checks 1 to 5 reaches one, as `<dir>`", "Validate");
   assert.strictEqual(validateOrder().indexOf(6), 5, "checks 1 to 5 must be the text checks that come before R6");
@@ -311,7 +312,7 @@ test("bump SKILL.md: the raw --path text never reaches a shell command, only a v
 });
 
 test("bump SKILL.md holds eight stop messages R1 to R8, each ending 'nothing was changed'", () => {
-  // [A12 | Parent segment; Shell characters; Segment starts with a hyphen; Dots-only segment; Directory does not exist; Symlink leaves the repository; Absolute path outside the git root | spec-skills-git.md ADDED Requirement (messages) | FR-209; approved change: R8]
+  // [A12 | Parent segment; Shell characters; Segment starts with a hyphen; Dots-only segment; Directory does not exist; Symlink leaves the repository; Absolute path outside the git root | spec-skills-git.md Requirement: --path value validated before it names anything (messages) | FR-209; approved change: R8]
   const block = /```text\n([\s\S]*?)```/.exec(validation());
   assert.ok(block, "no text block with the messages");
   const msgs = {};
@@ -339,7 +340,7 @@ test("bump SKILL.md holds eight stop messages R1 to R8, each ending 'nothing was
 });
 
 test("bump skill files no longer say seven messages or R1 to R7", () => {
-  // [A12 | (stale count) | spec-skills-git.md Planned conformance | FR-209; approved change: eight stop messages]
+  // [A12 | (stale count) | spec-skills-git.md Requirement: --path value validated before it names anything | FR-209; approved change: eight stop messages]
   [["skills/bump/SKILL.md", BUMP], ["skills/bump/references/bump-strategy.md", STRATEGY]].forEach((pair) => {
     assert.ok(!/R1 to R7/.test(pair[1]), pair[0] + " still says R1 to R7");
     assert.ok(!/\bseven (stop )?messages\b/i.test(pair[1]), pair[0] + " still says seven messages");
@@ -347,7 +348,7 @@ test("bump skill files no longer say seven messages or R1 to R7", () => {
 });
 
 test("bump-strategy.md notes that the subproject path passes FR-209 before detection", () => {
-  // [A12 | Validation runs before any version file is read | spec-skills-git.md Planned conformance (bump-strategy.md) | FR-209]
+  // [A12 | Validation runs before any version file is read | spec-skills-git.md Requirement: --path value validated before it names anything | FR-209]
   const t = squash(STRATEGY);
   assertHas(t, "FR-209", "bump-strategy.md");
   assertHas(t, "normalize, validate, then name", "bump-strategy.md");
@@ -359,7 +360,7 @@ test("bump-strategy.md notes that the subproject path passes FR-209 before detec
 });
 
 test("bump SKILL.md names <dir> and <tagdir> only after validation, and a root --path counts as none", () => {
-  // [A12 | Valid absolute path inside the root; Backslash spelling still works; Invalid path builds no name; Root path counts as no --path | spec-skills-git.md ADDED and MODIFIED Requirements | FR-209, FR-139]
+  // [A12 | Valid absolute path inside the root; Backslash spelling still works; Invalid path builds no name; Root path counts as no --path | spec-skills-git.md Requirements: --path value validated before it names anything; Bump commit and tag | FR-209, FR-139]
   const v = squash(validation());
   assertHas(v, "3. **Name.** `<dir>` is the validated value and `<tagdir>` is `<dir>` with every `/` replaced by `-`", "Name step");
   const commit = squash(joined(section(BUMP, "### 5. Commit & Tag (optional)")));
@@ -371,7 +372,7 @@ test("bump SKILL.md names <dir> and <tagdir> only after validation, and a root -
 });
 
 test("bump SKILL.md --path option row says the value is a directory inside the repository and validated", () => {
-  // [A12 | Valid relative path; Valid absolute path inside the root | spec-skills-git.md Planned conformance (SKILL.md option row) | FR-209]
+  // [A12 | Valid relative path; Valid absolute path inside the root | spec-skills-git.md Requirement: --path value validated before it names anything | FR-209]
   const row = linesOf(BUMP).find((l) => l.indexOf("| `--path PATH` |") === 0);
   assert.ok(row, "no --path PATH option row");
   const cells = splitRow(row);
@@ -382,7 +383,7 @@ test("bump SKILL.md --path option row says the value is a directory inside the r
 });
 
 test("bump SKILL.md argument-hint and metadata.json agree and keep [--path PATH]", () => {
-  // [A12 | (argument hint unchanged) | spec-skills-git.md Planned conformance | FR-138, FR-209]
+  // [A12 | (argument hint unchanged) | spec-skills-git.md Requirement: Version files and changelog entry | FR-138, FR-209]
   const hint = /^argument-hint:\s*"(.*)"\s*$/m.exec(BUMP);
   assert.ok(hint, "bump SKILL.md has no quoted argument-hint");
   assert.strictEqual(hint[1], "[patch | minor | major | auto] [--path PATH] [--no-tag] [--no-commit] [--no-changelog]");
@@ -495,14 +496,14 @@ const SCENARIO_VALUES = [
 ];
 
 test("rules read from the bump skill give the spec's outcome for each scenario value", () => {
-  // [A12 | Valid relative path; Valid absolute path inside the root; Parent segment; Shell characters; Segment starts with a hyphen; Dots-only segment; Backslash spelling still works; Absolute path outside the git root; File-system root is not the repository root; Root path counts as no --path | spec-skills-git.md ADDED Requirement | FR-209]
+  // [A12 | Valid relative path; Valid absolute path inside the root; Parent segment; Shell characters; Segment starts with a hyphen; Dots-only segment; Backslash spelling still works; Absolute path outside the git root; File-system root is not the repository root; Root path counts as no --path | spec-skills-git.md Requirement: --path value validated before it names anything | FR-209]
   SCENARIO_VALUES.forEach((row) => {
     assert.strictEqual(modelOutcome(row[0], row[1]), row[2], "value " + JSON.stringify(row[0]) + " with root " + row[1]);
   });
 });
 
 test("the R2 pattern from the bump skill refuses injection-shaped and malformed values", () => {
-  // [A12 | Shell characters | spec-skills-git.md ADDED Requirement | FR-209] security-adjacent and boundary inputs
+  // [A12 | Shell characters | spec-skills-git.md Requirement: --path value validated before it names anything | FR-209] security-adjacent and boundary inputs
   const pattern = patternFromSkill();
   ["services/auth", "a", "a/b/c", "A-b_c.d", "x.y/z"].forEach((ok) => assert.ok(pattern.test(ok), "should accept " + ok));
   [
@@ -536,7 +537,7 @@ function fill(cmd, dir) {
 }
 
 test("documented R6 and R7 commands behave as stated in a repository whose folder name holds shell syntax", { skip: SKIP_EXEC }, () => {
-  // [A12 | Git root name holds a quote; Directory does not exist; Symlink leaves the repository; Valid relative path | spec-skills-git.md ADDED Requirement | FR-209]
+  // [A12 | Git root name holds a quote; Directory does not exist; Symlink leaves the repository; Valid relative path | spec-skills-git.md Requirement: --path value validated before it names anything | FR-209]
   const found = spans(validation());
   const testCmds = found.filter((s) => /^test -d /.test(s));
   const reals = found.filter((s) => /^realpath -- /.test(s));
@@ -723,17 +724,19 @@ test("pr-post-ask header comment holds the 11 known gaps and each key form", () 
 test("health SKILL.md overview names pr-post-ask and pr-verdict-guard among the PreToolUse guards, in that order", () => {
   // [A11 | Overview lists the hook and its gaps | spec-skills-health.md | FR-206, FR-166; Tranche 1 | FR-214, NFR-035]
   const o = overview();
-  assert.ok(/the PreToolUse guards \(`sa-mermaid-only`, `doc-cli-guard`, `commit-attribution-guard`, `pr-post-ask`, `pr-verdict-guard`, `prose-gate`, `fsa-write-bar`\)/.test(o));
+  assert.ok(/the PreToolUse guards \(`sa-mermaid-only`, `consistency-check-only`, `doc-cli-guard`, `commit-attribution-guard`, `pr-post-ask`, `pr-verdict-guard`, `phi-outbound-guard`, `ferpa-disclosure-guard`, `prose-gate`, `fsa-write-bar`, `code-scan`\)/.test(o));
 });
 
-test("health SKILL.md overview names the confirmation-record, purpose-capture, and audit-log hooks and the four fail-closed cases", () => {
-  // [FR-242 | FR-214 | NFR-028 | NFR-035 | spec-hooks-health-check.md Change Log 2026-11-05; Tranche 2 | FR-223 | FR-224: the audit-log hook and the Bash route of fsa-write-bar; Tranche 3 | FR-233 | FR-246 | FR-247: the purpose-capture hook and the phi-outbound-guard and ferpa-disclosure-guard exceptions]
+test("health SKILL.md overview names the confirmation-record, purpose-capture, audit-log, and other logging hooks and the seven fail-closed cases", () => {
+  // [FR-242 | FR-214 | NFR-028 | NFR-035 | spec-hooks-health-check.md Requirement: Self-tests; Tranche 2 | FR-223 | FR-224: the audit-log hook and the Bash route of fsa-write-bar; Tranche 3 | FR-233 | FR-246 | FR-247: the purpose-capture hook and the phi-outbound-guard and ferpa-disclosure-guard exceptions]
   const o = squash(overview());
-  assertHas(o, "`writing-context`, the `confirmation-record` hook, and the `purpose-capture` hook, plus the `audit-log` hook", "overview hook list");
-  assertHas(o, "All of them fail open except four cases", "overview");
+  assertHas(o, "`writing-context`, the `confirmation-record` hook, and the `purpose-capture` hook, plus the `audit-log`, `data-access-log`, `gate-evidence`, `goal-guard`, and `fsa-log` hooks", "overview hook list");
+  assertHas(o, "All of them fail open except seven cases", "overview");
   assertHas(o, "The exceptions are `pr-verdict-guard`, which fails closed for a command that looks like a PR verdict post", "overview");
   assertHas(o, "the `Bash` route of `fsa-write-bar`, which fails closed for a subagent command that names a protected path", "overview");
-  assertHas(o, "and `phi-outbound-guard` and `ferpa-disclosure-guard`, which fail closed for a `WebFetch` call or a `gh pr` or `bkt pr` post command", "overview");
+  assertHas(o, "`phi-outbound-guard` and `ferpa-disclosure-guard`, which fail closed for a `WebFetch` call or a `gh pr` or `bkt pr` post command, an inline-comment post through `gh api` or `bkt api` included", "overview");
+  assertHas(o, "`consistency-check-only`, which fails closed for a `Bash` call of the agents it judges (`requirements-gatherer`, `solutions-architect`, `task-planner`, `planner`; NFR-052)", "overview");
+  assertHas(o, "and `goal-guard` and `code-scan`, which fail closed only in blocking mode", "overview");
 });
 
 test("health SKILL.md overview lists the commands pr-post-ask asks before and says every session", () => {
@@ -803,10 +806,10 @@ test("health SKILL.md overview: pr-verdict-guard denies the verdict commands unl
   assertHas(t, "It reads `confirmations.jsonl` only and never `pending.jsonl`, so a pending-action record alone does not satisfy it", "verdict guard");
 });
 
-test("health SKILL.md overview: pr-verdict-guard is additive, so pr-post-ask is unchanged and two prompts may appear", () => {
+test("health SKILL.md overview: pr-post-ask still asks beside pr-verdict-guard, so two prompts may appear", () => {
   // [FR-214 | 2.1 Additive guard leaves the pr-post-ask prompt in place | PN-5]
   const t = squash(verdictPart());
-  assertHas(t, "It is additive: `pr-post-ask` is unchanged, a deny from the guard wins over that ask, and after a recorded confirmation the `pr-post-ask` prompt may still appear (two prompts)", "verdict guard");
+  assertHas(t, "`pr-post-ask` still asks, a deny from the guard wins over that ask, and after a recorded confirmation the `pr-post-ask` prompt may still appear (two prompts)", "verdict guard");
 });
 
 test("health SKILL.md overview: pr-verdict-guard fails closed after its input was read, and fails open before that point", () => {
@@ -833,7 +836,7 @@ test("health SKILL.md overview: confirmation-record matches the typed token to a
 });
 
 test("health SKILL.md overview: confirmation-record self-test has a genuine case and three no-record cases, and a bad result disables the hook", () => {
-  // [NFR-035 | FR-242 | spec-hooks-health-check.md Change Log 2026-11-05 Requirement: Self-tests]
+  // [NFR-035 | FR-242 | spec-hooks-health-check.md Requirement: Self-tests]
   const t = squash(recordPart());
   assertHas(t, "four fixed cases: one genuine confirmation that must record, and a forged-text case, an affirmative-without-token case, and an expired-token case that must not", "confirmation-record");
   assertHas(t, "a record for a case that must not record, or a missed genuine record, disables the hook, which then writes nothing", "confirmation-record");
@@ -847,7 +850,7 @@ test("[FR-247] health SKILL.md overview: purpose-capture records a Purpose: firs
   // The record holds the purpose, the writer, the session id, and a timestamp, never the rest of the prompt.
   const t = squash(purposePart());
   assertHas(t, "writes the session purpose record `.agent/governance/session-purpose.json` when the first non-blank line of your own message starts with `Purpose:`", "purpose-capture");
-  assertHas(t, "A `Purpose:` line in a quote line, a code fence, pasted text below your first line, a tool result, or model output records nothing, and no tool can write the file", "purpose-capture");
+  assertHas(t, "A `Purpose:` line in a quote line, a code fence, pasted text below your first line, a tool result, or model output records nothing, and the write bar denies a write of the file to every caller of a write tool and to a subagent shell write (a main-session shell command is not judged)", "purpose-capture");
   assertHas(t, "a missing purpose never denies an access", "purpose-capture");
   assertHas(t, "It never blocks or changes the message", "purpose-capture");
 });

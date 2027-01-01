@@ -6,17 +6,16 @@
 // ("Sole writer of approval status (FR-222)" and "Approval Tracking"), agents/reviewer.md, agents/code-reviewer.md, and
 // skills/do/SKILL.md (the never-list), and the write bar that enforces it.
 //
-// Sources: specs/spec-orchestration.md (Change Log 2026-11-06: MODIFIED Requirement: Plan and decision records flow only
+// Sources: specs/spec-orchestration.md (Requirement: Plan and decision records flow only
 // through /do: Scenario Orchestrator records the verdict, Scenario Producer self-approval blocked),
-// specs/spec-orchestration-review-gates.md (Change Log 2026-11-06, Requirement 14: the gate record marks
-// `Writer: orchestrator`; reviewers stay read-only), specs/spec-hooks-fsa-write-bar.md (Change Log 2026-11-06), and
+// specs/spec-orchestration-review-gates.md (Requirement 14: the gate record marks
+// `Writer: orchestrator`; reviewers stay read-only), specs/spec-hooks-fsa-write-bar.md, and
 // docs/requirements/FR-NFR-harness-governance.md v1.3 (FR-222, FR-221, FR-223, UR-064, NFR-027, NFR-036). Task plan:
-// docs/task-plans/task-plan-harness-governance-20261028-0759.md, Steps 16 and 20.
+// docs/task-plans/done/task-plan-harness-governance-20261028-0759.md, Steps 16 and 20.
 //
 // Traceability format: [AC-N | spec file | FR/NFR ids | UR/BR ids]. The spec has no SPEC-NNN id, so it is cited by
-// file name. AC-N is the position of the Scenario inside Requirement: Plan and decision records flow only through /do
-// in the Change Log 2026-11-06 of spec-orchestration.md: AC-1 Orchestrator records the verdict, AC-2 Producer
-// self-approval blocked.
+// file name. AC-1 and AC-2 name two Scenarios of Requirement: Plan and decision records flow only through /do in
+// spec-orchestration.md: AC-1 Orchestrator records the verdict, AC-2 Producer self-approval blocked.
 //
 // Each documentation test reads a file and asserts a binding phrase (whitespace folded, so a line wrap does not matter).
 // The enforcement tests call the write bar the documents name, so the stated rule and the enforced rule agree.

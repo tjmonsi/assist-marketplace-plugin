@@ -15,7 +15,8 @@
 //   - WebFetch: the url and the prompt of the tool input
 //   - gh pr and bkt pr commands that post (create, edit, comment, review, merge, close, approve, decline, update, reply): the
 //     body, title, and text options and the --body-file, -F, and --text-file files, a heredoc fed to -F -, and the sh -c
-//     string of a part. A body file is read from the hook input's cwd (a file read, which a guard may do), at most MAX_TEXT_CHARS.
+//     string of a part and a Bash eval string (two levels; "eval \"$X\"" is not read; a deeper string that loosely names a
+//     post makes the guard judge the whole command text). A body file is read from the hook input's cwd (a file read, which a guard may do), at most MAX_TEXT_CHARS.
 //
 // Carries education-record data. A call carries it when a payload text matches a `student_record_patterns` entry, or a token of
 // it (or one of its path suffixes) or a body-file path classifies as "student-record" in lib/data-class.js. Any other call is
@@ -77,8 +78,9 @@
 //     bkt -F field, stdin or process-substitution input, a payload file the hook cannot resolve or read, JSON escapes) is not judged
 //     (known limitation, decisions/20261223-02-known-limitation-lane-reviewers-cwe-693.md). The bkt option names are best effort.
 //   - A recorded disclosure is written before the call runs, so a call that another hook denies is still recorded as an attempt.
-//   - A pattern is user supplied: a pattern with catastrophic backtracking blocks the process until the hook timeout; profile.json
-//     is protected from subagent writes (FR-245), and its author owns the pattern cost.
+//   - A pattern is user supplied: one with catastrophic backtracking runs into the 3000 ms evaluation limit of lib/health.js,
+//     and the covered call is denied as a timeout until the pattern is fixed. profile.json is protected from subagent writes
+//     (FR-245), and its author owns the pattern cost.
 "use strict";
 
 const fs = require("fs");

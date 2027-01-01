@@ -33,7 +33,7 @@ After creating specs from requirements, generate diagrams using [diagram-generat
 - Add a required data-flow flowchart (start to end) to every template's data-flow-bearing section, not just `architecture.md`
 - Any spec type can carry a diagram when its behavior benefits from one (flowcharts, sequence diagrams, class diagrams, ER diagrams)
 
-Use the `spec-from-requirements` skill's classify-first templates and delta mode for specifications.
+Use the `spec-from-requirements` skill's classify-first templates and in-place delta mode for specifications: a delta rewrites the affected requirements where they stand, with no Change Log, and the spec's history file takes the change row and any removed text.
 
 **Model:** Opus  
 **Effort:** high  

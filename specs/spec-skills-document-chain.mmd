@@ -11,4 +11,4 @@ flowchart LR
   CT --> T2[("test files")]
   RV["gather-requirements review"] -.->|"PASS or NEEDS REVISION"| R1
   SR["spec-from-requirements review"] -.->|"CRITICAL, WARNING, SUGGESTION; Status unchanged"| S1
-  DL["spec-from-requirements delta"] -.->|"Change Log entry; Status to Review unless approved in the same turn"| S1
+  DL["spec-from-requirements delta"] -.->|"In-place rewrite and history row; Status to Review unless approved in the same turn"| S1

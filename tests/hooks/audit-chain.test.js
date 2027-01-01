@@ -6,7 +6,7 @@
 // Sources: specs/spec-hooks-audit.md (Requirements: Hash-chained append, Failed append leaves the chain intact,
 // Size-based rotation with retention, Chain verification, Privacy of the audit record, Protected store) and
 // docs/requirements/FR-NFR-harness-governance.md v1.3 (FR-224, FR-225, NFR-029, NFR-030, NFR-031, NFR-032).
-// Task plan: docs/task-plans/task-plan-harness-governance-20261028-0759.md, Steps 11 and 20.
+// Task plan: docs/task-plans/done/task-plan-harness-governance-20261028-0759.md, Steps 11 and 20.
 //
 // Traceability format: [AC-N | spec file | FR/NFR ids | UR/BR ids]. The spec has no SPEC-NNN id, so it is cited by
 // file name. AC-N is the position of the Scenario inside its Requirement in the spec:

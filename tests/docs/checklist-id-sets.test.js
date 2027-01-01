@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Black-box id-set tests for the five FR-371 checklist files, task plan
-// docs/task-plans/task-plan-policy-readiness-edits-20261223-192712.md, Step 4b (code review finding CR-F10, release 1.18.2).
+// docs/task-plans/done/task-plan-policy-readiness-edits-20261223-192712.md, Step 4b (code review finding CR-F10, release 1.18.2).
 // The checklist rewordings keep every item identifier, so the identifier list of each file stays exactly as listed here.
 // Release 1.19.0 adds DRQ-09 and DRQ-10 to the requirements checklist (decisions/20261230-07).
 //

@@ -11,7 +11,7 @@
 // (Requirements: Profile state from the committed settings file, Data-class tagging, BAA reference and profile readiness,
 // Profile disablement is logged and recorded); plugins/assist-plugin/rules/assist-plugin-rule.md, "Governance profiles"
 // and "Outbound data guards" (the flag name, its value format, the documented keys of profile.json, the BAA rule).
-// Task plan: docs/task-plans/task-plan-harness-governance-20261028-0759.md, Steps 23, 28, and 30.
+// Task plan: docs/task-plans/done/task-plan-harness-governance-20261028-0759.md, Steps 23, 28, and 30.
 //
 // Traceability format: [AC-N | Requirement | spec-hooks-compliance | FR-nnn | UR-nnn | BR-020 | NFR-028]. The spec
 // carries no SPEC-NNN id, so it is cited by file name. AC-N is the position of the Scenario inside its Requirement:

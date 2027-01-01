@@ -3,8 +3,8 @@
 // Black-box acceptance tests for the planning-gate unanchored-approval rule and the loopGuard "did not run" result
 // (plugins/assist-plugin/hooks/lib/review-gate.js).
 //
-// Sources: specs/spec-orchestration-review-gates.md (Change Log 2026-12-31: Requirement 39, Requirement 42),
-// specs/spec-reviewer-machinery.md (Change Log 2026-12-31), FR-390, FR-394, and the public interface:
+// Sources: specs/spec-orchestration-review-gates.md (Requirement 39, Requirement 42),
+// specs/spec-reviewer-machinery.md (Requirement 39), FR-390, FR-394, and the public interface:
 //   countApprovals(rounds, currentRevision, {requireUnanchored: true}): ends only on two consecutive approvals of the
 //     current revision where at least one of the two carries unanchored: true
 //   loopGuard(rounds, config): ran: false for non-array or empty input and after a caught error

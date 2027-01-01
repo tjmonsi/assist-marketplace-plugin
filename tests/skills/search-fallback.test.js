@@ -4,7 +4,7 @@
 // condition, the doubled terms file of a search outside a step, and one pointer at each /do search.
 //
 // Sources: specs/spec-orchestration-review-gates.md Requirement 46 (FR-398) and Step 15 of
-// docs/task-plans/task-plan-editor-search-and-spec-check-20261231-1800.md. The text under test is
+// docs/task-plans/done/task-plan-editor-search-and-spec-check-20261231-1800.md. The text under test is
 // skills/do/references/search-fallback.md and the /do files that point to it. Commands are read from the document
 // and run on synthetic projects. AC-N is the position of the scenario under Requirement 46.
 //

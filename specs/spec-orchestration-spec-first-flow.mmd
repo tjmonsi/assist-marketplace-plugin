@@ -13,6 +13,6 @@ flowchart TD
   D -->|"all settled"| CH["Chain steps ahead of every build step:<br/>requirements, spec, task plan"]
   CH --> PA{"PlanApproval: Spec-first question"}
   PA -->|"Keep spec-first"| RUN["Chain runs with change check,<br/>then DocSignOff"]
-  PA -->|"Skip spec-first with Approve"| WV["waived: chain dropped,<br/>DECISIONS.md entry"]
+  PA -->|"Skip spec-first with Approve"| WV["waived: chain dropped,<br/>decision record"]
   RUN -->|"Documents approved: timestamp"| B["Build steps ready"]
   WV --> B

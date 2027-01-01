@@ -9,7 +9,7 @@
 // "Requirement: Session purpose capture" (Scenarios: User declares a purpose, Forged purpose rejected) and "Requirement:
 // FERPA internal access log" (Access without purpose); plugins/assist-plugin/rules/assist-plugin-rule.md, "Session
 // purpose" (the declaration form, the record, the writer) and "Write guard lists" (the record path is denied to every
-// caller). Task plan: docs/task-plans/task-plan-harness-governance-20261028-0759.md, Steps 24 and 30.
+// caller). Task plan: docs/task-plans/done/task-plan-harness-governance-20261028-0759.md, Steps 24 and 30.
 //
 // Traceability format: [AC-N | Requirement | spec-hooks-compliance | FR-247 | UR-068 | UR-069 | BR-020]. The spec carries
 // no SPEC-NNN id, so it is cited by file name. AC-N is the position of the Scenario inside its Requirement:

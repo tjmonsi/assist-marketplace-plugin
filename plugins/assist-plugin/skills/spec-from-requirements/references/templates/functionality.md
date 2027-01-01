@@ -4,7 +4,7 @@ Use when the requirement defines a backend process, business logic, data transfo
 
 Unique to this template: the **Business rules** table (rules carry their own `RULE-NNN` identifiers, kept distinct from requirement IDs) and **Events consumed** alongside events emitted.
 
-A spec holds no Revision history table (it lives in `specs/revision-history/<spec>.md`).
+A spec holds no Revision history table (it lives in `revision-history/<document file name>` beside the spec).
 When the capability has a substantial algorithm, write `specs/design-[capability].md` and link it from **Algorithmic steps**; otherwise write no design reference and no link.
 Write new and touched text one sentence or one table row per line.
 

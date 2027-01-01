@@ -331,7 +331,7 @@ terminates.
   passes the chosen option names and offers the user the four choices of FR-359 (FR-218).
 - `effort: xhigh` is set on `do` and `reviewer`. Two of the
   most-invoked paths run at the highest reasoning budget.
-- `skills/do/references/dispatch.md` (section "Send") supports parallel background agents with no concurrency cap.
+- `skills/do/references/dispatch.md` caps concurrent reviewer dispatches (four at the Code Review Gate, five in a PR review run, three elsewhere), applied through `dispatchLimit` in `hooks/lib/review-gate.js` with the cap `/do` passes, and sets no concurrency cap on other background agents (section "Send").
 - `agents/researcher.md` `WebFetch` can pull arbitrarily large pages into an Opus context.
 
 **Verification:**
@@ -340,7 +340,7 @@ terminates.
       and an escalation-to-human path (the four choices of FR-359) when exhausted.
 - [ ] Model tier and `effort` per agent are justified against the routing table in
       `skills/do/references/model-routing.md`; no silent upgrade to Opus/xhigh.
-- [ ] Parallel background agent count is bounded.
+- [ ] Parallel reviewer dispatch count is bounded.
 - [ ] Skills that ingest external content (`researcher`, `pr-review`, `map-project`) cap how much
       they pull into context; truncate large diffs and pages rather than reading them whole.
 
@@ -374,4 +374,5 @@ Pre-existing issues in the current tree, ordered by severity. Each should become
 | 6 | Closed (was Medium) | LLM10 | The revision loop now caps each gate at 10 iterations (FR-218) and offers the user the four choices of FR-359 at the cap. The LLM10 verification item stays as the check |
 | 7 | Medium | LLM04 | No confirmation gate on writes to auto-loaded `CLAUDE.md` / `rules/` files |
 | 8 | Low | LLM03 | `Bash(claude plugin *)` pre-approved; `gh`/`bkt`/`git` invoked without presence checks |
-| 9 | Low | LLM05 | All skills grant bare `Bash` rather than scoped command families |
+| 9 | Low | LLM05 | Six skills keep bare `Bash` as accepted NFR-013 exceptions (`bump`, `commit`, `debug`, `do`, `map-project`, `pr-review`); the other skills that use `Bash` scope it to command families |
+| 10 | Low | LLM10 | Background agents other than reviewers have no concurrency cap (`skills/do/references/dispatch.md`, section "Send") |

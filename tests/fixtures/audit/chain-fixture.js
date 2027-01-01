@@ -3,7 +3,7 @@
 // Shared fixtures and helpers for the harness-governance Tranche 2 (Integrity) acceptance tests.
 //
 // Sources: specs/spec-hooks-audit.md (chain, rotation, verification), docs/requirements/FR-NFR-harness-governance.md
-// v1.3 (FR-224, FR-225, NFR-030, NFR-032). Task plan: docs/task-plans/task-plan-harness-governance-20261028-0759.md,
+// v1.3 (FR-224, FR-225, NFR-030, NFR-032). Task plan: docs/task-plans/done/task-plan-harness-governance-20261028-0759.md,
 // Step 20 (`tests/fixtures/audit/`: intact, edited, deleted, reordered, a rotated pair of segments, and a
 // 100,000-line corpus generator).
 //

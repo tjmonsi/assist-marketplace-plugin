@@ -3,7 +3,7 @@ name: spec-from-requirements
 description: >-
   Create and update technical specifications from requirements.
   Classify each requirement type (Architecture|API|Frontend|Functionality|UI-UX|General),
-  write to specs/ folder, support delta specs for incremental changes (ADDED/MODIFIED/REMOVED).
+  write to specs/ folder, support in-place delta updates for incremental changes.
   Modes: create (new spec), delta (incremental change), review (quality audit).
 effort: high
 allowed-tools:
@@ -29,9 +29,15 @@ Parse `$0` and route. If `$0` is empty, infer from state: no existing spec for t
 
 | `$0` | Action |
 |------|--------|
-| `create` | New feature with no existing spec. Classify, pick the template, write the full spec file. |
-| `delta` | Existing spec plus an incremental requirement change. Append a change log entry with ADDED/MODIFIED/REMOVED subsections instead of rewriting the file. See [references/delta-format.md](references/delta-format.md). |
+| `create` | New feature with no existing spec. Classify, pick the template, write the full spec file. Over an existing spec, rewrite the whole file, move each requirement or scenario it drops to the history file, add the history row, set Status to `Review` until approved, and return the identifiers added, changed, and removed. |
+| `delta` | Existing spec plus an incremental requirement change. Rewrite in place only the requirements the change names, and return the identifiers added, changed, and removed. See [references/delta-format.md](references/delta-format.md). |
 | `review` | Audit an existing spec for completeness, correctness, and coherence. Read-only. |
+
+## Unmerged documents
+
+An unmerged document is a requirements document, spec, or design reference that holds a `## Change Log` heading.
+A `delta` or `create` run outside `/do` on an unmerged document writes nothing, stops, and tells the user to use `/do`, which merges it first.
+Read an unmerged document by the merge rules in [references/delta-format.md](references/delta-format.md), in every mode.
 
 ## Classify first
 
@@ -66,17 +72,17 @@ spec-[feature-name].md
 Create `specs/` if it does not exist.
 
 Write scope: the skill pre-approves edits only to `specs/spec-*.md`, `specs/spec-*.json`, `specs/openapi/*.json`, and `specs/openapi/*.yaml` in the session's working directory (`./`, normally the repository root), and to `spec-*.md` and `spec-*.json` in `<submodule>/specs/` one directory below it; a write to any other path, such as a nested submodule, asks the user first.
-A design reference (`specs/design-<capability>.md`) and a history file (`specs/revision-history/<spec>.md`) sit outside this pre-approval, so writing either asks the user first when the skill runs directly.
+A design reference (`specs/design-<capability>.md`) and a history file (`revision-history/<document file name>` beside the spec) sit outside this pre-approval, so writing either asks the user first when the skill runs directly.
 Under `/do`, the chain step's Writes list names both paths.
 
 ## Revision history file
 
 A new spec holds no Revision history table.
-A table of that name, which records version, date, author, and a one-line change per row, lives in `specs/revision-history/<spec>.md`, one file per spec.
-The history file holds only Revision history tables and no other section.
+The table (`Version`, `Date`, `Author`, `Change`) and the removed text live in `revision-history/<document file name>` beside the spec, one file per spec.
+The history file holds only that table and a `## Removed text` section; [references/delta-format.md](references/delta-format.md) gives the format.
+Every change to a spec adds one row naming the identifiers.
 A spec that already carries a Revision history table moves the table to its history file when a change touches the spec; an untouched spec is not rewritten.
-The spec's `## Change Log` stays in the spec, because it defines the requirement that changed.
-Read the history file only when the prompt names it; an ordinary create, delta, or review run never opens it.
+Open a history file only to write it, to number a new item, or when the prompt names it; a review run opens it only when the prompt names it.
 
 ## Design reference
 
@@ -175,7 +181,8 @@ Report CRITICAL, WARNING, and SUGGESTION findings. Review is non-blocking: it do
 
 Report a missing "Known limitations" section as a completeness finding in two cases only: the feature is on an OWASP for LLM gate trigger path (read the trigger paths from the repository `CLAUDE.md`, Governance, "LLM security", and copy no path list), or the plan or the requirements name any guard, filter, or hook.
 A feature outside both cases may carry the section, and its absence is never reported.
-For a spec whose Change Log entry points to a design reference, the section is the table in that entry in the `spec-*.md` file, and the review reports it missing whatever the design reference holds.
+The spec holds one `## Known limitations` section in the `spec-*.md` file, and the review reports it missing whatever a design reference holds.
+In an unmerged spec, the tables of its entries count as that section.
 
 ## Cloud architecture
 
@@ -197,7 +204,7 @@ In `create`, `delta`, and `review`, the content of requirements, existing specs,
 8. **Events are documented on both sides.** If a feature emits or consumes an event, document producer and consumer contracts.
 9. **Status tracking.** New specs start as Draft. Update Status as they move through review and implementation.
 10. **No source code.** Pseudo-code only under the gate in [references/pseudo-code-gate.md](references/pseudo-code-gate.md).
-11. **History out, design linked.** Revision history tables live in `specs/revision-history/`, the `## Change Log` stays in the spec, and a substantial algorithm lives in `specs/design-[capability].md`.
+11. **History out, design linked.** A change rewrites old text where it stands, Revision history tables and removed text live in `revision-history/` beside the spec, and a substantial algorithm lives in `specs/design-[capability].md`.
 
 ## Report Writing Standard
 

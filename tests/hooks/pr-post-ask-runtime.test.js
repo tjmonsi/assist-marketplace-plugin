@@ -3,9 +3,9 @@
 // Black-box runtime and failure-path tests for the pr-post-ask hook and for the ask branch of the
 // guard runtime, follow-up to release 1.12.0
 // (plugins/assist-plugin/hooks/pr-post-ask.js, hooks/lib/health.js guard()).
-// Task plan step 20 (docs/task-plans/task-plan-post-1-12-0-followups-20261022-143806.md).
+// Task plan step 20 (docs/task-plans/done/task-plan-post-1-12-0-followups-20261022-143806.md).
 //
-// Sources: specs/spec-hooks-platform.md (Change Log 2026-10-22, Requirement: Guard decision and
+// Sources: specs/spec-hooks-platform.md (Requirement: Guard decision and
 // deny output, Scenarios "Ask output", "Deny wins over ask", "Truthy ask that is not true", and the
 // built Requirements: Failure path, Watchdog, Disabled hooks pass through, Health log content,
 // privacy, and cap), specs/spec-hooks-pr-post-ask.md (Requirement 7: ask output; Requirement 9:
@@ -205,7 +205,7 @@ function fixedMessage(hook, kindAndDetail) {
 // guard() runtime with stub guards: the ask branch
 // ---------------------------------------------------------------------------
 
-test("[Scenario: Ask output | " + PLATFORM + " Guard decision and deny output (Change Log 2026-10-22) | FR-206 FR-088 NFR-009] a guard that returns {deny:false, ask:true, reason:\"r\"} prints exactly the ask JSON and exits 0", () => {
+test("[Scenario: Ask output | " + PLATFORM + " Guard decision and deny output | FR-206 FR-088 NFR-009] a guard that returns {deny:false, ask:true, reason:\"r\"} prints exactly the ask JSON and exits 0", () => {
   const dataDir = tempDir("pr-post-ask-data-");
   const res = runStub(OK_INPUT, dataDir, { result: '{"deny": false, "ask": true, "reason": "r"}' });
   assertExitZero(res);
@@ -216,14 +216,14 @@ test("[Scenario: Ask output | " + PLATFORM + " Guard decision and deny output (C
   });
 });
 
-test("[Scenario: Ask output (no deny key) | " + PLATFORM + " Guard decision and deny output (Change Log 2026-10-22) | FR-206] a guard that returns only {ask:true, reason} asks the same way", () => {
+test("[Scenario: Ask output (no deny key) | " + PLATFORM + " Guard decision and deny output | FR-206] a guard that returns only {ask:true, reason} asks the same way", () => {
   const dataDir = tempDir("pr-post-ask-data-");
   const res = runStub(OK_INPUT, dataDir, { result: '{"ask": true, "reason": "only ask"}' });
   assertExitZero(res);
   assert.strictEqual(res.stdout.trim(), ASK_PREFIX + '"only ask"}}');
 });
 
-test("[Rule: the ask path writes no failure record in hook-health.jsonl | " + PLATFORM + " Guard decision and deny output (Change Log 2026-10-22) | FR-206 NFR-009 NFR-026] after an ask the health log holds no failure record; the cwd-less input adds only the audit-no-root note", () => {
+test("[Rule: the ask path writes no failure record in hook-health.jsonl | " + PLATFORM + " Guard decision and deny output | FR-206 NFR-009 NFR-026] after an ask the health log holds no failure record; the cwd-less input adds only the audit-no-root note", () => {
   const dataDir = tempDir("pr-post-ask-data-");
   const res = runStub(OK_INPUT, dataDir, { result: '{"deny": false, "ask": true, "reason": "r"}' });
   assertExitZero(res);
@@ -235,13 +235,13 @@ test("[Rule: the ask path writes no failure record in hook-health.jsonl | " + PL
   );
 });
 
-test("[Scenario: Ask output (CLAUDE_PLUGIN_DATA unset) | " + PLATFORM + " Guard decision and deny output (Change Log 2026-10-22) | FR-206 NFR-009] the ask JSON prints when the data folder is unset", () => {
+test("[Scenario: Ask output (CLAUDE_PLUGIN_DATA unset) | " + PLATFORM + " Guard decision and deny output | FR-206 NFR-009] the ask JSON prints when the data folder is unset", () => {
   const res = runStub(OK_INPUT, null, { result: '{"ask": true, "reason": "r"}' });
   assertExitZero(res);
   assert.strictEqual(res.stdout.trim(), ASK_PREFIX + '"r"}}');
 });
 
-test("[Scenario: Deny wins over ask | " + PLATFORM + " Guard decision and deny output (Change Log 2026-10-22) | FR-206 FR-088] {deny:true, ask:true} prints the deny JSON and no ask JSON", () => {
+test("[Scenario: Deny wins over ask | " + PLATFORM + " Guard decision and deny output | FR-206 FR-088] {deny:true, ask:true} prints the deny JSON and no ask JSON", () => {
   const dataDir = tempDir("pr-post-ask-data-");
   const res = runStub(OK_INPUT, dataDir, { result: '{"deny": true, "ask": true, "reason": "r"}' });
   assertExitZero(res);
@@ -264,7 +264,7 @@ test("[Scenario: Deny wins over ask (unchanged deny path) | " + PLATFORM + " Gua
   ['{"ask": [true]}', "an array"],
   ['{"ask": "yes", "reason": "r"}', "the string yes with a reason"],
 ].forEach((row) => {
-  test("[Scenario: Truthy ask that is not true | " + PLATFORM + " Guard decision and deny output (Change Log 2026-10-22) | FR-206 NFR-009] a guard that returns " + row[0] + " (" + row[1] + ") prints nothing and exits 0", () => {
+  test("[Scenario: Truthy ask that is not true | " + PLATFORM + " Guard decision and deny output | FR-206 NFR-009] a guard that returns " + row[0] + " (" + row[1] + ") prints nothing and exits 0", () => {
     // Type mismatch: only the boolean true asks.
     const dataDir = tempDir("pr-post-ask-data-");
     const res = runStub(OK_INPUT, dataDir, { result: row[0] });
@@ -287,7 +287,7 @@ test("[Scenario: Deny wins over ask (unchanged deny path) | " + PLATFORM + " Gua
   });
 });
 
-test("[Scenario: Truthy value that is not true (deny) with ask true | " + PLATFORM + " Guard decision and deny output (Change Log 2026-10-22) | FR-206] {deny:\"yes\", ask:true} does not deny and asks, because the deny field is not true", () => {
+test("[Scenario: Truthy value that is not true (deny) with ask true | " + PLATFORM + " Guard decision and deny output | FR-206] {deny:\"yes\", ask:true} does not deny and asks, because the deny field is not true", () => {
   const res = runStub(OK_INPUT, tempDir("pr-post-ask-data-"), { result: '{"deny": "yes", "ask": true, "reason": "r"}' });
   assertExitZero(res);
   assert.strictEqual(res.stdout.trim(), ASK_PREFIX + '"r"}}');
@@ -300,7 +300,7 @@ test("[Scenario: Truthy value that is not true (deny) with ask true | " + PLATFO
   ['{"ask": true, "reason": null}', "a null reason"],
   ['{"ask": true, "reason": ["r"]}', "an array as reason"],
 ].forEach((row) => {
-  test("[Rule: empty or non-string reason on the ask path | " + PLATFORM + " Guard decision and deny output (Change Log 2026-10-22) | FR-206] " + row[1] + " becomes the fixed text", () => {
+  test("[Rule: empty or non-string reason on the ask path | " + PLATFORM + " Guard decision and deny output | FR-206] " + row[1] + " becomes the fixed text", () => {
     // Null/empty and type mismatch.
     const res = runStub(OK_INPUT, tempDir("pr-post-ask-data-"), { result: row[0], name: "ask-stub" });
     assertExitZero(res);
@@ -308,7 +308,7 @@ test("[Scenario: Truthy value that is not true (deny) with ask true | " + PLATFO
   });
 });
 
-test("[Rule: the fixed reason names the guard | " + PLATFORM + " Guard decision and deny output (Change Log 2026-10-22) | FR-206] the fallback reason carries the guard's own name", () => {
+test("[Rule: the fixed reason names the guard | " + PLATFORM + " Guard decision and deny output | FR-206] the fallback reason carries the guard's own name", () => {
   const res = runStub(OK_INPUT, tempDir("pr-post-ask-data-"), { result: '{"ask": true}', name: "other-guard" });
   assertExitZero(res);
   assert.strictEqual(res.stdout.trim(), ASK_PREFIX + '"assist-plugin guard other-guard asks before this command"}}');

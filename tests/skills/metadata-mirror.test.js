@@ -4,7 +4,7 @@
 // plugins/assist-plugin/skills/<name>/metadata.json mirrors the frontmatter of its SKILL.md,
 // which is the source.
 //
-// Sources: specs/spec-skills-manifests-docs.md (Change Log 2026-10-16, Requirement: Skill
+// Sources: specs/spec-skills-manifests-docs.md (Requirement: Skill
 // metadata mirrors the SKILL.md frontmatter, with its Scenarios by title), specs/spec-skills-git.md
 // (FR-196, the commit skill's model field), docs/requirements/FR-NFR-assist-plugin.md (FR-193,
 // FR-196, UR-053, BR-016). Decisions: DECISIONS.md lines 128-131 (metadata.json mirrors the

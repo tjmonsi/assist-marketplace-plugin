@@ -6,7 +6,7 @@
 //
 // route(finding) reads only the finding's severity and confidence and returns one of ROUTES. It applies no mode. The
 // caller applies the mode with applyMode(): while a rule is advisory it downgrades only "block-merge" to "inline-comment"
-// and leaves every other routing as it is, so this release blocks nothing (FR-238). An unreadable finding routes
+// and leaves every other routing as it is, so an advisory rule blocks nothing (FR-238). An unreadable finding routes
 // "log-only", never "block-merge".
 //
 // Finding record shape. One JSON object per line in .agent/governance/review-findings.jsonl, the advisory baseline store
@@ -100,10 +100,10 @@ function route(finding) {
   return ROUTES.log;
 }
 
-// [FR-238|FR-239|FR-240] The routing a caller acts on, given the rule's mode. rules/severity-policy.md line 83: the
-// "block-merge" of the first row applies only to a rule whose mode is blocking; a rule in advisory mode routes that row as
-// "inline-comment" (line 87). Rows 2 to 5 route the same in either mode (line 93: only the first row blocks), so only
-// "block-merge" changes. Only a mode that is exactly "blocking" keeps "block-merge"; every other mode, including a value
+// [FR-238|FR-239|FR-240] The routing a caller acts on, given the rule's mode. Under "Routing" in
+// rules/severity-policy.md, the "block-merge" of the first row applies only to a rule whose mode is blocking; a rule in
+// advisory mode routes that row as "inline-comment". Only the first row blocks, so the other rows route the same in either
+// mode and only "block-merge" changes. Only a mode that is exactly "blocking" keeps "block-merge"; every other mode, including a value
 // this module does not know, is advisory.
 function applyMode(routing, mode) {
   if (mode !== MODES.blocking && routing === ROUTES.block) return ROUTES.inline;

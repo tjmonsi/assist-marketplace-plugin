@@ -3,24 +3,21 @@
 // Text contract tests for the reviewer machinery: the agents reviewer.md, code-reviewer.md, and qa.md, the reference files
 // skills/do/references/review-protocol.md, dispatch.md, read-each-result.md, fix-phase-rules.md, and plan-format.md, the rules
 // files rules/assist-plugin-rule.md, rules/reviewer-checklists.md, and rules/severity-policy.md. Task plan
-// docs/task-plans/task-plan-reviewer-machinery-20261125-0717.md, Steps 23 and 26 (the catalog-severity assertion is written in
+// docs/task-plans/done/task-plan-reviewer-machinery-20261125-0717.md, Steps 23 and 26 (the catalog-severity assertion is written in
 // its final form: the catalog rule, with no interim wording). Updated by task plan
-// docs/task-plans/task-plan-scoped-review-20261215-2256.md, Step 10: the protocol-error count, the per-round statuses row of
-// plan-format.md, and the FR-308 sentences follow the 2026-12-16 delta of spec-reviewer-machinery.md. Updated by task plan
-// docs/task-plans/task-plan-lane-reviewers-20261222-045239.md, Step 15 (part 3 rows P1, P3, P4, P12, P13, P14, P19): the four
+// docs/task-plans/done/task-plan-scoped-review-20261215-2256.md, Step 10: the protocol-error count, the per-round statuses row of
+// plan-format.md, and the FR-308 sentences follow spec-reviewer-machinery.md. Updated by task plan
+// docs/task-plans/done/task-plan-lane-reviewers-20261222-045239.md, Step 15 (part 3 rows P1, P3, P4, P12, P13, P14, P19): the four
 // escalation choices, the early-stop wording, the library call signatures, the dispatch caps, and the CR- items paragraph.
 // Code Review fix pass 1: the read-each-result.md rejection sentence names every reviewer agent and qa (read-each-result.md line 17).
-// Updated by task plan docs/task-plans/task-plan-policy-readiness-edits-20261223-192712.md, Step 4b (release 1.18.2): the
+// Updated by task plan docs/task-plans/done/task-plan-policy-readiness-edits-20261223-192712.md, Step 4b (release 1.18.2): the
 // catalog fallback wording, the prompt lines that name the lane and the register path, the severity-policy sentence of the
 // re-approval rule, and the new wording tests at the end of this file for the precheck at the six checklist settings (code review
 // finding CR-F11 and security finding SG-F1 add the absolute-path and only-matching-output phrases of the Prechecks paragraph).
 //
 // Sources: specs/spec-reviewer-machinery.md (Requirements 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 18, 19, 20, 21, 22,
-// 23, 24, and 25 and their Scenarios; Change Log 2026-12-23 (policy readiness): ADDED Requirement 38, MODIFIED Requirement 18, and
-// Files that change with this entry), specs/spec-decisions-layout.md (Change Log 2026-12-23 (policy readiness), Files that change
-// with this entry), specs/design-lane-reviewers.md (Change Log 2026-12-23 (policy readiness), section 5 replacement text),
-// specs/design-scoped-review.md section 1 (MODIFIED Requirement 19), section 6 (the round
-// row form), docs/requirements/FR-NFR-harness-governance.md (FR-288 to FR-312, FR-315, FR-240,
+// 23, 24, 25, and 38 and their Scenarios), specs/spec-decisions-layout.md (Requirement: A severity-policy approval is a
+// decision record), specs/design-lane-reviewers.md (section 5), docs/requirements/FR-NFR-harness-governance.md (FR-288 to FR-312, FR-315, FR-240,
 // FR-306, FR-307, FR-308, FR-370, FR-371, NFR-040, NFR-042, OQ-17), and the lane-to-gate table of rules/reviewer-checklists.md. The
 // spec carries no SPEC-NNN id, so it is cited by file name.
 //
@@ -221,7 +218,7 @@ test(tag(1, "FR-291") + " the protocol mapping and the register's lane-to-gate t
 test(tag(1, "FR-291") + " review-protocol.md: the register holds 23 items in three lanes and adds no gate and no cap; the cap of 10 stays", () => {
   expectText("review-protocol.md", PROTOCOL, "holds the register of 23 checklist items in three lanes (DD, TI, AS)");
   expectText("review-protocol.md", PROTOCOL, "so the register adds no gate and no cap (the cap of 10 stays)");
-  expectText("reviewer-checklists.md", REGISTER, "No new gate and no new cap is added. The cap of FR-218 and every gate bound stay unchanged.");
+  expectText("reviewer-checklists.md", REGISTER, "The lanes add no gate and no cap; the cap of FR-218 applies.");
 });
 
 test(tag(4, "FR-291") + " the Security Gate on a code change evaluates the defect-depth items that apply to code: the gate prompt names the lane and an item applies by its applies-to value", () => {
@@ -553,7 +550,7 @@ test(tag(1, "FR-302") + " review-protocol.md: every escalation shows one row per
 test(tag(1, "FR-302") + " dispatch.md and plan-format.md: /do calls roundHistory at every escalation, and the gate record holds the per-round statuses as one round row per round", () => {
   // The dispatch.md sentence stays byte-identical (task plan rule: a sentence an existing test matches stays as it is).
   expectText("dispatch.md", DISPATCH, "At every escalation /do calls roundHistory(rounds) and shows one row per round (new, fixed, open, and withdrawn counts, or \"no status data\").");
-  // plan-format.md: the per-round statuses bullet keeps its label and becomes the one round-row form of spec section 6.
+  // plan-format.md: the per-round statuses bullet keeps its label and becomes the one round-row form (spec-reviewer-machinery.md Requirement 14).
   const record = section(PLAN_FORMAT, "### Reviewer gate record");
   expectText("plan-format.md", record, "per-round statuses:");
   expectText("plan-format.md", record, "one round row per round, written by /do only, after every pass, the Testing Gate's pass included");
@@ -599,7 +596,7 @@ test(tag(1, "FR-292") + " dispatch.md: the library calls go through node -e in t
 // ---------------------------------------------------------------------------
 
 test(tag(1, "FR-308") + " review-protocol.md and dispatch.md: a critic or filtering score never sets severity or removes a reported finding", () => {
-  // MODIFIED Requirement 19 (2026-12-16): "never removes a finding" reads "never removes a reported finding", because a finding
+  // Requirement 19: "never removes a finding" reads "never removes a reported finding", because a finding
   // that a reviewer withholds as outside feature scope, with the count stated, is not a removal.
   expectText("review-protocol.md", PROTOCOL, "A critic or filtering score never sets a finding's severity and never removes a reported finding.");
   expectText("dispatch.md", DISPATCH, "The merge reads no critic or filtering score, so no score changes a severity or removes a finding.");
@@ -644,7 +641,7 @@ test(tag(1, "FR-306") + " review-protocol.md: severity comes from the catalog, /
   expectText("review-protocol.md", PROTOCOL, "parseCatalog reads the catalog file text and returns the parsed catalog");
 });
 
-// [AC-2 | spec-reviewer-machinery.md Change Log 2026-12-23 (policy readiness), Files that change with this entry | FR-306 | FR-307 | FR-371]
+// [AC-2 | spec-reviewer-machinery.md Requirement 18 | FR-306 | FR-307 | FR-371]
 test(tag(2, "FR-307") + " review-protocol.md: a finding with no catalog rule id and no CWE id reads unmapped and routes no higher than inline-comment, and an absent, malformed, or oversize catalog stops a checklist review and a finding outside any checklist keeps the reviewer's severity", () => {
   expectText("review-protocol.md", PROTOCOL, "A finding with no catalog rule identifier and no CWE identifier reads unmapped and routes no higher than inline-comment.");
   expectText("review-protocol.md", PROTOCOL, "A catalog that is absent, malformed, or over the size cap stops a review that uses a checklist at its precheck (see Prechecks), and a finding outside any checklist keeps the reviewer's severity.");
@@ -663,7 +660,7 @@ test(tag(1, "FR-306") + " severity-policy.md Severity catalog: a rule in the cat
   expectText("the Severity catalog section", catalog, "notes any difference from the severity the reviewer wrote (resolveSeverity)");
 });
 
-// [AC-2 | spec-reviewer-machinery.md Change Log 2026-12-23 (policy readiness), Files that change with this entry | FR-306 | FR-307 | FR-371]
+// [AC-2 | spec-reviewer-machinery.md Requirement 18 | FR-306 | FR-307 | FR-371]
 test(tag(2, "FR-307") + " severity-policy.md: an unmapped finding routes no higher than inline-comment, a CWE-carrying finding keeps the reviewer's severity, and a catalog with no usable file stops a checklist review", () => {
   const catalog = section(POLICY, "## Severity catalog");
   expectText("the Severity catalog section", catalog, "A finding with no catalog rule identifier and no CWE identifier reads unmapped (FR-307) and routes no higher than inline-comment (routeWithCatalog).");
@@ -675,7 +672,7 @@ test(tag(2, "FR-307") + " severity-policy.md: an unmapped finding routes no high
 test(tag(1, "FR-306") + " severity-policy.md: the catalog drops no finding, no critic score sets severity, and a change to a value raises the policy version and needs the FR-237 re-approval", () => {
   const catalog = section(POLICY, "## Severity catalog");
   expectText("the Severity catalog section", catalog, "The catalog drops no finding, and no critic or filtering score sets a finding's severity or removes a finding (FR-308).");
-  // [spec-decisions-layout.md Change Log 2026-12-23 (policy readiness), Files that change with this entry | FR-237 | FR-327 | NFR-047]
+  // [spec-decisions-layout.md Requirement: A severity-policy approval is a decision record | FR-237 | FR-327 | NFR-047]
   expectText("the Severity catalog section", catalog, "Changing a value, adding a rule, or removing one is a change to this policy. In a release after the current version first shipped, it raises the policy version (a released version is never edited in place) and needs the re-approval that FR-237 requires.");
 });
 
@@ -719,7 +716,7 @@ test(tag(1, "FR-289") + " both reviewers state the review-machinery inputs the p
   });
 });
 
-// [AC-1 | spec-reviewer-machinery.md Change Log 2026-12-23 (policy readiness), Files that change with this entry | FR-371 | FR-370 | FR-289]
+// [AC-1 | spec-reviewer-machinery.md Requirement 38 | FR-371 | FR-370 | FR-289]
 test(tag(1, "FR-289") + " review-protocol.md and dispatch.md: the gate prompt carries the lane, the register path, and the reviewed revision the report must name", () => {
   expectText("review-protocol.md", PROTOCOL, "In a pass of one of the six checklist settings (Prechecks) only: the lane, and the absolute path of the checklist register, <base>/../../rules/reviewer-checklists.md");
   expectText("review-protocol.md", PROTOCOL, "The reviewed revision: the artifact's current revision, which /do computes");
@@ -728,13 +725,12 @@ test(tag(1, "FR-289") + " review-protocol.md and dispatch.md: the gate prompt ca
 
 // ---------------------------------------------------------------------------
 // Policy readiness (release 1.18.2): the precheck at the six checklist settings
-// Sources: spec-reviewer-machinery.md Change Log 2026-12-23 (policy readiness), ADDED Requirement 38, MODIFIED Requirement 18, and
-// Files that change with this entry; spec-orchestration-review-gates.md Change Log 2026-12-23 (policy readiness), MODIFIED
-// Requirement 32; design-lane-reviewers.md Change Log 2026-12-23 (policy readiness), section 5 replacement text.
+// Sources: spec-reviewer-machinery.md Requirements 18 and 38; spec-orchestration-review-gates.md Requirement 32;
+// design-lane-reviewers.md section 5.
 // ---------------------------------------------------------------------------
 
 function readinessTag(label, fr) {
-  return "[" + label + " | " + SPEC + " Change Log 2026-12-23 (policy readiness) | " + fr + "]";
+  return "[" + label + " | " + SPEC + " | " + fr + "]";
 }
 
 // The Prechecks paragraph of review-protocol.md (the paragraph whose line opens with the bold label).
@@ -833,7 +829,7 @@ test(readinessTag("Requirement 38", "FR-371") + " dispatch.md: the prompt bullet
   assert.ok(bullet.indexOf("- The lane (defect-depth") !== 0, "the old opening is gone");
 });
 
-test(readinessTag("MODIFIED Requirement 18", "FR-306 | FR-307 | FR-371") + " review-protocol.md Severity: the catalog sentence holds both clauses and the old sentence is gone", () => {
+test(readinessTag("Requirement 18", "FR-306 | FR-307 | FR-371") + " review-protocol.md Severity: the catalog sentence holds both clauses and the old sentence is gone", () => {
   const line = linesOf(PROTOCOL).find((l) => l.indexOf("**Severity.**") === 0);
   assert.ok(line, "no Severity paragraph");
   expectText("the Severity paragraph", line, "A catalog that is absent, malformed, or over the size cap stops a review that uses a checklist at its precheck (see Prechecks)");
@@ -841,7 +837,7 @@ test(readinessTag("MODIFIED Requirement 18", "FR-306 | FR-307 | FR-371") + " rev
   assert.ok(!contains(PROTOCOL, "A catalog that is absent or malformed reads as no catalog, and the reviewer's severity stands."), "the old sentence remains");
 });
 
-test(readinessTag("MODIFIED Requirement 18", "FR-306 | FR-307 | FR-371") + " severity-policy.md: the no-catalog line holds the precheck clauses and the old line is gone", () => {
+test(readinessTag("Requirement 18", "FR-306 | FR-307 | FR-371") + " severity-policy.md: the no-catalog line holds the precheck clauses and the old line is gone", () => {
   const catalog = section(POLICY, "## Severity catalog");
   expectText("the Severity catalog section", catalog, "stops at its precheck before any reviewer runs");
   expectText("the Severity catalog section", catalog, "outside any checklist");
