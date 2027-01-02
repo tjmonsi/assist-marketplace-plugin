@@ -59,6 +59,17 @@ A fix answer on a path outside the step's Writes is recorded under Out of scope 
 The no-routable-finding failure above does not apply to a pass that settles `approved` under the settled verdict (see review-protocol.md, "Reading a gate's outcome").
 The class-test dispatch of the Testing Gate (see dispatch.md, Class-test list) goes to `developer-tester` by the test-path route, whatever the step's Writes say.
 
+### Fix prompts in a run with a plan file
+
+Each fix prompt also carries the step's context entries, pulled for `developer-tester` when that agent fixes and for `other` otherwise, and its part of a test report (see review-protocol.md, "Context entries and test reports", and [run-context.md](run-context.md)).
+
+A fix prompt for `developer-tester` is trimmed:
+
+- Findings text about a failing test carries only the exit code, the test's name (split at whitespace and `:`, with `unknown` for each part that has a dot before a letter), and its line in a test file, with no failure message and no source path.
+- Any other finding sent to that agent, such as a test gap, also carries no failure message and no source path. It keeps its problem, its test path and line, and its acceptance-criterion reference.
+- For `developer-tester`, the required sites and the artifact paths name test files only. The re-review prompt still lists every required site.
+- The `developer-tester` fix prompt still names the findings artifact, as every fix prompt does (FR-318). That agent can open the file and read the messages and source paths left out of the prompt (known limitation SKL-50).
+
 ---
 
 ## Rule 2: Identified Items Only

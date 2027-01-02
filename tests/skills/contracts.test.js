@@ -521,11 +521,12 @@ test("rule file values equal the code lists in hooks/lib/fsa-paths.js", () => {
   });
 });
 
-test("rule file binding strings: protected globs (plan files, the findings directory, the decisions directory, the two confirmation-store files, the governance audit log, the project settings file, the governance profile, the session purpose record, and the rule-mode store), protected file, auto-loaded names, and the task-plan glob", () => {
+test("rule file binding strings: protected globs (plan files, the findings directory, the run-context directory, the decisions directory, the two confirmation-store files, the governance audit log, the project settings file, the governance profile, the session purpose record, and the rule-mode store), protected file, auto-loaded names, and the task-plan glob", () => {
   // [Scenario: Tables present | same requirement | FR-180 | FR-186; Tranche 1 | FR-242 | FR-245: the confirmation store directory .agent/governance/confirmations/ holds confirmations.jsonl and pending.jsonl; Tranche 2 | FR-224 | FR-245: **/.agent/logs/governance/** is the audit log; Tranche 3 | FR-245 | FR-231 | FR-247: **/.claude/settings.json, **/.agent/governance/profile.json, and **/.agent/governance/session-purpose.json; Tranche 4 | FR-245 | FR-238: **/.agent/governance/rule-modes.json is the rule-mode store; spec-hooks-fsa-write-bar.md .agent/review and decisions requirements | FR-317 | FR-328: **/.agent/review/** and decisions/** follow the main-plan glob, in that order]
   assert.deepStrictEqual(values(guardTable("### Protected globs"), "globs"), [
     "**/.agent/main-plan/**",
     "**/.agent/review/**",
+    "**/.agent/context/**",
     "decisions/**",
     "**/.agent/governance/confirmations/confirmations.jsonl",
     "**/.agent/governance/confirmations/pending.jsonl",
@@ -540,10 +541,11 @@ test("rule file binding strings: protected globs (plan files, the findings direc
   assert.deepStrictEqual(values(guardTable("### Task-plan glob"), "glob"), ["docs/task-plans/task-plan-*.md"]);
 });
 
-test("fsa-paths.js protected globs hold the findings directory, the decisions directory, the two confirmation-store files, the governance audit log, the project settings file, the governance profile, the session purpose record, and the rule-mode store next to the plan files", () => {
+test("fsa-paths.js protected globs hold the findings directory, the run-context directory, the decisions directory, the two confirmation-store files, the governance audit log, the project settings file, the governance profile, the session purpose record, and the rule-mode store next to the plan files", () => {
   // [FR-242 | FR-245 | 2.29 Pending record is not a confirmation | 2.32 Evidence and toggle stores denied; Tranche 2 | FR-224: the audit log glob; Tranche 3 | FR-245 | FR-231 | FR-247: the settings file, the profile, and the session purpose record; Tranche 4 | FR-245 | FR-238: the rule-mode store; spec-hooks-fsa-write-bar.md .agent/review and decisions requirements | FR-317 | FR-328: the findings directory and the decisions directory]
   assert.ok(fsaPaths.PROTECTED_GLOBS.indexOf("**/.agent/main-plan/**") !== -1);
   assert.ok(fsaPaths.PROTECTED_GLOBS.indexOf("**/.agent/review/**") !== -1);
+  assert.ok(fsaPaths.PROTECTED_GLOBS.indexOf("**/.agent/context/**") !== -1);
   assert.ok(fsaPaths.PROTECTED_GLOBS.indexOf("decisions/**") !== -1);
   assert.ok(fsaPaths.PROTECTED_GLOBS.indexOf("**/.agent/governance/confirmations/confirmations.jsonl") !== -1);
   assert.ok(fsaPaths.PROTECTED_GLOBS.indexOf("**/.agent/governance/confirmations/pending.jsonl") !== -1);
@@ -552,7 +554,7 @@ test("fsa-paths.js protected globs hold the findings directory, the decisions di
   assert.ok(fsaPaths.PROTECTED_GLOBS.indexOf("**/.agent/governance/profile.json") !== -1);
   assert.ok(fsaPaths.PROTECTED_GLOBS.indexOf("**/.agent/governance/session-purpose.json") !== -1);
   assert.ok(fsaPaths.PROTECTED_GLOBS.indexOf("**/.agent/governance/rule-modes.json") !== -1);
-  assert.strictEqual(fsaPaths.PROTECTED_GLOBS.length, 10);
+  assert.strictEqual(fsaPaths.PROTECTED_GLOBS.length, 11);
 });
 
 test("task-planner.md holds a one-row table under '## Write scope' whose first cell is the single code span of the glob", () => {

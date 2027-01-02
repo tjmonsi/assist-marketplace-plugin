@@ -67,6 +67,11 @@ const RULE_MODES_GLOB = "**/.agent/governance/rule-modes.json";
 // The orchestrator writes each reviewer's findings there, so no subagent may write or remove a file in it.
 const REVIEW_GLOB = "**/.agent/review/**";
 
+// [FR-418] The run context store, test reports, and logs. The main-session orchestrator records them and the report
+// script writes its own reports with fs, so no subagent may write it or run `run-context.js record`.
+const CONTEXT_GLOB = "**/.agent/context/**";
+const CONTEXT_SCRIPTS = ["run-context.js", "run-context"];
+
 // [FR-328] The per-decision records (decisions/<ID>.md and the generated decisions/index.md). The glob has no `**/`
 // prefix, so it names only the directory at the project root: matchGlob judges a path relative to the root (a root-relative
 // form, see relativeForms), and a deeper folder such as src/decisions/ stays outside it. The orchestrator or the user writes
@@ -76,7 +81,7 @@ const DECISIONS_GLOB = "decisions/**";
 // Paths no subagent may write: the /do plan files (they hold sign-off and waiver state), the findings artifacts, the confirmation store, the
 // audit store, the two governance configuration files, the session purpose record, the rule-mode store, and the decision
 // log. Only the user, through the main conversation, changes the plan files and the decision log.
-const PROTECTED_GLOBS = ["**/.agent/main-plan/**", REVIEW_GLOB, DECISIONS_GLOB, CONFIRMATIONS_GLOB, PENDING_GLOB, AUDIT_GLOB, SETTINGS_GLOB, PROFILE_GLOB, PURPOSE_GLOB, RULE_MODES_GLOB];
+const PROTECTED_GLOBS = ["**/.agent/main-plan/**", REVIEW_GLOB, CONTEXT_GLOB, DECISIONS_GLOB, CONFIRMATIONS_GLOB, PENDING_GLOB, AUDIT_GLOB, SETTINGS_GLOB, PROFILE_GLOB, PURPOSE_GLOB, RULE_MODES_GLOB];
 // The part of PROTECTED_GLOBS that protects one named file, not a directory of its own. The parent directories (.claude/,
 // .agent/governance/) hold other files a subagent may add, so protectedDirectoryRule skips these globs.
 const FILE_LEVEL_GLOBS = [SETTINGS_GLOB, PROFILE_GLOB, PURPOSE_GLOB, RULE_MODES_GLOB];
@@ -203,8 +208,8 @@ function protectedRule(file) {
 
 // [FR-223] Shell write targets. A shell command names a target as text that the shell expands later: a glob it matches
 // against files, or a variable or substitution it fills in. lib/shell-writes.js keeps the glob characters (`*`, `?`,
-// `[...]`) as written and replaces each variable, substitution, and brace group with ANY, which stands for any text,
-// slashes included. The two functions below ask whether such a target could be a protected path, with the same glob
+// `[...]`) as written and replaces each variable and substitution with ANY, which stands for any text, slashes
+// included. Brace groups arrive expanded into words, and as ANY only past the expansion limits. The two functions below ask whether such a target could be a protected path, with the same glob
 // lists and the same case folding as protectedRule. A target without a wildcard is judged by protectedRule itself.
 const ANY = "\u0001";
 const WILD = /[*?[\u0001]/;
@@ -213,44 +218,76 @@ function isAnySegment(segment) {
   return segment.length > 0 && segment.replace(/\u0001/g, "").length === 0;
 }
 
-// The regular expression for one folded pattern segment. `*` and ANY match any run without a slash, `?` one
-// character, `[...]` a character class (a POSIX class such as [:upper:] matches any character, a superset). A
-// pattern that does not compile matches any run, which can only widen the judgement.
-function segmentExpression(segment) {
-  try {
-    let source = "";
-    for (let i = 0; i < segment.length; i++) {
-      const ch = segment.charAt(i);
-      if (ch === "*" || ch === ANY) {
-        source += "[^/]*";
-      } else if (ch === "?") {
-        source += "[^/]";
-      } else if (ch === "[") {
-        let j = i + 1;
-        if (segment.charAt(j) === "!" || segment.charAt(j) === "^") j++;
-        if (segment.charAt(j) === "]") j++;
-        while (j < segment.length && segment.charAt(j) !== "]") {
-          const posixEnd = segment.substr(j, 2) === "[:" ? segment.indexOf(":]", j + 2) : -1;
-          j = posixEnd === -1 ? j + 1 : posixEnd + 2;
-        }
-        if (j >= segment.length) {
-          source += "\\[";
-        } else {
-          let body = segment.slice(i + 1, j);
-          const negated = body.charAt(0) === "!" || body.charAt(0) === "^";
-          if (negated) body = body.slice(1);
-          body = body.replace(/\[:[a-z]+:\]/g, "\u0002").replace(/[\\\]\[]/g, "\\$&").replace(/\u0002/g, "\\s\\S");
-          source += "[" + (negated ? "^" : "") + body + "]";
-          i = j;
-        }
-      } else {
-        source += ch.replace(/[\\^$.|+(){}\]/-]/g, "\\$&");
+// The tokens of one folded pattern segment: null for a run of `*` and ANY, else a test of one character (`?`, a
+// `[...]` class, or a literal). A POSIX class such as [:upper:] matches any character, a superset, and so does a class
+// that does not compile, which can only widen the judgement.
+function segmentTokens(segment) {
+  const tokens = [];
+  const lastClose = segment.lastIndexOf("]");
+  for (let i = 0; i < segment.length; i++) {
+    const ch = segment.charAt(i);
+    if (ch === "*" || ch === ANY) {
+      if (tokens[tokens.length - 1] !== null) tokens.push(null);
+      continue;
+    }
+    if (ch === "?") {
+      tokens.push(() => true);
+      continue;
+    }
+    if (ch === "[" && i < lastClose) {
+      let j = i + 1;
+      if (segment.charAt(j) === "!" || segment.charAt(j) === "^") j++;
+      if (segment.charAt(j) === "]") j++;
+      while (j < segment.length && segment.charAt(j) !== "]") {
+        const posixEnd = segment.substr(j, 2) === "[:" ? segment.indexOf(":]", j + 2) : -1;
+        j = posixEnd === -1 ? j + 1 : posixEnd + 2;
+      }
+      if (j < segment.length) {
+        tokens.push(classTest(segment.slice(i + 1, j)));
+        i = j;
+        continue;
       }
     }
-    return new RegExp("^" + source + "$");
-  } catch (err) {
-    return /^[^/]*$/;
+    tokens.push((c) => c === ch);
   }
+  return tokens;
+}
+
+function classTest(text) {
+  const negated = text.charAt(0) === "!" || text.charAt(0) === "^";
+  const body = (negated ? text.slice(1) : text).replace(/\[:[a-z]+:\]/g, "\u0002").replace(/[\\\]\[]/g, "\\$&").replace(/\u0002/g, "\\s\\S");
+  try {
+    const expression = new RegExp("^[" + (negated ? "^" : "") + body + "]$");
+    return (c) => expression.test(c);
+  } catch (err) {
+    return () => true;
+  }
+}
+
+// True when the pattern segment matches all of `literal`. It backtracks to the last star only, so the time is at most
+// the pattern length times the name length, however many stars the pattern holds.
+function segmentMatches(segment, literal) {
+  const tokens = segmentTokens(segment);
+  let t = 0;
+  let i = 0;
+  let star = -1;
+  let from = 0;
+  while (i < literal.length) {
+    if (t < tokens.length && tokens[t] === null) {
+      star = t++;
+      from = i;
+    } else if (t < tokens.length && tokens[t](literal.charAt(i))) {
+      t++;
+      i++;
+    } else if (star !== -1) {
+      t = star + 1;
+      i = ++from;
+    } else {
+      return false;
+    }
+  }
+  while (tokens[t] === null) t++;
+  return t === tokens.length;
 }
 
 // True when the folded target segment can name the protected glob segment `literal`. As in a shell without dotglob, a
@@ -259,7 +296,7 @@ function segmentOverlaps(segment, literal) {
   if (literal.indexOf("*") !== -1) return true;
   if (!WILD.test(segment)) return segment === literal;
   if (/^[*?[]/.test(segment) && literal.charAt(0) === ".") return false;
-  return segmentExpression(segment).test(literal);
+  return segmentMatches(segment, literal);
 }
 
 // True when the folded target segment holds at least one character that is neither a wildcard nor ANY.
@@ -329,6 +366,47 @@ function protectedPatternRule(file) {
     if (looseMatch(segments, PROTECTED_GLOBS[i].toUpperCase().toLowerCase().split("/"))) return PROTECTED_GLOBS[i];
   }
   return null;
+}
+
+// True when a shell word or path segment is `name` (lower case), or a wildcard or expansion in it could spell the name
+// and it holds a literal character.
+function couldSpell(segment, name) {
+  const folded = foldSegment(segment);
+  return hasLiteral(folded) && segmentOverlaps(folded, name);
+}
+
+// True when a word can be `record`. A word of variables alone is the recorded limit. Wildcards alone count unless
+// `literal` asks for a literal character, as the text check of a command that cannot be read does. A wildcard word too
+// long to match counts.
+function recordWord(word, literal) {
+  if (word.length > MAX_PATH_CHARS) return WILD.test(word);
+  const folded = foldSegment(word);
+  return !isAnySegment(folded) && (!literal || hasLiteral(folded)) && segmentOverlaps(folded, "record");
+}
+
+// [FR-418] True when a command's words hold the context script (by the last segment of its normalized path) directly
+// followed by `record`. A word before `record` that cannot be read as a path counts as the script.
+function isRecordRun(words, options) {
+  const literal = Boolean(options && options.literal);
+  return words.some((word, i) => {
+    if (i + 1 >= words.length || word === "" || !recordWord(words[i + 1], literal)) return false;
+    if (unjudgeableTarget(word)) return true;
+    const parts = normalize(word).split("/").filter((part) => part.length > 0);
+    return parts.length > 0 && CONTEXT_SCRIPTS.some((name) => couldSpell(parts[parts.length - 1], name));
+  });
+}
+
+// True when `file` is the directory of one of the roots, or holds it. A path of only `.` and `..` segments, which is what
+// is left with no working directory, counts too.
+function holdsRoot(file, roots) {
+  const clean = normalize(file).toLowerCase();
+  if (!clean) return false;
+  const target = clean.replace(/\/+$/, "");
+  if (target === "" || /^\.\.?(\/\.\.)*$/.test(target)) return true;
+  return (Array.isArray(roots) ? roots : []).some((root) => {
+    const base = typeof root === "string" ? normalize(root).toLowerCase().replace(/\/+$/, "") : "";
+    return base === target || base.indexOf(target + "/") === 0;
+  });
 }
 
 // The directory chains that lead to a protected path: for `**/.agent/main-plan/**` they are `**/.agent` and
@@ -427,4 +505,4 @@ function relativeForms(file, roots) {
   return forms.length > 0 ? forms : [clean];
 }
 
-module.exports = { TEST_GLOBS, TASK_PLAN_GLOB, PROTECTED_GLOBS, ALL_CALLER_GLOBS, PROTECTED_FILES, AUTO_LOADED, MAX_PATH_CHARS, ANY, normalize, matchGlob, isTaskPlanFile, protectedRule, unjudgeableTarget, protectedPatternRule, protectedAncestorRule, protectedDirectoryRule, allCallerRule, outsideRoots, testGlobFor, testerDenial, relativeTo, relativeForms };
+module.exports = { TEST_GLOBS, TASK_PLAN_GLOB, PROTECTED_GLOBS, CONTEXT_GLOB, couldSpell, isRecordRun, holdsRoot, ALL_CALLER_GLOBS, PROTECTED_FILES, AUTO_LOADED, MAX_PATH_CHARS, ANY, normalize, matchGlob, isTaskPlanFile, protectedRule, unjudgeableTarget, protectedPatternRule, protectedAncestorRule, protectedDirectoryRule, allCallerRule, outsideRoots, testGlobFor, testerDenial, relativeTo, relativeForms };

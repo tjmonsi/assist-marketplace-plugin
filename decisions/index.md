@@ -197,3 +197,42 @@ Each decision file is written once and never modified; a correction is a new fil
 | [20270101-10-verdict-guard-reads-quoted-eval](20270101-10-verdict-guard-reads-quoted-eval.md) | 2027-01-01 | The PR verdict guard also reads a quoted eval string | new |
 | [20270101-11-scan-two-common-redirection-forms](20270101-11-scan-two-common-redirection-forms.md) | 2027-01-01 | Outbound guards scan posts written with two common redirection forms | new |
 | [20270101-12-warn-for-history-and-done-paths](20270101-12-warn-for-history-and-done-paths.md) | 2027-01-01 | The tagged-document warning also covers history files and done/ plans | new |
+| [20270101-13-the-test-report-script-runs-the-tests-itself](20270101-13-the-test-report-script-runs-the-tests-itself.md) | 2027-01-01 | The test report script runs the tests itself | new |
+| [20270101-14-run-context-entries-are-filtered-by-kind](20270101-14-run-context-entries-are-filtered-by-kind.md) | 2027-01-01 | Run context entries are filtered by kind | new |
+| [20270101-15-the-orchestrator-pastes-context-entries-blocking-reads](20270101-15-the-orchestrator-pastes-context-entries-blocking-reads.md) | 2027-01-01 | The orchestrator pastes context entries; blocking reads comes later | new |
+| [20270101-16-the-test-report-parses-six-runners](20270101-16-the-test-report-parses-six-runners.md) | 2027-01-01 | The test report parses six runners | new |
+| [20270101-17-run-context-test-reports-and-logs-live-in-one-folder-per-run](20270101-17-run-context-test-reports-and-logs-live-in-one-folder-per-run.md) | 2027-01-01 | Run context, test reports and logs live in one folder per run | new |
+| [20270101-18-known-secret-patterns-are-masked-and-the-log-stays-in-the](20270101-18-known-secret-patterns-are-masked-and-the-log-stays-in-the.md) | 2027-01-01 | Known secret patterns are masked and the log stays in the run folder | new |
+| [20270101-19-the-write-bar-denies-store-writes-and-record-mode](20270101-19-the-write-bar-denies-store-writes-and-record-mode.md) | 2027-01-01 | The write bar denies store writes and record mode | new |
+| [20270101-20-subagent-results-are-recorded-as-summary-and-paths](20270101-20-subagent-results-are-recorded-as-summary-and-paths.md) | 2027-01-01 | Subagent results are recorded as summary and paths | new |
+| [20270101-21-tagged-data-in-run-files-gets-one-warning-per-run](20270101-21-tagged-data-in-run-files-gets-one-warning-per-run.md) | 2027-01-01 | Tagged data in run files gets one warning per run | new |
+| [20270101-22-a-failed-run-that-cannot-resume-has-its-run-folders-removed](20270101-22-a-failed-run-that-cannot-resume-has-its-run-folders-removed.md) | 2027-01-01 | A failed run that cannot resume has its run folders removed | new |
+| [20270101-23-a-failed-record-of-a-result-stops-the-step](20270101-23-a-failed-record-of-a-result-stops-the-step.md) | 2027-01-01 | A failed record of a result stops the step | new |
+| [20270101-24-unparsed-runners-also-report-a-printed-coverage-figure](20270101-24-unparsed-runners-also-report-a-printed-coverage-figure.md) | 2027-01-01 | Unparsed runners also report a printed coverage figure | new |
+| [20270101-25-a-damaged-run-store-stops-dispatch](20270101-25-a-damaged-run-store-stops-dispatch.md) | 2027-01-01 | A damaged run store stops dispatch | new |
+| [20270101-26-test-reports-and-logs-live-inside-the-run-context-folder](20270101-26-test-reports-and-logs-live-inside-the-run-context-folder.md) | 2027-01-01 | Test reports and logs live inside the run context folder | new |
+| [20270101-27-one-check-of-fix-pass-four-closes-the-requirements-gate](20270101-27-one-check-of-fix-pass-four-closes-the-requirements-gate.md) | 2027-01-01 | One check of fix pass four closes the requirements gate | new |
+| [20270101-28-five-more-specs-join-the-run-context-release](20270101-28-five-more-specs-join-the-run-context-release.md) | 2027-01-01 | Five more specs join the run context release | new |
+| [20270101-29-the-report-grant-and-shell-limits-are-added-to-the-requirements](20270101-29-the-report-grant-and-shell-limits-are-added-to-the-requirements.md) | 2027-01-01 | The report grant form and the shell limits are added to the requirements | new |
+| [20270101-30-oversized-specs-are-reviewed-by-changed-sections](20270101-30-oversized-specs-are-reviewed-by-changed-sections.md) | 2027-01-01 | Oversized specs are reviewed by changed sections | new |
+| [20270101-31-the-report-script-gets-no-permission-grant](20270101-31-the-report-script-gets-no-permission-grant.md) | 2027-01-01 | The report script gets no permission grant | new |
+| [20270101-32-the-run-context-specs-get-one-reviewer-per-two-files](20270101-32-the-run-context-specs-get-one-reviewer-per-two-files.md) | 2027-01-01 | The run context specs get one reviewer per two files | new |
+| [20270101-33-release-2-fixes-the-shipped-write-bar-gaps](20270101-33-release-2-fixes-the-shipped-write-bar-gaps.md) | 2027-01-01 | Release 2 fixes the shipped write bar gaps | new |
+| [20270101-34-the-tester-gets-trimmed-findings](20270101-34-the-tester-gets-trimmed-findings.md) | 2027-01-01 | The tester gets trimmed findings | new |
+| [20270101-35-the-test-report-script-gets-its-own-spec](20270101-35-the-test-report-script-gets-its-own-spec.md) | 2027-01-01 | The test report script gets its own spec | new |
+| [20270101-36-the-run-context-specs-get-a-second-fix-pass-and-check](20270101-36-the-run-context-specs-get-a-second-fix-pass-and-check.md) | 2027-01-01 | The run context specs get a second fix pass and check | new |
+| [20270101-37-npx-yes-is-no-longer-on-the-evidence-allowlist](20270101-37-npx-yes-is-no-longer-on-the-evidence-allowlist.md) | 2027-01-01 | npx yes is no longer on the evidence allowlist | new |
+| [20270102-01-simplify-report-masking-and-accept-one-approval](20270102-01-simplify-report-masking-and-accept-one-approval.md) | 2027-01-02 | Simplify report masking and accept one approval | new |
+| [20270102-02-fix-and-run-round-five-for-the-report-script-gate](20270102-02-fix-and-run-round-five-for-the-report-script-gate.md) | 2027-01-02 | Fix and run round five for the report script gate | new |
+| [20270102-03-fix-all-and-run-round-six-for-the-report-script-gate](20270102-03-fix-all-and-run-round-six-for-the-report-script-gate.md) | 2027-01-02 | Fix all and run round six for the report script gate | new |
+| [20270102-04-pass-the-report-script-code-gate-with-follow-ups](20270102-04-pass-the-report-script-code-gate-with-follow-ups.md) | 2027-01-02 | Pass the report script code gate with follow-ups | new |
+| [20270102-05-patch-each-write-bar-route-and-cap-the-run-context-store](20270102-05-patch-each-write-bar-route-and-cap-the-run-context-store.md) | 2027-01-02 | Patch each write bar route and cap the run context store | new |
+| [20270102-06-narrow-the-write-bar-fix-and-record-the-remaining-shell-routes](20270102-06-narrow-the-write-bar-fix-and-record-the-remaining-shell-routes.md) | 2027-01-02 | Narrow the write bar fix and record the remaining shell routes | new |
+| [20270102-07-pass-the-write-bar-code-gate-with-recorded-shell-routes](20270102-07-pass-the-write-bar-code-gate-with-recorded-shell-routes.md) | 2027-01-02 | Pass the write bar code gate with recorded shell routes | new |
+| [20270102-08-cap-the-pasted-test-report](20270102-08-cap-the-pasted-test-report.md) | 2027-01-02 | Cap the pasted test report | new |
+| [20270102-09-add-script-commands-for-report-parts-and-pulls](20270102-09-add-script-commands-for-report-parts-and-pulls.md) | 2027-01-02 | Add script commands for report parts and pulls | new |
+| [20270102-10-approve-the-script-command-documents](20270102-10-approve-the-script-command-documents.md) | 2027-01-02 | Approve the script command documents | new |
+| [20270102-11-add-three-part-command-behaviors](20270102-11-add-three-part-command-behaviors.md) | 2027-01-02 | Add three part command behaviors | new |
+| [20270102-12-fix-directory-word-match-and-run-round-5](20270102-12-fix-directory-word-match-and-run-round-5.md) | 2027-01-02 | Fix the directory word match and run a fifth review round | new |
+| [20270102-13-fix-two-security-items-before-commit](20270102-13-fix-two-security-items-before-commit.md) | 2027-01-02 | Fix two security items before the commit | new |
+| [20270102-14-fix-open-items-in-a-future-release](20270102-14-fix-open-items-in-a-future-release.md) | 2027-01-02 | Fix the open release 2 items in a future release | new |

@@ -7,7 +7,7 @@
 | **Feature** | Health check: hook self-tests, auto-disable, session notice, health report, attribution settings |
 | **Parent feature** | spec-hooks-platform.md |
 | **Sub-features** | None |
-| **Requirement refs** | BR-007, BR-009, UR-015, UR-017, UR-018, UR-055, UR-059, UR-060, UR-062, UR-063, UR-065, UR-067, UR-068, UR-069, UR-075, FR-091, FR-104, FR-107, FR-118, FR-119, FR-120, FR-206, FR-213, FR-214, FR-216, FR-219, FR-221, FR-224, FR-225, FR-228, FR-229, FR-230, FR-231, FR-232, FR-233, FR-234, FR-242, FR-243, FR-244, FR-246, FR-247, FR-249, FR-322, FR-328, FR-237, FR-327, NFR-036, NFR-047, NFR-007, NFR-009, NFR-016, NFR-026, NFR-027, NFR-028, NFR-029, NFR-030, NFR-031, NFR-032, NFR-035, FR-220, FR-238, FR-384, FR-385, FR-386 |
+| **Requirement refs** | BR-007, BR-009, UR-015, UR-017, UR-018, UR-055, UR-059, UR-060, UR-062, UR-063, UR-065, UR-067, UR-068, UR-069, UR-075, FR-091, FR-104, FR-107, FR-118, FR-119, FR-120, FR-206, FR-213, FR-214, FR-216, FR-219, FR-221, FR-224, FR-225, FR-228, FR-229, FR-230, FR-231, FR-232, FR-233, FR-234, FR-242, FR-243, FR-244, FR-246, FR-247, FR-249, FR-322, FR-328, FR-237, FR-327, NFR-036, NFR-047, NFR-007, NFR-009, NFR-016, NFR-026, NFR-027, NFR-028, NFR-029, NFR-030, NFR-031, NFR-032, NFR-035, FR-220, FR-238, FR-384, FR-385, FR-386, FR-418, FR-424, FR-223 |
 | **Feature type** | Functionality |
 | **Status** | Review |
 
@@ -75,7 +75,7 @@ flowchart TD
 
 The health check SHALL, in both modes, run each of the 21 hooks below against its fixed cases, calling the same `evaluate()` the hook runs, with no disk access for test files outside the temporary project roots named below, a fixed `cwd`, and explicit allowlists, roots, git-root finders, file readers, file tests, Read deny rule lookups, and temp directories per case; one `writing-context` case reads the installed `rules/writing-standard-compact.md` through the hook's own reader, because checking that file is the point of that case; `pr-post-ask` runs as a guard whose ask cases are its deny list and whose no-ask cases are its allow list; `pr-verdict-guard` runs as a guard whose unconfirmed-post cases are its deny list and whose confirmed-post cases are its allow list; `confirmation-record` runs as a filter whose genuine token case must write a record and whose forged, tokenless, and expired cases must write none, each against a temporary project root; `audit-log`, `gate-evidence`, and `goal-guard` each run as a report-only logging filter against a stub audit sink, whose self-test reports weak or missing logging on a false finding and never disables the hook; `phi-outbound-guard` and `ferpa-disclosure-guard` each run as a security-critical guard (NFR-028) whose PHI-carrying or undeclared calls are its deny list and whose clean, exempt, or declared calls are its allow list, each case against a temporary project root; `data-access-log` runs as a report-only logging filter whose tagged-path access events are its record cases and whose untagged, opted-out, no-profile, shell-read, and `PostToolUse` events write none, against a stub audit sink and a temporary project root; `purpose-capture` runs as a filter whose declared-purpose case must write one session purpose record and whose forged, pasted, tool-result, undeclared, and over-long cases must write none, against a temporary project root; `code-scan` runs as a report-only logging filter whose string-built SQL case is its record case (a would-deny finding) and whose parameterized-query case is its no-record case, against a stub baseline sink and a stub rule-mode store that reads advisory; `consistency-check-only` runs as a guard whose allow list holds the fixed `node <plugin root>/scripts/check-requirements-consistency.js <path> [--retired-terms <file>]` commands and permitted read-only searches, and whose deny list holds commands of neither form and searches that break a rule of the search form, with a stub plugin root; and `sa-mermaid-only` holds permitted and rule-breaking searches in its allow and deny lists in the same way.
 
-**Requirement refs:** FR-118, FR-091, FR-104, FR-107, FR-206, FR-213, FR-214, FR-219, FR-220, FR-221, FR-224, FR-228, FR-230, FR-232, FR-233, FR-238, FR-242, FR-246, FR-247, FR-322, FR-328, FR-384, FR-385, FR-386, NFR-026, NFR-028, NFR-031, NFR-035, UR-018, UR-055, UR-059, UR-062, UR-068, UR-069
+**Requirement refs:** FR-118, FR-091, FR-104, FR-107, FR-206, FR-213, FR-214, FR-219, FR-220, FR-221, FR-223, FR-224, FR-228, FR-230, FR-232, FR-233, FR-238, FR-242, FR-246, FR-247, FR-322, FR-328, FR-384, FR-385, FR-386, FR-418, FR-424, NFR-026, NFR-028, NFR-031, NFR-035, UR-018, UR-055, UR-059, UR-062, UR-068, UR-069
 **Status:** Built
 **Source:** `hooks/impl/health-check.js` (`GUARDS`, `nounsFor`, `selfTest`)
 
@@ -92,14 +92,14 @@ The health check SHALL, in both modes, run each of the 21 hooks below against it
 | `injection-filter` | filter | 23 benign | 36 injection | The scan finds a rule, strips an invisible character, or changes the text; the end-to-end cases (one benign, three injected: WebFetch, PowerShell, and the `sudo` wrapper) flag when the hook emits a rewrite |
 | `prose-gate` | guard | 24 | 38 | `deny === true`; stub file reader, explicit allowlist, and temp directory |
 | `prose-advisor` | filter | 10 clean | 12 advisory | The advisor returns output |
-| `fsa-write-bar` | guard | 84 | 156 | `deny === true`; explicit roots, and a `cwd` and `findGitRoot` stub for every task-planner case |
+| `fsa-write-bar` | guard | 99 | 214 | `deny === true`; explicit roots, and a `cwd` and `findGitRoot` stub for every task-planner case |
 | `fsa-log` | filter | 32 clean reports | 32 broken reports | The record holds problems; a record holding the sentinel text, or output other than exactly one `systemMessage` on a warning event, makes the case throw |
 | `confirmation-record` | filter | 3 no-record cases: the token only in a quote line and a code fence, an affirmative without the token, and an expired token | 1 record case: a prompt carrying the token of an unused, unexpired pending record for the same `session_id`, and the token is consumed | The hook returns a confirmation record to write; the case runs against a temporary project root |
 | `purpose-capture` | filter (disabled on a self-test failure) | 5 no-record cases: the declaration only in a quote line and a code fence, a `Purpose:` line in pasted PR text below the first line, a tool-result event carrying a `Purpose:` line, no declaration, and an over-long purpose | 1 record case: a declared purpose on the first line of the user's own message; the record holds the purpose and the writer `hook`, and the case throws when it holds prompt text beyond the purpose or another session reads it | The hook returns a session purpose record to write; the case carries a temporary project root |
 | `writing-context` | report-only filter | 3 silent cases | 3 context cases | The hook returns a `stdout` object |
 | `audit-log` | report-only logging filter | 3 no-record cases: another event (`PreToolUse`), a `PostToolUse` event with no tool name, and one whose tool name holds a control character | 3 record cases: governed tool events, including ones whose input carries a secret string; the appended record holds the tool name, path, and data-class tag, and the case throws when the record holds the secret or the command text (NFR-031) | The hook returns an audit record to append; the case carries a stub audit sink and reads no real log |
 | `data-access-log` | report-only logging filter | 5 no-record cases: a path outside the student-record class, a tagged path while the committed settings opt FERPA out, a project with no `profile.json`, a shell read, and a `PostToolUse` event | 5 record cases: a `Read`, a `Write`, a subagent `Edit`, a no-session-id `Read`, and a `Grep` of a student-record-tagged path; the record holds the tool, operation, path, class tag, purpose, and review flag, and the case throws when the record holds the secret or file content (NFR-031) | The hook returns an access record to append; the case carries a stub audit sink and a temporary project root |
-| `gate-evidence` | report-only logging filter | 9 no-record cases, such as a non-allowlisted `Bash` command | 4 record cases, including an allowlisted test or coverage command on a `PostToolUse` success event (recorded as exit 0 with the parsed value) and on a `PostToolUseFailure` event whose `error` begins "Exit code 1" (recorded as exit 1) | The hook returns a `gate-evidence` record to append; the case carries a stub audit sink and a fixed event payload |
+| `gate-evidence` | report-only logging filter | 9 no-record cases, such as a non-allowlisted `Bash` command | 5 record cases, including an allowlisted test or coverage command on a `PostToolUse` success event (recorded as exit 0 with the parsed value) and on a `PostToolUseFailure` event whose `error` begins "Exit code 1" (recorded as exit 1), and a report script run recorded as its inner command | The hook returns a `gate-evidence` record to append; the case carries a stub audit sink and a fixed event payload; the report script case also carries a stub plugin root |
 | `goal-guard` | report-only logging filter | 9 pass and no-record cases: tool results that match no hijack rule and record a pass, and events the hook records nothing for | 4 would-deny cases: tool results that match a hijack rule and record a would-deny in advisory mode | The hook returns a would-deny record; the case carries a stub audit sink, and the hook withholds nothing |
 | `code-scan` | report-only logging filter | 8 no-record cases, such as a parameterized-query write that matches no rule, and a non-code write (a `.md` or `.json` target) that the hook does not judge | 3 would-deny cases: writes that build an SQL string from request input or a variable and record a would-deny finding naming the rule id and line | The hook returns a would-deny finding; the case carries a stub rule-mode store that reads advisory, a stub file reader, and a stub baseline sink, and the hook withholds nothing |
 
@@ -150,6 +150,24 @@ Rules:
   Without the stubs, a user's own Read deny rule would turn a permitted recursive `grep` into a false deny, and the health check would disable the guard (FR-091).
 - Allow cases of the `consistency-check-only` corpus include the fixed `node <plugin root>/scripts/check-requirements-consistency.js <path>` command, with and without the `--retired-terms <file>` flag, each run by a planning-chain editor agent, and pass-through cases the guard must not deny: a command from a non-editor agent and the mermaid form `sa-mermaid-only` permits for `solutions-architect`. Its deny cases include commands of no permitted form (another script or binary, an extra or unknown flag, a shell operator) run by a judged editor.
 - `consistency-check-only` has no `filter` and no `reportOnly` flag, so `updateDisabled` and `buildProblems` treat it as a guard (Requirement: Auto-disable and re-enable), disabled on a false deny.
+- **Run folder, `record`, split-command, and directory-copy cases of `fsa-write-bar`.** The commands are inert test data, and their behavior is in spec-hooks-fsa-write-bar.md, Requirement: .agent/context/** and `record` runs are main-session only and Requirement: Redirections and directory copies do not hide a protected path.
+  The wrapper's `isDirectory` stub, which returns false unless a case supplies its own, answers for a copy destination that its spelling does not settle, so no case reads the disk.
+  A case that names `<root>` carries it as its `cwd` and in its `roots`, because the `roots` list the wrapper passes replaces the `cwd` root, an empty list included.
+
+  | Kind | Cases | Commands |
+  |---|---|---|
+  | Deny: run folder | 1 | A Write of a run's `entries.jsonl` |
+  | Deny: `record` run | 9 | The plain run; `2>&1` before `record`; `> >(cat)` before `record`; the script named `run-context`; the script named `run-contex?.js`; `{record,--root}` as the mode; `recor{d..d..1}` as the mode; `??????` as the mode; a script path over the path limit |
+  | Deny: split command | 12 | `tee 2>&1 <path>`, one per protected path: a file under `.agent/main-plan/`, `.agent/review/`, `.agent/context/`, `.agent/logs/governance/`, and `decisions/`, then `DECISIONS.md`, `confirmations.jsonl`, `pending.jsonl`, `.claude/settings.json`, `profile.json`, `session-purpose.json`, and `rule-modes.json` |
+  | Deny: other redirection | 3 | `cp <(echo x) DECISIONS.md`; `cp /tmp/x 2> >(cat) DECISIONS.md`; `echo x 1<>DECISIONS.md` |
+  | Deny: other spelling | 5 | `ln -sf /tmp/x/DECISIONS.md`; `cp /tmp/x/settings.json .claud?`; `tee {DECISIONS.md,/tmp/y}`; `sed --in-pl 's/a/b/' DECISIONS.md`; `cp -r /tmp/x/.agent "$ROOT"` |
+  | Deny: harder shell form | 14 | A here-document with an apostrophe inside `"$(...)"` before `> DECISIONS.md`; `cp <(...) DECISIONS.md` with nested quotes, and with a comment, inside the process substitution; `echo ${X:-$(tee DECISIONS.md)}`; `((x=1<<2))` on the line before `tee DECISIONS.md`; `function f { tee DECISIONS.md; }; f`; `coproc tee DECISIONS.md`; `cd .agent/main-pla? && tee p.md`; `tee DECISION{S..S..1}.md`; `echo {1..2000}; tee {DECI,x}SIONS.md`; `echo x <&0>DECISIONS.md`; `cp /tmp/x@() DECISIONS.md`; `rm DECISIONS.@(md)`; `cp $(case a in a) echo /tmp/f.md;; esac) decisions` |
+  | Deny: command that cannot be read | 1 | `cp <(case a in a) echo x;; esac) DECISIONS.md` |
+  | Deny: directory copy | 13 | `cp -r /tmp/x/.agent .`; `cp -r /tmp/x .agent/main-plan`; `mv /tmp/review .agent/`; `cp -r /tmp/context .agent/`; `ln -s /tmp/x .agent/context`; `cp -r /tmp/x decisions`; `cp -r /tmp/x/confirmations .agent/governance/`; `cp -r /tmp/governance .agent/logs/`; `cp -r /tmp/x/. .agent/governance/`; `cp -r /tmp/x/. .claude/`; `cp -r /tmp/x/. <root>/`; `cp -rT /tmp/x .agent`; `cp -r --parents .agent/main-plan /tmp/out/` |
+  | Allow | 12 | `cat DECISIONS.md 2>&1 \| head -n 3`; `cp a b & cat DECISIONS.md`; `cp a.json .claude/ 2>&1`; `cp -r skills .claude/`; `cp -r /tmp/x/. out/`; a `pull` run with `2>&1`; `mv skills/ .claude/`; `ln -s ../skills/ .claude/`; `grep -rn run-context *`; `cp settings.json "$OUT"`; `diff <(sort DECISIONS.md) out.txt`; a `git commit` whose message comes from a here-document that holds an apostrophe and names `DECISIONS.md` |
+  | Allow: harder shell form | 3 | `N=$(grep -c case DECISIONS.md)`; `echo "${X:-it's fine}" && echo $((1<<2)) && cat DECISIONS.md`; `f() { cat DECISIONS.md; }; echo {1..20}; tee out.log` |
+
+  The corpus also holds the allow cases `echo x 2>&1 | tee out.log` and `cat < DECISIONS.md`.
 - The report shows one PASS or FAIL line per hook, `skills/health/SKILL.md` explains the findings (spec-skills-health.md), and `node plugins/assist-plugin/scripts/check-fsa-tables.js --check` and `node plugins/assist-plugin/scripts/sync-writing-standard.js --check` exit 0 (NFR-035).
 - The `GUARDS` array holds no document-budget hook: the hook form of that check (FR-322) is added only after a measurement within the NFR-029 budget and a user-run `scripts/promote-rule.js` promotion (spec-document-budget-check.md, Requirement: The hook form follows measurement and promotion).
 - `module.exports` exports `GUARDS` and the `writing-context` corpora, among others, for unit tests.
@@ -311,6 +329,32 @@ Rules:
 - **GIVEN** the same corpus
 - **WHEN** the health check runs the `fsa-write-bar` allow cases
 - **THEN** a main-session write of a `decisions/` path SHALL NOT be flagged
+
+#### Scenario: Run folder write and `record` run are deny cases
+
+- **GIVEN** the `fsa-write-bar` self-test corpus
+- **WHEN** the health check runs the `fsa-write-bar` deny cases
+- **THEN** a subagent Write of a run's `entries.jsonl` and a subagent `Bash` `record` run (spec-run-context.md, Requirement 15) SHALL each be flagged `deny === true`
+- **AND** each of the nine `record` forms of the case table SHALL be flagged
+
+#### Scenario: Split commands and directory copies are deny cases
+
+- **GIVEN** the `fsa-write-bar` self-test corpus, with the 12 split commands, 3 other redirections, 5 other spellings, 14 harder shell forms, 1 command that cannot be read, and 13 directory copies of the case table
+- **WHEN** the health check runs the `fsa-write-bar` deny cases
+- **THEN** each of the 48 SHALL be flagged `deny === true`
+
+#### Scenario: Look-alike commands are allow cases
+
+- **GIVEN** the same corpus, with the 15 allow commands of the case table, `echo x 2>&1 | tee out.log`, and `cat < DECISIONS.md`
+- **WHEN** the health check runs the `fsa-write-bar` allow cases
+- **THEN** none of the 17 SHALL be flagged
+
+#### Scenario: Report script run is a record case
+
+- **GIVEN** the `gate-evidence` self-test corpus, with an event for a report script run that meets the conditions of spec-test-report.md, Requirement 11, under the stub plugin root
+- **WHEN** the health check runs the `gate-evidence` record cases
+- **THEN** the returned record SHALL hold the inner command's allowlist id and the exit status and coverage value of the event's status line
+- **AND** it SHALL hold no command text
 
 #### Scenario: No self-test for the advisory document-budget check
 
@@ -937,4 +981,6 @@ The rows are spec-only: the requirements hold no such entries.
 | FR-233, FR-246, NFR-035 | Requirement: Self-tests; Requirement: Auto-disable and re-enable | HEALTH report PASS lines for `phi-outbound-guard` and `ferpa-disclosure-guard`; a false deny lists the guard in `hooks-disabled.json`; each guard's behavior is verified in spec-hooks-compliance.md |
 | FR-322 | Requirement: Self-tests | No document-budget hook appears in the self-tested `GUARDS` list |
 | FR-328 | Requirement: Self-tests | The `fsa-write-bar` deny corpus flags a subagent `decisions/**` write and the allow corpus passes a main-session one; `check-fsa-tables.js --check` exits 0 |
+| FR-223 | Requirement: Self-tests | The split-command, directory-copy, and look-alike scenarios of `fsa-write-bar` |
+| FR-418, FR-424 | Requirement: Self-tests | HEALTH report PASS lines for `fsa-write-bar` and `gate-evidence` with the run folder write, `record` run, and report script cases in their corpora |
 | NFR-035, FR-384, FR-385, FR-386 | Requirement: Self-tests | HEALTH report PASS lines for `consistency-check-only` and `sa-mermaid-only`; the search-case and missing-stub scenarios; `check-fsa-tables.js --check` and `sync-writing-standard.js --check` exit 0 |

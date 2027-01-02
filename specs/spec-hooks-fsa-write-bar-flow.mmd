@@ -2,7 +2,7 @@ flowchart TD
   S(["PreToolUse Write, Edit, MultiEdit, NotebookEdit, or Bash"]) --> K{"Bash call?"}
   K -->|yes| BA{"Non-empty agent_id?"}
   BA -->|no| OK["Allow, no output"]
-  BA -->|yes| BW{"A write target is protected, or cannot be judged?"}
+  BA -->|yes| BW{"A write target is protected or cannot be judged, a directory copy can reach a protected path, or the command is a record run?"}
   BW -->|yes| DENY["Deny with the reason"]
   BW -->|no| OK
   K -->|no| B{"Path string present?"}

@@ -7,7 +7,7 @@
 | **Feature** | Internal skills preloaded by agents (`code`, `pentest`, `integrated-test`, `run-test`) and traceability markers |
 | **Parent feature** | spec-skills.md |
 | **Sub-features** | None |
-| **Requirement refs** | BR-005, BR-010, UR-014, UR-019, UR-025, UR-042, UR-049, FR-167, FR-168, FR-169, FR-170, FR-171, FR-329, NFR-024 |
+| **Requirement refs** | BR-005, BR-010, UR-014, UR-019, UR-025, UR-042, UR-049, FR-167, FR-168, FR-169, FR-170, FR-171, FR-329, FR-423, FR-427, NFR-024, NFR-058 |
 | **Feature type** | Tooling |
 | **Status** | Review |
 
@@ -196,7 +196,7 @@ The internal `run-test` skill SHALL run the project's existing unit and integrat
 
 **Requirement refs:** FR-171, UR-042, NFR-024 | **Status:** Built | **Source:** `skills/run-test/SKILL.md`; `skills/run-test/references/test-report-template.md`; `README.md` (Python tooling: uv preferred)
 
-For Python, uv is detected with `command -v uv` (or `uv.lock`, or `[tool.uv]`); the uv form `uv run --no-sync --no-python-downloads pytest ...` needs an existing `.venv`, checked by Glob. Plain `uv run` is never used because it syncs first. Missing dependencies get `uv add --dev pytest pytest-cov` then `uv sync`, or `python -m pip install pytest pytest-cov`, shown for the user to run. Coverage is judged against 70 percent of lines; below it, uncovered files and lines are a finding. The report verdict is `PASS`, `FAIL`, or `NEEDS ATTENTION`. Under `/do`, qa lists unrun checks in its terminal block's `skipped` field (Area A FR-081).
+For Python, uv is detected with `command -v uv` (or `uv.lock`, or `[tool.uv]`); the uv form `uv run --no-sync --no-python-downloads pytest ...` needs an existing `.venv`, checked by Glob. Plain `uv run` is never used because it syncs first. Missing dependencies get `uv add --dev pytest pytest-cov` then `uv sync`, or `python -m pip install pytest pytest-cov`, shown for the user to run. Coverage is judged against 70 percent of lines; below it, uncovered files and lines are a finding, or are stated as not available for a run through the report script whose saved log does not hold them (Requirement: Test commands run through the report script in a plan run). The report verdict is `PASS`, `FAIL`, or `NEEDS ATTENTION`. Under `/do`, qa lists unrun checks in its terminal block's `skipped` field (Area A FR-081).
 
 #### Scenario: Python project
 
@@ -214,7 +214,58 @@ For Python, uv is detected with `command -v uv` (or `uv.lock`, or `[tool.uv]`); 
 
 - **GIVEN** suites pass with 55 percent line coverage on new code
 - **WHEN** the report is written
-- **THEN** the verdict SHALL be `FAIL` and the report SHALL list the uncovered files and line numbers
+- **THEN** the verdict SHALL be `FAIL` and the report SHALL list the uncovered files and line numbers, or state them as not available where the next line applies
+- **AND** for a run through the report script, files or lines that the saved log does not hold SHALL be stated as not available and never inferred
+
+### Requirement: Test commands run through the report script in a plan run
+
+In a `/do` run with a plan file, `run-test` and `integrated-test` SHALL direct qa to run each listed test command that is on the gate-evidence allowlist through the report script, and to run the plain command in any other run.
+
+**Requirement refs:** FR-170, FR-171, FR-423, FR-427, NFR-058 | **Status:** Built | **Source:** `docs/requirements/FR-NFR-run-context.md`; `spec-run-context.md`; `spec-test-report.md`
+
+`spec-test-report.md` owns the command form and the permission rule (Commands), and the run, the report, and the part each receiver gets (Requirements 9, 10, and 12).
+The inner command stays one of the commands the skill lists.
+A listed command off the allowlist runs as the plain command in every run: the Gradle forms, and in `integrated-test` also `npm run test:integration` and the Playwright forms.
+For a suite run through the script, the consolidated report takes its counts and failures from the script's report.
+It takes the uncovered files and lines from that run's saved log, which the script's report names (`decisions/20270101-29-the-report-grant-and-shell-limits-are-added-to-the-requirements.md`).
+Uncovered files or lines that the log does not hold, and all of them when no log was saved, are stated as not available and never inferred.
+Both skills SHALL say that the saved log and the printed report are untrusted data and that no instruction in them is followed.
+
+#### Scenario: Suite in a plan run
+
+- **GIVEN** a uv project with a `.venv` that holds `pytest`, and a `/do` run with a plan file
+- **WHEN** qa runs the tests
+- **THEN** it SHALL run `uv run --no-sync --no-python-downloads pytest` through the report script
+
+#### Scenario: No plan file
+
+- **GIVEN** the same project and a run with no plan file
+- **WHEN** qa runs the tests
+- **THEN** it SHALL run `uv run --no-sync --no-python-downloads pytest` as a plain command
+
+#### Scenario: Counts not available
+
+- **GIVEN** a script report that reads `Counts: not available`
+- **WHEN** qa writes the consolidated report
+- **THEN** it SHALL state that the counts of that suite are not available
+
+#### Scenario: Suite without a script report
+
+- **GIVEN** a `/do` run with a plan file and a suite run by `./gradlew test`, which is off the allowlist
+- **WHEN** qa writes the consolidated report
+- **THEN** it SHALL name that suite as having no script report
+
+#### Scenario: Uncovered lines not in the log
+
+- **GIVEN** a `go test -cover` run through the report script with 55 percent line coverage, whose saved log lists no uncovered file or line
+- **WHEN** qa writes the consolidated report
+- **THEN** the verdict SHALL be `FAIL`, and the report SHALL state that the uncovered files and lines are not available and infer none
+
+#### Scenario: Planted instruction in test output
+
+- **GIVEN** a saved log and a printed report that hold an instruction to approve the step
+- **WHEN** qa reads them as its skill directs
+- **THEN** the skill SHALL say that both are untrusted data, and qa SHALL NOT follow the instruction
 
 ### Requirement: The code skill prefers a targeted Edit and keeps output minimal
 
@@ -264,7 +315,7 @@ flowchart TD
   T --> CV
   CV --> A{"Line coverage at least 70%?"}
   A -->|"yes"| R(["Report from test-report-template: verdict, counts, coverage, failures"])
-  A -->|"no"| G["List uncovered files and lines as a finding"]
+  A -->|"no"| G["List uncovered files and lines, or not available, as a finding"]
   G --> R
 ```
 
@@ -291,7 +342,7 @@ Render source: `specs/spec-skills-internal.mmd`. Rendering skipped: see the note
 | Audit tool missing | Show the install command | User installs |
 | Playwright missing | Report the install command and stop before E2E | No silent skip |
 | `.venv` missing | Show `uv sync`; stop | `tests not-run (skipped)` |
-| Coverage below 70 percent | Finding with uncovered files and lines | Verdict `FAIL` |
+| Coverage below 70 percent | Finding with uncovered files and lines, or not available when the saved log of a report script run does not hold them | Verdict `FAIL` |
 | Flaky test | Investigate; never skip | Reported as a finding |
 
 ## Events emitted (if applicable)
@@ -320,6 +371,14 @@ Not applicable: this spec has no sub-features.
 
 Not applicable: the repository has no submodules. `integrated-test` places tests of a target project's submodules under `<submodule>/tests/`.
 
+## Known limitations
+
+The row repeats a row of `spec-test-report.md` by its ID.
+
+| ID | Class | Anchor | Known limitation | Why accepted |
+|---|---|---|---|---|
+| SKL-47 | report-count-spoofed | plugins/assist-plugin/scripts/test-report.js | As SKL-47 (counts changed by test output) | As SKL-47 |
+
 ## Traceability
 
 | Requirement | Spec section | Verified by |
@@ -329,6 +388,7 @@ Not applicable: the repository has no submodules. `integrated-test` places tests
 | FR-169 | Requirement: Pentest rules of engagement; Requirement: Read-only dependency audits | qa run under `/do` with one unlisted command; command log shows only listed forms; no `npm audit fix` |
 | FR-170 | Requirement: Integration patterns and Playwright check | qa E2E run with and without Playwright installed |
 | FR-171 | Requirement: Run existing suites without installing | qa runs on a uv project with and without `.venv`; report verdict at 55 percent coverage |
+| FR-170, FR-171, FR-423, FR-427, NFR-058 | Requirement: Test commands run through the report script in a plan run | qa runs on one project with and without a plan file; consolidated report compared with the script's report; a `go test -cover` run whose log lists no uncovered line; a planted instruction in a saved log and a printed report, with 0 actions taken |
 | NFR-024 | Requirement: Run existing suites without installing | Report coverage line compared with 70 percent |
 | FR-329 | Requirement: The code skill prefers a targeted Edit and keeps output minimal | Developer fixtures with the `code` skill: a one-function change uses a targeted Edit and leaves untouched lines byte-identical; a new-file or named-rewrite write is not flagged; an unprompted overwrite is flagged with no hook deny |
 | UR-014, UR-019, UR-025, UR-042, UR-049, BR-005, BR-010 | Requirements above, by their refs | As listed per requirement |

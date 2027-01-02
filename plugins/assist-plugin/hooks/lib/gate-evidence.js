@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Toni-Jan Keith Monserrat
 // [FR-221|NFR-026|NFR-031] Gate evidence: what the gate-evidence hook (impl/gate-evidence.js) records for a test,
-// coverage, or in-plugin scanner command. Pure and dependency-free: no I/O, no require. Spec: specs/spec-orchestration-review-gates.md
+// coverage, or in-plugin scanner command. Pure: no I/O; it requires only the shell rules of mermaid-command.js and consistency-command.js. Spec: specs/spec-orchestration-review-gates.md
 // (Requirement: Clear each gate only on recorded evidence).
 //
 // Events. The hook reads two Claude Code events for the Bash tool, and only these fields of them:
@@ -23,8 +23,14 @@
 // status of a pipeline or chain is not the exit status of its test runner. Leading NAME=value words are dropped.
 // Limit, stated and not closed: a hook sees that an allowlisted command ran and how it ended, not that the project's own
 // test script tests anything. The evidence is a fact about the run, and the reviewer reads what the run covered.
-// ES2015 syntax only (the launcher gate runs first); no dependencies.
+//
+// [FR-424] A run of the plugin's report script (scripts/test-report.js) is recorded as its inner command, under the four
+// conditions of specs/spec-test-report.md, Requirement 11. Its coverage figure comes from the script's status line only.
+// ES2015 syntax only (the launcher gate runs first); no package dependencies.
 "use strict";
+
+const shell = require("./mermaid-command.js");
+const consistency = require("./consistency-command.js");
 
 const SUCCESS_EVENT = "PostToolUse";
 const FAILURE_EVENT = "PostToolUseFailure";
@@ -39,6 +45,12 @@ const TRAILING_MERGE = /\s+2>&1$/;
 const ENV_WORD = /^[A-Za-z_][A-Za-z0-9_]{0,40}=[A-Za-z0-9_@%+=:,./-]{0,100}$/;
 const MAX_ENV_WORDS = 5;
 const EXIT_STATUS = /^\s*Exit code (\d{1,3})(?!\d)/;
+// A word the report script accepts: SAFE_COMMAND without the space, so no word is empty or holds white space.
+const SAFE_WORD = /^[A-Za-z0-9_@%+=:,./-]+$/;
+const REPORT_SCRIPT = "scripts/test-report.js";
+const REPORT_PREFIX = "test-report/1 ";
+const REPORT_STATUS =
+  /^test-report\/1 status=exited exit=(\d{1,3}) coverage=(none|\d{1,3}(?:\.\d{1,2})?) parser=([a-z-]{1,32}) saved=[a-z-]+ reason=[a-z-]+\s*$/;
 
 const NODE_PACKAGE_MANAGERS = ["npm", "pnpm", "yarn", "bun"];
 const NODE_TEST_SCRIPTS = ["test", "test:coverage", "test:cov", "test:ci", "coverage", "cover"];
@@ -73,7 +85,8 @@ function matchNode(tokens) {
     return null;
   }
   if (first === "npx") {
-    const runner = tokens[1] === "--no-install" || tokens[1] === "--yes" ? tokens[2] : tokens[1];
+    // --no and --no-install never install a package; --yes would, so it is not accepted.
+    const runner = tokens[1] === "--no" || tokens[1] === "--no-install" ? tokens[2] : tokens[1];
     return NODE_TEST_RUNNERS.indexOf(runner) !== -1 ? entry(runner, KIND_TEST) : null;
   }
   if (NODE_TEST_RUNNERS.indexOf(first) !== -1) return entry(first, KIND_TEST);
@@ -128,13 +141,59 @@ function classify(command) {
   if (text.length === 0 || text.length > MAX_COMMAND_CHARS) return null;
   text = text.replace(TRAILING_MERGE, "");
   if (!SAFE_COMMAND.test(text)) return null;
-  const tokens = text.split(/\s+/);
-  let skipped = 0;
-  while (skipped < tokens.length && ENV_WORD.test(tokens[skipped])) skipped++;
-  if (skipped > MAX_ENV_WORDS) return null;
-  const words = tokens.slice(skipped);
-  if (words.length === 0) return null;
+  const { assignments, words } = splitAssignments(text.split(/\s+/));
+  if (assignments.length > MAX_ENV_WORDS || words.length === 0) return null;
   return matchScanner(words) || matchNode(words) || matchPython(words) || matchOther(words);
+}
+
+// ---- Report script runs ------------------------------------------------------------------------------------------
+
+// Splits the leading NAME=value words from a command's words.
+function splitAssignments(words) {
+  let count = 0;
+  while (count < words.length && ENV_WORD.test(words[count])) count++;
+  return { assignments: words.slice(0, count), words: words.slice(count) };
+}
+
+// [FR-423] The allowlisted test entry for a command given as separate words, or null. The report script and the hook
+// share this check.
+function classifyWords(words) {
+  if (!words.every((word) => SAFE_WORD.test(word))) return null;
+  const match = classify(words.join(" "));
+  return match !== null && match.kind === KIND_TEST ? match : null;
+}
+
+// True when `value` is the report script of this plugin, compared as a whole string (the consistency-command rule).
+function isReportScript(value, pluginRoot) {
+  // Without this check, consistency.scriptPath would fall back to CLAUDE_PLUGIN_ROOT.
+  if (typeof pluginRoot !== "string" || typeof value !== "string") return false;
+  const checker = consistency.scriptPath({ pluginRoot });
+  return checker !== null && consistency.samePath(value, checker.slice(0, -consistency.SCRIPT.length) + REPORT_SCRIPT);
+}
+
+// The words of a command that runs the report script, or null for any other command.
+function reportWords(command, pluginRoot) {
+  if (typeof command !== "string" || command.length > shell.MAX_COMMAND_LENGTH) return null;
+  const words = consistency.words(shell.trimShell(command).replace(TRAILING_MERGE, ""));
+  return words !== null && words[0] === "node" && isReportScript(words[1], pluginRoot) ? words : null;
+}
+
+// The allowlist entry of the inner command, or null when the call may not be recorded.
+function reportEntry(command, words) {
+  const text = shell.trimShell(command).replace(TRAILING_MERGE, "");
+  if (!/^node[ \t]/.test(text) || shell.UNSAFE_CHARACTERS.test(text)) return null;
+  const separator = words.indexOf("--");
+  return separator === -1 ? null : classifyWords(words.slice(separator + 1));
+}
+
+// {value?, parser?} from the first status line, or null unless it says the command exited with `exitCode`.
+function readReportStatus(output, exitCode) {
+  const line = output.split("\n").find((text) => text.indexOf(REPORT_PREFIX) === 0);
+  const match = line === undefined ? null : REPORT_STATUS.exec(line);
+  if (match === null || Number(match[1]) !== exitCode) return null;
+  const value = match[2] === "none" ? null : percent(match[2]);
+  const known = COVERAGE_PARSERS.some((parser) => parser.id === match[3]);
+  return value !== null && known ? { value, parser: match[3] } : {};
 }
 
 // The N of an `error` that begins "Exit code N" (a PostToolUseFailure event of the Bash tool), else null. "Exit code 0" is
@@ -265,11 +324,13 @@ function exitUnknown(response) {
 
 // The evidence for one Bash event, or null when the event is not one this hook records (another tool or event, a command
 // off the allowlist, or an exit status that cannot be known). Plain data only.
-function analyze(input) {
+function analyze(input, options) {
   if (!isObject(input) || input.tool_name !== "Bash") return null;
   const eventName = input.hook_event_name;
   if (eventName !== SUCCESS_EVENT && eventName !== FAILURE_EVENT) return null;
-  const match = classify(isObject(input.tool_input) ? input.tool_input.command : null);
+  const command = isObject(input.tool_input) ? input.tool_input.command : null;
+  const report = reportWords(command, options && options.pluginRoot);
+  const match = report === null ? classify(command) : reportEntry(command, report);
   if (match === null) return null;
   let exitCode;
   let output;
@@ -284,8 +345,10 @@ function analyze(input) {
     output = failureOutput(input.error);
   }
   const result = { tool_event: eventName, gate_kind: match.kind, gate_command: match.id, exit_code: exitCode };
-  const coverage = parseCoverage(output);
-  if (coverage !== null) {
+  // A report is never parsed for coverage, so a figure inside a failure message cannot count.
+  const coverage = report === null ? parseCoverage(output) : readReportStatus(output, exitCode);
+  if (coverage === null) return report === null ? result : null;
+  if (coverage.value !== undefined) {
     result.value = coverage.value;
     result.parser = coverage.parser;
   }
@@ -298,6 +361,8 @@ module.exports = {
   KIND_TEST,
   KIND_SCANNER,
   classify,
+  classifyWords,
+  splitAssignments,
   parseExitStatus,
   parseCoverage,
   analyze,

@@ -73,4 +73,4 @@ function isConsistencyCheck(command, options) {
   return samePath(tokens[1], pinned) && areAllowedArguments(tokens.slice(2));
 }
 
-module.exports = { SCRIPT, isConsistencyCheck };
+module.exports = { SCRIPT, isConsistencyCheck, words, scriptPath, samePath };

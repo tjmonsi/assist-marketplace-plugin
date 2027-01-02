@@ -341,7 +341,8 @@ Section 5 holds the non-functional requirements. Each FR heading is followed by 
 ### FR-017: Cancel effects
 
 **Statement:** The `/do` skill SHALL, on Cancel at PlanApproval, set the plan Status to `Cancelled`, dispatch no agent, and change no other file.
-**Traces to:** UR-002 | **Priority:** Must | **Status:** Built
+**Statement (run context):** In a run with a plan file, the skill SHALL still remove that run's folder on Cancel, as FR-428 in `FR-NFR-run-context.md` states; this removal is the one exception to changing no other file.
+**Traces to:** UR-002 | **Priority:** Must | **Status:** Built; Planned (1.22.0): the run context statement
 **Source:** `skills/do/SKILL.md` (PlanApproval, Cancel)
 
 #### Scenario: Cancel
@@ -357,7 +358,7 @@ Section 5 holds the non-functional requirements. Each FR heading is followed by 
 ### FR-018: Preflight
 
 **Statement:** The `/do` skill SHALL check free disk space with `df -h .` before dispatch and ask the user whether to continue when under 2G is free.
-**Traces to:** UR-001 | **Priority:** Must | **Status:** Built
+**Traces to:** UR-001 | **Priority:** Must | **Status:** Built; Planned (1.22.0): the run folder exception in the "Low space" scenario
 **Source:** `skills/do/SKILL.md` (Preflight)
 
 #### Scenario: Enough space
@@ -368,7 +369,7 @@ Section 5 holds the non-functional requirements. Each FR heading is followed by 
 #### Scenario: Low space
 - **GIVEN** 1G is free
 - **WHEN** Preflight runs
-- **THEN** `/do` SHALL report the free space, ask whether to continue, delete nothing, and set Status `Cancelled` if the user stops
+- **THEN** `/do` SHALL report the free space, ask whether to continue, set Status `Cancelled` if the user stops, and delete nothing except this run's folder, which FR-428 in `FR-NFR-run-context.md` removes at that run end
 
 ### A.4 Spec-first flow
 
@@ -1048,7 +1049,9 @@ FR-383 in `FR-NFR-harness-governance.md` amends this change check: the JSON that
 ### FR-046: Dispatch prompt content
 
 **Statement:** The `/do` skill SHALL give each dispatched agent a self-contained prompt with the goal, input files, the user's design choices, predecessor artifact paths, model, effort, and the dispatch prompt text with the ten-line `fsa` block.
-**Traces to:** UR-001, UR-022 | **Priority:** Must | **Status:** Built
+**Statement (run context):** In a run with a plan file, the prompt SHALL also hold the step's context entries, as FR-422 in `FR-NFR-run-context.md` states.
+**Statement (run identity):** In a run with a plan file, the prompt SHALL also name the run name, the step id, and the main project root, as FR-423 in `FR-NFR-run-context.md` states.
+**Traces to:** UR-001, UR-022 | **Priority:** Must | **Status:** Built; Planned (1.22.0): the run context and run identity statements
 **Source:** `skills/do/SKILL.md` (Send); `skills/do/references/fsa-template.md` (Dispatch prompt text)
 
 #### Scenario: Agent prompt
@@ -1085,7 +1088,8 @@ FR-383 in `FR-NFR-harness-governance.md` amends this change check: the JSON that
 ### FR-048: Done handling
 
 **Statement:** The `/do` skill SHALL, on a `Done` block, run the step's review gate and then set the step `completed` with a timestamp, the review outcome, and the block's `skipped` markers.
-**Traces to:** UR-005, UR-013 | **Priority:** Must | **Status:** Built
+**Statement (run context):** In a run with a plan file, `/do` SHALL record each subagent's result before it starts the next step, as FR-419 in `FR-NFR-run-context.md` states. When that record fails, the step SHALL be set `failed` and not `completed`, and FR-052 states when other steps start.
+**Traces to:** UR-005, UR-013 | **Priority:** Must | **Status:** Built; Planned (1.22.0): the run context statement
 **Source:** `skills/do/SKILL.md` (Read each result)
 
 #### Scenario: Completed with a skip
@@ -1149,7 +1153,8 @@ FR-383 in `FR-NFR-harness-governance.md` amends this change check: the JSON that
 ### FR-052: Failed steps and skipped dependents
 
 **Statement:** The `/do` skill SHALL set a failed step's dependents to `skipped` with "Skipped: depends on failed step N" and let independent steps keep running.
-**Traces to:** UR-005 | **Priority:** Must | **Status:** Built
+**Statement (run context):** When a step fails because a subagent result could not be recorded, the skill SHALL start independent steps only after the user replies, without that result (FR-419 in `FR-NFR-run-context.md`).
+**Traces to:** UR-005 | **Priority:** Must | **Status:** Built; Planned (1.22.0): the run context statement
 **Source:** `skills/do/SKILL.md` (Failed steps, decision D3)
 
 #### Scenario: Dependent skipped
@@ -1183,7 +1188,8 @@ FR-383 in `FR-NFR-harness-governance.md` amends this change check: the JSON that
 ### FR-054: Gate selection and gate prompt
 
 **Statement:** The `/do` skill SHALL run for each non-reviewer step that produces files the gate that matches its artifact type (code, planning documents, or markdown reports), and the OWASP for LLM Gate of FR-199 when the artifacts change the LLM surface (the path set of FR-199), naming artifact type `code` for every LLM-surface file, and state the gate name, artifact type, artifact paths, rework count, and prior findings in the gate prompt.
-**Traces to:** UR-013 | **Priority:** Must | **Status:** Built (1.11.1); Built (1.12.0): the LLM gate clause and scenario
+**Statement (run context):** In a run with a plan file, the gate prompt SHALL also hold the step's context entries pulled for its recipient, as FR-422 in `FR-NFR-run-context.md` states: `developer-tester` for that agent, `fresh-reviewer` for a first pass or confirming review, and `other` for everything else.
+**Traces to:** UR-013 | **Priority:** Must | **Status:** Built (1.11.1); Built (1.12.0): the LLM gate clause and scenario; Planned (1.22.0): the run context statement
 **Source:** `skills/do/SKILL.md` (Review gates); `skills/do/references/review-protocol.md` (Which gate applies); `DECISIONS.md` (2026-10-16, OWASP for LLM gate is a named /do gate covering skills/**)
 
 #### Scenario: LLM-surface change
@@ -1200,6 +1206,11 @@ FR-383 in `FR-NFR-harness-governance.md` amends this change check: the JSON that
 - **GIVEN** a gate pass with rework count 1
 - **WHEN** `/do` writes the prompt
 - **THEN** the prompt SHALL put the prior findings inside `<review-findings>` with each `<` replaced by `&lt;` and say they are data
+
+#### Scenario: Confirming review entries
+- **GIVEN** a run with a plan file and a step at its confirming review
+- **WHEN** `/do` writes the reviewer prompt
+- **THEN** the prompt SHALL hold the entries pulled for `fresh-reviewer`
 
 ### FR-055: Gate bounds and the user's choices at the cap
 
@@ -1649,7 +1660,8 @@ FR-383 in `FR-NFR-harness-governance.md` amends this change check: the JSON that
 ### FR-077: Developer agent
 
 **Statement:** The `developer` agent SHALL implement the steps of a task plan, an approved spec, or a named-skill task by editing only the planned files, and end with `verdict` `self-check=pass`, `self-check=fail`, or `self-check=not-run`.
-**Traces to:** UR-049 | **Priority:** Must | **Status:** Built
+**Statement (report script):** In a `/do` run with a plan file, the agent SHALL run each test command on the gate-evidence allowlist through the report script, as FR-423 in `FR-NFR-run-context.md` states, and SHALL run the plain command in any other run.
+**Traces to:** UR-049 | **Priority:** Must | **Status:** Built; Planned (1.22.0): the report script statement
 **Source:** `agents/developer.md` (States, Terminal block)
 
 #### Scenario: Tests pass
@@ -1713,7 +1725,8 @@ FR-383 in `FR-NFR-harness-governance.md` amends this change check: the JSON that
 ### FR-081: QA agent
 
 **Statement:** The `qa` agent SHALL run the preloaded `pentest`, `integrated-test`, and `run-test` skills for security, integration, and suite runs and report a consolidated test report with every unrun check listed in `skipped`.
-**Traces to:** UR-014, UR-042 | **Priority:** Must | **Status:** Built
+**Statement (script report):** For a suite run through the report script, the consolidated report SHALL take its counts and failures from the script's report, as FR-427 in `FR-NFR-run-context.md` states.
+**Traces to:** UR-014, UR-042 | **Priority:** Must | **Status:** Built; Planned (1.22.0): the script report statement
 **Source:** `agents/qa.md`; `skills/run-test/SKILL.md`
 
 #### Scenario: Suite run
@@ -2378,8 +2391,8 @@ The check command form and the read-only search of FR-385 in `FR-NFR-harness-gov
 
 ### FR-112: Protected paths for every subagent
 
-**Statement:** The `fsa-write-bar` hook SHALL deny every subagent, from any plugin, a Write, Edit, MultiEdit, or NotebookEdit on `.agent/main-plan/**`, `.agent/review/**` (FR-317), `decisions/**` under the project root (FR-328), and any file named `DECISIONS.md`, matched without regard to case, trailing dots or spaces, or a `:stream` suffix.
-**Traces to:** UR-019 | **Priority:** Must | **Status:** Built (1.11.1). `DECISIONS.md` is append-only, so the refinement for a call whose `agent_type` lacks the `assist-plugin:` prefix stays recorded at `DECISIONS.md:133-136`, and no earlier entry changes
+**Statement:** The `fsa-write-bar` hook SHALL deny every subagent, from any plugin, a Write, Edit, MultiEdit, or NotebookEdit on `.agent/main-plan/**`, `.agent/review/**` (FR-317), `.agent/context/**` (FR-418 in `FR-NFR-run-context.md`), `decisions/**` under the project root (FR-328), and any file named `DECISIONS.md`, matched without regard to case, trailing dots or spaces, or a `:stream` suffix.
+**Traces to:** UR-019 | **Priority:** Must | **Status:** Built (1.11.1); Planned (1.22.0): the `.agent/context/**` path. `DECISIONS.md` is append-only, so the refinement for a call whose `agent_type` lacks the `assist-plugin:` prefix stays recorded at `DECISIONS.md:133-136`, and no earlier entry changes
 **Source:** `hooks/impl/fsa-write-bar.js` (`evaluate` and the header comment) (a call whose `agent_type` lacks the `assist-plugin:` prefix is judged only when it carries an `agent_id`); `hooks/impl/health-check.js` (`FSA_WRITE_ALLOW` and the header comment) (the self-test expects that); `DECISIONS.md` (2026-10-13, Protected-path guard covers every subagent; 2026-10-16, A non-plugin --agent main session is a main session)
 
 #### Scenario: Plan file
@@ -2695,7 +2708,8 @@ The check command form and the read-only search of FR-385 in `FR-NFR-harness-gov
 ### FR-128: Protected path drift check
 
 **Statement:** The script `scripts/check-fsa-tables.js --check` SHALL exit 1 when `PROTECTED_GLOBS` or `PROTECTED_FILES` in `hooks/lib/fsa-paths.js` differ from the strings in backticks in the first column of the tables under `### Protected globs` and `### Protected files` in the `## Write guard lists` section of `plugins/assist-plugin/rules/assist-plugin-rule.md`, with the markdown as the source of truth.
-**Traces to:** UR-051 | **Priority:** Must | **Status:** Built (1.11.1)
+**Statement (run context):** The check SHALL cover the `.agent/context/**` glob that FR-180 lists.
+**Traces to:** UR-051 | **Priority:** Must | **Status:** Built (1.11.1); Planned (1.22.0): the run context statement
 **Source:** `hooks/lib/fsa-paths.js` (`PROTECTED_GLOBS`, `PROTECTED_FILES`); `plugins/assist-plugin/rules/assist-plugin-rule.md` (`## Write guard lists`, created in 1.11.1 per `DECISIONS.md`, 2026-10-14); `scripts/check-fsa-tables.js` (`checkGuardList`)
 
 #### Scenario: Paths match
@@ -2727,7 +2741,8 @@ The check command form and the read-only search of FR-385 in `FR-NFR-harness-gov
 ### FR-180: Write guard lists in the markdown
 
 **Statement:** The plugin SHALL hold the write guard lists in markdown tables whose first column gives the exact code string in backticks: four tables in `plugins/assist-plugin/rules/assist-plugin-rule.md`, each under its own subheading of `## Write guard lists` (`### Protected globs`, `### Protected files`, `### Auto-loaded names`, `### Task-plan glob`), and a one-row table for the task-plan glob under `## Write scope` in `agents/task-planner.md`. The task-plan glob in both tables is `docs/task-plans/task-plan-*.md` (FR-186).
-**Traces to:** UR-051 | **Priority:** Must | **Status:** Built (1.11.1)
+**Statement (run context):** The `### Protected globs` table SHALL name the `.agent/context/**` glob of FR-418 in `FR-NFR-run-context.md`, in the exact code string `**/.agent/context/**`.
+**Traces to:** UR-051 | **Priority:** Must | **Status:** Built (1.11.1); Planned (1.22.0): the run context statement
 **Source:** `DECISIONS.md` (2026-10-14, Write guard lists live in rules/assist-plugin-rule.md; 2026-10-16, task plans in docs/task-plans/); `plugins/assist-plugin/rules/assist-plugin-rule.md` (Write guard lists); `tests/scripts/check-fsa-tables.test.js`
 
 #### Scenario: Tables present
@@ -3939,7 +3954,8 @@ The full Report Writing Standard does not apply to script text.
 ### FR-170: Integrated test
 
 **Statement:** The internal `integrated-test` skill SHOULD give qa testcontainers patterns, semantic-locator Playwright patterns, and monorepo test organization, and require a Playwright availability check before E2E tests.
-**Traces to:** UR-042 | **Priority:** Should | **Status:** Built
+**Statement (report script):** In a `/do` run with a plan file, the skill SHALL direct qa to run each listed test command on the gate-evidence allowlist through the report script (FR-423 in `FR-NFR-run-context.md`), and to run the plain command in any other run.
+**Traces to:** UR-042 | **Priority:** Should; Must for the report script statement | **Status:** Built; Planned (1.22.0): the report script statement
 **Source:** `skills/integrated-test/SKILL.md`; `skills/integrated-test/references/playwright-e2e.md`
 
 #### Scenario: E2E planned
@@ -3960,13 +3976,19 @@ The full Report Writing Standard does not apply to script text.
 ### FR-171: Run-test
 
 **Statement:** The internal `run-test` skill SHALL run the project's existing unit and integration suites with the exact commands in its `allowed-tools`, capture coverage, install no package, and produce one consolidated test report that lists every unrun check as skipped.
-**Traces to:** UR-042 | **Priority:** Must | **Status:** Built
+**Statement (report script):** In a `/do` run with a plan file, the skill SHALL run each suite command on the gate-evidence allowlist through the report script, as FR-423 in `FR-NFR-run-context.md` states, with the inner command still one of the listed ones, and SHALL run the plain command in any other run.
+**Traces to:** UR-042 | **Priority:** Must | **Status:** Built; Planned (1.22.0): the report script statement
 **Source:** `skills/run-test/SKILL.md`; `README.md` (Python tooling)
 
 #### Scenario: Python project
-- **GIVEN** a project with a `.venv`
+- **GIVEN** a project with a `.venv` and a `/do` run with a plan file
 - **WHEN** qa runs the tests
-- **THEN** it SHALL run `uv run --no-sync --no-python-downloads pytest`
+- **THEN** it SHALL run `uv run --no-sync --no-python-downloads pytest` through the report script
+
+#### Scenario: No plan file
+- **GIVEN** a project with a `.venv` and a run with no plan file
+- **WHEN** qa runs the tests
+- **THEN** it SHALL run `uv run --no-sync --no-python-downloads pytest` as a plain command
 
 #### Scenario: Missing environment
 - **GIVEN** no `.venv` exists
@@ -4975,7 +4997,8 @@ Closed forms (the hook asks for each): every command substitution (`$(...)` or b
 ### FR-207: /do guards every .agent write against a symlink
 
 **Statement:** Before every write that `/do` makes under `<root>/.agent/` (the plan file under `.agent/main-plan/`, the change-check snapshot files, and the PR files under `.agent/pr-review/`), `/do` SHALL test with `test ! -L` that `<root>/.agent` and the folder it writes into are not symlinks (and, for the plan file, that the file itself is not a symlink, because `/do` edits it in place and so does not remove it), SHALL write nothing and stop with `policy-rejection` when one is a symlink (a PR step fails with `policy-rejection`; a plan-file or snapshot write, which belongs to no step, ends the plan in `Error` with `error_class` `policy-rejection` at the state that attempted the write; this Error writes no Status to the plan file, because the write is the unsafe one, and is shown in the reply only), and SHALL remove an existing target with `rm -f` before it writes a file that `/do` creates fresh (the snapshot files and the PR files).
-**Traces to:** UR-055, UR-019 | **Priority:** Must | **Status:** Built (1.13.0) (`skills/do/SKILL.md` Symlink guards, `skills/do/references/symlink-guards.md`, and the `<guard>` command in the Fetch section of `skills/do/references/pr-review-flow.md`)
+**Statement (run folders):** Every write and removal under `<root>/.agent/context/`, by `/do` or by the context or report script, SHALL check every path part from `<root>/.agent` to the target for a symlink, as FR-428 in `FR-NFR-run-context.md` states.
+**Traces to:** UR-055, UR-019 | **Priority:** Must | **Status:** Built (1.13.0) (`skills/do/SKILL.md` Symlink guards, `skills/do/references/symlink-guards.md`, and the `<guard>` command in the Fetch section of `skills/do/references/pr-review-flow.md`); Planned (1.22.0): the run folders statement
 **Source:** `skills/do/references/pr-review-flow.md` (Standing rules, Paths); `DECISIONS.md:213-216` (the `rm -f` rule is the PR-file rule); `DECISIONS.md:223-226` (every `.agent` write /do makes gets a symlink check; it asks for the check only); FR-195 (the guard for PR files); FR-032 (snapshot files); `skills/do/SKILL.md` (Dispatch: snapshot files go to the session scratchpad, and only without one to `<root>/.agent/change-check/`); `skills/do/SKILL.md` (Dispatch: the plan file is edited in place). A `rm -f` before the plan file would break that in-place edit, so the plan file gets the symlink test only. The Error terminal of `skills/do/SKILL.md` (States) writes Status to a plan file that Branch already wrote; the `/do` Error-terminal change that this requirement names adds the exception that an `Error(policy-rejection)` raised by this requirement writes no Status to the plan file and is shown in the reply only. Adding a plan-level `Error(policy-rejection)` exit to a `## States` table of `skills/do/SKILL.md` needs `node plugins/assist-plugin/scripts/check-fsa-tables.js --check` to exit 0 afterward when `hooks/lib/fsa-tables.js` mirrors that table (NFR-021). `fsa-write-bar` does not resolve symlinks and does not cover Bash writes (section 6, out of scope), so the guard is `/do`'s own check
 
 #### Scenario: Symlinked .agent
@@ -6251,21 +6274,21 @@ Each row lists the user requirements derived from the business requirement, the 
 
 | BR | UR | FR | NFR | Status |
 |----|----|----|-----|--------|
-| BR-001 | UR-001 to UR-005, UR-022 | FR-001 to FR-018, FR-025, FR-026, FR-045 to FR-053, FR-062 to FR-066, FR-068 to FR-070, FR-083 | NFR-010 | Built; Built (1.12.0) parts: FR-007, FR-009, FR-010, FR-012, FR-062 to FR-064 |
-| BR-002 | UR-001, UR-002 | FR-001, FR-005, FR-008 to FR-018, FR-045, FR-046, FR-053, FR-065, FR-066 | none | Built; Built (1.12.0) parts: FR-009, FR-010, FR-012 |
+| BR-001 | UR-001 to UR-005, UR-022 | FR-001 to FR-018, FR-025, FR-026, FR-045 to FR-053, FR-062 to FR-066, FR-068 to FR-070, FR-083 | NFR-010 | Built; Built (1.12.0) parts: FR-007, FR-009, FR-010, FR-012, FR-062 to FR-064; Planned (1.22.0) parts: FR-017, FR-018, FR-046, FR-048, FR-052 |
+| BR-002 | UR-001, UR-002 | FR-001, FR-005, FR-008 to FR-018, FR-045, FR-046, FR-053, FR-065, FR-066 | none | Built; Built (1.12.0) parts: FR-009, FR-010, FR-012; Planned (1.22.0) parts: FR-017, FR-018, FR-046 |
 | BR-003 | UR-024 | FR-107 | NFR-001 to NFR-005, NFR-008, NFR-025, NFR-026 (NFR-006 withdrawn) | Built; Built (1.12.0) part: NFR-004; Built (1.13.0): NFR-025; Built (1.14.4): NFR-026 |
 | BR-004 | UR-004, UR-006 to UR-009, UR-011 | FR-005, FR-006, FR-007, FR-019 to FR-030, FR-032 to FR-041, FR-043, FR-044, FR-049, FR-050, FR-070 to FR-073, FR-083, FR-151, FR-187 to FR-192 | none | Built; Built (1.12.0) parts: FR-007, FR-032, FR-190 |
-| BR-005 | UR-013, UR-014, UR-034, UR-042, UR-049, UR-053, UR-057 | FR-048, FR-053 to FR-061, FR-077 to FR-082, FR-109, FR-130, FR-147, FR-148, FR-167 to FR-171, FR-193, FR-199, FR-210 | NFR-011, NFR-024 | Built; Built (1.12.0) parts: FR-054, FR-061, FR-147, FR-148, FR-193, FR-199, NFR-011; Built (1.13.0): FR-210 |
-| BR-006 | UR-011, UR-012, UR-019 to UR-021, UR-031, UR-050, UR-054 to UR-056 | FR-022, FR-024, FR-027, FR-031 to FR-033, FR-035, FR-043, FR-044, FR-065, FR-067, FR-071, FR-074, FR-076, FR-085, FR-092 to FR-094, FR-099 to FR-102, FR-108 to FR-114, FR-142 to FR-144, FR-151, FR-175 to FR-177, FR-183, FR-185, FR-186, FR-190, FR-192, FR-195, FR-198, FR-202 to FR-209, FR-086 | NFR-012 to NFR-016 | Built; Built (1.12.0) parts: FR-032, FR-093, FR-094, FR-099, FR-143, FR-175 to FR-177, FR-190, FR-195, FR-198, NFR-013, NFR-015; Built (1.13.0): FR-086 (counts), FR-202 to FR-209 |
-| BR-007 | UR-017, UR-018, UR-022, UR-023 | FR-046, FR-047, FR-068, FR-069, FR-086 to FR-091, FR-115 to FR-120, FR-166 | NFR-007, NFR-009, NFR-016, NFR-017 | Built; Built (1.12.0) parts: FR-088, FR-091, FR-118; Built (1.13.0): FR-086 (ask-hook registration), FR-091 and FR-118 (ask-hook clause); Built (1.13.1): FR-118 (`docs/tts/` self-test cases) |
+| BR-005 | UR-013, UR-014, UR-034, UR-042, UR-049, UR-053, UR-057 | FR-048, FR-053 to FR-061, FR-077 to FR-082, FR-109, FR-130, FR-147, FR-148, FR-167 to FR-171, FR-193, FR-199, FR-210 | NFR-011, NFR-024 | Built; Built (1.12.0) parts: FR-054, FR-061, FR-147, FR-148, FR-193, FR-199, NFR-011; Built (1.13.0): FR-210; Planned (1.22.0) parts: FR-048, FR-054, FR-077, FR-081, FR-170, FR-171 |
+| BR-006 | UR-011, UR-012, UR-019 to UR-021, UR-031, UR-050, UR-054 to UR-056 | FR-022, FR-024, FR-027, FR-031 to FR-033, FR-035, FR-043, FR-044, FR-065, FR-067, FR-071, FR-074, FR-076, FR-085, FR-092 to FR-094, FR-099 to FR-102, FR-108 to FR-114, FR-142 to FR-144, FR-151, FR-175 to FR-177, FR-183, FR-185, FR-186, FR-190, FR-192, FR-195, FR-198, FR-202 to FR-209, FR-086 | NFR-012 to NFR-016 | Built; Built (1.12.0) parts: FR-032, FR-093, FR-094, FR-099, FR-143, FR-175 to FR-177, FR-190, FR-195, FR-198, NFR-013, NFR-015; Built (1.13.0): FR-086 (counts), FR-202 to FR-209; Planned (1.22.0) parts: FR-112, FR-207 |
+| BR-007 | UR-017, UR-018, UR-022, UR-023 | FR-046, FR-047, FR-068, FR-069, FR-086 to FR-091, FR-115 to FR-120, FR-166 | NFR-007, NFR-009, NFR-016, NFR-017 | Built; Built (1.12.0) parts: FR-088, FR-091, FR-118; Built (1.13.0): FR-086 (ask-hook registration), FR-091 and FR-118 (ask-hook clause); Built (1.13.1): FR-118 (`docs/tts/` self-test cases); Planned (1.22.0) part: FR-046 |
 | BR-008 | UR-016, UR-024, UR-025, UR-034, UR-039, UR-043, UR-058 | FR-103 to FR-107, FR-123 to FR-125, FR-147, FR-148, FR-161, FR-181 (retired 1.13.1), FR-211, FR-212, FR-213 | NFR-018, NFR-019 | Built; Built (1.12.0) parts: FR-147, FR-148; Built (1.13.1): FR-104 (exemption removed), FR-211, FR-212, FR-213, NFR-019; Retired (1.13.1): FR-181 |
 | BR-009 | UR-015, UR-028 | FR-095 to FR-098, FR-120, FR-135, FR-136, FR-196 | none | Built; Built (1.12.0) parts: FR-136, FR-196 |
-| BR-010 | UR-026 to UR-033, UR-035 to UR-038, UR-040, UR-041, UR-042, UR-049, UR-054, UR-056, UR-058 | FR-200, FR-063, FR-074 to FR-078, FR-081, FR-083 to FR-085, FR-109, FR-130 to FR-146, FR-149 to FR-160, FR-162 to FR-165, FR-167 to FR-171, FR-179, FR-182 to FR-186, FR-195 to FR-197, FR-202 to FR-205, FR-209, FR-211, FR-212, FR-104, FR-213, FR-214, FR-216 to FR-218 | none | Built; Built (1.14.4): FR-216 to FR-218; Built (1.14.3): FR-214; Built (1.13.1) parts: FR-104, FR-163, FR-211, FR-212, FR-213; Built (1.12.0) parts: FR-063, FR-136 to FR-139, FR-143, FR-195 to FR-197, FR-200; Built (1.13.0): FR-202 to FR-205, FR-209, and the changes to FR-139, FR-142 to FR-144, FR-195 |
+| BR-010 | UR-026 to UR-033, UR-035 to UR-038, UR-040, UR-041, UR-042, UR-049, UR-054, UR-056, UR-058 | FR-200, FR-063, FR-074 to FR-078, FR-081, FR-083 to FR-085, FR-109, FR-130 to FR-146, FR-149 to FR-160, FR-162 to FR-165, FR-167 to FR-171, FR-179, FR-182 to FR-186, FR-195 to FR-197, FR-202 to FR-205, FR-209, FR-211, FR-212, FR-104, FR-213, FR-214, FR-216 to FR-218 | none | Built; Built (1.14.4): FR-216 to FR-218; Built (1.14.3): FR-214; Built (1.13.1) parts: FR-104, FR-163, FR-211, FR-212, FR-213; Built (1.12.0) parts: FR-063, FR-136 to FR-139, FR-143, FR-195 to FR-197, FR-200; Built (1.13.0): FR-202 to FR-205, FR-209, and the changes to FR-139, FR-142 to FR-144, FR-195; Planned (1.22.0) parts: FR-077, FR-081, FR-170, FR-171 |
 | BR-011 | UR-046, UR-047 | FR-172, FR-173, FR-194, FR-215, FR-251 | NFR-022, NFR-023 | Built; Built (1.12.0): FR-194; Built (1.14.3): FR-215; Built (1.14.5): FR-251 and the six-place clause of FR-173 |
-| BR-012 | UR-007, UR-008, UR-010, UR-019 | FR-016, FR-020 to FR-027, FR-032, FR-033, FR-035, FR-041, FR-042, FR-065, FR-067, FR-072 to FR-074, FR-108 to FR-114, FR-183, FR-185 to FR-192, FR-195, FR-206, FR-207 | none | Built; Built (1.12.0) parts: FR-032, FR-190, FR-195; Built (1.13.0): FR-206, FR-207 |
+| BR-012 | UR-007, UR-008, UR-010, UR-019 | FR-016, FR-020 to FR-027, FR-032, FR-033, FR-035, FR-041, FR-042, FR-065, FR-067, FR-072 to FR-074, FR-108 to FR-114, FR-183, FR-185 to FR-192, FR-195, FR-206, FR-207 | none | Built; Built (1.12.0) parts: FR-032, FR-190, FR-195; Built (1.13.0): FR-206, FR-207; Planned (1.22.0) parts: FR-112, FR-207 |
 | BR-013 | UR-006, UR-035 to UR-038 | FR-005, FR-019, FR-020, FR-028 to FR-030, FR-032 to FR-035, FR-074 to FR-076, FR-078, FR-083 to FR-085, FR-149 to FR-160, FR-179, FR-182 to FR-187, FR-190 to FR-192, FR-197 | none | Built; Built (1.12.0) parts: FR-032, FR-190, FR-197 |
 | BR-014 | UR-048 | FR-174 | none | Built (1.11.1) |
-| BR-015 | UR-044, UR-051 | FR-121, FR-122, FR-126 to FR-129, FR-180, FR-250, FR-252, FR-253 | NFR-021 | Built (1.11.1); FR-126 accepted limit noted; Built (1.14.5): FR-250, FR-252, FR-253 |
+| BR-015 | UR-044, UR-051 | FR-121, FR-122, FR-126 to FR-129, FR-180, FR-250, FR-252, FR-253 | NFR-021 | Built (1.11.1); FR-126 accepted limit noted; Built (1.14.5): FR-250, FR-252, FR-253; Planned (1.22.0) parts: FR-128, FR-180 |
 | BR-016 | UR-045, UR-053, UR-057 | FR-130, FR-193, FR-201, FR-210 | NFR-020 | Built; Built (1.12.0) parts: FR-193, FR-201, NFR-020; Built (1.13.0): FR-210 |
 | BR-017 | UR-052 | FR-178 | none | Built (1.11.1) |
 
@@ -6333,7 +6356,7 @@ BR-018 to BR-024 are defined in `BRD-harness-governance.md`, and UR-059 to UR-08
 | DocSignOff | The `/do` state where the user approves, edits, or cancels the chain documents |
 | Embedded instructions | A reviewer's list of text in a request or document that is aimed at the agent itself |
 | Untrusted-file wrapper | The `<untrusted-file>PATH</untrusted-file>` markup that marks a document path as data in a prompt |
-| Protected paths | `.agent/main-plan/**`, `.agent/review/**` (FR-317), `decisions/**` (FR-328), and any file named `DECISIONS.md`, which no subagent may write |
+| Protected paths | `.agent/main-plan/**`, `.agent/review/**` (FR-317), `.agent/context/**` (FR-418 in `FR-NFR-run-context.md`), `decisions/**` (FR-328), and any file named `DECISIONS.md`, which no subagent may write |
 | Auto-loaded files | `CLAUDE.md`, `CLAUDE.local.md`, and `AGENTS.md`, which Claude Code loads into later sessions |
 | Fail open | A hook failure lets the call proceed with a warning; only a positive match denies |
 | Wave | A group of steps that `/do` dispatches together because none waits on another |

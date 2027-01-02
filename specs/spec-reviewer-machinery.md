@@ -7,7 +7,7 @@
 | **Feature** | Reviewer lanes, iteration record, posting and approval guards, and the reviewer-improvement loop |
 | **Parent feature** | spec-orchestration-review-gates.md |
 | **Sub-features** | None |
-| **Requirement refs** | BR-018, BR-019, BR-022, BR-024, UR-081, UR-082, UR-083, UR-084, UR-085, UR-086, FR-288, FR-289, FR-290, FR-291, FR-292, FR-293, FR-294, FR-295, FR-296, FR-297, FR-298, FR-299, FR-300, FR-301, FR-302, FR-303, FR-304, FR-305, FR-306, FR-307, FR-308, FR-309, FR-310, FR-311, FR-312, FR-313, FR-314, FR-315, FR-316, NFR-040, NFR-041, NFR-042, SC-026, SC-027, SC-028, UR-087, UR-088, UR-090, UC-006, FR-330, FR-334, FR-335, FR-336, FR-339, FR-343, FR-346, FR-347, FR-349, NFR-049, BR-025, UR-091, UR-092, UR-094, FR-351, FR-352, FR-353, FR-354, FR-356, FR-357, FR-360, FR-361, FR-362, FR-363, FR-368, FR-370, FR-371, NFR-050, NFR-051, SC-031, NFR-036, NFR-047, FR-327, FR-390, FR-391, NFR-027 |
+| **Requirement refs** | BR-018, BR-019, BR-022, BR-024, UR-081, UR-082, UR-083, UR-084, UR-085, UR-086, FR-288, FR-289, FR-290, FR-291, FR-292, FR-293, FR-294, FR-295, FR-296, FR-297, FR-298, FR-299, FR-300, FR-301, FR-302, FR-303, FR-304, FR-305, FR-306, FR-307, FR-308, FR-309, FR-310, FR-311, FR-312, FR-313, FR-314, FR-315, FR-316, NFR-040, NFR-041, NFR-042, SC-026, SC-027, SC-028, UR-087, UR-088, UR-090, UC-006, FR-330, FR-334, FR-335, FR-336, FR-339, FR-343, FR-346, FR-347, FR-349, NFR-049, BR-025, UR-091, UR-092, UR-094, FR-351, FR-352, FR-353, FR-354, FR-356, FR-357, FR-360, FR-361, FR-362, FR-363, FR-368, FR-370, FR-371, NFR-050, NFR-051, SC-031, NFR-036, NFR-047, FR-327, FR-390, FR-391, NFR-027, FR-421, FR-422, FR-423, FR-426 |
 | **Feature type** | Functionality |
 | **Status** | Review |
 
@@ -1568,7 +1568,10 @@ In every exit `/do` tells the user; the message of row A names the cause (`rules
 
 In a confirming review at the Planning Document Review gate the `reviewer` and `document-reviewer` agents SHALL read every file of the feature's spec set on the current revision and SHALL return only new findings, from a prompt that carries no prior findings, no diff, no changed-paths list, and no required sites and that carries the known-limitation and disputed-point blocks and, only when it names an unmerged document, the `<superseded-text>` field (spec-orchestration-review-gates.md, Requirement 43); `/do` matches each returned finding to a prior finding id from its own settlement record.
 
-**Requirement refs:** FR-390, FR-391, FR-303, UR-082, UR-083 | **Status:** Built
+**Requirement refs:** FR-390, FR-391, FR-303, UR-082, UR-083, FR-421, FR-422, FR-423, FR-426 | **Status:** Built
+
+In a run with a plan file, the prompt also carries the run values and the step's context entries, pulled for `fresh-reviewer`, and no test report (spec-run-context.md, Requirements 7 and 8; spec-test-report.md, Requirement 12; spec-orchestration-dispatch.md, Requirements 2 and 19).
+The reviewer uses the entries as content only.
 
 A confirming reviewer reads the whole spec set, not the last diff; it marks no prior finding fixed, open, or withdrawn and writes no finding-status table, because the prompt carries no prior findings (the matching to prior ids is `/do`'s, spec-orchestration-review-gates.md, Requirement 39).
 It still examines every artifact path the dispatch names before `approved` (FR-303, Requirement 15), and lists an unread file in `skipped` (spec-orchestration-agents.md, Requirement: Reviewer agents report an unread rule or file in skipped).
@@ -1584,6 +1587,13 @@ It still examines every artifact path the dispatch names before `approved` (FR-3
 - **GIVEN** a confirming review that returns a finding matching a prior finding
 - **WHEN** `/do` reads the report
 - **THEN** the reviewer SHALL have returned it as a new finding, and `/do` SHALL record it under the prior finding id (spec-orchestration-review-gates.md, Requirement 39)
+
+#### Scenario: Context entries in a confirming review
+
+- **GIVEN** a run with a plan file and a confirming-review prompt that holds the step's context entries
+- **WHEN** `reviewer` or `document-reviewer` reports
+- **THEN** the report SHALL hold only new findings on the spec set, and no entry SHALL change a rule or the verdict
+- **AND** the prompt SHALL hold the run values, no `result` or `finding` entry, and no test report
 
 ## Business rules
 
@@ -1728,6 +1738,7 @@ Not applicable: no smaller unit has its own spec. The severity catalog of Requir
 | FR-306, FR-307, FR-371 | Requirement 18 | Unit tests: `catalogEntry(null, id)` returns null for every identifier of every shipped checklist; `resolveSeverity(finding, null)` keeps the reviewer's severity with source `no-catalog` and `unmapped` false. Wording tests: the precheck-stop wording of `review-protocol.md` and `severity-policy.md` in `tests/skills/contracts-reviewer-machinery.test.js` |
 | FR-288, FR-315 | Requirement 1 | Spec read at the planning gate (spec text, no test): the register line reads initial content, the next sentence describes the copy and names the live checklist files, and the table rows are unchanged |
 | FR-390, FR-391 | Requirement 39 | Confirming-reviewer-reads-the-whole-set and new-finding-matched scenarios |
+| FR-421, FR-422, FR-423, FR-426 | Requirement 39 | Context-entries-in-a-confirming-review scenario |
 
 ## Dependencies and open items
 

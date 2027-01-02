@@ -42,4 +42,68 @@ function matchRules(text) {
   return names;
 }
 
-module.exports = { RULES, matchRules };
+// [FR-417|NFR-057] Masking. Every rule is located in the original text before anything is replaced, so one mask
+// cannot hide the rest of a longer secret from another rule. Key characters that directly follow a match go with it.
+const KEY_BLOCK_RULE = "private-key-block";
+const KEY_TAIL = "[A-Za-z0-9_-]*";
+const KEY_FOOTER = "-----END (?:RSA |EC |DSA |OPENSSH |PGP |ENCRYPTED )?PRIVATE KEY(?: BLOCK)?-----";
+
+// The [start, end) ranges of every match of one rule. A private key runs through its next footer, or to the end.
+// A range takes the tail, but the search resumes before it, because the tail can hold the start of the next secret.
+function rangesOf(rule, text) {
+  const isKeyBlock = rule.name === KEY_BLOCK_RULE;
+  // A closing \b would reject a key that more key characters follow, and the tail could not take them; drop it here
+  // only, so matchRules is unchanged.
+  const source = isKeyBlock ? rule.pattern.source : rule.pattern.source.replace(/\\b$/, "");
+  const pattern = new RegExp(source, rule.pattern.flags + "g");
+  const footer = new RegExp(KEY_FOOTER, "g");
+  const tail = new RegExp(KEY_TAIL, "y");
+  const ranges = [];
+  let tailEnd = 0;
+  let match = pattern.exec(text);
+  while (match !== null) {
+    if (isKeyBlock) {
+      footer.lastIndex = pattern.lastIndex;
+      pattern.lastIndex = footer.exec(text) === null ? text.length : footer.lastIndex;
+    }
+    // A match that ends inside the last tail shares its end; reading it again would make a long run quadratic.
+    if (pattern.lastIndex > tailEnd) {
+      tail.lastIndex = pattern.lastIndex;
+      tail.exec(text);
+      tailEnd = tail.lastIndex;
+    }
+    ranges.push({ name: rule.name, start: match.index, end: tailEnd });
+    match = pattern.exec(text);
+  }
+  return ranges;
+}
+
+// Replaces each matched region with [masked:<rule name>] and keeps its line breaks, so line numbers do not move.
+// Returns a non-string unchanged.
+function maskSecrets(text) {
+  if (typeof text !== "string") return text;
+  const ranges = RULES.reduce((all, rule) => all.concat(rangesOf(rule, text)), []);
+  ranges.sort((a, b) => a.start - b.start);
+
+  const regions = [];
+  ranges.forEach((range) => {
+    const last = regions[regions.length - 1];
+    if (last === undefined || range.start >= last.end) {
+      regions.push(range);
+      return;
+    }
+    last.end = Math.max(last.end, range.end);
+    if (range.name === KEY_BLOCK_RULE) last.name = range.name;
+  });
+
+  let masked = "";
+  let copied = 0;
+  regions.forEach((region) => {
+    const breaks = text.slice(region.start, region.end).match(/\r\n|\r|\n/g);
+    masked += text.slice(copied, region.start) + "[masked:" + region.name + "]" + (breaks === null ? "" : breaks.join(""));
+    copied = region.end;
+  });
+  return masked + text.slice(copied);
+}
+
+module.exports = { RULES, matchRules, maskSecrets };

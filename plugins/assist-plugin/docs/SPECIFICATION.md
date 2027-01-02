@@ -250,6 +250,7 @@ The full skill list appears in the [plugins/assist-plugin/Claude.md](../Claude.m
 - Model overrides offered in the plan approval call
 - Plan-based execution
 - Spec-first development: a build request gets requirements, a spec, and a task plan, approved by the user, before any step that writes code, config, pipelines, infrastructure, or tests
+- Run context: `scripts/run-context.js` keeps one store per run under `.agent/context/<run>/`, and each dispatch pulls the entries its step and recipient may get; `scripts/test-report.js` runs an allowlisted test command, saves a masked log and report, and its `part` command cuts the pasted text for one receiver to at most 20,000 characters (`skills/do/references/run-context.md`)
 - Findings artifact: each review gate writes its merged findings and reviewer reports to `.agent/review/findings-<step-id>-<gate>.md`, which only `/do` writes and removes; fix and re-review prompts name the file so the findings survive a context compaction
 - Advisory document-budget check: the planning gate runs `scripts/check-document-budget.js` on each spec, design reference, and task plan against `rules/document-budgets.json`; only the token flag routes a document to a split, and the check never blocks
 - Planning gate approval: two consecutive approvals of the current revision, at least one from an unanchored confirming review (no prior findings, findings artifact path, diff, changed paths, required sites, or finding marks); code and OWASP for LLM gates pass on two consecutive approvals
@@ -510,7 +511,7 @@ See [rules/assist-plugin-rule.md](../rules/assist-plugin-rule.md)
 - **Review:** Code reviewer sign-off required before merge
 - **Current state and records:** current documents and code hold only what is true now; history stays in records ([rules/assist-plugin-rule.md](../rules/assist-plugin-rule.md))
 - **Document budget (advisory):** the planning gate reports a spec, design reference, or task plan that exceeds its line, token, or per-line character budget; it never blocks
-- **Protected paths:** `fsa-write-bar` denies every subagent a write under `.agent/main-plan/**`, `.agent/review/**`, and `decisions/**`, and of `DECISIONS.md`
+- **Protected paths:** `fsa-write-bar` denies every subagent a write under `.agent/main-plan/**`, `.agent/review/**`, `.agent/context/**`, and `decisions/**`, and of `DECISIONS.md`
 
 **Control register:** [rules/control-register.md](../rules/control-register.md) holds one row per harness-governance control (36 rows). Each row maps the control to an OWASP Agentic AI Top 10 item (or a reasoned "not applicable"), a NIST AI RMF function (GOVERN, MEASURE, or MANAGE), an owner role, a review cadence with an escalation path, and a status (FR-235, FR-236). The ASI mapping is directional (NFR-033). `node scripts/check-control-register.js --check` validates the register: exit 0 when clean, 1 when a row has a problem, 2 on an operational error.
 

@@ -7,7 +7,7 @@
 | **Feature** | FSA write bar: per-agent write limits and protected paths |
 | **Parent feature** | spec-hooks-platform.md |
 | **Sub-features** | None |
-| **Requirement refs** | BR-005, BR-006, BR-012, UR-019, UR-037, UR-049, UR-064, UR-075, FR-108, FR-109, FR-110, FR-111, FR-112, FR-113, FR-114, FR-186, FR-223, FR-231, FR-242, FR-243, FR-245, FR-247, FR-317, FR-319, FR-328, NFR-008, NFR-009, NFR-028, NFR-031, NFR-036, UR-082, FR-384, FR-386, FR-128, FR-180, FR-238, FR-385, NFR-053 |
+| **Requirement refs** | BR-005, BR-006, BR-012, UR-019, UR-037, UR-049, UR-064, UR-075, FR-108, FR-109, FR-110, FR-111, FR-112, FR-113, FR-114, FR-186, FR-223, FR-231, FR-242, FR-243, FR-245, FR-247, FR-317, FR-319, FR-328, NFR-008, NFR-009, NFR-028, NFR-031, NFR-036, UR-082, FR-384, FR-386, FR-128, FR-180, FR-238, FR-385, NFR-053, UR-013, FR-418 |
 | **Feature type** | Functionality |
 | **Status** | Review |
 
@@ -17,9 +17,9 @@ Status values: Draft, Review, Approved, Implemented.
 
 `fsa-write-bar` is a PreToolUse guard on Write, Edit, MultiEdit, NotebookEdit, and Bash.
 It keeps `developer-tester` to test paths and `developer` out of them, limits `task-planner` to a `task-plan-*.md` file directly under `docs/task-plans/` of the git root of the session's working directory (FR-186), and keeps the chain agents that read untrusted documents before sign-off away from hidden paths and auto-loaded files.
-It denies every subagent the protected paths: the `/do` plan files and findings artifacts, `DECISIONS.md`, `decisions/**`, and the governance configuration and stores, so only the orchestrator and the user record plans, sign-off, waivers, and decisions (UR-019).
+It denies every subagent the protected paths: the `/do` plan files, findings artifacts, and run folders, `DECISIONS.md`, `decisions/**`, and the governance configuration and stores, so only the orchestrator and the user record plans, sign-off, waivers, and decisions (UR-019).
 The confirmation record and the session purpose record are denied to every caller.
-A Bash call is judged only for a subagent and only for a write to a protected path.
+A Bash call is judged only for a subagent and only for a write to a protected path or a `record` run.
 It implements the 2026-10-13 decisions in `DECISIONS.md` (task-planner agent and plan-file write guard; Protected-path guard covers every subagent; Narrow the hidden-path bar).
 It is a guardrail and fails open, except that the subagent Bash route fails closed for its guarded class (NFR-028).
 The lists it enforces live in `hooks/lib/fsa-paths.js`; their markdown sources and drift checks are in spec-hooks-fsa-table-check.md (FR-121, FR-127 to FR-129, FR-180).
@@ -64,7 +64,7 @@ flowchart TD
   S(["PreToolUse Write, Edit, MultiEdit, NotebookEdit, or Bash"]) --> K{"Bash call?"}
   K -->|yes| BA{"Non-empty agent_id?"}
   BA -->|no| OK["Allow, no output"]
-  BA -->|yes| BW{"A write target is protected, or cannot be judged?"}
+  BA -->|yes| BW{"A write target is protected or cannot be judged, a directory copy can reach a protected path, or the command is a record run?"}
   BW -->|yes| DENY["Deny with the reason"]
   BW -->|no| OK
   K -->|no| B{"Path string present?"}
@@ -459,21 +459,78 @@ Scope: the glob matches the folder `.agent/review/` at any root, as `**/.agent/m
 - **WHEN** `node plugins/assist-plugin/scripts/check-fsa-tables.js --check` runs
 - **THEN** it SHALL exit 1
 
+### Requirement: .agent/context/** and `record` runs are main-session only
+
+The `fsa-write-bar` hook SHALL deny every subagent a write of `**/.agent/context/**`, by write tool and by shell, and a `Bash` `record` run, as spec-run-context.md, Requirement 15, defines both.
+
+**Requirement refs:** FR-418, FR-112, FR-113, FR-128, FR-180, FR-223, UR-013, UR-019, UR-064
+**Status:** Built
+**Source:** FR-418 in `docs/requirements/FR-NFR-run-context.md`; FR-223 in `docs/requirements/FR-NFR-harness-governance.md`; `decisions/20270101-19-the-write-bar-denies-store-writes-and-record-mode.md`
+
+- The glob joins `PROTECTED_GLOBS` in `hooks/lib/fsa-paths.js`, so the matching, main-session, and shell rules of `**/.agent/main-plan/**` apply to it, the protected-directory rule and Requirement: Redirections and directory copies do not hide a protected path included.
+- A `record` run is a command in which one word, after path normalization, has the last segment `run-context.js` or `run-context`, and the next word is `record`.
+  The name without `.js` counts because Node also starts a script named without its extension.
+- Case folds as for protected paths.
+- A wildcard or a brace group in either word counts when it could spell the name, and one brace group may spell both words.
+  A mode word made only of wildcards that could spell `record` counts, one made only of variables does not, and a script word over the path limit counts as the script.
+- The `record` test is skipped for a command whose program is `grep`, `ls`, or `cat`, so the search `grep -rn run-context *` stays allowed.
+  A command inside a substitution of such a command is still tested.
+- The `record` test reads the same parts and inner commands as the shell route, after redirections are removed, so a redirection between the two words does not hide the run.
+- A `record` run is in the guarded class that fails closed (NFR-028); a script name written with a wildcard may fall outside that class, as a protected name does, and is then denied only by a judge that finishes.
+- A `record` denial uses the Bash reason of Requirement: Deny reasons, with `run-context.js record` as the target and `**/.agent/context/**` as the rule.
+- Shell reads of the folder, a `pull` run, and a report script run name no denied target and are allowed.
+
+#### Scenario: Subagent store write
+
+- **GIVEN** a subagent of any plugin writes `<project>/.agent/context/plan-x/entries.jsonl` with Write, or runs `echo x >> .agent/context/plan-x/entries.jsonl` or `cp /tmp/x .agent/context/plan-x/`
+- **WHEN** the hook evaluates each call
+- **THEN** the hook SHALL deny each with a reason that names `**/.agent/context/**`
+
+#### Scenario: Subagent `record` run
+
+- **GIVEN** a subagent runs `node "<plugin root>/scripts/run-context.js" record --root '<root>' --run plan-x`, alone, in a chained command, or inside `bash -c`
+- **AND** it runs the same command with `2>&1`, `>&2`, `&>/dev/null`, `>|/tmp/log`, `{fd}>/tmp/log`, or `> >(cat)` between the script and `record`
+- **AND** it runs the same command with the script named `run-context`, `run-contex?.js`, or `./run-context.js/../run-context.js`, or with `{record,--root}` in place of `record --root`
+- **WHEN** the Bash registration evaluates each command
+- **THEN** the hook SHALL deny each
+
+#### Scenario: Allowed subagent calls
+
+- **GIVEN** a subagent runs `cat .agent/context/plan-x/entries.jsonl`, the search `grep -rn run-context *`, the `pull` mode of the context script with or without `2>&1`, or the report script with an allowlisted test command
+- **WHEN** the Bash registration evaluates each command
+- **THEN** the hook SHALL allow each
+
+#### Scenario: Main-session `record` run
+
+- **GIVEN** the main session runs the `record` mode or writes `<project>/.agent/context/plan-x/input.json`
+- **WHEN** the hook evaluates each call
+- **THEN** the hook SHALL allow each with no output (FR-113)
+
+#### Scenario: `record` check throws
+
+- **GIVEN** the `Bash` judge throws on a subagent's `record` run
+- **WHEN** the runtime takes the failure path
+- **THEN** the hook SHALL deny the command
+
 ### Requirement: Shell write path to protected paths
 
-The `fsa-write-bar` hook SHALL deny a subagent `Bash` command (an `agent_id` present) that writes a protected path through output redirection (`>`, `>>`, `>|`, or `N>`), `tee`, `sed -i`, `cp`, `mv`, `rm`, `unlink`, `rmdir`, `shred`, `truncate`, `touch`, `dd of=`, `install`, `ln`, `curl -o`, `wget -O`, or `perl -i`, extracting the write targets from the command, and SHALL allow a shell read of a protected path (for example `cat DECISIONS.md`). The protected paths it enforces by this route are those on the shared protected list: `**/.agent/main-plan/**`, `**/.agent/review/**`, `decisions/**`, `DECISIONS.md`, `**/.agent/logs/governance/**` (the audit log), the confirmation store `.agent/governance/confirmations/` (both `confirmations.jsonl` and `pending.jsonl`), `.claude/settings.json`, `.agent/governance/profile.json`, the session purpose record, and the rule-mode store. A path added to that list is covered without a change to this requirement, because the `Bash` judge reads `protectedRule()` from `hooks/lib/fsa-paths.js`, the same list the write-tool branches read.
+The `fsa-write-bar` hook SHALL deny a subagent `Bash` command (an `agent_id` present) that writes a protected path through output redirection (`>`, `>>`, `>|`, or `N>`), `tee`, `sed -i`, `cp`, `mv`, `rm`, `unlink`, `rmdir`, `shred`, `truncate`, `touch`, `dd of=`, `install`, `ln`, `curl -o`, `wget -O`, or `perl -i`, extracting the write targets from the command, and SHALL allow a shell read of a protected path (for example `cat DECISIONS.md`). The protected paths it enforces by this route are those on the shared protected list: `**/.agent/main-plan/**`, `**/.agent/review/**`, `**/.agent/context/**`, `decisions/**`, `DECISIONS.md`, `**/.agent/logs/governance/**` (the audit log), the confirmation store `.agent/governance/confirmations/` (both `confirmations.jsonl` and `pending.jsonl`), `.claude/settings.json`, `.agent/governance/profile.json`, the session purpose record, and the rule-mode store. A path added to that list is covered without a change to this requirement, because the `Bash` judge reads `protectedRule()` from `hooks/lib/fsa-paths.js`, the same list the write-tool branches read.
 
 **Requirement refs:** FR-223, FR-245, UR-064, UR-075, NFR-028, NFR-036 | **Status:** Built | **Source:** FR-NFR-harness-governance.md, FR-223 (section 2.10) and FR-245 (section 2.32); task plan Step 15 (`hooks/impl/fsa-write-bar.js` judges `Bash`, `hooks/lib/shell-writes.js` extracts the targets, the `Bash` matcher entry in `hooks/hooks.json`); `DECISIONS.md`, 2026-10-28, "FERPA/HIPAA purpose capture, missing-purpose handling, and governance path protection" (D-2)
 
 The hook judges each lexed part on its own, as the Bash guards do, so a protected target inside any part of a chained command is denied.
 The judge recurses into `eval`, `sh -c`, `bash -c`, a heredoc fed to a shell, and command substitution, judging each inner command the same way.
 A `cp` or `mv` whose last argument is a directory is judged against that directory for a single source, for multiple sources, and for the `cp -t DIR` form, so a write of a new file into a protected directory is caught even when the file name is not spelled out in the command.
-A `cp`, `mv`, `install`, or `ln` whose destination is a protected directory is denied whatever the new file's name (`protectedDirectoryRule`). Every other write is judged by its target path, so a redirection, `tee`, `touch`, or a copy that names a file in the confirmation store other than its two named files is not denied; the protected directories are the confirmation store (`.agent/governance/confirmations/`), `**/.agent/main-plan/`, `**/.agent/review/`, `decisions/`, and the governance log directory (`**/.agent/logs/governance/`).
+A `cp`, `mv`, `install`, or `ln` whose destination is a protected directory is denied whatever the new file's name (`protectedDirectoryRule`). Every other write is judged by its target path, so a redirection, `tee`, `touch`, or a copy that names a file in the confirmation store other than its two named files is not denied; the protected directories are the confirmation store (`.agent/governance/confirmations/`), `**/.agent/main-plan/`, `**/.agent/review/`, `**/.agent/context/`, `decisions/`, and the governance log directory (`**/.agent/logs/governance/`).
+This check covers a destination that is certainly a directory (after `-t`, with a trailing slash, or as `.` or `..`) or is one on disk.
+Requirement: Redirections and directory copies do not hide a protected path judges the destination by name, and adds whole-directory copies, commands split by a redirection or a process substitution, brace groups, shortened options, `ln` with one operand, and commands that cannot be read.
 A command too long or too deeply nested to read is denied.
 FR-223 belongs to the NFR-028 security-critical class: when the `Bash` judge throws, times out, or cannot read its configuration and the classifier (`guardedClass`) assigns the call to the guarded class, the runtime denies through the `failClosedFor(input)` branch of Requirement: Failure path in spec-hooks-platform.md, and a call outside the class still proceeds.
 The classifier decodes `\x`, `\u`, `\U`, and octal escapes before matching, so an escaped protected path still puts the call in the guarded class.
 The decision is logged to the governance audit log (NFR-026; spec-hooks-audit.md).
 Known limits, recorded and not closed (FR-NFR-harness-governance.md section 4): a command built from a variable, a command string run by another program, a script piped into a shell, symlinks (not resolved), PowerShell write verbs (`Set-Content`, `Out-File`, `Move-Item`), the main session (not judged; only a subagent `Bash` call with an `agent_id` is), a directory above a protected path that the command names only as `.` or a variable (`rm -rf .`), a target made only of wildcards (`rm -rf *`), and a same-command `mkdir DIR && cp ... DIR` time-of-check-to-time-of-use case where the destination directory does not exist at judge time.
+The last limit does not cover a destination that names a protected directory, or a directory copy to one above a protected path.
+The reader of shell text is not Bash, and the limits that `rules/assist-plugin-rule.md` lists for the route and for that reader (Shell Write Path, Known limits) stand, recorded and not closed.
 
 #### Scenario: Shell append to DECISIONS.md
 
@@ -510,6 +567,170 @@ Known limits, recorded and not closed (FR-NFR-harness-governance.md section 4): 
 - **GIVEN** a subagent session with an `agent_id` and the command `F=DECISIONS.md; echo x >> "$F"`
 - **WHEN** the hook evaluates it
 - **THEN** the hook SHALL allow it, a recorded known limit, because the write target is built from a variable
+
+### Requirement: Redirections and directory copies do not hide a protected path
+
+The shell route of the `fsa-write-bar` hook SHALL deny a subagent `Bash` command that writes a protected path or runs `record`, whatever redirection, process substitution, brace group, or shortened option it holds, a `cp`, `mv`, `install`, or `ln` command of a form in the table below, and a command it cannot read whose text names a protected path.
+
+**Requirement refs:** FR-223, FR-245, FR-418, UR-064, NFR-028
+**Status:** Built
+**Source:** FR-223 in `docs/requirements/FR-NFR-harness-governance.md`; `decisions/20270101-33-release-2-fixes-the-shipped-write-bar-gaps.md`
+
+The requirement holds for every path on the protected list of Requirement: Shell write path to protected paths.
+
+Redirections:
+- A `&` or `|` inside a redirection operator (`>&`, `<&`, `&>`, `&>>`, `>|`, with or without a descriptor) does not end a part, so the words on both sides belong to one command.
+- An unquoted process substitution, `<(...)` or `>(...)` up to its matching parenthesis, does not end a part.
+  It is one word, or the operand of the operator before it, and stands for a `/dev/fd` path.
+  Its inner text is judged as a command of its own.
+- A `{name}` directly before `>` or `<` belongs to the redirection and is not a word.
+- The operator and its operand are removed before the program's arguments and the `record` words are read.
+  The operand of an output operator (`>`, `>>`, `>|`, `>&`, `&>`, `&>>`, and `<>`, which opens the file for writing too) is still judged as a write target when it names a file.
+  The operand of an input operator (`<`, `<&`, `<<<`) is not, so `cat < DECISIONS.md` stays allowed.
+- `;`, a line break, `|`, `|&`, `||`, `&&`, a parenthesis outside a process substitution, and a `&` outside an operator still end a part, so `echo x 2>&1 | tee out.log` stays allowed.
+- Only the write bar's reading changes: the other Bash guards that share `hooks/lib/shell-lex.js` keep theirs.
+
+Words, for every program the shell route reads:
+- An unquoted brace group is read as the words it expands to, in order, each judged in its own place, so `tee {DECISIONS.md,/tmp/y}` and `cp {/tmp/x,DECISIONS.md}` are denied.
+- A long option counts in every shortened form that could be it: `--par`, `--target-dir`, and `--in-pl` and `--expr` of `sed`.
+
+Commands that cannot be read:
+- A command is unclear in any of these cases:
+  - A quote, a substitution, or a process substitution is not closed.
+  - A substitution or a process substitution holds a `case`, whose patterns end in an unpaired parenthesis.
+  - An opening parenthesis, neither quoted nor escaped, is joined to the text of a word, as in `cp /tmp/@(x) DECISIONS.md`, other than in `$(`, `<(`, `>(`, `name()` at a command position, or an assignment `name=(`.
+  - Its brace groups expand to more than 1,024 words (proposed).
+  - The delimiter line of a here-document never comes, or a here-document still waits for its body when a substitution opens a line or closes.
+  - The end of a `(( ))` or `$[ ]` cannot be told, because it holds a single quote, a backslash, a quoted text or substitution that cannot itself be read, or over 1,000 characters.
+- An unclear command is still judged by every other rule of the shell route, and the text check below only adds denials.
+- An unclear command is also denied when its text names, or could spell, a protected path, `.agent`, `.claude`, or a `record` run.
+  A wildcard or expansion counts here only when the matching part holds a literal character, so an expansion alone, such as `"$b"`, spells nothing.
+  The text check decodes ANSI-C escapes, joins continued lines, reads an extglob or brace group as any text, and counts a bare `decisions` after a `cp`, `mv`, `install`, or `ln`.
+- Comments, closed quotes, and here-document bodies are text, so an apostrophe or a parenthesis in one does not make a command unclear.
+- A command that takes over 1.5 seconds to read, or whose brace expansion, targets, or copy source and destination pairs exceed the work limits, is denied outright, whatever it names.
+
+Shell syntax:
+- `<<` inside `(( ))`, `$(( ))`, `$[ ]`, or an array subscript at a command position is a shift and starts no here-document.
+- `function NAME` and `coproc` are skipped before the program word.
+- A `cd` into `.agent`, `.claude`, or `decisions` through a variable path is followed, and a wildcard `cd` operand stays a pattern.
+
+Directory copies:
+- A directory is above a protected path when it lies on the way to one: `.agent/`, `.agent/governance/`, `.agent/logs/`, `.claude/`, the project root, and every directory that holds the project root.
+- The place of a source is the path it takes in the destination: the destination plus the source's last segment, or plus the whole source path with `--parents`.
+- Names match as for other shell targets: case folds, and a wildcard or expansion counts when it could spell the name and the matching part of the path holds a literal character.
+- An `ln` with one operand and no `-t` has the destination `.`, where it makes the link.
+- A destination counts as a directory when it is certain to be one (after `-t`, with a trailing slash, or as `.` or `..`), when it is one on disk, or when it holds a wildcard or an expansion and could spell a directory above a protected path.
+  In the last case form 4 also reads it as a new name.
+- A destination made only of wildcards or an expansion, with no trailing slash, is read as the project root in form 2, so `cp -r /tmp/x/.agent "$ROOT"` is denied and `cp settings.json "$OUT"` stays allowed.
+
+| # | Denied form | Example |
+|---|---|---|
+| 1 | The destination names a protected directory, judged by name with no disk check | `cp -r /tmp/x .agent/context`, `ln -s /tmp/x .agent/main-plan` |
+| 2 | The place of a source is a protected path, a protected directory, or a directory above a protected path, and the destination counts as a directory | `cp -r /tmp/x/confirmations .agent/governance/`, `cp -r /tmp/x/.agent .`, `ln -sf /tmp/x/DECISIONS.md`, `cp /tmp/x/settings.json .claud?` |
+| 3 | A `cp` source brings its contents, because it ends in `/`, `.`, or `..` (BSD `cp` copies the contents of `DIR/`), and the destination is above a protected path | `cp -r /tmp/x/. .agent/` |
+| 4 | A source takes the destination's own place, and the destination is above a protected path: with `-T` or `--no-target-directory`, or in a recursive `cp`, `mv`, or `ln` to a destination that is not a directory on disk | `cp -rT /tmp/x .agent`, `mv /tmp/x .agent` while `.agent` does not exist |
+| 5 | `--parents` is used, and the place of a source is a protected path, a protected directory, or a directory above a protected path | `cd /tmp/x && cp -r --parents .agent/context <root>/` |
+
+- A copy of a named file, or of a directory with another name, into a directory above a protected path stays allowed: `cp a.json .claude/` and `cp -r skills .claude/`.
+- A `mv`, `install`, or `ln` source that ends in `/` is judged by its last segment under form 2, so `mv skills/ .claude/` and `ln -s ../skills/ .claude/` stay allowed.
+- The rules read names only, never what a source directory holds, so `cp -r /tmp/x out/` is allowed whatever `/tmp/x` holds.
+- In forms 3 and 4, a project root that the command names only as `.` or a variable stays a recorded limit (Requirement: Shell write path to protected paths).
+  Forms 2 and 5 deny such a command, because the place of its source names the protected path.
+- A denial uses the Bash reason of Requirement: Deny reasons and names a protected rule that the path matches or leads to.
+
+#### Scenario: Redirection before a protected target
+
+- **GIVEN** a subagent session with an `agent_id`
+- **WHEN** it runs `cp /tmp/x 2>&1 DECISIONS.md`, `cp /tmp/x &>/dev/null decisions/x.md`, `cp /tmp/x >&2 .claude/settings.json`, or `cp /tmp/x >|/tmp/log .agent/review/f.md`
+- **THEN** the hook SHALL deny each command
+
+#### Scenario: Process substitution or read-write redirection
+
+- **GIVEN** a subagent session with an `agent_id`
+- **WHEN** it runs `cp <(echo x) DECISIONS.md`, `cp /tmp/x 2> >(cat) DECISIONS.md`, `echo x 1<>DECISIONS.md`, or `echo x > >(tee DECISIONS.md)`
+- **THEN** the hook SHALL deny each command
+
+#### Scenario: Brace group or shortened option
+
+- **GIVEN** a subagent session with an `agent_id`
+- **WHEN** it runs `tee {DECISIONS.md,/tmp/y}`, `cp {/tmp/x,DECISIONS.md}`, `sed --in-pl 's/a/b/' DECISIONS.md`, or `sed --in-pl --expr='s/a/b/' DECISIONS.md`
+- **THEN** the hook SHALL deny each command
+
+#### Scenario: Command that cannot be read
+
+- **GIVEN** a subagent session with an `agent_id`
+- **WHEN** it runs `cp <(case a in a) echo x;; esac) DECISIONS.md` or `cp /tmp/@(x) DECISIONS.md`
+- **THEN** the hook SHALL deny each command
+- **AND** it SHALL allow the same commands with `out.txt` in place of `DECISIONS.md`
+
+#### Scenario: Unclear command with a protected write target
+
+- **GIVEN** a subagent session with an `agent_id`
+- **WHEN** it runs `cd decisions && echo "$(case a in a) echo x;; esac)" > index.md`
+- **THEN** the hook SHALL deny the command, because its redirection target is `decisions/index.md`
+
+#### Scenario: Unclear command that names no protected path
+
+- **GIVEN** a subagent session with an `agent_id`
+- **WHEN** it runs `[[ "$b" =~ ^(main|dev)$ ]] && echo ok`
+- **THEN** the hook SHALL allow the command
+
+#### Scenario: Split command for every protected path
+
+- **GIVEN** a subagent session and, in turn, one path for each entry of the protected list, `confirmations.jsonl` and `pending.jsonl` included
+- **WHEN** it runs `tee 2>&1 <path>` for each
+- **THEN** the hook SHALL deny each command
+
+#### Scenario: Directory copied under a protected name
+
+- **GIVEN** a subagent session with an `agent_id`
+- **WHEN** it runs `cp -r /tmp/x/confirmations .agent/governance/`, `cp -r /tmp/x/context .agent/`, `mv /tmp/x/governance .agent/logs/`, `cp -r /tmp/x/.agent <root>/`, `cp -r /tmp/x/.agent .`, or `cp -r /tmp/x/.agent "$ROOT"`
+- **THEN** the hook SHALL deny each command
+
+#### Scenario: Link with one operand or wildcard destination
+
+- **GIVEN** a subagent session with an `agent_id`
+- **WHEN** it runs `ln -sf /tmp/x/DECISIONS.md` or `cp /tmp/x/settings.json .claud?`
+- **THEN** the hook SHALL deny each command
+- **AND** it SHALL allow `ln -s ../node_modules`
+
+#### Scenario: Directory contents copied above a protected path
+
+- **GIVEN** a subagent session with an `agent_id`
+- **WHEN** it runs `cp -r /tmp/x/. .agent/`, `cp -r /tmp/x/. .agent/governance/`, `cp -r /tmp/x/. .claude/`, or `cp -r /tmp/x/. <root>/`
+- **THEN** the hook SHALL deny each command
+
+#### Scenario: Protected directory that does not exist yet
+
+- **GIVEN** a subagent session in a project with no `.agent/context` and no `decisions` directory
+- **WHEN** it runs `cp -r /tmp/x .agent/context`, `ln -s /tmp/x .agent/context`, `mv /tmp/x decisions`, or `mkdir -p .agent/context && cp /tmp/x .agent/context`
+- **THEN** the hook SHALL deny each command
+
+#### Scenario: Source takes the destination's place
+
+- **GIVEN** a subagent session with an `agent_id`
+- **WHEN** it runs `cp -rT /tmp/x .agent`, or runs `mv /tmp/x .agent` in a project with no `.agent` directory
+- **THEN** the hook SHALL deny each command
+
+#### Scenario: Copy that keeps the source path
+
+- **GIVEN** a subagent session with an `agent_id`
+- **WHEN** it runs `cd /tmp/x && cp --parents .agent/context/plan-x/entries.jsonl <root>/` or `cd /tmp/x && cp -r --parents .agent/main-plan <root>/`
+- **THEN** the hook SHALL deny each command
+
+#### Scenario: Commands that stay allowed
+
+- **GIVEN** a subagent session with an `agent_id`
+- **WHEN** it runs `echo x 2>&1 | tee out.log`, `cat DECISIONS.md 2>&1 | head -n 3`, `cp a b & cat DECISIONS.md`, `cp a.json .claude/ 2>&1`, `cp -r skills .claude/`, or `cp -r /tmp/x/. out/`
+- **AND** it runs `cat < DECISIONS.md`, `diff <(sort DECISIONS.md) out.txt`, `mv skills/ .claude/`, `ln -s ../skills/ .claude/`, or `cp settings.json "$OUT"`
+- **AND** it runs `git commit -m "$(cat <<'EOF' ... EOF)"` with a here-document body that holds an apostrophe and names `DECISIONS.md`
+- **THEN** the hook SHALL allow each command
+
+#### Scenario: Judge throws on a split command
+
+- **GIVEN** the `Bash` judge throws on a subagent's `cp /tmp/x 2>&1 DECISIONS.md`
+- **WHEN** the runtime takes the failure path
+- **THEN** the hook SHALL deny the command (NFR-028)
 
 ### Requirement: Chain agents
 
@@ -835,6 +1056,7 @@ T-other    Do not write it. List the path in the out_of_scope field of the termi
 A write of `confirmations.jsonl` or the session purpose record, from any caller, gives the prefix, `no caller writes <rule>`, and the one `UserPromptSubmit` hook that writes the record. A subagent then gets T-other; the main session is told to ask the user to confirm with the token, or to declare the purpose (`sealedReason`).
 A Bash denial starts `assist-plugin fsa-write-bar denied this shell command: ` and names the target, the construct, and the protected rule, says reading is allowed, and tells the agent to list the path in `out_of_scope` or end in `Error(policy-rejection)` (`shellReason`).
 A command or target that cannot be checked gets a reason that says it is too long, too deeply nested, or has too many parts, and asks for plain commands (`unjudgeableReason`).
+The same reason covers an unclear command and says it cannot be read.
 
 #### Scenario: Developer reason names the glob
 
@@ -862,7 +1084,7 @@ A command or target that cannot be checked gets a reason that says it is too lon
 
 ### Requirement: Scope of the bar
 
-The hook SHALL judge the four write tools and a subagent `Bash` command that writes a protected path (Requirement: Shell write path to protected paths), and otherwise the path as written: a `Bash` write to an unprotected path, a `Bash` write from the main session, and a PowerShell write verb are not seen, symlinks and Windows 8.3 short names are not resolved, and the test-glob and `task-plan-*.md` matches are case-sensitive.
+The hook SHALL judge the four write tools and a subagent `Bash` command that writes a protected path (Requirement: Shell write path to protected paths) or is a `record` run, and otherwise the path as written: a `Bash` write to an unprotected path, a `Bash` write from the main session, and a PowerShell write verb are not seen, symlinks and Windows 8.3 short names are not resolved, and the test-glob and `task-plan-*.md` matches are case-sensitive.
 
 **Requirement refs:** FR-108, FR-114, FR-223, UR-019
 **Status:** Built
@@ -889,7 +1111,7 @@ The editor agents that hold a scoped `Bash` grant (`requirements-gatherer`, `sol
 
 | Rule ID | Rule | Traces to | Applied at step | Example |
 |---|---|---|---|---|
-| RULE-001 | Only the orchestrator and the user write `.agent/main-plan/**`, `.agent/review/**`, `decisions/**`, and `DECISIONS.md` | FR-112 | Requirement: Protected paths for every subagent | Any subagent denied |
+| RULE-001 | Only the orchestrator and the user write `.agent/main-plan/**`, `.agent/review/**`, `.agent/context/**` (the report script's own writes excepted, FR-418), `decisions/**`, and `DECISIONS.md` | FR-112 | Requirement: Protected paths for every subagent | Any subagent denied |
 | RULE-002 | Tests belong to `developer-tester`; code belongs to `developer` | FR-108, FR-109 | Requirement: Developer stays out of test paths; Requirement: Developer-tester stays in test paths | `src/auth_test.go` |
 | RULE-003 | Agents that read untrusted documents before sign-off, or write only tests or task plans, never write hidden paths or auto-loaded files | FR-110, FR-111, FR-108 | Requirement: Chain agents | `.claude/rules/x.md` |
 | RULE-004 | `task-planner` writes one file pattern: `docs/task-plans/task-plan-*.md` under the git root of the session's working directory, with root-level plans in older projects read and never written | FR-110, FR-186 | Requirement: Task-planner write scope in docs/task-plans/ | `docs/task-plans/task-plan-auth-20261016-1000.md` |
@@ -915,7 +1137,7 @@ The editor agents that hold a scoped `Bash` grant (`requirements-gatherer`, `sol
 |---|---|---|
 | Missing `tool_input`, path, or command | Allow | No output |
 | Thrown error, malformed input, timeout | Platform failure path | Warning; the write or command proceeds unchecked, except as the next row states |
-| Thrown error or timeout after the input was parsed, on a subagent `Bash` command that names a protected path | `failClosedFor(input)` (NFR-028) | The command is denied |
+| Thrown error or timeout after the input was parsed, on a subagent `Bash` command that names a protected path or is a `record` run | `failClosedFor(input)` (NFR-028) | The command is denied |
 | Hook disabled after a false deny in its self-test | Platform disabled path | Warning on every write; no agent write limit applies |
 
 ## Events emitted
@@ -942,6 +1164,14 @@ Not applicable: a leaf feature of spec-hooks-platform.md.
 | `.git` walk (FR-186) | Within the same 110 ms | Runs for `task-planner` calls only, one `stat` per directory from the input `cwd` to the first `.git` or the file-system root; no `git` process |
 | Self-test | Every allow and deny case passes (FR-118) | `FSA_WRITE_ALLOW` and `FSA_WRITE_DENY` in `impl/health-check.js`, with explicit roots per case and, for every task-planner case, a `cwd` and a `findGitRoot` stub |
 
+## Known limitations
+
+KL-48 restates `docs/requirements/FR-NFR-run-context.md`; the limits of the shell route for every protected path are in Requirement: Shell write path to protected paths.
+
+| ID | Class | Anchor | Known limitation | Why accepted |
+|---|---|---|---|---|
+| KL-48 | CWE-693 | plugins/assist-plugin/hooks | A shell write of `.agent/context/**` or a `record` run built from a variable, run by another program, made through a symlink or piped script, or made through PowerShell (write verbs for a write) is not denied. Nor is a shell write that names a parent directory of the run folder only as `.` or a variable, whose target is made only of wildcards, or that runs `mkdir` and a copy into the new directory in one command, unless the destination names a protected directory or the command is a directory copy to a directory above a protected path (FR-223). | `decisions/20270101-19-the-write-bar-denies-store-writes-and-record-mode.md`; `decisions/20270101-29` |
+
 ## Traceability
 
 | Requirement | Spec section | Verified by |
@@ -961,6 +1191,7 @@ Not applicable: a leaf feature of spec-hooks-platform.md.
 | FR-114 | Requirement: Project-relative path forms | Project-under-tests and two-roots scenarios |
 | FR-186 | Requirement: Task-planner write scope in docs/task-plans/; Requirement: Deny reasons | New location, root-level, rework, nested, other-name, subdirectory, relative-target, worktree, outside-git, variable-ignored, outside, hidden, unreadable-parent, no-cwd (relative and outside), drive-letter, missing-stub, and task-planner reason scenarios; self-test cases 1 to 21 and the wrapper unit test (case 22) |
 | FR-223 | Requirement: Shell write path to protected paths; Requirement: Scope of the bar | Shell append, shell read, redirection, `tee`, `sed -i`, `cp`, `mv`, and `rm` cases; a non-protected `Bash` write and a PowerShell write verb pass (`tests/hooks/fsa-write-bar-shell.test.js`) |
+| FR-223, FR-245, FR-418 | Requirement: Redirections and directory copies do not hide a protected path | The 15 scenarios of the requirement; self-test cases in spec-hooks-health-check.md, Requirement: Self-tests |
 | FR-231, FR-243 | Requirement: Governance configuration and purpose record protected | A subagent write of `.claude/settings.json` and `.agent/governance/profile.json` is denied and a read is allowed |
 | FR-238 | Requirement: Rule-mode store protected from subagents | The store that holds each rule's advisory or blocking mode is write-protected from subagents, so a subagent cannot flip a rule to blocking |
 | FR-242 | Requirement: Calls the bar judges | All-callers deny of `confirmations.jsonl`; main-session allow of `pending.jsonl` |
@@ -972,6 +1203,7 @@ Not applicable: a leaf feature of spec-hooks-platform.md.
 | FR-317 | Requirement: .agent/review/** is orchestrator-only | Subagent Write and shell write denied; reason names the rule; shell read and orchestrator write allowed; spelling variant denied; `.agent/review.md` and `.agent/pr-review/` not denied; guard-list drift exits 1 |
 | FR-319 | Requirement: Task-planner write scope in docs/task-plans/ | Edit on the task plan allowed; Edit outside the glob and of a legacy root-level plan denied; `check-fsa-tables.js --check` exits 0 with the glob unchanged |
 | FR-328 | Requirement: decisions/** is orchestrator-only | Subagent Write and shell-write denied; shell read and orchestrator write allowed; spelling variant denied; `src/decisions/` not denied by this rule; guard-list drift exits 1 |
+| FR-418, UR-013 | Requirement: .agent/context/** and `record` runs are main-session only | The five scenarios of the requirement |
 | NFR-008 | Performance considerations | Median of 20 timed runs |
 | NFR-009 | Error handling | Platform failure-path tests |
 | NFR-028 | Requirement: Shell write path to protected paths | The `Bash` judge denies its guarded class on an error through `failClosedFor(input)` (spec-hooks-platform.md, Requirement: Failure path) |

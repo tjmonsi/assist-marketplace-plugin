@@ -16,6 +16,9 @@ flowchart TD
   GC -->|"non-zero"| FC(["Nothing written; the check did not run; the gate stays open"])
   GF -->|"exit 0"| WF(["Write the SARIF file"])
   GF -->|"non-zero: a symlink"| FF(["Nothing written; noted in the Done field; gate outcome stays"])
+  K -->|"run folder in .agent/context"| GX["test ! -L on the path parts of<br/>spec-run-context.md, Requirement 2"]
+  GX -->|"exit 0"| WX(["Set up the folder and its ignore file before the first input file<br/>(spec-run-context.md, Requirement 2), write or remove the input file,<br/>or remove the run folder at run end"])
+  GX -->|"non-zero: a symlink"| FX(["On a write: the steps named in spec-run-context.md, Requirement 6,<br/>fail with policy-rejection; no run-level Error.<br/>On a removal: nothing removed, the user is told, no terminal changes"])
   K -->|"PR file"| GR["guard of the PR flow:<br/>test ! -L on root/.agent and root/.agent/pr-review, then mkdir -p"]
   GP -->|"exit 0"| WP["Write or Edit the plan file in place; no rm -f"]
   GS -->|"exit 0"| WS["rm -f the snapshot file in the same command that writes it"]

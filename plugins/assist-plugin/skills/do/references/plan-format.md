@@ -126,6 +126,9 @@ Order: [one line, for example "1a and 1b in parallel, then 2, then 3"]
   - `Paused`: The user stopped the run; undispatched steps stay `pending`. `resume <plan>` accepts a plan in `Paused` or `In Progress` whose User Decisions record an approval, shows the remaining steps, asks for approval again, and then runs Preflight
   - `Error`: The plan could not run, for example a dependency cycle, an unmatched agent after the clarify limit, a build request with open points after five clarify rounds, or a failed conflict check. A run that ends in `Error` before Branch writes no plan file, so no Status is set; `Error` is set only on a plan file that Branch already wrote in the same run, and a resumed plan keeps its Status
 - **User:** GitHub username or email of requester
+- **Run file warning: shown:** a line `/do` adds under the header after its one tagged-data warning ([run-context.md](run-context.md#tagged-data-warning))
+
+After a run-end Status (`Complete`, `Partial`, `Cancelled`, `Error`), `/do` removes the run's folder ([run-context.md](run-context.md#remove-the-run-folder)). Once the run's store holds an entry, an edit (of a resumed plan too) keeps the id of every existing step, because entries name their steps by id: no renumbering. An added or inserted step gets the next id above every id the run has used, and the id of a dropped step is never reused.
 
 ### Step Table and Order Line
 

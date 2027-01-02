@@ -2,6 +2,28 @@
 
 All notable changes to assist-plugin-marketplace are documented in this file.
 
+## [1.22.0] - 2027-01-02
+
+### Added
+
+- Per-run context store: `/do` records what a run learns under `.agent/context/<run>/` (`scripts/run-context.js record`) and pulls for each dispatch only the entries its step and recipient may get (`pull`), also after a compaction. The pasted entries are marked as untrusted data, and the folder is removed when the run ends (a paused or in-progress plan keeps it).
+- `scripts/test-report.js`: a run command starts an allowlisted test command, saves its full log, and prints a short report in place of the output. A `part` command selects, cuts, and escapes the text of a saved report for one receiver; the pasted part holds at most 20,000 characters. Known secret patterns are masked, and a line with control bytes that matches one is masked whole.
+- `gate-evidence` records a report script run as its inner test command, and takes coverage from the script's status line only.
+
+### Changed
+
+- `npx --yes <runner>` is no longer on the `gate-evidence` allowlist, because it can install a package. `npx --no` and `npx --no-install` are accepted.
+
+### Security
+
+- `.agent/context/**` is a protected path: no subagent may write it or run `run-context.js record`.
+- The `fsa-write-bar` shell route now reads through redirections and brace groups that split a command, counts shortened long options, judges directory copies into protected folders, and denies a command it cannot finish reading within its work limits.
+
+### Known limitations
+
+- The shell route still misses some writes of the run folder and other protected paths, among them a command built from a variable or run by another program, a symlink, a piped script, and PowerShell write verbs (KL-48).
+- No skill or agent holds a permission grant for the report script, so a run with no one to answer a permission prompt, whose rules do not already allow the command, gets no report, log, or coverage record (KL-54).
+
 ## [1.21.0] - 2027-01-01
 
 ### Added

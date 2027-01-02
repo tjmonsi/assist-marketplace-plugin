@@ -736,7 +736,7 @@
     {
       "id": "FR-221",
       "type": "functional",
-      "text": "The orchestrator MUST record a governance gate (OWASP Clear, LLM Security Clear, Coverage >=70%, Approved for merge) as cleared only with an evidence reference: a parsed command exit code and measured value, or a CI artifact. A sign-off string emitted by a model MUST NOT clear a gate. For judgement-based gates (OWASP Clear, LLM Security Clear, Approved for merge) the evidence MUST be a scanner exit code plus a verdict from a reviewer agent other than the producer, with file:line findings. The required scanner exit code MUST come from the plugin's own scripts (check-fsa-tables.js, sync-writing-standard.js, the FR-217 pattern/secret scanner, or the health self-tests). An external security scanner is optional additional evidence, and a gate MUST NOT depend on one being installed.",
+      "text": "The orchestrator MUST record a governance gate (OWASP Clear, LLM Security Clear, Coverage >=70%, Approved for merge) as cleared only with an evidence reference: a parsed command exit code and measured value, or a CI artifact. A sign-off string emitted by a model MUST NOT clear a gate. For judgement-based gates (OWASP Clear, LLM Security Clear, Approved for merge) the evidence MUST be a scanner exit code plus a verdict from a reviewer agent other than the producer, with file:line findings. The required scanner exit code MUST come from the plugin's own scripts (check-fsa-tables.js, sync-writing-standard.js, the FR-217 pattern/secret scanner, or the health self-tests). An external security scanner is optional additional evidence, and a gate MUST NOT depend on one being installed. For a test command run through the report script, a gate-evidence record MUST exist only when the script is the installed plugin's own, called by its absolute path, and the command started and ended with an exit status; the record MUST name the inner command, as FR-424 in FR-NFR-run-context.md states.",
       "priority": "must",
       "category": null,
       "stakeholder": null,
@@ -755,6 +755,18 @@
           "given": "an agent emits \"✓ Coverage >=70%\" and no command result exists",
           "when": "the orchestrator evaluates the coverage gate",
           "then": "the gate MUST stay open AND the merge check MUST block"
+        },
+        {
+          "name": "Report script outside the plugin",
+          "given": "a project file scripts/test-report.js that is not the installed plugin's own script",
+          "when": "it runs, prints 82%, and exits 0",
+          "then": "no gate-evidence record MUST be written"
+        },
+        {
+          "name": "Inner command with no exit status",
+          "given": "the plugin's report script does not start the inner command, or the command ends without an exit status",
+          "when": "the script exits non-zero",
+          "then": "no gate-evidence record MUST be written"
         }
       ]
     },
@@ -786,7 +798,7 @@
     {
       "id": "FR-223",
       "type": "functional",
-      "text": "The write bar MUST deny a subagent shell command that writes to .agent/main-plan/ or to DECISIONS.md through redirection, tee, sed -i, cp, mv, or rm, and MUST allow shell reads of those paths.",
+      "text": "The write bar MUST deny a subagent shell command that writes to .agent/main-plan/ or to DECISIONS.md through redirection, tee, sed -i, cp, mv, or rm, and MUST allow shell reads of those paths. The write bar MUST also deny the subagent shell writes of .agent/context/ and the record mode runs that FR-418 in FR-NFR-run-context.md states, and MUST allow shell reads of that path.",
       "priority": "must",
       "category": null,
       "stakeholder": null,
@@ -6333,7 +6345,7 @@
         "UR-063",
         "BR-019"
       ],
-      "verified_by": "Coverage gate with evidence; Sign-off string alone"
+      "verified_by": "Coverage gate with evidence; Sign-off string alone; Report script outside the plugin; Inner command with no exit status"
     },
     {
       "requirement_id": "FR-222",

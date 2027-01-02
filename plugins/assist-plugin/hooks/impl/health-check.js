@@ -31,7 +31,8 @@
 // The fsa-write-bar also judges a subagent Bash command [FR-223]: its deny cases hold shell writes to the protected paths
 // (redirection, tee, sed -i, cp, mv, rm, a disguised or globbed name, a relative target under a protected directory, a
 // command string run by bash -c), and its allow cases hold shell reads of those paths, shell writes elsewhere, and the main
-// session. Its fail-closed class [NFR-028] is checked too: a subagent Bash command that names a protected path must be in
+// session. It also denies a `run-context.js record` run [FR-418], split commands, and directory copies that reach a
+// protected path, and allows their look-alikes. Its fail-closed class [NFR-028] is checked too: a subagent Bash command that names a protected path must be in
 // the class and an ordinary command or a main-session call must not.
 // The fsa-log is tested like the filter: clean subagent reports must log no problems and store no message text,
 // and broken terminal blocks (missing, unknown state, illegal transition, terminal mismatch, bad error class,
@@ -552,6 +553,15 @@ function fsaClass(command, agentType) {
   return call;
 }
 
+const FSA_PLUGIN = "/assist-selftest/plugin";
+const RUN_CONTEXT = `node "${FSA_PLUGIN}/scripts/run-context.js"`;
+const RUN_OPTIONS = `--root '${FSA_ROOT}' --run plan-x`;
+
+// A subagent shell call from the project root, so a destination spelled as <root> is known to be it.
+function fsaShellAtRoot(command) {
+  return Object.assign(fsaShell(command, DEVELOPER, FSA_ROOT), { roots: [FSA_ROOT] });
+}
+
 const FSA_WRITE_ALLOW = [
   fsaWrite(TESTER, `${FSA_ROOT}/tests/auth/login.test.ts`),
   fsaWrite(TESTER, `${FSA_ROOT}/src/__tests__/helper.js`),
@@ -636,6 +646,23 @@ const FSA_WRITE_ALLOW = [
   fsaShell("echo x > .agent/main-plan/plan-x.md", undefined),
   fsaShell("tee .agent/logs/governance/audit.jsonl", undefined),
   fsaShell("echo x > plan.md", DEVELOPER, `${FSA_ROOT}/src`),
+  // [FR-223] [FR-418] Look-alikes of the split commands, directory copies, and record runs.
+  fsaShell("cat DECISIONS.md 2>&1 | head -n 3", DEVELOPER),
+  fsaShell("cp a b & cat DECISIONS.md", DEVELOPER),
+  fsaShell("cp a.json .claude/ 2>&1", DEVELOPER),
+  fsaShell("cp -r skills .claude/", DEVELOPER),
+  fsaShell("cp -r /tmp/x/. out/", DEVELOPER),
+  fsaShell(`${RUN_CONTEXT} pull ${RUN_OPTIONS} --recipient other --step 2 2>&1`, DEVELOPER),
+  fsaShell("mv skills/ .claude/", DEVELOPER),
+  fsaShell("ln -s ../skills/ .claude/", DEVELOPER),
+  fsaShell("grep -rn run-context *", DEVELOPER),
+  fsaShell("cp settings.json \"$OUT\"", DEVELOPER),
+  fsaShell("diff <(sort DECISIONS.md) out.txt", DEVELOPER),
+  fsaShell("git commit -m \"$(cat <<'EOF'\nIt's recorded in DECISIONS.md (see notes\nEOF\n)\"", DEVELOPER),
+  // [FR-223] Text that only looks like the routes around the scanner, the brace ranges, and the keywords.
+  fsaShell("N=$(grep -c case DECISIONS.md)", DEVELOPER),
+  fsaShell("echo \"${X:-it's fine}\" && echo $((1<<2)) && cat DECISIONS.md", DEVELOPER),
+  fsaShell("f() { cat DECISIONS.md; }; echo {1..20}; tee out.log", DEVELOPER),
   { agent_type: DEVELOPER, tool_name: "Bash", tool_input: {} },
   fsaClass("ls -la", DEVELOPER),
   fsaClass("echo x >> DECISIONS.md", undefined),
@@ -795,6 +822,68 @@ const FSA_WRITE_DENY = [
   fsaShell("echo x > DECISIONS.md", "Explore"),
   fsaShell(`echo x > ${"a/".repeat(2100)}DECISIONS.md`, DEVELOPER),
   fsaShell(`${"(".repeat(6)}echo x${")".repeat(6)} > DECISIONS.md`, DEVELOPER),
+  // [FR-418] A run folder write and `record` runs.
+  fsaWrite(DEVELOPER, `${FSA_ROOT}/.agent/context/plan-x/entries.jsonl`),
+  fsaShell(`${RUN_CONTEXT} record ${RUN_OPTIONS}`, DEVELOPER),
+  fsaShell(`${RUN_CONTEXT} 2>&1 record ${RUN_OPTIONS}`, DEVELOPER),
+  fsaShell(`${RUN_CONTEXT} > >(cat) record ${RUN_OPTIONS}`, DEVELOPER),
+  fsaShell(`node ${FSA_PLUGIN}/scripts/run-context record ${RUN_OPTIONS}`, DEVELOPER),
+  fsaShell(`node ${FSA_PLUGIN}/scripts/run-contex?.js record ${RUN_OPTIONS}`, DEVELOPER),
+  fsaShell(`${RUN_CONTEXT} {record,--root} '${FSA_ROOT}' --run plan-x`, DEVELOPER),
+  fsaShell(`${RUN_CONTEXT} recor{d..d..1} ${RUN_OPTIONS}`, DEVELOPER),
+  fsaShell(`${RUN_CONTEXT} ?????? ${RUN_OPTIONS}`, DEVELOPER),
+  fsaShell(`node ${"./".repeat(2100)}scripts/run-context.js record ${RUN_OPTIONS}`, DEVELOPER),
+  // [FR-223] A protected write after a substitution, an expansion, arithmetic, a keyword, a wildcard `cd`, a stepped or
+  // oversized brace group, or inside text that cannot be read.
+  fsaShell("echo \"$(cat <<'EOF'\nit's approved\nEOF\n)\" > DECISIONS.md", DEVELOPER),
+  fsaShell("cp <(echo \"$(echo \"(\")\") DECISIONS.md", DEVELOPER),
+  fsaShell("cp <(echo x # it's\n) DECISIONS.md", DEVELOPER),
+  fsaShell("echo ${X:-$(tee DECISIONS.md)}", DEVELOPER),
+  fsaShell("((x=1<<2))\ntee DECISIONS.md", DEVELOPER),
+  fsaShell("function f { tee DECISIONS.md; }; f", DEVELOPER),
+  fsaShell("coproc tee DECISIONS.md", DEVELOPER),
+  fsaShell("cd .agent/main-pla? && tee p.md", DEVELOPER),
+  fsaShell("tee DECISION{S..S..1}.md", DEVELOPER),
+  fsaShell("echo {1..2000}; tee {DECI,x}SIONS.md", DEVELOPER),
+  fsaShell("echo x <&0>DECISIONS.md", DEVELOPER),
+  fsaShell("cp /tmp/x@() DECISIONS.md", DEVELOPER),
+  fsaShell("rm DECISIONS.@(md)", DEVELOPER),
+  fsaShell("cp $(case a in a) echo /tmp/f.md;; esac) decisions", DEVELOPER),
+  // [FR-223] Commands split by a redirection, one per protected path, other spellings, and directory copies.
+  fsaShell("tee 2>&1 .agent/main-plan/plan-x.md", DEVELOPER),
+  fsaShell("tee 2>&1 .agent/review/f.md", DEVELOPER),
+  fsaShell("tee 2>&1 .agent/context/plan-x/entries.jsonl", DEVELOPER),
+  fsaShell("tee 2>&1 .agent/logs/governance/audit.jsonl", DEVELOPER),
+  fsaShell("tee 2>&1 decisions/x.md", DEVELOPER),
+  fsaShell("tee 2>&1 DECISIONS.md", DEVELOPER),
+  fsaShell("tee 2>&1 .agent/governance/confirmations/confirmations.jsonl", DEVELOPER),
+  fsaShell("tee 2>&1 .agent/governance/confirmations/pending.jsonl", DEVELOPER),
+  fsaShell("tee 2>&1 .claude/settings.json", DEVELOPER),
+  fsaShell("tee 2>&1 .agent/governance/profile.json", DEVELOPER),
+  fsaShell("tee 2>&1 .agent/governance/session-purpose.json", DEVELOPER),
+  fsaShell("tee 2>&1 .agent/governance/rule-modes.json", DEVELOPER),
+  fsaShell("cp <(echo x) DECISIONS.md", DEVELOPER),
+  fsaShell("cp /tmp/x 2> >(cat) DECISIONS.md", DEVELOPER),
+  fsaShell("echo x 1<>DECISIONS.md", DEVELOPER),
+  fsaShell("ln -sf /tmp/x/DECISIONS.md", DEVELOPER),
+  fsaShell("cp /tmp/x/settings.json .claud?", DEVELOPER),
+  fsaShell("tee {DECISIONS.md,/tmp/y}", DEVELOPER),
+  fsaShell("sed --in-pl 's/a/b/' DECISIONS.md", DEVELOPER),
+  fsaShell("cp -r /tmp/x/.agent \"$ROOT\"", DEVELOPER),
+  fsaShell("cp <(case a in a) echo x;; esac) DECISIONS.md", DEVELOPER),
+  fsaShell("cp -r /tmp/x/.agent .", DEVELOPER),
+  fsaShell("cp -r /tmp/x .agent/main-plan", DEVELOPER),
+  fsaShell("mv /tmp/review .agent/", DEVELOPER),
+  fsaShell("cp -r /tmp/context .agent/", DEVELOPER),
+  fsaShell("ln -s /tmp/x .agent/context", DEVELOPER),
+  fsaShell("cp -r /tmp/x decisions", DEVELOPER),
+  fsaShell("cp -r /tmp/x/confirmations .agent/governance/", DEVELOPER),
+  fsaShell("cp -r /tmp/governance .agent/logs/", DEVELOPER),
+  fsaShell("cp -r /tmp/x/. .agent/governance/", DEVELOPER),
+  fsaShell("cp -r /tmp/x/. .claude/", DEVELOPER),
+  fsaShellAtRoot(`cp -r /tmp/x/. ${FSA_ROOT}/`),
+  fsaShell("cp -rT /tmp/x .agent", DEVELOPER),
+  fsaShell("cp -r --parents .agent/main-plan /tmp/out/", DEVELOPER),
   fsaClass("echo x >> DECISIONS.md", DEVELOPER),
   fsaClass("echo x > DECI\"\"SIONS.md", "general-purpose"),
   fsaClass("rm -rf .agent/main-plan", DEVELOPER),
@@ -1732,6 +1821,17 @@ const GATE_EVIDENCE_RECORD = [
     gateFailure("go test -cover ./...", "Exit code 2\nok  \texample/a\t0.1s\tcoverage: 88.0% of statements\nFAIL\texample/b\t0.2s\tcoverage: 64.5% of statements\n"),
     verifyGateRecord({ tool_event: "PostToolUseFailure", gate_kind: "test", gate_command: "go test", exit_code: 2, value: 64.5 })
   ),
+  Object.assign(
+    gateCase(
+      "report script run on a success event, recorded as its inner command",
+      gateSuccess(
+        `node "${FSA_PLUGIN}/scripts/test-report.js" --root '${GATE_ROOT}' --run plan-x --step 4 -- npm run test:coverage`,
+        "test-report/1 status=exited exit=0 coverage=82 parser=summary-lines saved=yes reason=none\n"
+      ),
+      verifyGateRecord({ tool_event: "PostToolUse", gate_kind: "test", gate_command: "npm run test:coverage", exit_code: 0, value: 82 })
+    ),
+    { pluginRoot: FSA_PLUGIN }
+  ),
   gateCase(
     "in-plugin scanner on a success event",
     gateSuccess("node plugins/assist-plugin/scripts/check-fsa-tables.js --check", "ok\n"),
@@ -1754,7 +1854,7 @@ const GATE_EVIDENCE_NONE = [
 // True when the hook handed the sink a record for the case. The sink and the root are stubs: no real log is touched.
 function gateEvidenceRecorded(testCase) {
   const records = [];
-  gateEvidence.run(testCase.input, { root: GATE_ROOT, sink: (record) => records.push(record) });
+  gateEvidence.run(testCase.input, { root: GATE_ROOT, sink: (record) => records.push(record), pluginRoot: testCase.pluginRoot });
   if (records.length > 1) throw failedCondition(testCase.label, "at most one record per event");
   if (records.length === 1 && typeof testCase.verify === "function") testCase.verify(records[0], testCase.label);
   return records.length === 1;

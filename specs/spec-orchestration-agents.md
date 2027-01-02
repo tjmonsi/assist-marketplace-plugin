@@ -7,7 +7,7 @@
 | **Feature** | Agent catalog: the 20 agent files, their models and tools, and per-agent behavior under `/do` |
 | **Parent feature** | spec-orchestration.md |
 | **Sub-features** | None |
-| **Requirement refs** | BR-002, BR-003, BR-005, BR-006, BR-010, BR-012, BR-013, BR-016, UR-001, UR-002, UR-004, UR-007, UR-011, UR-012, UR-013, UR-014, UR-019, UR-021, UR-025, UR-031, UR-035, UR-036, UR-037, UR-038, UR-042, UR-049, FR-061, FR-065, FR-066, FR-067, FR-068, FR-071, FR-072, FR-073, FR-074, FR-075, FR-076, FR-077, FR-078, FR-079, FR-080, FR-081, FR-082, FR-083, FR-084, FR-085, FR-093, FR-189, FR-190, FR-195, FR-199, FR-319, FR-326, FR-329, NFR-003, NFR-014, NFR-015, NFR-020, BR-025, UR-091, UR-094, FR-351, FR-360, FR-367, NFR-040, NFR-050, UR-082, FR-384, FR-385, FR-386, UR-081, UR-083, FR-343, FR-392, UR-022, FR-303, NFR-002, NFR-011, NFR-012, NFR-013, NFR-027, NFR-036, NFR-052, NFR-053 |
+| **Requirement refs** | BR-002, BR-003, BR-005, BR-006, BR-010, BR-012, BR-013, BR-016, UR-001, UR-002, UR-004, UR-007, UR-011, UR-012, UR-013, UR-014, UR-019, UR-021, UR-025, UR-031, UR-035, UR-036, UR-037, UR-038, UR-042, UR-049, FR-061, FR-065, FR-066, FR-067, FR-068, FR-071, FR-072, FR-073, FR-074, FR-075, FR-076, FR-077, FR-078, FR-079, FR-080, FR-081, FR-082, FR-083, FR-084, FR-085, FR-093, FR-189, FR-190, FR-195, FR-199, FR-319, FR-326, FR-329, NFR-003, NFR-014, NFR-015, NFR-020, BR-025, UR-091, UR-094, FR-351, FR-360, FR-367, NFR-040, NFR-050, UR-082, FR-384, FR-385, FR-386, UR-081, UR-083, FR-343, FR-392, UR-022, FR-303, NFR-002, NFR-011, NFR-012, NFR-013, NFR-027, NFR-036, NFR-052, NFR-053, FR-423, FR-427, FR-428 |
 | **Feature type** | Configuration |
 | **Status** | Review |
 
@@ -381,6 +381,7 @@ The `task-planner` agent SHALL report instruction-like text found in a spec or d
 The `developer` agent SHALL implement the steps of a task plan, an approved spec, or a named-skill task by editing only the planned files, and end with `verdict` `self-check=pass`, `self-check=fail`, or `self-check=not-run`. (FR-077; `agents/developer.md`, States)
 
 Inputs: a task-plan file, an approved spec that passes task-plan validation, an approved RCA or refactor request that names its targets, or a prompt that names the `debug` or `technical-writing` skill with its target files and the absolute skill path. SelfCheck runs only the project's own test and lint commands and the code-slop checklist; a command that cannot run is listed as `tests not-run (skipped)` or `lint not-run (skipped)`. The developer never writes a test path (fsa-write-bar, FR-109, Area B).
+In a `/do` run with a plan file, SelfCheck runs its test commands as Requirement: Agents run test commands through the report script in a plan run states.
 
 #### Scenario: Tests pass
 
@@ -481,6 +482,67 @@ The `qa` agent SHALL run the preloaded `pentest`, `integrated-test`, and `run-te
 - **GIVEN** an active test command that the approved plan does not list
 - **WHEN** qa considers it
 - **THEN** qa SHALL skip it, list it in `out_of_scope`, and end `Done` or `Error`, never `NeedsInput`
+
+#### Scenario: Report built on the script's report
+
+- **GIVEN** a `/do` run with a plan file, one suite run through the report script, and one suite run by a command off the gate-evidence allowlist
+- **WHEN** qa writes the consolidated report
+- **THEN** the counts and failures of the first suite SHALL match the script's report
+- **AND** the report SHALL name the second suite as having no script report
+
+### Requirement: Agents run test commands through the report script in a plan run
+
+In a `/do` run with a plan file, the `developer`, `worker`, and `qa` agents SHALL run each test command that is on the gate-evidence allowlist through the report script.
+
+**Requirement refs:** FR-077, FR-081, FR-423, FR-427, FR-428, UR-013, UR-042 | **Status:** Built | **Source:** `docs/requirements/FR-NFR-run-context.md`
+
+- spec-test-report.md owns the command form, the allowlist test, the status line, and the report (Commands; Status lines and exit codes; Requirements 9 and 10).
+- The agent takes the run name, the step id, the main project root, and the script path from its dispatch prompt (spec-run-context.md, Consumer changes).
+- A lint command, a test command off the allowlist, and every command of a run with no plan file run as plain commands.
+- `status=exited` gives the check's result by its `exit` value (proposed, to confirm at sign-off).
+- `status=no-exit` counts as a failed check, because the command started and did not run to its end (proposed, to confirm at sign-off).
+- `status=not-started`, `status=refused`, or no status line never counts as a pass, and the agent lists the check in `skipped` unless a corrected call runs it (proposed, to confirm at sign-off).
+- For each script run, the agent states the script's status line, or that it printed none, and the path of the saved report, or that none was saved, in the prose above its terminal block.
+- `/do` reads `reason=blocked-path` or `saved=blocked-path` from that prose and fails the step with `policy-rejection`, whatever state the block gives (spec-test-report.md, Error handling).
+- `qa` builds its consolidated report on the script's reports as spec-test-report.md, Requirement 12, and spec-skills-internal.md, Requirement: Test commands run through the report script in a plan run, state.
+
+#### Scenario: Developer self-check in a plan run
+
+- **GIVEN** a `/do` run with a plan file and a project whose test command is `npm test`
+- **WHEN** the developer runs SelfCheck and the script's report reads `status=exited exit=1`
+- **THEN** `npm test` SHALL have run through the report script
+- **AND** SelfCheck SHALL count the test check as failed
+
+#### Scenario: Worker test run
+
+- **GIVEN** a `/do` run with a plan file and a worker step that runs `npm test`
+- **WHEN** the worker runs the command
+- **THEN** it SHALL run through the report script
+
+#### Scenario: Script run with no exit status
+
+- **GIVEN** a developer whose only test run through the report script ends `no-exit`, and a lint run that passes
+- **WHEN** SelfCheck ends with no fix pass left
+- **THEN** the test check SHALL count as failed and the block SHALL read `verdict: self-check=fail`
+
+#### Scenario: Test command not started
+
+- **GIVEN** a report script run that ends `not-started`, and no corrected call that runs the command
+- **WHEN** the agent reports its checks
+- **THEN** it SHALL list the test check in `skipped` and SHALL NOT report it as passed
+
+#### Scenario: Report blocked by a symlink
+
+- **GIVEN** a developer step whose report script run ends `status=exited exit=0 saved=blocked-path`
+- **WHEN** the developer returns `Done` and `/do` reads its final message
+- **THEN** the prose above the block SHALL hold that status line and say that no report was saved
+- **AND** `/do` SHALL fail the step with `policy-rejection`
+
+#### Scenario: Run with no plan file
+
+- **GIVEN** a `qa` run with no plan file
+- **WHEN** qa runs a suite
+- **THEN** it SHALL run the plain test command
 
 ### Requirement: QA checks for Playwright before frontend testing
 
@@ -865,6 +927,8 @@ Not applicable: the plugin has no submodules.
 | FR-079 | Requirement: Reviewers confirm each finding before reporting it | Reviewer fixtures |
 | FR-080 | Requirement: Reviewers mark the static scan as skipped | `skipped` field on code and planning reviews |
 | FR-081 | Requirement: QA runs its preloaded skills and lists every unrun check | qa report and block |
+| FR-423, FR-427 | Requirement: Agents run test commands through the report script in a plan run; Requirement: QA runs its preloaded skills and lists every unrun check | Bash log of `developer`, `worker`, and `qa` runs with a plan file, and of a `qa` run without one; qa report compared with the script's report |
+| FR-428 | Requirement: Agents run test commands through the report script in a plan run | Fixture with a `saved=blocked-path` run: the agent's prose, step status, and class |
 | FR-082 | Requirement: QA checks for Playwright before frontend testing | Fixtures with and without Playwright |
 | FR-083 | Requirement: Requirements-gatherer ends each round in NeedsInput | Block per round; relay count |
 | FR-084 | Requirement: Requirements-gatherer documents only after the summary is confirmed | No document file before confirmation |

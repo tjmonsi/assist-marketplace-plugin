@@ -7,13 +7,14 @@
 | **Feature** | `/do` review gates, fix phase, and merge signatures |
 | **Parent feature** | spec-orchestration.md |
 | **Sub-features** | None |
-| **Requirement refs** | BR-005, BR-006, UR-013, UR-014, UR-061, UR-063, UR-064, FR-054, FR-055, FR-056, FR-057, FR-058, FR-059, FR-060, FR-061, FR-193, FR-195, FR-199, FR-218, FR-221, FR-222, NFR-010, NFR-011, NFR-012, NFR-024, NFR-026, NFR-036, UR-087, UR-088, UR-090, UC-006, FR-330, FR-331, FR-332, FR-333, FR-335, FR-337, FR-338, FR-339, FR-340, FR-347, FR-348, NFR-049, SC-030, BR-025, UR-091, UR-093, UR-094, FR-148, FR-351, FR-352, FR-354, FR-355, FR-356, FR-357, FR-358, FR-359, FR-360, FR-370, FR-371, NFR-041, SC-031, SC-033, UR-082, FR-377, FR-378, FR-379, FR-380, FR-381, FR-389, NFR-054, UR-083, UR-089, FR-300, FR-343, FR-390, FR-391, FR-393, FR-394, FR-395, FR-396, FR-397, FR-398, UR-072, UR-073, UR-074, UR-092, FR-237, FR-239, FR-240, FR-241, FR-295, FR-297, FR-301, FR-302, FR-303, FR-317, FR-318, FR-321, FR-362, FR-413, NFR-027, NFR-044, NFR-045 |
+| **Requirement refs** | BR-005, BR-006, UR-013, UR-014, UR-061, UR-063, UR-064, FR-054, FR-055, FR-056, FR-057, FR-058, FR-059, FR-060, FR-061, FR-193, FR-195, FR-199, FR-218, FR-221, FR-222, NFR-010, NFR-011, NFR-012, NFR-024, NFR-026, NFR-036, UR-087, UR-088, UR-090, UC-006, FR-330, FR-331, FR-332, FR-333, FR-335, FR-337, FR-338, FR-339, FR-340, FR-347, FR-348, NFR-049, SC-030, BR-025, UR-091, UR-093, UR-094, FR-148, FR-351, FR-352, FR-354, FR-355, FR-356, FR-357, FR-358, FR-359, FR-360, FR-370, FR-371, NFR-041, SC-031, SC-033, UR-082, FR-377, FR-378, FR-379, FR-380, FR-381, FR-389, NFR-054, UR-083, UR-089, FR-300, FR-343, FR-390, FR-391, FR-393, FR-394, FR-395, FR-396, FR-397, FR-398, UR-072, UR-073, UR-074, UR-092, FR-237, FR-239, FR-240, FR-241, FR-295, FR-297, FR-301, FR-302, FR-303, FR-317, FR-318, FR-321, FR-362, FR-413, FR-421, FR-422, FR-423, FR-424, FR-426, NFR-027, NFR-044, NFR-045, NFR-058 |
 | **Feature type** | Functionality |
 | **Status** | Review |
 
 Status values: Draft, Review, Approved, Implemented.
 
 Paths are relative to `plugins/assist-plugin/`, except the LLM surface paths, which are anchored as Requirement 13 states.
+The run values, the context entries, and the test reports exist only in a run with a plan file, and spec-run-context.md and spec-test-report.md own their names and contracts.
 
 ## Description
 
@@ -157,6 +158,8 @@ The `/do` skill SHALL state the gate name, artifact type, artifact paths, rework
 | Superseded text | The `<superseded-text>` field, only when the prompt names an unmerged document (Requirement 43) |
 | Planning gate | The instruction to cite `file:line` and paraphrase, never quote; the FR-343 missing-section check (spec-skills-requirements-specs.md, Requirement: Known limitations section where FR-343 requires one) |
 | Code gates | The producer's `verdict` and `skipped:` markers copied as they stand |
+| Context entries | On every pass, the run values and the step's context entries (spec-orchestration-dispatch.md, Requirement 2), pulled for `fresh-reviewer` on a first pass or confirming review (Requirement 39, and the Requirement 30 one at a planning gate) and for `other` on a re-review; the confirming re-review of Requirement 22 and the Requirement 30 confirming review at any other gate count as re-reviews |
+| Test report | None on a first pass or confirming review (Requirement 39, and the Requirement 30 one at a planning gate); on a re-review, counted as in the row above, what spec-test-report.md, Requirement 12, allows |
 | Every gate | The "Dispatch prompt text" pasted in full |
 
 #### Scenario: Prior findings
@@ -176,6 +179,12 @@ The `/do` skill SHALL state the gate name, artifact type, artifact paths, rework
 - **GIVEN** a step that changed `plugins/assist-plugin/agents/developer.md`, on rework count 0
 - **WHEN** `/do` writes the OWASP for LLM Gate prompt
 - **THEN** the prompt SHALL carry the gate name "OWASP for LLM Gate", artifact type `code`, the path inside the Send wrapper, rework count 0, and the "Dispatch prompt text"
+
+#### Scenario: Context entries by pass
+
+- **GIVEN** a run with a plan file and a gated step with one `spec` entry and one `finding` entry
+- **WHEN** `/do` writes the prompts of the first pass and of a later re-review
+- **THEN** the first prompt SHALL hold the `spec` entry only, and the re-review prompt SHALL hold both, each as untrusted data
 
 ### Requirement 3: Read each gate's outcome from the verdict field
 
@@ -248,7 +257,7 @@ Each round routes the findings to the producing agent on Sonnet, which fixes onl
 
 The `/do` skill SHALL run every fix pass on Sonnet and route each finding by path to the agent that owns it, sending only findings that match the gated step's Writes, except that on a non-chain step a test-path finding or a Testing Gate test gap goes to `developer-tester` whatever the Writes say; this Writes check, named "Out of scope" as before, SHALL see only reported findings and SHALL run before the question round of Requirement 21 and any fix dispatch, a fix answer on a path outside the Writes SHALL be recorded under Out of scope and listed at Display as a proposed new request, and the no-routable-finding failure SHALL NOT apply to a pass that settles approved under Requirement 22. (FR-056, FR-331, FR-338; `skills/do/SKILL.md`, "Dispatch"; `skills/do/references/fix-phase-rules.md`, Rule 1 and Rule 1b)
 
-**Requirement refs:** FR-056, FR-331, FR-338 | **Status:** Built
+**Requirement refs:** FR-056, FR-318, FR-331, FR-338, FR-422, FR-426 | **Status:** Built
 
 "Out of scope" (the Writes) and "outside feature scope" (the requirements) are distinct terms. A withheld finding never reaches the Writes check (KL-2).
 
@@ -260,6 +269,18 @@ The `/do` skill SHALL run every fix pass on Sonnet and route each finding by pat
 | Missing or failing tests from the Testing Gate | `developer-tester` |
 
 A finding on any other path goes under the step's Out of scope field and is not dispatched. In a planning gate (a chain step) a test-path finding goes under Out of scope. When a pass leaves no routable finding, the gate ends and the step fails with the findings in its Done field, except a pass that settles approved under Requirement 22. A pass with findings for two agents splits into one fix dispatch per agent. Each fix prompt passes the findings in the `<review-findings>` wrapper and the artifact paths in the Send wrapper. The developer never adds tests.
+In a run with a plan file, each fix prompt also carries the step's context entries and its part of a test report (spec-orchestration-dispatch.md, Requirement 2), pulled for `developer-tester` when that agent fixes and for `other` otherwise.
+For `developer-tester`, the findings text about a failing test carries only what the tester part of a report may carry (spec-test-report.md, Requirement 12): the exit code, the test's name, and its line in a test file, with no failure message and no source path.
+Any other finding sent to that agent, such as a test gap, also carries no failure message and no source path; it keeps its problem, its test path and line, and its acceptance-criterion reference (proposed).
+In a `developer-tester` fix prompt, the required sites (Requirement 35) and the artifact paths name test files only; the re-review prompt still lists every required site (proposed).
+The prompt still names the findings artifact, as FR-318 requires (SKL-50).
+
+#### Scenario: Findings in a tester fix prompt
+
+- **GIVEN** a Testing Gate finding on a test that fails at `tests/auth.test.ts:12`, with its failure message and the source path `src/auth.ts`
+- **WHEN** `/do` writes the fix prompt for `developer-tester`
+- **THEN** the findings text SHALL hold the exit code, the test's name, and `tests/auth.test.ts:12`, and SHALL NOT hold the message or `src/auth.ts`
+- **AND** when the class search also found a site in `src/auth.ts`, the required sites and the artifact paths in that prompt SHALL NOT name `src/auth.ts`
 
 #### Scenario: Routed by path
 
@@ -589,12 +610,14 @@ The gate runs no lane question and no lane agent (FR-354).
 
 The `/do` orchestrator SHALL record a governance gate (Security/OWASP, Testing/Coverage, Code Review/Approved for merge, OWASP for LLM) as cleared only with an evidence reference, and a sign-off string emitted by a model SHALL NOT clear a gate; with no evidence reference the gate SHALL stay open and the merge check SHALL block. The Pre-Test Code Review gate is not an evidence-required gate: it clears on the verdict of a reviewer other than the producer alone, with no scanner evidence, so the gate-to-scanner mapping table below lists no Pre-Test row and FR-221 does not name it. A deterministic gate (Coverage >=70%) SHALL clear only on a `gate-evidence` hook record holding the command, the parsed exit code, and the measured value, where the hook reads a `PostToolUse` success event as exit 0 and takes the exit status of a `PostToolUseFailure` event from its `error` field. A judgement-based gate (OWASP Clear, LLM Security Clear, Approved for merge) SHALL clear only on the exit code of each in-plugin scanner the gate-to-scanner table names, together with a verdict from a reviewer other than the producer carrying `file:line` findings. The required scanner exits SHALL come from the plugin's own scripts, so a gate SHALL NOT depend on an external scanner being installed. (FR-221, FR-222, NFR-026; `DECISIONS.md`, 2026-10-30, "Judgement-gate evidence and the /do human authorizer settled")
 
-**Requirement refs:** FR-221, FR-222, NFR-026, NFR-036 | **Status:** Built
+**Requirement refs:** FR-221, FR-222, NFR-026, NFR-036, FR-423, FR-424 | **Status:** Built
 
 The orchestrator, not the reviewer, writes the gate record, and the record marks `Writer: orchestrator` (FR-222; spec-orchestration.md, Requirement: Plan and decision records flow only through /do); reviewers stay read-only (`tools: [Read, Grep, Glob, LSP]`, NFR-027). The `gate-evidence` hook records the command, exit code, and value as a `gate-evidence` event in the governance audit log (spec-hooks-platform.md, Requirement: Hook registration; spec-hooks-audit.md); the audit log holds the command only when it matches the hook's allowlist, so no free-form command text is stored (NFR-031). A CI artifact is an alternative evidence reference for a deterministic gate; the record holds its identifier, not its contents.
 
 As built, the `gate-evidence` allowlist records the two in-plugin documentation scanners `check-fsa-tables.js` and `sync-writing-standard.js`. The FR-217 pattern and secret scanner and the health self-tests named in the mapping below are not recorded, so the Code Security / OWASP Clear gate and the OWASP for LLM gate stay open (fail-safe) until the allowlist is extended; the Coverage gate is unaffected, and the Approved-for-merge gate stays open with them, because its evidence is the aggregate of those exits.
 The orchestrator dedupes `gate-evidence` records by `tool_use_id` and prefers a failure, so an exit-0 sibling never clears a gate past a failure record for the same `tool_use_id`.
+The hook records a run of the report script as its inner command, and only under the conditions of spec-test-report.md, Requirement 11, so a run that did not start or ended without an exit status leaves no record and clears no gate.
+The allowlist accepts `npx`, `npx --no`, and `npx --no-install` before `jest` and `vitest`, and not `npx --yes`, which could install a package.
 The routing of `PostToolUse` and `PostToolUseFailure` exit status is verified against the Claude Code hooks documentation; a live-payload capture of both event shapes is a verification item.
 
 The gate-to-scanner mapping is fixed:
@@ -613,6 +636,18 @@ An external scanner (for example semgrep or CodeQL) is optional additional evide
 - **GIVEN** `npm run test:coverage` exits 0 and the `gate-evidence` hook recorded exit code 0 and parsed line coverage 82
 - **WHEN** the orchestrator evaluates the Testing Gate
 - **THEN** the gate record SHALL hold the command, exit code 0, and value 82, and the gate SHALL read as cleared
+
+#### Scenario: Coverage run through the report script
+
+- **GIVEN** an allowlisted coverage command that the plugin's own report script ran, with exit 0 and a printed 82%
+- **WHEN** the orchestrator evaluates the Testing Gate
+- **THEN** the gate record SHALL hold the inner command, exit code 0, and value 82, and the gate SHALL read as cleared
+
+#### Scenario: Report script run with no exit status
+
+- **GIVEN** a report script run that ended `not-started` or `no-exit`, and no other coverage record
+- **WHEN** the orchestrator evaluates the Testing Gate
+- **THEN** the gate SHALL stay open, because the hook wrote no record
 
 #### Scenario: Sign-off string alone
 
@@ -1027,13 +1062,14 @@ A fix-induced finding is the exception to the match rule and is always reported 
 
 The `/do` skill SHALL add each class whose finding a re-review at a build step's Pre-Test, Security, or OWASP for LLM gate on a code artifact gives the status `fixed`, that has a related spec scenario, and whose finding has no instance that `/do` recorded under the step's Out of scope, to the step's class-test list, and, when the list holds at least one class, SHALL dispatch `developer-tester` once with that list before the step's Testing Gate.
 
-**Requirement refs:** FR-348, FR-347, UR-090 | **Status:** Built
+**Requirement refs:** FR-348, FR-347, UR-090, FR-421, FR-422, FR-423 | **Status:** Built
 
 The related spec scenario is the acceptance-criterion reference in the finding's optional `criterion` field, which the reviewer fills from the gate prompt's references when the finding falls under one (a spec choice for FR-348); a finding with no `criterion` has no related scenario.
 The references are those of Requirement 19, so a scenario of an unmerged document's entry counts too; when that entry's text sits in a design reference, the citation is that file's `path:line`.
 The status `fixed` is the status of FR-348 and FR-295; the mapping that gives a finding that status is stated once in Requirement 7.
 A list item holds the class name and that citation, and no file and no line, so `developer-tester` stays black-box.
 The dispatch asks for at least one test per class, adds no gate iteration, and the Testing Gate reviews and runs the tests.
+In a run with a plan file, the dispatch also carries the run values and the step's context entries (spec-orchestration-dispatch.md, Requirement 2), pulled for `developer-tester`, and no test report.
 When the list holds no class as the Testing Gate is about to start, `/do` dispatches no `developer-tester`.
 A class with no related scenario gets no dispatch and `/do` records the skip in the step's Done field; a class fixed after the Testing Gate started gets no dispatch, a recorded skip, and a proposed `developer-tester` request at Display.
 A class whose finding had an instance that `/do` recorded under the step's Out of scope stays off the class-test list, so it gets no dispatch, and `/do` records the skip in the step's Done field.
@@ -1538,13 +1574,14 @@ The table is recorded through `/do` in the gate record, not written by any subag
 
 At the Planning Document Review gate the `/do` skill SHALL pass the gate only when at least one of the two consecutive approvals of the current revision comes from an unanchored whole-set confirming review, SHALL dispatch that confirming review after the first delta-scope approval, and SHALL count the confirming review toward the cap of 10; the code gates and the OWASP for LLM Gate are unchanged. (FR-390, FR-297, FR-359; `decisions/20261231-01-unanchored-confirming-approval-at-planning-gate.md`)
 
-**Requirement refs:** FR-390, FR-297, FR-359, UR-082, UR-083 | **Status:** Built
+**Requirement refs:** FR-390, FR-297, FR-359, UR-082, UR-083, FR-421, FR-422, FR-426 | **Status:** Built
 
 A first review pass has no prior findings, so it is inherently whole-set.
 The gate passes only when at least one of the two consecutive approvals is the dedicated unanchored whole-set confirming review, and `/do` dispatches that review after the first delta-scope approval (FR-390).
 A clean first-pass approval at a planning gate is still followed by one confirming review, which supplies the second of the two consecutive approvals (`decisions/20261231-08-fr390-clean-first-pass-keeps-forced-confirming-review.md`).
 
 In a confirming review `reviewer` and `document-reviewer` read every file of the feature's spec set at the current revision and return only new findings, and `/do` matches each to a prior finding id (spec-reviewer-machinery.md, Requirement 39); the confirming-review prompt carries no `<review-findings>` open prior findings, no diff, no changed-paths list, and no required sites, and carries the known-limitation and disputed-point blocks, the `<superseded-text>` field when it names an unmerged document (Requirement 43), and no `<finding-marks>` block (spec-orchestration-dispatch.md, Requirement 19; `decisions/20261231-07-fr390-confirming-review-drops-inert-finding-marks.md`).
+In a run with a plan file, the confirming-review prompt also carries the step's context entries pulled for `fresh-reviewer`, which hold no `result` or `finding` entry, and it carries no test report (Requirement 2).
 A confirming-review finding that matches a prior finding is recorded under that prior id and the pass counts as no approval, except when the user already settled that finding as `proposed-request` or `known-limitation`: `/do` records it under the prior id with the status `withdrawn` and the match does NOT count the pass as no approval, while a match to an unsettled prior finding still does; `/do` applies this non-count from its own match to the prior id and its settlement record, so the pass can approve even if the reviewer re-reports the settled finding, while the confirming reviewer carries no prior findings and so returns only new findings and writes no status table (spec-reviewer-machinery.md, Requirement 39; `decisions/20261231-06-confirming-review-withdrawal-recorded-by-do.md`; `decisions/20261231-07-fr390-confirming-review-drops-inert-finding-marks.md`).
 The two confirming passes at this gate differ in their inputs: the Requirement 22 confirming re-review (after a user-settled pass) carries the open prior findings and the `<finding-marks>` block, while the FR-390 confirming review carries neither and reads the whole set fresh, with `/do` applying any settled-finding non-count from its own settlement record (`decisions/20261231-07-fr390-confirming-review-drops-inert-finding-marks.md`).
 The FR-359 "fix then one final review" confirming review (Requirement 30) is unanchored in the same way at a planning gate.
@@ -1556,6 +1593,7 @@ This applies to the Planning Document Review gate only; a code or OWASP for LLM 
 - **WHEN** `/do` dispatches the next review
 - **THEN** `/do` SHALL dispatch an unanchored whole-set confirming review and the prompt SHALL carry no prior findings, diff, changed-paths list, or required sites
 - **AND** the prompt SHALL carry the known-limitation and disputed-point blocks, the `<superseded-text>` field only when it names an unmerged document (Requirement 43), and no `<finding-marks>` block
+- **AND** in a run with a plan file, the prompt SHALL carry the entries pulled for `fresh-reviewer` and no test report
 
 #### Scenario: Two delta-scope approvals do not pass [FR-390]
 
@@ -2040,6 +2078,8 @@ Not applicable: no smaller unit has its own spec.
 | FR-331, FR-338 | Requirement 6 | Writes check before the question round; fix answer outside the Writes recorded and proposed; no step failure on a user-settled pass |
 | FR-347 | Requirement 7 | Both listed instances closed; an instance outside the Writes unchanged, recorded, and marked `writes-excluded` in the next pass's mark block; the status mapping: `fixed` when no instance lies outside, `withdrawn` with the fixed reason when one does, and Rule 1b handling with no instance mark when the example lies outside the Writes |
 | FR-330, NFR-049 | Requirements 19, 20, 25 (prompt side); spec-reviewer-machinery.md | See that spec |
+| FR-318, FR-421, FR-422, FR-423, FR-426, NFR-058 | Requirements 2, 6, 24, and 39 | Prompt inspection: entries by recipient on a first pass, a re-review, a fix pass, a class-test dispatch, and a confirming review; run values in the gate prompt and the class-test dispatch; no test report on a first pass, an unanchored confirming review, or a class-test dispatch; no failure message and no source path in the findings text, required sites, or artifact paths of a `developer-tester` fix prompt (Requirement 6 :: Findings in a tester fix prompt) |
+| FR-423, FR-424 | Requirement 14 | Coverage gate clears on the inner command's record; a run that did not start or had no exit status leaves the gate open; `npx --no` accepted |
 | UR-087, UR-088, UR-090, UC-006 | Description and the requirements above | A covered gate reviews a feature with a known scope end to end (the data flow above) |
 
 ## Known limitations
@@ -2063,3 +2103,4 @@ The SKL rows are spec-only: they take IDs the requirements do not use (spec-skil
 | SKL-27 | class-search-term-miss | | The class search (Requirement 35) matches a finding's class terms by text, so a sibling spelled differently, or outside the Writes, is not added as a required site. | The reviewer still confirms the added sites and can keep a finding open for a missed sibling under FR-295; the search only adds required sites, it removes none. |
 | SKL-28 | confirming-review-sampling | | A confirming review is a model read of the whole spec set (Requirement 39); it can miss a defect a different run would find, so one unanchored approval is not a proof the set is defect-free. | The unanchored whole-set read is the strongest check the gate has short of a human read; it tightens the two-approval rule and never relaxes it (FR-390), and the user still reviews the documents at DocSignOff. |
 | SKL-29 | spec-check-marker-absent | | The spec consistency check (Requirement 44) runs a marker-gated check only when the spec carries its marker, so a spec with no marker gets no mechanical result for that check (KL-23). | The markers are optional conventions the user settled as skipped-and-reported when absent; the reviewers plus the two-approval rule remain the gate's guarantee (spec-spec-consistency-check.md, KL-23). |
+| SKL-50 | CWE-200 | plugins/assist-plugin/skills/do | A `developer-tester` fix prompt names the saved findings file, so that agent can open it and read the failure messages and source paths that Requirement 6 keeps out of the prompt's findings text. | FR-318 requires the path in every fix prompt; `decisions/20270101-34-the-tester-gets-trimmed-findings.md`; accepted at sign-off (proposed) |

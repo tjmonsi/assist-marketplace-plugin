@@ -30,8 +30,10 @@ function isObject(value) {
 }
 
 // [FR-221|NFR-031] The audit record for one Bash event, or null for an event this hook does not record. Pure: no I/O.
-function evaluate(input) {
-  const result = evidence.analyze(input);
+function evaluate(input, options) {
+  const given = options && options.pluginRoot;
+  const pluginRoot = typeof given === "string" ? given : process.env.CLAUDE_PLUGIN_ROOT;
+  const result = evidence.analyze(input, { pluginRoot });
   if (result === null) return null;
   // The agent identity and tool name come from the same reader as every audit record; Bash names no path.
   const fields = health.auditFields(input, null);
@@ -47,12 +49,13 @@ function evaluate(input) {
 }
 
 // Builds the record for an event and passes it to the sink, which writes it. options: {root, sink} replace the git-root
-// lookup and the audit-log write (the self-test, which reads and writes no real log). Returns the record, or null.
+// lookup and the audit-log write (the self-test, which reads and writes no real log), and {pluginRoot} replaces
+// CLAUDE_PLUGIN_ROOT. Returns the record, or null.
 function run(input, options) {
   if (!isObject(input)) return null;
-  const record = evaluate(input);
-  if (record === null) return null;
   const opts = options || {};
+  const record = evaluate(input, opts);
+  if (record === null) return null;
   const root = typeof opts.root === "string" ? opts.root : health.auditRoot(input);
   const sink = typeof opts.sink === "function" ? opts.sink : (entry) => health.auditAppend(NAME, root, entry);
   sink(record);

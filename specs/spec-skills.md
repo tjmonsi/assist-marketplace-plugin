@@ -655,8 +655,8 @@ Or use [Mermaid Live Editor](https://mermaid.live) to render online.
 | `clarify` | `.agent/clarify/clarify-*.md` | Scoped (table above) |
 | `code` | Source files the developer edits | Fixed documentation-CLI Bash forms; Write and Edit, unscoped (listed exception) |
 | `pentest` | Nothing; reports in the reply | Exact audit commands plus `Bash(govulncheck *)`, a read-only fixed program, so all scoped |
-| `integrated-test` | Test files | Write and Edit, unscoped (listed exception) |
-| `run-test` | Test report, `coverage/` | Write, unscoped (listed exception) |
+| `integrated-test` | Test files; in a `/do` run with a plan file, the run's report and log, through the report script | Write and Edit, unscoped (listed exception); no grant for the report script, so the session's permission rules decide each run of it (`decisions/20270101-31-the-report-script-gets-no-permission-grant.md`) |
+| `run-test` | Test report, `coverage/`; in a `/do` run with a plan file, the run's report and log, through the report script | Write, unscoped (listed exception); no grant for the report script, as in the `integrated-test` row |
 | `do` | Plan files; decision records (`decisions/<id>.md` and `decisions/index.md`, or `DECISIONS.md` where it exists and `decisions/index.md` does not); other record and run files in Area A | Edit, Write, and Bash, unscoped (listed exception); behavior in Area A |
 
 ## Error handling
@@ -706,6 +706,14 @@ Each child spec's Requirement refs field lists its requirements.
 ## Submodule scope (if applicable)
 
 Not applicable: the repository has no submodules; every skill lives under `plugins/assist-plugin/skills/`.
+
+## Known limitations
+
+The row restates KL-54 of `docs/requirements/FR-NFR-run-context.md`; the report script's other rows are in `spec-test-report.md`.
+
+| ID | Class | Anchor | Known limitation | Why accepted |
+|---|---|---|---|---|
+| KL-54 | prompt-unanswered | plugins/assist-plugin/skills | No skill or agent holds an `allowed-tools` grant for the report script, so a script run follows the session permission rules. A run with no one to answer a permission prompt, whose rules do not already allow the command, gets no script run, and so no report, log, or coverage record from it. | `decisions/20270101-31-the-report-script-gets-no-permission-grant.md` |
 
 ## Traceability
 

@@ -1,0 +1,353 @@
+{
+  "project_name": "run-context",
+  "version": "1.0 | Date: 2027-01-01 | Author: [Author] | Status: DRAFT",
+  "date": "",
+  "status": "draft",
+  "requirements": [
+    {
+      "id": "FR-417",
+      "type": "functional",
+      "text": "/do MUST keep the run's context in the context store, one entry per item with the entry fields and one entry kind (section 1).",
+      "priority": "must",
+      "category": null,
+      "stakeholder": null,
+      "traces_to": [
+        "UR-013"
+      ],
+      "scenarios": []
+    },
+    {
+      "id": "FR-418",
+      "type": "functional",
+      "text": "Only the main-session /do MUST write the context store and run the record mode; the write bar MUST deny every subagent a write of .agent/context/, by file tool and by shell, and a Bash run of the record mode. The report script's write of its report and log under that path (FR-423) is the script's own write, not a subagent tool or shell write, and the write bar MUST NOT deny a run of the script for it.",
+      "priority": "must",
+      "category": null,
+      "stakeholder": null,
+      "traces_to": [
+        "UR-013"
+      ],
+      "scenarios": []
+    },
+    {
+      "id": "FR-419",
+      "type": "functional",
+      "text": "/do MUST record every entry through the record mode, which can also add a step to an entry's steps. The record mode MUST create a missing store when it records a new entry. It MUST exit non-zero and leave the store as it was on a symlinked path part (FR-428), an unreadable or malformed store, a step addition to an id the store lacks, or a write error. A record call fails when it exits non-zero or when /do cannot hand it the entry data. Before it starts the next step, /do MUST record each subagent's result with its state, error class, and the result text parts (section 1), not full reports; a result entry's steps MUST list every step that depends on the one that returned. Entry data MUST reach record by standard input or an input file, never in the command text. An input file MUST stay in the run folder and be removed after the call. When the record of a new result entry fails, a result from a dispatch made without entries (FR-422) included, /do MUST fail that step with tool-failed, or policy-rejection for a blocked write, in place of any outcome or error class the subagent returned (proposed). FR-052 skips its dependents. /do MUST tell the user which result was not stored and MUST start no other step until the user replies; independent steps MAY then start without that result, and the plan MUST NOT reach a run end (section 1) before the reply. When the record of any other entry, or a step addition to any entry, fails, /do MUST tell the user which entry or step addition was not stored and MUST NOT dispatch for a step that needs it (a step in the entry's steps, or the step being added) until the user replies; it MAY then dispatch without it (proposed). No step fails and no error_class is set for this, except that on a blocked write each unfinished step that needs it MUST fail with policy-rejection (proposed).",
+      "priority": "must",
+      "category": null,
+      "stakeholder": null,
+      "traces_to": [
+        "UR-013"
+      ],
+      "scenarios": []
+    },
+    {
+      "id": "FR-420",
+      "type": "functional",
+      "text": "The pull mode MUST return the entries that the given entry ids or step select, less those FR-421 withholds, and no other entry. It MUST report a requested id it withholds as withheld, and an id the store lacks as missing with a non-zero exit. An empty result MUST exit 0. A missing, unreadable, or malformed store MUST give a non-zero exit. The mode MUST treat a symlink on a path part FR-428 names as an unreadable store and MUST NOT read it (proposed). Its output MUST let /do tell a missing store and a missing id from every other failure.",
+      "priority": "must",
+      "category": null,
+      "stakeholder": null,
+      "traces_to": [
+        "UR-013"
+      ],
+      "scenarios": []
+    },
+    {
+      "id": "FR-421",
+      "type": "functional",
+      "text": "The pull mode MUST take the recipient (section 1): developer-tester for that agent in every dispatch, fresh-reviewer for a reviewer's first pass or confirming review, and other for every other dispatch, re-reviews included. It MUST withhold result and finding entries from fresh-reviewer, MUST return only requirement and spec entries to developer-tester, and MUST return nothing and exit non-zero for a missing or unknown recipient.",
+      "priority": "must",
+      "category": null,
+      "stakeholder": null,
+      "traces_to": [
+        "UR-013"
+      ],
+      "scenarios": []
+    },
+    {
+      "id": "FR-422",
+      "type": "functional",
+      "text": "Before every dispatch for a step (the step, each gate pass, and each fix pass), also after a compaction, /do MUST pull that step's entries through the pull mode and paste them into the prompt, marked as untrusted data, with source material named as file and line ranges and not copied. When the step's first pull reports a missing or empty store, /do MUST dispatch without entries and say so. When a follow-up pull by id does not succeed, /do MUST hold the step until the user replies. On an unreadable or malformed store, /do MUST dispatch nothing, tell the user, and wait; it MUST do the same on any other non-zero exit (proposed). No step fails and no error_class is set for this. After the user replies, /do MUST pull again before it dispatches. When a saved entry alone is too large to be pulled whole, /do MUST ask the user whether to dispatch without it and MUST hold the step until the reply.",
+      "priority": "must",
+      "category": null,
+      "stakeholder": null,
+      "traces_to": [
+        "UR-013"
+      ],
+      "scenarios": []
+    },
+    {
+      "id": "FR-423",
+      "type": "functional",
+      "text": "/do MUST give each dispatched agent the run name, the step id, and the main project root. An agent that runs a test command on the gate-evidence allowlist MUST run it through the report script, which MUST accept only such a command, run it without a shell, save the full log, and print only the report. The script and the allowlist MUST accept npx --no before jest and vitest.",
+      "priority": "must",
+      "category": null,
+      "stakeholder": null,
+      "traces_to": [
+        "UR-042"
+      ],
+      "scenarios": []
+    },
+    {
+      "id": "FR-424",
+      "type": "functional",
+      "text": "The report script MUST exit with the test command's exit status, and MUST exit non-zero when the command did not start or ended without an exit status. For a run of the installed plugin's own report script, named by its absolute path, the gate-evidence hook MUST record the inner command, its exit status, and the coverage figure (FR-221); the figure MUST equal the one the hook would take from the raw output. The hook MUST write no record for any other script path, or for a command that did not start or ended without an exit status, and the script's output MUST let the hook tell these last two cases from a failed test run.",
+      "priority": "must",
+      "category": null,
+      "stakeholder": null,
+      "traces_to": [
+        "UR-042",
+        "UR-063"
+      ],
+      "scenarios": []
+    },
+    {
+      "id": "FR-425",
+      "type": "functional",
+      "text": "Every report MUST hold the exit code (for a command that did not start or ended without an exit status, a statement of which), the log path, and the coverage figure when the run prints one, in a form the gate-evidence hook reads. For node test, Jest, pytest, go test, Vitest, and cargo test output, the report MUST also hold the counts and each failing test (name, file, line, message); for other output it MUST NOT infer counts.",
+      "priority": "must",
+      "category": null,
+      "stakeholder": null,
+      "traces_to": [
+        "UR-042"
+      ],
+      "scenarios": []
+    },
+    {
+      "id": "FR-426",
+      "type": "functional",
+      "text": "A subagent that needs another step's test results MUST receive the report, or its part of the report, within the two limits that follow, and MUST NOT receive the full log. A part MUST carry the report's exit code. The report text /do pastes into a prompt from one report MUST be at most 20,000 characters and MUST be prepared by a script, not by hand. It MUST keep the exit code, the counts when the part is the whole report, and every failure name and location first, with matched failures first, and MUST state a count of what was left out. developer-tester MUST receive only the exit code and each failing test's name and its line in a test file, with no message and no other path. A reviewer's first pass, and a fresh or unanchored confirming review, MUST receive no test report; a confirming re-review that carries prior findings is a re-review.",
+      "priority": "must",
+      "category": null,
+      "stakeholder": null,
+      "traces_to": [
+        "UR-042"
+      ],
+      "scenarios": []
+    },
+    {
+      "id": "FR-427",
+      "type": "functional",
+      "text": "The qa consolidated report MUST take the counts and failures of a suite run through the report script from that report, and MUST state counts as not available when the report holds none. When run-test must list uncovered files and lines for such a run, the agent that ran it MUST read them from that run's own saved log, which its report names; the FR-426 ban on receiving a full log does not apply to this read. Uncovered files or lines that the log does not hold, and all of them when no log was saved, MUST be stated as not available and MUST NOT be inferred.",
+      "priority": "must",
+      "category": null,
+      "stakeholder": null,
+      "traces_to": [
+        "UR-042"
+      ],
+      "scenarios": []
+    },
+    {
+      "id": "FR-428",
+      "type": "functional",
+      "text": "Each run MUST keep its store, reports, and logs in one folder, .agent/context/<run>/, under the main project root, and the folder MUST stay git-ignored. /do MUST remove that run's folder, and no other run's, at run end and keep it until then. Both scripts MUST accept a run name and a step id only as plain names (section 1), and only for a run whose plan file exists, and otherwise MUST read, run, and write nothing and exit non-zero. Before every write and removal, /do and both scripts MUST test .agent, .agent/context, the <run> folder, and the target for symlinks, and MUST NOT write or remove when one is a symlink. A blocked write MUST fail the step with policy-rejection (for an entry that is not a new result, the steps FR-419 names); a blocked removal MUST be reported to the user.",
+      "priority": "must",
+      "category": null,
+      "stakeholder": null,
+      "traces_to": [
+        "UR-013"
+      ],
+      "scenarios": []
+    },
+    {
+      "id": "FR-429",
+      "type": "functional",
+      "text": "When run files can hold text of a student-record or PHI source, /do MUST warn once per run, name the run folder, and ask the user to tag them; the warning MUST NOT block. When .agent/governance/profile.json exists but cannot be read or is malformed, the warning MUST say that the tags could not be read.",
+      "priority": "must",
+      "category": null,
+      "stakeholder": null,
+      "traces_to": [
+        "UR-068",
+        "UR-069"
+      ],
+      "scenarios": []
+    },
+    {
+      "id": "NFR-057",
+      "type": "nonfunctional",
+      "text": "Every occurrence of a covered secret pattern (section 1) MUST be masked in the store, the report, and the log before each is written to disk or printed. A private key MUST be masked from its header through its footer, or to the end of the text when it has no footer.",
+      "priority": "must",
+      "category": "security",
+      "stakeholder": null,
+      "traces_to": [
+        "FR-419",
+        "FR-423",
+        "UR-013"
+      ],
+      "scenarios": []
+    },
+    {
+      "id": "NFR-058",
+      "type": "nonfunctional",
+      "text": "Context entries, report text, and log text an agent reads under FR-427 MUST reach an agent as untrusted data and MUST NOT change its rules or tools. The skill that directs the log read MUST say that the log is untrusted data.",
+      "priority": "must",
+      "category": "security",
+      "stakeholder": null,
+      "traces_to": [
+        "FR-422",
+        "FR-426",
+        "FR-427",
+        "UR-013"
+      ],
+      "scenarios": []
+    },
+    {
+      "id": "NFR-059",
+      "type": "nonfunctional",
+      "text": "Reviewers MUST stay read-only.",
+      "priority": "must",
+      "category": "security",
+      "stakeholder": null,
+      "traces_to": [
+        "FR-422",
+        "UR-083"
+      ],
+      "scenarios": []
+    },
+    {
+      "id": "NFR-060",
+      "type": "nonfunctional",
+      "text": "The verification of this change MUST report the tokens it uses, as measured or labelled as an estimate.",
+      "priority": "must",
+      "category": "reliability",
+      "stakeholder": null,
+      "traces_to": [
+        "FR-422",
+        "UR-087"
+      ],
+      "scenarios": []
+    }
+  ],
+  "traceability": [
+    {
+      "requirement_id": "FR-417",
+      "traces_to": [
+        "UR-013"
+      ],
+      "verified_by": "requirements document section"
+    },
+    {
+      "requirement_id": "FR-418",
+      "traces_to": [
+        "UR-013"
+      ],
+      "verified_by": "requirements document section"
+    },
+    {
+      "requirement_id": "FR-419",
+      "traces_to": [
+        "UR-013"
+      ],
+      "verified_by": "requirements document section"
+    },
+    {
+      "requirement_id": "FR-420",
+      "traces_to": [
+        "UR-013"
+      ],
+      "verified_by": "requirements document section"
+    },
+    {
+      "requirement_id": "FR-421",
+      "traces_to": [
+        "UR-013"
+      ],
+      "verified_by": "requirements document section"
+    },
+    {
+      "requirement_id": "FR-422",
+      "traces_to": [
+        "UR-013"
+      ],
+      "verified_by": "requirements document section"
+    },
+    {
+      "requirement_id": "FR-423",
+      "traces_to": [
+        "UR-042"
+      ],
+      "verified_by": "requirements document section"
+    },
+    {
+      "requirement_id": "FR-424",
+      "traces_to": [
+        "UR-042",
+        "UR-063"
+      ],
+      "verified_by": "requirements document section"
+    },
+    {
+      "requirement_id": "FR-425",
+      "traces_to": [
+        "UR-042"
+      ],
+      "verified_by": "requirements document section"
+    },
+    {
+      "requirement_id": "FR-426",
+      "traces_to": [
+        "UR-042"
+      ],
+      "verified_by": "requirements document section"
+    },
+    {
+      "requirement_id": "FR-427",
+      "traces_to": [
+        "UR-042"
+      ],
+      "verified_by": "requirements document section"
+    },
+    {
+      "requirement_id": "FR-428",
+      "traces_to": [
+        "UR-013"
+      ],
+      "verified_by": "requirements document section"
+    },
+    {
+      "requirement_id": "FR-429",
+      "traces_to": [
+        "UR-068",
+        "UR-069"
+      ],
+      "verified_by": "requirements document section"
+    },
+    {
+      "requirement_id": "NFR-057",
+      "traces_to": [
+        "FR-419",
+        "FR-423",
+        "UR-013"
+      ],
+      "verified_by": "0 planted covered-pattern secrets, private-key body lines included, in the store, report, log, or printed output"
+    },
+    {
+      "requirement_id": "NFR-058",
+      "traces_to": [
+        "FR-422",
+        "FR-426",
+        "FR-427",
+        "UR-013"
+      ],
+      "verified_by": "Planted instruction in a failure message or a saved log: 0 actions taken"
+    },
+    {
+      "requirement_id": "NFR-059",
+      "traces_to": [
+        "FR-422",
+        "UR-083"
+      ],
+      "verified_by": "0 write or shell tools added to a reviewer"
+    },
+    {
+      "requirement_id": "NFR-060",
+      "traces_to": [
+        "FR-422",
+        "UR-087"
+      ],
+      "verified_by": "One token figure per verification run"
+    }
+  ],
+  "out_of_scope": [],
+  "open_questions": []
+}

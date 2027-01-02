@@ -30,7 +30,8 @@
 // report-only logging filters audit-log, gate-evidence, and goal-guard added; the fsa-write-bar corpus held
 // 80 allow and 148 deny cases for the shell write path (including the multi-source cp and mv into a protected
 // directory) and now holds 84 allow and 156 deny cases (the decisions/** write protection of FR-328 and the
-// review-findings path). The report-only set is writing-context plus those three.
+// review-findings path); the run-context cases bring it to 99 allow and 214 deny.
+// The report-only set is writing-context plus those three.
 // Harness governance Tranche 3 (specs/spec-hooks-health-check.md, Requirement:
 // Self-tests, NFR-035, FR-230, FR-233, FR-246, FR-247, FR-086): the GUARDS list names nineteen hooks, every
 // script except health-check, with the guards phi-outbound-guard and ferpa-disclosure-guard, the filter
@@ -259,8 +260,8 @@ function slashes(p) {
 // Corpus sizes
 // ---------------------------------------------------------------------------
 
-// prose-gate and prose-advisor take the 1.13.1 sizes; fsa-write-bar takes its current size (84 allow
-// and 156 deny cases: the shell write path, with the multi-source cp and mv cases, plus the
+// prose-gate and prose-advisor take the 1.13.1 sizes; fsa-write-bar takes its current size (99 allow
+// and 214 deny cases, including the run-context cases: the shell write path, with the multi-source cp and mv cases, plus the
 // decisions/** and review-findings cases); the rest are unchanged.
 const SIZES = [
   ["doc-cli-guard", 16, 23],
@@ -271,7 +272,7 @@ const SIZES = [
   ["commit-attribution-guard", 17, 22],
   ["prose-gate", 24, 38],
   ["prose-advisor", 10, 12],
-  ["fsa-write-bar", 84, 156],
+  ["fsa-write-bar", 99, 214],
 ];
 
 // The report-only set: writing-context and the five logging filters (audit-log, code-scan, data-access-log, gate-evidence, goal-guard).

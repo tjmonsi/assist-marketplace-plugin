@@ -45,6 +45,10 @@ See [../../../rules/assist-plugin-rule.md](../../../rules/assist-plugin-rule.md)
 - **Typical review criteria:** Accuracy, completeness, source verification
 - **Typical iterations:** 1-2 (fact-checking, source coverage)
 
+### Context entries in every reviewer prompt
+
+In a run with a plan file, each reviewer prompt also carries the run values and the step's context entries: pulled for `fresh-reviewer` on a first pass or confirming review, with no test report, and for `other` on a re-review (see review-protocol.md, "Context entries and test reports").
+
 ---
 
 ## Iteration Guidelines

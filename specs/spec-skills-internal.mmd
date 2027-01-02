@@ -9,5 +9,5 @@ flowchart TD
   T --> CV
   CV --> A{"Line coverage at least 70%?"}
   A -->|"yes"| R(["Report from test-report-template: verdict, counts, coverage, failures"])
-  A -->|"no"| G["List uncovered files and lines as a finding"]
+  A -->|"no"| G["List uncovered files and lines, or not available, as a finding"]
   G --> R

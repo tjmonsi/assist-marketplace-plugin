@@ -3,7 +3,7 @@
 **Version:** 1.10
 **Date:** 2027-01-01
 **Author:** [Author]
-**Status:** Approved and built. FR-341 and FR-342 are Deferred to a follow-up request. OQ-14 and OQ-15 are provisionally settled operational items
+**Status:** Approved and built, except the Planned (1.22.0) parts of FR-221 and FR-223. FR-341 and FR-342 are Deferred to a follow-up request. OQ-14 and OQ-15 are provisionally settled operational items
 
 ---
 
@@ -30,9 +30,9 @@
 | FR-218 | The revision loop MUST stop at a maximum of 10 iterations and escalate to a human with the choices of FR-359. The cap covers capped `/do` gates only. | UR-061 | Must | 2.5 |
 | FR-219 | A PostToolUse guardrail MUST deny when an alignment check finds goal hijack in tool output. | UR-062 | Should | 2.6 |
 | FR-220 | The guardrail MUST scan generated code for insecure patterns and deny on a high-confidence, high-severity match. | UR-062 | Should | 2.7 |
-| FR-221 | The governance gates MUST clear only on a parsed command exit code or a CI artifact. | UR-063 | Must | 2.8 |
+| FR-221 | The governance gates MUST clear only on a parsed command exit code or a CI artifact; a run of the plugin's own report script counts as its inner command (Planned (1.22.0)). | UR-063 | Must | 2.8 |
 | FR-222 | Approval status MUST be written only by a hook or the orchestrator. | UR-064 | Must | 2.9 |
-| FR-223 | The write bar MUST cover shell writes to `.agent/main-plan/**` and `DECISIONS.md` by subagents. | UR-064 | Must | 2.10 |
+| FR-223 | The write bar MUST cover shell writes to `.agent/main-plan/**`, `.agent/context/**`, and `DECISIONS.md`, and context `record` runs, by subagents (the context store and `record` parts: Planned (1.22.0)). | UR-064 | Must | 2.10 |
 | FR-224 | Each line of the governance audit log MUST carry the hash of the prior line. | UR-065 | Must | 2.11 |
 | FR-225 | The plugin MUST provide a command that verifies the audit chain. | UR-065 | Must | 2.12 |
 | FR-226 | Each logged event MUST carry a per-agent identity. | UR-066 | Must | 2.13 |
@@ -375,8 +375,8 @@ FR-398 (section 2.168) covers search in sessions without the Grep and Glob tools
 #### 2.8 FR-221: Evidence-backed gates
 
 **Statement:** The orchestrator MUST record a governance gate (OWASP Clear, LLM Security Clear, Coverage >=70%, Approved for merge) as cleared only with an evidence reference: a parsed command exit code and measured value, or a CI artifact. A sign-off string emitted by a model MUST NOT clear a gate. For judgement-based gates (OWASP Clear, LLM Security Clear, Approved for merge) the evidence MUST be a scanner exit code plus a verdict from a reviewer agent other than the producer, with file:line findings. The required scanner exit code MUST come from the plugin's own scripts (`check-fsa-tables.js`, `sync-writing-standard.js`, the FR-217 pattern/secret scanner, or the health self-tests). An external security scanner is optional additional evidence, and a gate MUST NOT depend on one being installed.
-**Traces to:** UR-063
-**Priority:** Must
+**Statement (report script):** For a test command run through the report script, a gate-evidence record MUST exist only when the script is the installed plugin's own, called by its absolute path, and the command started and ended with an exit status; the record MUST name the inner command, as FR-424 in `FR-NFR-run-context.md` states.
+**Traces to:** UR-063 | **Priority:** Must | **Status:** Built; Planned (1.22.0): the report script statement and its two scenarios
 **Origin:** "LLM09: Misinformation / Overreliance" in `llm-security-checklist.md`; the gates of `rules/assist-plugin-rule.md` (the OWASP and LLM security review gates, the testing coverage gate, and the code review sign-off gate). OQ-1 resolved by `DECISIONS.md`, 2026-10-30, "Judgement-gate evidence and the /do human authorizer settled". The orchestrator, not the reviewer, writes the gate record; reviewers stay read-only (NFR-027).
 
 ##### Scenario: Coverage gate with evidence
@@ -392,6 +392,18 @@ FR-398 (section 2.168) covers search in sessions without the Grep and Glob tools
 - **WHEN** the orchestrator evaluates the coverage gate
 - **THEN** the gate MUST stay open
 - **AND** the merge check MUST block
+
+##### Scenario: Report script outside the plugin
+
+- **GIVEN** a project file `scripts/test-report.js` that is not the installed plugin's own script
+- **WHEN** it runs, prints 82%, and exits 0
+- **THEN** no gate-evidence record MUST be written
+
+##### Scenario: Inner command with no exit status
+
+- **GIVEN** the plugin's report script does not start the inner command, or the command ends without an exit status
+- **WHEN** the script exits non-zero
+- **THEN** no gate-evidence record MUST be written
 
 #### 2.9 FR-222: Approval written by hook or orchestrator
 
@@ -416,9 +428,9 @@ FR-398 (section 2.168) covers search in sessions without the Grep and Glob tools
 #### 2.10 FR-223: Shell write path closed
 
 **Statement:** The write bar MUST deny a subagent shell command that writes to `.agent/main-plan/**` or to `DECISIONS.md` through redirection, `tee`, `sed -i`, `cp`, `mv`, or `rm`, and MUST allow shell reads of those paths.
-**Traces to:** UR-064
-**Priority:** Must
-**Origin:** Gap 4 in "Open Gaps Found in This Audit" of `llm-security-checklist.md`, and its "LLM09: Misinformation / Overreliance" section; "Write guard lists" in `rules/assist-plugin-rule.md`. Known limit: a command built from a variable can escape matching (out of scope, section 4).
+**Statement (run context):** The write bar MUST also deny the subagent shell writes of `.agent/context/**` and the `record` mode runs that FR-418 in `FR-NFR-run-context.md` states, and MUST allow shell reads of that path.
+**Traces to:** UR-064 | **Priority:** Must | **Status:** Built; Planned (1.22.0): the run context statement
+**Origin:** Gap 4 in "Open Gaps Found in This Audit" of `llm-security-checklist.md`, and its "LLM09: Misinformation / Overreliance" section; "Write guard lists" in `rules/assist-plugin-rule.md`. Known limit: a command built from a variable can escape matching (out of scope, section 4). KL-48 in `FR-NFR-run-context.md` lists the limits for the context store and `record` runs.
 
 ##### Scenario: Shell append to DECISIONS.md
 
@@ -5419,8 +5431,8 @@ The entry continues the ids above and names no anchor.
 | BR-018 | UR-060 | FR-215, FR-216, FR-217 | NFR-028, NFR-031 | Built |
 | BR-018 | UR-061 | FR-218 | NFR-036 | Built |
 | BR-018 | UR-062 | FR-219, FR-220 | NFR-027, NFR-028, NFR-035 | Built |
-| BR-019 | UR-063 | FR-221 | NFR-026 | Built |
-| BR-019 | UR-064 | FR-222, FR-223 | NFR-028, NFR-036 | Built |
+| BR-019 | UR-063 | FR-221 | NFR-026 | Built; Planned (1.22.0): the report script part of FR-221 |
+| BR-019 | UR-064 | FR-222, FR-223 | NFR-028, NFR-036 | Built; Planned (1.22.0): the run context part of FR-223 |
 | BR-019, BR-020 | UR-065 | FR-224, FR-225 | NFR-030, NFR-032 | Built |
 | BR-020 | UR-066 | FR-226, FR-227 | NFR-026, NFR-031 | Built |
 | BR-020 | UR-067 | FR-228, FR-229 | NFR-032 | Built |

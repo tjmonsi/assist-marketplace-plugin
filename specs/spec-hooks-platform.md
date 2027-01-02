@@ -7,7 +7,7 @@
 | **Feature** | Hook platform: registration, launcher, fail-open runtime, disable flag, and health log |
 | **Parent feature** | None |
 | **Sub-features** | spec-hooks-bash-guards.md, spec-hooks-commit-attribution-guard.md, spec-hooks-injection-filter.md, spec-hooks-prose-hooks.md, spec-hooks-writing-context.md, spec-hooks-terse-output-style.md, spec-hooks-fsa-write-bar.md, spec-hooks-fsa-log.md, spec-hooks-health-check.md, spec-hooks-fsa-table-check.md, spec-hooks-writing-standard-sync.md, spec-hooks-pr-post-ask.md, spec-hooks-audit.md, spec-hooks-goal-guard.md, spec-hooks-compliance.md, spec-hooks-code-scan.md, spec-hooks-strict-json.md |
-| **Requirement refs** | BR-006, BR-007, UR-017, UR-018, UR-055, UR-059, UR-062, UR-063, UR-065, UR-067, UR-068, UR-069, UR-075, FR-086, FR-087, FR-088, FR-089, FR-090, FR-091, FR-094, FR-104, FR-206, FR-213, FR-214, FR-217, FR-219, FR-220, FR-221, FR-223, FR-224, FR-225, FR-228, FR-230, FR-231, FR-232, FR-233, FR-242, FR-243, FR-245, FR-246, FR-247, NFR-007, NFR-009, NFR-011, NFR-014, NFR-016, NFR-017, NFR-025, NFR-026, NFR-028, NFR-029, NFR-030, NFR-031, NFR-032, NFR-034, NFR-035, NFR-036, NFR-052, UR-071, UR-072, FR-186, FR-237, FR-238, FR-239, FR-241, FR-385 |
+| **Requirement refs** | BR-006, BR-007, UR-017, UR-018, UR-055, UR-059, UR-062, UR-063, UR-065, UR-067, UR-068, UR-069, UR-075, FR-086, FR-087, FR-088, FR-089, FR-090, FR-091, FR-094, FR-104, FR-206, FR-213, FR-214, FR-217, FR-219, FR-220, FR-221, FR-223, FR-224, FR-225, FR-228, FR-230, FR-231, FR-232, FR-233, FR-242, FR-243, FR-245, FR-246, FR-247, NFR-007, NFR-009, NFR-011, NFR-014, NFR-016, NFR-017, NFR-025, NFR-026, NFR-028, NFR-029, NFR-030, NFR-031, NFR-032, NFR-034, NFR-035, NFR-036, NFR-052, UR-071, UR-072, FR-186, FR-237, FR-238, FR-239, FR-241, FR-385, FR-418, FR-423, FR-424 |
 | **Feature type** | Architecture |
 | **Status** | Review |
 
@@ -628,7 +628,7 @@ Not applicable: every component runs as a local Node process on the user's machi
 | Guard denies safe calls | User work blocked | SessionStart self-test false deny | Auto-disable until a later self-test passes (FR-091) |
 | `CLAUDE_PLUGIN_DATA` unset | No log, no auto-disable | Report line `Data directory: NOT SET` | Run through Claude Code with the plugin installed |
 | Data directory unwritable | No log | Health log stays empty; `fsa-log` reports `log-write-error` when its own write fails | Fix permissions |
-| A subagent writes through Bash | `fsa-write-bar` judges only writes to protected paths on the shell route; a command built from a variable or run by another program passes | none | Best-effort (FR-223; `docs/requirements/FR-NFR-assist-plugin.md` section 6); hooks are guardrails |
+| A subagent writes through Bash | `fsa-write-bar` judges only writes to protected paths and `record` runs on the shell route; a command built from a variable or run by another program passes | none | Best-effort (FR-223; `docs/requirements/FR-NFR-assist-plugin.md` section 6); hooks are guardrails |
 | `pr-post-ask` disabled, failing, or bypassed by a listed gap | A PR comment, merge, or close runs after only the written confirmation of the calling flow; a verdict post in a form `pr-verdict-guard` reads is still denied without a recorded confirmation, and a form neither hook reads (a command string run by another program, a substitution in another program's argument) passes both; `pr-verdict-guard` reads a Bash `eval` string, which `pr-post-ask` does not | Guard warning or `hook-health.jsonl` record; a listed gap is not detected | The calling flow's own confirmation still applies; the hook is a best-effort guardrail (FR-206, FR-NFR section 6; `DECISIONS.md:258-261`) |
 | A security-critical hook cannot evaluate | The guarded operation class is denied; other calls proceed | Deny reason; `hook-health.jsonl` record starting `fail-closed` | Fix the cause; `/assist-plugin:health` |
 
@@ -680,6 +680,7 @@ Not applicable: every component runs as a local Node process on the user's machi
 | Strict JSON parser | spec-hooks-strict-json.md | Dependency-free strict JSON parser that rejects a duplicate key at any depth and nesting deeper than 32 levels with a position-only error (NFR-016), used by the rule-mode, profile, and confirmation-store readers and reported by the health check (FR-248, FR-249) |
 
 The `gate-evidence` hook has no child spec; its semantics are in spec-orchestration-review-gates.md (Requirement 14).
+Its allowlist accepts `npx --no`, and not `npx --yes`, before `jest` and `vitest` (spec-test-report.md, Requirement 9), and it records a run of the plugin's own report script as the inner command (spec-test-report.md, Requirement 11).
 
 ## Submodule scope
 
@@ -707,6 +708,14 @@ Not applicable: the plugin has no submodules.
 | `fsa-log.jsonl` record | `fsa-log` | `fsa-log`, `health-check` | See spec-hooks-fsa-log.md | Best-effort append, rotated by size |
 | `audit.jsonl` record | `lib/health.js` and the logging hooks | `scripts/verify-audit-chain.js`, evidence export | See spec-hooks-audit.md | Best-effort append, hash-chained |
 
+## Known limitations
+
+KL-48 restates `docs/requirements/FR-NFR-run-context.md`.
+
+| ID | Class | Anchor | Known limitation | Why accepted |
+|---|---|---|---|---|
+| KL-48 | CWE-693 | plugins/assist-plugin/hooks | A shell write of `.agent/context/**` or a `record` run built from a variable, run by another program, made through a symlink or piped script, or made through PowerShell (write verbs for a write) is not denied. Nor is a shell write that names a parent directory of the run folder only as `.` or a variable, whose target is made only of wildcards, or that runs `mkdir` and a copy into the new directory in one command, unless the destination names a protected directory or the command is a directory copy to a directory above a protected path (FR-223). | `decisions/20270101-19-the-write-bar-denies-store-writes-and-record-mode.md`; `decisions/20270101-29` |
+
 ## Traceability
 
 | Requirement | Spec section | Verified by |
@@ -733,6 +742,8 @@ Not applicable: the plugin has no submodules.
 | FR-245 | Components (project-root stores) | The protected stores are barred from subagent writes by `fsa-write-bar` (spec-hooks-fsa-write-bar.md) |
 | FR-248, FR-249 | Sub-feature breakdown | spec-hooks-strict-json.md and spec-hooks-health-check.md |
 | FR-385, NFR-052 | Requirements: Hook registration, Failure path | Registration test; spec-hooks-bash-guards.md |
+| FR-418 | Failure modes | spec-hooks-fsa-write-bar.md, Requirement: .agent/context/** and `record` runs are main-session only |
+| FR-423, FR-424 | Sub-feature breakdown | spec-orchestration-review-gates.md and spec-test-report.md, Requirements 9 and 11 |
 | NFR-007 | Requirement: Watchdog | Stalled-stdin test |
 | NFR-009 | Requirement: Failure path; Requirement: Watchdog | One test per failure kind, each asserting exit 0 and no deny outside the security-critical class |
 | NFR-011, NFR-036 | Non-functional requirements addressed; Requirement: Hook registration | Merge policy review of `✓ LLM Security Clear` |

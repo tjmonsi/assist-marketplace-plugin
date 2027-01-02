@@ -21,7 +21,7 @@
 // Self-tests, NFR-035, FR-219, FR-221, FR-224, FR-223): GUARDS lists fifteen hooks, the twelve of Tranche 1 plus the
 // report-only filters audit-log, gate-evidence, and goal-guard. The fsa-write-bar corpus grows to 80 allow and 148 deny
 // cases for the shell write path (including the multi-source cp and mv into a protected directory), and later to
-// 84 allow and 156 deny cases (the decisions/** write protection of FR-328 and the review-findings path). The
+// 84 allow and 156 deny cases (the decisions/** write protection of FR-328 and the review-findings path), and then to 99 allow and 214 deny cases (the run-context cases). The
 // pr-post-ask corpus is unchanged.
 // Harness governance Tranche 3 (specs/spec-hooks-health-check.md, Requirement:
 // Self-tests, NFR-035, FR-230, FR-233, FR-246, FR-247, FR-086): GUARDS lists nineteen hooks, the fifteen of Tranche 2
@@ -405,7 +405,7 @@ test("[Requirement: Self-tests, header comment | " + SPEC + " | FR-118 FR-206] t
   ["commit-attribution-guard", 17, 22],
   ["prose-gate", 24, 38],
   ["prose-advisor", 10, 12],
-  ["fsa-write-bar", 84, 156],
+  ["fsa-write-bar", 99, 214],
 ].forEach((row) => {
   test("[Requirement: Self-tests, corpus sizes | " + SPEC + " | FR-118 FR-104 FR-213 FR-223 FR-384 FR-385] " + row[0] + " has " + row[1] + " allow and " + row[2] + " deny cases", () => {
     const g = guard(row[0]);

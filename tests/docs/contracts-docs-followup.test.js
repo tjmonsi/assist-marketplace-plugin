@@ -332,7 +332,7 @@ test("Hook Fail-Open Rule auto-disable line keeps its start and treats an ask on
   assertHas(line, "`/assist-plugin:health` shows the state", "rule line");
 });
 
-test("assist-plugin-rule.md '## Write guard lists' keeps four tables; Protected globs hold the plan files, the findings directory, the decisions directory, the two confirmation-store files, the governance audit log, the project settings file, the governance profile, the session purpose record, and the rule-mode store", () => {
+test("assist-plugin-rule.md '## Write guard lists' keeps four tables; Protected globs hold the plan files, the findings directory, the run-context directory, the decisions directory, the two confirmation-store files, the governance audit log, the project settings file, the governance profile, the session purpose record, and the rule-mode store", () => {
   // [A6 | (## Write guard lists) | spec-hooks-platform.md Hook registration | FR-088, FR-186; Tranche 1 | FR-242, FR-245: the store directory .agent/governance/confirmations/ holds confirmations.jsonl (denied to every caller) and pending.jsonl (denied to every subagent); Tranche 2 | FR-224, FR-245: **/.agent/logs/governance/** is the audit log; Tranche 3 | FR-245, FR-231, FR-247: **/.claude/settings.json, **/.agent/governance/profile.json, and **/.agent/governance/session-purpose.json; Tranche 4 | FR-245, FR-238: **/.agent/governance/rule-modes.json is the rule-mode store; spec-hooks-fsa-write-bar.md | FR-317, FR-328: **/.agent/review/** and decisions/** follow the main-plan glob, in that order]
   const guard = joined(section(RULE, "## Write guard lists"));
   assert.ok(guard.length > 0, "## Write guard lists is missing");
@@ -343,6 +343,7 @@ test("assist-plugin-rule.md '## Write guard lists' keeps four tables; Protected 
   assert.deepStrictEqual(firstColumn("### Protected globs"), [
     "`**/.agent/main-plan/**`",
     "`**/.agent/review/**`",
+    "`**/.agent/context/**`",
     "`decisions/**`",
     "`**/.agent/governance/confirmations/confirmations.jsonl`",
     "`**/.agent/governance/confirmations/pending.jsonl`",

@@ -7,17 +7,19 @@
 | **Feature** | `/do` dispatch, result handling, and completion |
 | **Parent feature** | spec-orchestration.md |
 | **Sub-features** | None |
-| **Requirement refs** | BR-001, BR-005, BR-006, BR-007, BR-012, UR-001, UR-003, UR-004, UR-005, UR-012, UR-013, UR-019, UR-022, UR-030, UR-031, UR-054, UR-055, UR-059, FR-004, FR-031, FR-036, FR-043, FR-045, FR-046, FR-047, FR-048, FR-049, FR-050, FR-051, FR-052, FR-062, FR-063, FR-064, FR-190, FR-195, FR-202, FR-203, FR-206, FR-207, FR-208, FR-214, FR-216, FR-242, NFR-010, NFR-012, NFR-014, NFR-026, UR-090, FR-347, BR-025, UR-091, UR-092, UR-093, UR-095, FR-353, FR-355, FR-356, FR-357, FR-358, FR-364, FR-365, FR-366, FR-368, FR-369, FR-370, FR-371, FR-372, FR-373, FR-374, NFR-041, NFR-051, SC-031, SC-032, UR-082, FR-317, FR-320, FR-377, FR-379, FR-380, FR-381, FR-383, FR-389, NFR-054, UR-083, FR-390, FR-391, FR-397, UR-073, UR-074, FR-240, FR-241, UR-042, BR-003, FR-318, FR-067, FR-253, UR-068, UR-069, FR-055, FR-325, FR-028, FR-154, FR-157, UR-006, UR-036, UR-037, FR-292, FR-359, FR-382, FR-378, FR-304, FR-305, FR-395, FR-404, FR-405, FR-410, FR-412, FR-413 |
+| **Requirement refs** | BR-001, BR-005, BR-006, BR-007, BR-012, UR-001, UR-003, UR-004, UR-005, UR-012, UR-013, UR-019, UR-022, UR-030, UR-031, UR-054, UR-055, UR-059, FR-004, FR-031, FR-036, FR-043, FR-045, FR-046, FR-047, FR-048, FR-049, FR-050, FR-051, FR-052, FR-062, FR-063, FR-064, FR-190, FR-195, FR-202, FR-203, FR-206, FR-207, FR-208, FR-214, FR-216, FR-242, NFR-010, NFR-012, NFR-014, NFR-026, UR-090, FR-347, BR-025, UR-091, UR-092, UR-093, UR-095, FR-353, FR-355, FR-356, FR-357, FR-358, FR-364, FR-365, FR-366, FR-368, FR-369, FR-370, FR-371, FR-372, FR-373, FR-374, NFR-041, NFR-051, SC-031, SC-032, UR-082, FR-317, FR-320, FR-377, FR-379, FR-380, FR-381, FR-383, FR-389, NFR-054, UR-083, FR-390, FR-391, FR-397, UR-073, UR-074, FR-240, FR-241, UR-042, BR-003, FR-318, FR-067, FR-253, UR-068, UR-069, FR-055, FR-325, FR-028, FR-154, FR-157, UR-006, UR-036, UR-037, FR-292, FR-359, FR-382, FR-378, FR-304, FR-305, FR-395, FR-404, FR-405, FR-410, FR-412, FR-413, FR-419, FR-421, FR-422, FR-423, FR-426, FR-428, FR-429, NFR-058 |
 | **Feature type** | Functionality |
 | **Status** | Review |
 
 Status values: Draft, Review, Approved, Implemented.
 
-Every behavior in this spec is Built. Paths are relative to `plugins/assist-plugin/` unless they start at the repository root.
+Every behavior in this spec is Built.
+The run folder, the run values, the context entries, and the test reports exist only in a run with a plan file, and spec-run-context.md and spec-test-report.md own their names and contracts.
+Paths are relative to `plugins/assist-plugin/` unless they start at the repository root.
 
 ## Description
 
-Dispatch executes the approved plan: it sends every ready step in one message, gives each agent a self-contained prompt with every document path wrapped as untrusted data, parses each agent's terminal block, runs the step's review gate, relays questions, records out-of-scope work, and isolates failures. A PR review step fetches the PR by redirect, runs the PR review run states with the read-only reviewer set and a `code-reviewer` draft, and posts the confirmed draft from `/do` itself (Requirements 14, 15, and 23 to 29). Display and Cleanup then report the run, remove only the worktrees the plan created and the files of its PR review steps, move each finished task plan of the run, and choose the terminal state. The feature exists so each dispatched agent reports in a fixed block that `/do` reads (UR-022), every document path is marked as data (UR-012, NFR-012), and the user sees afterward which steps failed, which were skipped, and which extra work agents found (UR-005). `/do` also keeps the review findings artifact, snapshots what a fix pass writes, writes SARIF files, and runs the requirements renderer (Requirements 16, 19, 20, and 30). Review gates are in spec-orchestration-review-gates.md; the chain's change check is in spec-orchestration-chain-signoff.md.
+Dispatch executes the approved plan: it sends every ready step in one message, gives each agent a self-contained prompt with every document path wrapped as untrusted data, parses each agent's terminal block, runs the step's review gate, relays questions, records out-of-scope work, and isolates failures. A PR review step fetches the PR by redirect, runs the PR review run states with the read-only reviewer set and a `code-reviewer` draft, and posts the confirmed draft from `/do` itself (Requirements 14, 15, and 23 to 29). Display and Cleanup then report the run, remove only the worktrees the plan created, the files of its PR review steps, and the run folder, move each finished task plan of the run, and choose the terminal state. The feature exists so each dispatched agent reports in a fixed block that `/do` reads (UR-022), every document path is marked as data (UR-012, NFR-012), and the user sees afterward which steps failed, which were skipped, and which extra work agents found (UR-005). `/do` also keeps the review findings artifact, snapshots what a fix pass writes, writes SARIF files, and runs the requirements renderer (Requirements 16, 19, 20, and 30). Review gates are in spec-orchestration-review-gates.md; the chain's change check is in spec-orchestration-chain-signoff.md.
 
 ## Triggered by
 
@@ -40,6 +42,7 @@ Dispatch executes the approved plan: it sends every ready step in one message, g
 | Embedded-instructions citations | Conflict check, chain agents, planning-gate reviewers | `FILE:LINE` | Never the text |
 | "Dispatch prompt text" | `skills/do/references/fsa-template.md`, Dispatch prompt text | Fixed text with the ten-line block | Pasted in full into every prompt, resume, and retry |
 | Worktree paths | Agent `isolation: "worktree"` results or EnterWorktree | Paths | Only these are cleaned |
+| Context entries | `pull` mode of the context script (spec-run-context.md, Requirements 7 and 8) | JSON lines | Pulled before every dispatch; untrusted data |
 
 ## Preconditions
 
@@ -85,6 +88,7 @@ flowchart TD
 ```
 
 The Display and Cleanup edges follow the `## States` table of `skills/do/SKILL.md`: Display presents and chooses nothing, and Cleanup sweeps the PR files, moves each finished task plan of the run (Requirement 12), prints its own cleanup report after the Display reply, and chooses the terminal (FR-062 to FR-064). The plan-file guard's `unsafe-path` outcome of Dispatch and Cleanup is in spec-orchestration.md (Requirement: /do guards every .agent write against a symlink) and is not drawn here. The PR review nodes (PRR, RMV) are Requirements 14, 15, and 23 to 29; a step that fails keeps its PR files until the Cleanup sweep.
+The run context record, pull, and run folder removal are drawn in [spec-run-context-flow.mmd](spec-run-context-flow.mmd), not here.
 
 Source: [spec-orchestration-dispatch-flow.mmd](spec-orchestration-dispatch-flow.mmd). Render with `mmdc -i specs/spec-orchestration-dispatch-flow.mmd -o specs/spec-orchestration-dispatch-flow.png`.
 
@@ -99,6 +103,12 @@ The data flow of one PR review run, `/do` or direct, is in [spec-skills-pr-revie
 The `/do` skill SHALL dispatch every ready step in one message with `run_in_background: true`, where a step is ready when each depends_on step is `completed` and its writes do not overlap a running step's writes. (FR-045; `skills/do/references/dispatch.md`, Send)
 
 In intake mode only intake review steps are ready. A `Build: yes` step, and a write step with no clear Build value in a build plan, is also held by the sign-off rule (spec-orchestration-spec-first.md, Requirement 12). `/do` sets each step's Status to `in_progress` with the Edit tool when it starts.
+A failed record or a failed pull (spec-run-context.md, Requirements 6 and 8) also holds steps, with their Status unchanged, until the user replies.
+After a failed record of a new `result` entry, it holds every step not yet started, except those that Requirement 9 fails or skips.
+After a failed record of another entry or of a step addition, not blocked by a symlink, it holds only the steps that need it.
+After a failed pull, `/do` dispatches nothing.
+A failed pull is a first pull by step id with any result other than `ok` or `missing-store`, or a follow-up pull by entry id with any result other than `ok`, no status line included.
+When one entry is still cut in a pull of its own, `/do` holds that step only, with its Status unchanged, until the user replies (spec-run-context.md, Requirement 8).
 
 #### Scenario: Parallel wave
 
@@ -111,6 +121,13 @@ In intake mode only intake review steps are ready. A `Build: yes` step, and a wr
 - **GIVEN** a step whose writes overlap a running step
 - **WHEN** Dispatch looks for ready steps
 - **THEN** `/do` SHALL hold the step until the running step settles
+
+#### Scenario: Damaged store holds the step
+
+- **GIVEN** a ready step 3 and a pull that reports `bad-store`
+- **WHEN** `/do` prepares the dispatch
+- **THEN** `/do` SHALL dispatch nothing, tell the user, and leave step 3 `pending`
+- **AND** after the user replies, `/do` SHALL pull again before it dispatches
 
 ### Requirement 2: Give each agent a self-contained prompt
 
@@ -126,6 +143,10 @@ The `/do` skill SHALL give each dispatched agent a self-contained prompt with th
 | qa step with active tests | The exact command list and target, and the instruction to run no other command |
 | Fix or re-review prompt | The findings artifact path inside the `untrusted-file` wrapper with the instruction to re-read it after a context compaction, and the other data of Requirement 19 |
 | Any step naming a document | The wrapper of Requirement 3 |
+| Every dispatch of a step: the step, each gate pass, each fix pass, and the class-test dispatch of `developer-tester` | The run name, the step id, the main project root, and the absolute path of the report script (spec-run-context.md, Consumer changes); the step's context entries, pulled just before the dispatch for the recipient its Requirement 7 names and pasted as its Requirement 8 states; and the part of a test report that spec-test-report.md, Requirement 12, allows, when the agent needs test results |
+
+When the first pull by step id reports `missing-store`, `/do` dispatches without entries and says so.
+A SendMessage resume or retry is not a new dispatch and carries no entries (Requirement 6).
 
 #### Scenario: Spec step prompt in a subdirectory session
 
@@ -150,6 +171,12 @@ The `/do` skill SHALL give each dispatched agent a self-contained prompt with th
 - **GIVEN** a chain step's artifact has not passed Done validation
 - **WHEN** `/do` builds the next step's prompt
 - **THEN** `/do` SHALL NOT pass that artifact path on
+
+#### Scenario: Context entries in a fix prompt
+
+- **GIVEN** a run with a plan file and a step 2 that has entries C2 and C4
+- **WHEN** `/do` dispatches a fix pass for step 2 after a compaction
+- **THEN** `/do` SHALL pull by step id, and the prompt SHALL hold, as untrusted data, only those of C2 and C4 that the recipient may get
 
 ### Requirement 3: Wrap every document path as untrusted data
 
@@ -212,6 +239,22 @@ For an agent without a `## States` table, `/do` does not check `trace`. The retr
 The `/do` skill SHALL, on a `Done` block, run the step's review gate and then set the step `completed` with a timestamp, the review outcome, and the block's `skipped` markers, except that a PR review step (Requirement 14) runs no gate, waits in `waiting-user` for the confirmation, and becomes `completed` only after its post commands ran, a read-back that found the review after an unknown outcome, a post the user declined at the hook prompt, or a "do not post" answer. (FR-048, FR-195, FR-206; `skills/do/references/read-each-result.md`)
 
 For a document-chain step, the change check and artifact validation run after the gate (spec-orchestration-chain-signoff.md). A skip stays a skip and is never recorded as a pass. `/do` updates the plan file before proceeding.
+
+`/do` records each subagent's result, whatever its state, before it relays the step's questions, asks for the PR review confirmation, sets the step `completed`, or starts the next step (spec-run-context.md, Requirement 5).
+When that record fails, `/do` relays no question of the step and posts nothing for it, the step is `failed`, not `completed`, and Requirement 9 applies.
+`/do` gives the one tagged-data warning of a run before the first run file it covers is written (spec-run-context.md, Requirement 13), and the run continues.
+
+#### Scenario: Result not recorded
+
+- **GIVEN** a `developer` step that ends `Done`, a gate that approves, and a full disk
+- **WHEN** the record of its result fails
+- **THEN** the step SHALL read `failed` with `tool-failed`, and `/do` SHALL name the result that was not stored
+
+#### Scenario: Tagged source
+
+- **GIVEN** a run whose first entry names a source that `.agent/governance/profile.json` tags `PHI`
+- **WHEN** `/do` is about to record that entry
+- **THEN** `/do` SHALL show one warning that names the run folder and SHALL then record the entry
 
 #### Scenario: Completed with a skip
 
@@ -313,9 +356,14 @@ Items include an unlisted pentest command, an unnamed target, a suggested next a
 
 The `/do` skill SHALL set a failed step's dependents to `skipped` with "Skipped: depends on failed step N" and let independent steps keep running. (FR-052; `skills/do/references/dispatch.md`, Failed steps, decision D3)
 
-**Requirement refs:** FR-052, FR-195, FR-203, FR-206
+**Requirement refs:** FR-052, FR-195, FR-203, FR-206, FR-419, FR-428
 
 A step fails on an `Error` block, on no valid block after the retry, on a relay maximum, on a gate the user aborts at the cap or at an early stop, or that leaves no routable finding, or on a chain check (`policy-rejection`). A PR review step (Requirement 14) also fails on: `gh` or `bkt` absent, or a `bkt` that is not bitbucket-cli, for a recognized remote (`tool-missing`); a host that is neither `github.com` nor a Bitbucket remote by FR-203, a set `BKT_TOKEN`, `BKT_HOST`, or `BKT_CONFIG_DIR`, no or several matching contexts, a name outside `^[A-Za-z0-9._-]+$`, a `<N>` unset or not matching `^[0-9]+$`, an `origin` URL in an unparsed form, no `origin` remote, or no git repository (`precondition-failed`); a failed link-check view, a contexts command error, a fetch error (a partial diff included), an empty diff, a diff with no diff line, a `mkdir:` failure in the guard, a body over 16,000 bytes, a truncated read-back, a failed head read or review read-back, an over-cap or invalid comment file, or a `gh` or `bkt` post error (`tool-failed`); and a Cloud link mismatch, a symlinked `<root>/.agent` or `<root>/.agent/pr-review`, a scratch-file or body-file hash mismatch, a set-check or item-check mismatch, a moved head, or a hash or head `/do` cannot recall (`policy-rejection`). A PR review run also fails on a second `NeedsInput` of a reviewer or the drafter (`missing-input`), a missing checklist or catalog entry (`precondition-failed`), and the failed states of Requirements 23 to 27. A post declined at the hook prompt is not a failure. Dependents are found directly and through other steps. A failed chain step skips every later chain step and every build step, so no sign-off is asked. An intake review step is exempt: its dependents stay `pending` and PlanApproval offers its four options.
+
+A step also fails when its result is not recorded, when a symlink blocks the record of an entry it needs or the input file of its report part, and when a symlink blocks a report script run made for it.
+A run is blocked when it ends `refused` with reason `blocked-path`, or when it reports `saved=blocked-path`, whatever its exit code; it counts whether the step's agent, a gate pass, or a fix pass made it.
+The class is `policy-rejection` when a symlink is the cause, and `tool-failed` for any other failed result record (spec-run-context.md, Requirements 2 and 6).
+After a failed result record, running steps keep running, and an independent step starts only after the user replies, without that result.
 
 #### Scenario: Dependent skipped
 
@@ -347,6 +395,12 @@ A step fails on an `Error` block, on no valid block after the retry, on a relay 
 - **WHEN** `/do` marks step 2 `failed` with `tool-failed`
 - **THEN** step 3 SHALL read `skipped` with "Skipped: depends on failed step 2"
 
+#### Scenario: Independent step after a failed record
+
+- **GIVEN** step 3's result was not recorded, step 4 depends on step 3, and step 5 is independent and not started
+- **WHEN** `/do` marks step 3 `failed`
+- **THEN** step 4 SHALL read `skipped`, and step 5 SHALL start only after the user replies
+
 ### Requirement 10: Leave Dispatch by its settled outcome
 
 The `/do` skill SHALL leave Dispatch only when nothing is running and nothing is ready, by the outcome that matches the mode. (FR-004, FR-036, FR-043, FR-045; `skills/do/SKILL.md`, States and Leaving Dispatch)
@@ -360,6 +414,8 @@ The `/do` skill SHALL leave Dispatch only when nothing is running and nothing is
 | conflict | State `Done` with verdict `clear` or `needs-clarification` | `conflict-done`: Decompose |
 | conflict | Any other state or verdict, or no block after one retry | `conflict-failed`: Error(plan-invalid) |
 
+`/do` does not leave Dispatch while a failed record, a failed pull, or an entry still cut waits for the user's reply (Requirement 1).
+
 #### Scenario: Chain finished
 
 - **GIVEN** a build plan whose three chain steps are `completed` and whose build steps are held
@@ -371,6 +427,12 @@ The `/do` skill SHALL leave Dispatch only when nothing is running and nothing is
 - **GIVEN** stop mode with the last running step just reported
 - **WHEN** `/do` checks the exit
 - **THEN** `/do` SHALL go to Display with the held build steps still `pending`
+
+#### Scenario: Last result not recorded
+
+- **GIVEN** nothing is running or ready, and the last step's result was not recorded
+- **WHEN** `/do` checks the exit
+- **THEN** `/do` SHALL stay in Dispatch until the user replies
 
 ### Requirement 11: Present failures first and re-delegate nothing
 
@@ -461,7 +523,12 @@ Cleanup moves each finished task plan of the run to `docs/task-plans/done/` (spe
 
 The `/do` skill SHALL choose the terminal state in Cleanup, after the Display reply, in this order: `Paused` when a stop arrived and a step is `pending`, `Partial` when a step is `failed` or `skipped`, and `Complete` when every step is `completed`. (FR-064; `skills/do/SKILL.md`, Cleanup)
 
-Ahead of these three, a non-zero plan-file guard exit takes `unsafe-path` to `Error(policy-rejection)` (spec-orchestration.md, Requirement: /do guards every .agent write against a symlink; `skills/do/SKILL.md`, Cleanup). The Scenarios below assert only the resulting plan Status.
+Ahead of these three, a non-zero plan-file guard exit takes `unsafe-path` to `Error(policy-rejection)` (spec-orchestration.md, Requirement: /do guards every .agent write against a symlink; `skills/do/SKILL.md`, Cleanup). The Scenarios below assert only the resulting plan Status, except the two run folder Scenarios.
+
+After `/do` writes a run-end Status, it removes that run's folder, as spec-run-context.md, Requirement 14, states.
+This holds for every run end: `Complete` and `Partial` from Cleanup, `Cancelled` from Cancel at PlanApproval or from the low-space stop at Preflight, and `Error` on a plan file that Branch wrote in the same run.
+A `Paused` plan, a resumed plan that ends in `Error` (its Status stays unchanged, so it can be resumed), and a run whose Status write was blocked keep the folder.
+When the run folder guard blocks the removal, or the removal fails, `/do` names the folder in its reply and the Status stays.
 
 #### Scenario: Skipped step
 
@@ -486,6 +553,18 @@ Ahead of these three, a non-zero plan-file guard exit takes `unsafe-path` to `Er
 - **GIVEN** Display has shown the results of a run with one `skipped` step and no stop
 - **WHEN** Cleanup runs
 - **THEN** Cleanup SHALL set the plan Status to `Partial`, and Display SHALL have set no Status
+
+#### Scenario: Run folder after Cancel or a low-space stop
+
+- **GIVEN** a run folder, and a user who picks Cancel at PlanApproval or stops at the Preflight disk question
+- **WHEN** `/do` has written Status `Cancelled`
+- **THEN** `/do` SHALL remove that run's folder and no other run's folder
+
+#### Scenario: Run folder removal blocked
+
+- **GIVEN** `<root>/.agent/context` is a symlink
+- **WHEN** `/do` has written Status `Complete`
+- **THEN** `/do` SHALL remove nothing, name the run folder in its reply, and leave the Status `Complete`
 
 ### Requirement 14: Run a PR review and post the confirmed draft from /do
 
@@ -1171,11 +1250,12 @@ The invariants hoisted and stated once in `skills/do/SKILL.md`, not copied into 
 
 The `/do` skill SHALL write each review gate's merged findings and every reviewer report to a findings artifact under `.agent/review/`, SHALL be the only writer of it, SHALL name it by path inside the `untrusted-file` wrapper in every fix prompt and every re-review prompt (the confirming review excepted) with the instruction to re-read it after a context compaction, and SHALL remove the chain's findings artifacts when the chain ends. (FR-317, FR-318; `DECISIONS.md:640-643`, decision 6)
 
-**Requirement refs:** FR-317, FR-318, FR-067, FR-207, FR-253, FR-381, FR-389, FR-390, FR-391, FR-397, NFR-012, NFR-054, UR-013, UR-082, UR-083, UR-068, UR-069, FR-395, FR-413
+**Requirement refs:** FR-317, FR-318, FR-067, FR-207, FR-253, FR-381, FR-389, FR-390, FR-391, FR-397, NFR-012, NFR-054, UR-013, UR-082, UR-083, UR-068, UR-069, FR-395, FR-413, FR-421, FR-422, FR-426
 
 Every fix prompt and re-review prompt also carries, as untrusted data (NFR-054), the consistency-check mismatch lines, the class-search required sites, and the disputed-point source table (FR-389); for a spec or design document at the Planning Document Review gate, both prompts also carry the spec-check mismatch lines and the "spec checks" line (FR-397).
 The re-review prompt additionally carries the path of the last fix pass's diff file inside the `untrusted-file` wrapper, never inline text (FR-381). `/do` writes the diff file as a main-session scratch file under `.agent/` and removes it at Cleanup, the same route as the findings artifact. The diff file's hunks set first-read focus only and do not narrow what a reviewer reads, and the all-ten-category OWASP check and the fix-induced detection of FR-299 stay at full scope.
 A confirming-review prompt (spec-orchestration-review-gates.md, the confirming-review requirement) carries no `<review-findings>` open prior findings, no findings artifact path, no diff file path, no changed-paths list, no required sites, and no `<finding-marks>` block; it carries the known-limitation and disputed-point blocks and the `<superseded-text>` field only when the prompt names an unmerged document (FR-395, FR-413; spec-orchestration-review-gates.md, Requirement 43). `/do` records a match to a settled finding `withdrawn` from its own settlement record and does not count it; the confirming reviewer carries no prior findings, returns only new findings, and writes no status table.
+In a run with a plan file, a confirming-review prompt also carries the run values and the step's context entries of Requirement 2, pulled for `fresh-reviewer`, and no test report.
 
 The artifact of one gate is `.agent/review/findings-<step-id>-<gate>.md`, holding the gate's merged findings and each reviewer report; a reviewer or fix agent returns its report in its final message and writes nothing under `.agent/review/` (FR-067, FR-317).
 The folder `.agent/review/` stays git-ignored and untracked (FR-253).
@@ -1240,6 +1320,7 @@ The artifact does not count approvals; the gate keeps counting consecutive `appr
 - **WHEN** `/do` writes the confirming-review prompt
 - **THEN** the prompt SHALL hold no prior findings, no findings artifact path, no diff file path, no changed-paths list, and no required sites
 - **AND** the prompt SHALL hold the known-limitation and disputed-point blocks and the `<superseded-text>` field only when the prompt names an unmerged document (FR-395, FR-413; spec-orchestration-review-gates.md, Requirement 43) and no `<finding-marks>` block
+- **AND** in a run with a plan file, the prompt SHALL hold the step's context entries pulled for `fresh-reviewer` and no test report
 
 #### Scenario: Spec-check lines in a spec gate prompt
 
@@ -1764,7 +1845,7 @@ The exception has the same shape as the advisory document-budget check `/do` alr
 
 | Rule ID | Rule | Traces to | Applied at step | Example |
 |---|---|---|---|---|
-| RULE-001 | Ready means every depends_on step `completed`, no write overlap with a running step, and, for build work, the sign-off hold released | FR-045, FR-030 | Requirement 1 | |
+| RULE-001 | Ready means every depends_on step `completed`, no write overlap with a running step, and, for build work, the sign-off hold released, and no hold under Requirement 1 for a failed record or pull, or an entry still cut | FR-045, FR-030, FR-419, FR-422 | Requirement 1 | |
 | RULE-002 | Every prompt, resume, and retry carries the "Dispatch prompt text" in full | FR-046, FR-070 | Requirements 2, 4, 6 | |
 | RULE-003 | Every document path in a chain, build, gate, or fix prompt is wrapped, with `<` escaped | FR-031, NFR-012 | Requirement 3 | |
 | RULE-004 | A valid block is closed, holds all ten fields, and has state `Done`, `NeedsInput`, or `Error` | FR-047, FR-068 | Requirement 4 | |
@@ -1782,7 +1863,8 @@ Step Status transitions (`skills/do/references/plan-format.md`, Step Fields):
 | `in_progress` | `waiting-user` | `NeedsInput` block |
 | `waiting-user` | `in_progress` | Answers sent with SendMessage |
 | `in_progress` | `completed` | `Done` block and the gate passed (and, for a chain step, the change check and artifact validation) |
-| `in_progress` | `failed` | `Error` block, no block after the retry, relay maximum, failed gate, or chain check |
+| `in_progress` | `failed` | `Error` block, no block after the retry, relay maximum, failed gate, chain check, a failed result record, or a report script run that a symlink blocked (Requirement 9) |
+| `pending`, `in_progress`, `waiting-user` | `failed` | A symlink blocks the record of an entry the step needs, or the input file of its report part |
 | `pending` | `skipped` | A step it depends on failed, or Cancel at DocSignOff |
 | `in_progress`, `waiting-user` | `pending` | A stop (a `Done` step whose gate has not run, a gate interrupted, or a waiting step), or a resume |
 
@@ -1829,6 +1911,8 @@ A PR review step adds the transitions of Requirement 14: `in_progress` to `waiti
 | Symlinked `<root>/.agent/review` at a findings-artifact write | Write nothing | Gated step `failed` with `policy-rejection` (Requirement 19) |
 | Uncovered hunk in a fix pass | Restore the snapshot; re-dispatch once | One review iteration counted (Requirement 20) |
 | Missing checklist or catalog entry in a PR review run | Dispatch no reviewer; name what is missing | Step `failed` with `precondition-failed` (Requirement 29) |
+| Context record or pull fails | Tell the user what was not stored or read; hold the steps of Requirement 1 until the user replies | Step `failed` only in the cases of Requirement 9 |
+| Run folder removal blocked or failed | Name the folder in the reply | The Status stays (Requirement 13) |
 | Git refuses a cleanup action | Report and keep the item (`rules/assist-plugin-rule.md`, the worktree rules) | Listed as skipped in the cleanup report |
 
 ## Events emitted
@@ -1862,6 +1946,7 @@ Not applicable: no smaller unit has its own spec.
 Each KL row repeats, by its ID, an entry of a "Known limitations" section of `docs/requirements/FR-NFR-harness-governance.md` (the feature-scoped review gates; the lane reviewers, document reviewer, and PR size limit) and restates no route, with an empty Anchor cell except KL-21, whose anchor is `specs/design-lane-reviewers.md` (decision `decisions/20261221-04-known-limitation-lane-reviewers-cwe-1427.md`).
 SKL-30 is a spec-only ID; SKL-15 is retired in favor of KL-21 and not reused.
 The limitations of the consistency feature, the confirming review, and the spec checks are recorded in spec-requirements-consistency-check.md, spec-orchestration-review-gates.md, and spec-spec-consistency-check.md.
+The limitations of the run context are recorded in spec-run-context.md, and those of the test report script in spec-test-report.md.
 
 | ID | Class | Anchor | Known limitation | Why accepted |
 |---|---|---|---|---|
@@ -1907,6 +1992,9 @@ The limitations of the consistency feature, the confirming review, and the spec 
 | FR-374, FR-373 | Requirement 27: Confirm the whole review once and post only the confirmed set | Hash set fixtures: confirmed set posts; body-only review bound by the hash; changed comment fails the set check; confirmation with another hash posts nothing; the four confirm outcomes; hostile path stays in the file; over-cap comment fails |
 | FR-369 | Requirement 28: End a PR review run at the post | Run ends after the post; a re-review is a new run; a declined confirmation ends `completed` |
 | FR-370, FR-371 | Requirement 29: End a PR review run with a status on a missing checklist or catalog entry | Missing checklist and missing catalog entry each end the run `failed` with `precondition-failed` |
+| FR-419, FR-429 | Requirements 1, 5, 9, and 10 | `/do` contract tests: a result not recorded fails the step and holds independent steps and the exit until a reply; one tagged-data warning per run |
+| FR-421, FR-422, FR-423, FR-426, NFR-058 | Requirements 1, 2, and 19 | Prompt inspection of a step, a gate pass, a fix pass, and a confirming review; no dispatch on a damaged store |
+| FR-428 | Requirements 9 and 13 | Run folder present or absent after each terminal, Cancel and the low-space stop included; symlinked folder kept and named |
 | FR-383 | Requirement 30: Run the requirements renderer as a named generated-file exception | Expected-write, regenerated-not-hand-edited, and no-subagent scenarios |
 | UR-001, UR-003, UR-004, UR-005, UR-012, UR-013, UR-022, UR-030, BR-001, BR-005, BR-006, BR-007 | Description and Requirements 1 to 30 | Parent traceability (spec-orchestration.md) |
 

@@ -1,0 +1,18 @@
+flowchart TD
+  S(["/do prepares a step"]) --> PULL["run-context.js pull"]
+  PULL --> PR{"Pull status"}
+  PR -->|"ok"| PASTE["Paste entries as untrusted data"]
+  PR -->|"missing-store"| NOENT["No entries; say so"]
+  PR -->|"any other"| WAIT["Dispatch nothing; tell the user; wait"]
+  WAIT -->|"user replies"| PULL
+  PASTE --> AG["Subagent works; its test runs follow spec-test-report.md"]
+  NOENT --> AG
+  AG -->|"returns"| SET["Guard and set up the run folder; write input.json"]
+  SET --> REC["run-context.js record: mask, store the result entry, remove input.json"]
+  REC --> RR{"Stored?"}
+  SET -->|"blocked or failed"| FAIL
+  RR -->|"no"| FAIL["Step failed; no step starts until the user replies"]
+  RR -->|"yes"| MORE{"Run end?"}
+  FAIL -->|"user replies"| MORE
+  MORE -->|"no"| S
+  MORE -->|"yes"| RM(["Status written, then run folder removed"])

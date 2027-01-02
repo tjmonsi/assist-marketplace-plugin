@@ -21,7 +21,7 @@
 //   every subagent (a call with a non-empty agent_id, any agent_type: other plugins and built-ins included)
 //                                   may not write a protected path (PROTECTED_GLOBS and PROTECTED_FILES in
 //                                   lib/fsa-paths.js): .agent/main-plan/** (the /do plan files, which hold sign-off and
-//                                   waiver state), .agent/review/**, the governance audit log, stores, and profile,
+//                                   waiver state), .agent/review/**, .agent/context/** (run context, FR-418), the governance audit log, stores, and profile,
 //                                   .claude/settings.json, anything under decisions/ at the project root (FR-328), or a
 //                                   file named DECISIONS.md, in any directory. These names match without regard to case,
 //                                   trailing dots or spaces, or a `:stream` suffix.
@@ -47,7 +47,9 @@
 // Shell route [FR-223] [FR-245]: a Bash call from a subagent (a non-empty agent_id) is judged too. lib/shell-writes.js
 // reads the command and returns the paths it writes (redirection, tee, sed -i, cp, mv, rm, and a few siblings); the call is
 // denied when a target is a protected path (.agent/main-plan/**, DECISIONS.md, the audit log, the confirmation store, and
-// whatever else lib/fsa-paths.js lists), judged each lexed part on its own. Reads (cat, grep, < input) stay allowed. Only
+// whatever else lib/fsa-paths.js lists), judged each lexed part on its own. It is also denied when it runs
+// `run-context.js record` (FR-418), when a cp, mv, install, or ln can put a protected path in place by copying a directory,
+// and when a command that cannot be read names a protected path. Reads (cat, grep, < input) stay allowed. Only
 // the protected paths are judged on this route: the per-agent limits above (test paths, task-plan scope, dot paths) apply
 // to the four write tools only. The main session is not judged. Known limits (a command built from a variable, a command
 // string run by another program, symlinks, PowerShell write verbs) are listed in lib/shell-writes.js and in
@@ -170,8 +172,8 @@ function shellReason(display, via, rule) {
 }
 
 // [NFR-028] A command or target that cannot be read is denied, not skipped. `target` is the path when one was the cause.
-function unjudgeableReason(target) {
-  return "assist-plugin fsa-write-bar denied this shell command: " + (target === undefined ? "it is too long or too deeply nested" : "the write target " + shown(target) + " is too long or has too many parts") +
+function unjudgeableReason(target, cause) {
+  return "assist-plugin fsa-write-bar denied this shell command: " + (target === undefined ? cause || "it is too long or too deeply nested" : "the write target " + shown(target) + " is too long or has too many parts") +
     " to check against the protected paths (.agent/main-plan/**, DECISIONS.md, the governance audit log, the confirmation store). Split it into plain commands and run it again.";
 }
 
@@ -204,38 +206,108 @@ function shellForms(file, roots) {
   return forms;
 }
 
-// [FR-223] [FR-245] A subagent Bash command is denied when it writes a protected path. Returns ALLOW for the main session
-// and for a command with no protected target. Its only I/O is a directory check of a `cp`, `mv`, `install`, or `ln` destination written without a trailing slash (options.isDirectory replaces it in tests).
+// The first rule that `match` finds in any form of a shell path, or null.
+function ruleOver(file, roots, match) {
+  let rule = null;
+  shellForms(file, roots).forEach((form) => {
+    rule = rule || match(form);
+  });
+  return rule;
+}
+
+// [FR-223] The directory-copy rules for one cp, mv, install, or ln (spec-hooks-fsa-write-bar.md, "Redirections and
+// directory copies do not hide a protected path"). They read names, never what a source directory holds. Returns
+// {path, rule, tooLong} to deny, else null.
+function judgeCopy(copy, cwd, roots, options) {
+  const dest = shellTargetPath(copy.dest, cwd);
+  // The rule of a directory on the way to a protected path: .agent, .claude, the project root, and what holds the root.
+  const above = (file) => ruleOver(file, roots, paths.protectedAncestorRule) || (paths.holdsRoot(file, roots) ? paths.PROTECTED_GLOBS[0] : null);
+  const denied = (rule) => (rule ? { path: copy.dest, rule } : null);
+  // For forms 3 and 4 a project root named only as `.` is a recorded limit, so `cp -r template/. .` stays allowed.
+  const replaced = () => (copy.dotOnly ? ruleOver(dest, roots, paths.protectedAncestorRule) : above(dest));
+  // 1. The destination names a protected directory.
+  const named = ruleOver(dest, roots, paths.protectedDirectoryRule);
+  if (named) return denied(named);
+  const onDisk = destinationIsDirectory(dest, options);
+  const asDirectory = !copy.noTarget && (copy.certain || copy.wildOnly || onDisk || (/[*?[\u0001]/.test(dest) && above(dest) !== null));
+  // A destination made only of wildcards or an expansion is read as the working directory and as each project root.
+  const parents = (copy.wildOnly ? [shellTargetPath(copy.here, cwd)].concat(roots) : [dest]).map((dir) => dir.replace(/\\/g, "/").replace(/\/+$/, ""));
+  for (let i = 0; i < copy.sources.length; i++) {
+    const source = copy.sources[i];
+    // 3. A cp source that brings its contents.
+    if (copy.via === "cp" && /\/$|(^|\/)\.\.?$/.test(source)) {
+      const rule = replaced();
+      if (rule) return denied(rule);
+    }
+    // 2 and 5. The place of the source is protected or on the way to a protected path.
+    const parts = source.split("/").filter((part) => part.length > 0);
+    const name = copy.parents ? parts.join("/") : parts[parts.length - 1] || "";
+    if ((!asDirectory && !copy.parents) || name === "" || name === "." || name === "..") continue;
+    for (let p = 0; p < parents.length; p++) {
+      const place = parents[p] + "/" + name;
+      if (paths.unjudgeableTarget(place)) return { path: copy.dest, tooLong: true };
+      const rule = ruleOver(place, roots, paths.protectedPatternRule) || ruleOver(place, roots, paths.protectedDirectoryRule) || above(place);
+      if (rule) return denied(rule);
+    }
+  }
+  // 4. A source takes the destination's own place.
+  const moves = copy.via === "mv" || copy.via === "ln" || (copy.via === "cp" && copy.recursive);
+  const replaces = copy.noTarget || (moves && !copy.certain && !onDisk && copy.sources.length === 1);
+  return replaces && copy.sources.length > 0 ? denied(replaced()) : null;
+}
+
+// True when the text of a command that cannot be read names, or could spell, a protected path, .agent, .claude, or a
+// `record` run. Line continuations are joined and ANSI-C escapes decoded first. A variable counts as ANY, so it spells
+// nothing on its own. An extglob group and a brace group are also read as ANY, with the text around them kept.
+function namesProtected(text, roots) {
+  const joined = decodeEscapes(text.replace(/\\\r?\n/g, ""));
+  const flat = joined.replace(/\$(?=['"])/g, "").replace(/['"\\`]/g, "").replace(/\$(\{[^{}]*\}|[A-Za-z_]\w*|[0-9@*#?!$-])/g, paths.ANY);
+  const split = (value) => value.split(/[\s;&|()<>{},=]+/).filter((word) => word.length > 0);
+  const words = split(flat);
+  if (paths.isRecordRun(words, { literal: true })) return true;
+  // A bare `decisions` has no slash; as the destination of a copy or move it is still the protected directory.
+  const verb = /(^|[\s;&|(])(cp|mv|install|ln)\s/.exec(flat);
+  if (verb && /\s(\.\/)?decisions\/?[ \t]*($|[;&|)\n<>])/i.test(flat.slice(verb.index + verb[0].length - 1))) return true;
+  const grouped = flat.replace(/[@?*+!]\([^()]*\)/g, paths.ANY);
+  const collapsed = grouped.split(/\s+/).filter((word) => word.indexOf("{") !== -1).map((word) => word.replace(/\{[^{}\s]*\}/g, paths.ANY));
+  return Array.from(new Set(words.concat(split(grouped), collapsed.filter((word) => word.indexOf("{") === -1)))).some(
+    (word) =>
+      word.split("/").some((part) => paths.couldSpell(part, ".agent") || paths.couldSpell(part, ".claude")) ||
+      ruleOver(word, roots, (form) => paths.protectedPatternRule(form) || (form.indexOf("/") === -1 ? null : paths.protectedDirectoryRule(form))) !== null
+  );
+}
+
+// [FR-223] [FR-245] [FR-418] A subagent Bash command is denied when it writes a protected path, runs `record`, or cannot be
+// read and names either. Returns ALLOW for the main session and for any other command. Its only I/O is a directory check of
+// a `cp`, `mv`, `install`, or `ln` destination (options.isDirectory replaces it in tests).
 function judgeShell(input, options) {
   const subagent = typeof input.agent_id === "string" && input.agent_id.length > 0;
   const command = input.tool_input.command;
   if (!subagent || typeof command !== "string" || command.length === 0) return ALLOW;
   const found = shellWrites.writeTargets(command);
-  if (found.unjudgeable) return { deny: true, reason: unjudgeableReason(), rule: SHELL_RULE };
+  if (found.unjudgeable) {
+    return { deny: true, reason: unjudgeableReason(undefined, "it is too long, too deeply nested, or expands to too many words or files"), rule: SHELL_RULE };
+  }
   const cwd = typeof input.cwd === "string" && absoluteByString(input.cwd) ? input.cwd : null;
   const roots = rootsFor(input, options);
+  const deny = (reason) => ({ deny: true, reason, rule: SHELL_RULE });
+  const display = (file) => file.split(paths.ANY).join("<expansion>");
   for (let i = 0; i < found.targets.length; i++) {
     const target = found.targets[i];
     const file = shellTargetPath(target.path, cwd);
-    const display = target.path.split(paths.ANY).join("<expansion>");
     // A path that cannot be read (over 4096 characters, a NUL, too many segments) must not be a way around the check.
-    if (paths.unjudgeableTarget(file)) return { deny: true, reason: unjudgeableReason(display), rule: SHELL_RULE };
-    // A child path (the source's name inside a destination directory) is a write only when the destination is a directory.
-    // `cp DECISIONS.md /tmp/d.md` writes /tmp/d.md and so is not judged as a write of /tmp/d.md/DECISIONS.md.
-    if (target.child && !target.certainDir && !destinationIsDirectory(shellTargetPath(target.dest, cwd), options)) continue;
-    // Every source of a multi-source copy or move lands in the destination directory, and a protected directory takes no new
-    // file whatever its name (the confirmation store holds two named files and nothing else).
-    const destination = target.child ? shellTargetPath(target.dest, cwd) : null;
-    let rule = null;
-    shellForms(file, roots).forEach((form) => {
-      rule = rule || paths.protectedPatternRule(form) || (target.removes ? paths.protectedAncestorRule(form) : null);
-    });
-    if (destination !== null) {
-      shellForms(destination, roots).forEach((form) => {
-        rule = rule || paths.protectedDirectoryRule(form);
-      });
-    }
-    if (rule) return { deny: true, reason: shellReason(display, target.via, rule), rule: SHELL_RULE };
+    if (paths.unjudgeableTarget(file)) return deny(unjudgeableReason(display(target.path)));
+    const rule = ruleOver(file, roots, (form) => paths.protectedPatternRule(form) || (target.removes ? paths.protectedAncestorRule(form) : null));
+    if (rule) return deny(shellReason(display(target.path), target.via, rule));
+  }
+  if (found.commands.some((words) => paths.isRecordRun(words))) return deny(shellReason("run-context.js record", "record mode", paths.CONTEXT_GLOB));
+  for (let i = 0; i < found.copies.length; i++) {
+    const hit = judgeCopy(found.copies[i], cwd, roots, options);
+    if (!hit) continue;
+    return deny(hit.tooLong ? unjudgeableReason(display(hit.path)) : shellReason(display(hit.path), found.copies[i].via, hit.rule));
+  }
+  if (found.unclear.some((text) => namesProtected(text, roots))) {
+    return deny(unjudgeableReason(undefined, "it cannot be read (an unclosed quote or substitution, an unfinished here-document, a case inside a substitution, a parenthesis joined to a word, or too many brace words)"));
   }
   return ALLOW;
 }
